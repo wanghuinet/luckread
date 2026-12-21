@@ -34,6 +34,7 @@ import { createPostgresSessionListStore } from '../../src/neon/session-list-post
 import { createPostgresSessionLogoutStore } from '../../src/neon/session-logout-postgres-store.js'
 import { createPostgresSessionRevocationStore } from '../../src/neon/session-revocation-postgres-store.js'
 import { createPostgresPrincipalAuthorityStore } from '../../src/neon/principal-authority-postgres.js'
+import { deriveLoginAccountSprayKey, readLoginAccountSprayState } from '../../src/neon/login-account-spray-budget-postgres.js'
 
 const scriptDir = path.dirname(fileURLToPath(import.meta.url))
 const workerRoot = path.resolve(scriptDir, '../..')
@@ -1041,6 +1042,7 @@ try {
     AUTH_SESSION_READ_LIMITER: allowAuthRateLimit,
     AUTH_SESSION_WRITE_LIMITER: allowAuthRateLimit,
     REGISTRATION_FINGERPRINT_KEY_K1: 'w02-local-postgres-rehearsal-key-k1-' + 'r'.repeat(32),
+    TURNSTILE_SECRET_KEY: 'w02-local-turnstile-secret-k1-' + 't'.repeat(32),
     AUTH013_QUEUE: noopQueue,
     AUTH013_PROJECTION_QUEUE: noopQueue,
     RESEND_API_KEY: 're_w02_local_pg18_only',
@@ -1165,27 +1167,96 @@ try {
   assert.equal(Number(workerEntryJournal.rows[0]?.count), 1)
   workerEntryEmailVerificationPassed = true
 
-  const workerSignInResponse = await withTimeout('worker-entry-sign-in-email', () =>
+  const postWorkerSignIn = (passwordValue: string, challengeToken?: string) =>
     w02Worker.fetch(
       new Request('https://luckread.com/api/auth/sign-in/email', {
         method: 'POST',
         headers: {
           origin: 'https://luckread.com',
           'content-type': 'application/json',
+          'cf-connecting-ip': '203.0.113.42',
           'X-LuckRead-Caller': 'W01',
           'X-LuckRead-Transport-Version': '1.0',
           'X-LuckRead-Correlation-Id': 'w02-worker-sign-in-' + nonce,
+          ...(challengeToken ? { 'x-captcha-response': challengeToken } : {}),
         },
         body: JSON.stringify({
           email: workerEntryEmail,
-          password: workerEntryPassword,
+          password: passwordValue,
           rememberMe: true,
         }),
       }),
       workerEnv,
-    ),
+    )
+
+  for (let attempt = 1; attempt <= 5; attempt += 1) {
+    const failedSignIn = await withTimeout('worker-entry-invalid-password-' + attempt, () =>
+      postWorkerSignIn(workerEntryPassword + '-wrong'),
+    )
+    assert.equal(failedSignIn.status, 401, 'invalid credentials must fail without account enumeration')
+  }
+
+  const sprayAccountKey = await deriveLoginAccountSprayKey(
+    String(workerEnv.REGISTRATION_FINGERPRINT_KEY_K1),
+    workerEntryEmail,
   )
+  const challengeState = await readLoginAccountSprayState(workerRuntimePool, sprayAccountKey)
+  assert.equal(challengeState.failedAttempts, 5)
+  assert.equal(challengeState.challengeRequired, true)
+  const challengeUntilBeforeRetry = challengeState.challengeUntil?.getTime()
+  assert.ok(challengeUntilBeforeRetry)
+
+  const blockedWithoutChallenge = await withTimeout('worker-entry-login-challenge-required', () =>
+    postWorkerSignIn(workerEntryPassword),
+  )
+  assert.equal(blockedWithoutChallenge.status, 403)
+  const blockedPayload = await blockedWithoutChallenge.json() as Record<string, unknown>
+  const blockedError = (blockedPayload.error && typeof blockedPayload.error === 'object'
+    ? blockedPayload.error as Record<string, unknown>
+    : blockedPayload)
+  assert.equal(blockedError.code, 'LOGIN_CHALLENGE_REQUIRED')
+
+  const originalFetch = globalThis.fetch
+  let siteverifyCalls = 0
+  globalThis.fetch = (async (input: RequestInfo | URL, init?: RequestInit) => {
+    if (String(input) === 'https://challenges.cloudflare.com/turnstile/v0/siteverify') {
+      siteverifyCalls += 1
+      const requestBody = JSON.parse(String(init?.body)) as Record<string, unknown>
+      assert.equal(requestBody.response, 'w02-login-turnstile-token-' + siteverifyCalls)
+      assert.equal(requestBody.remoteip, '203.0.113.42')
+      return Response.json({
+        success: true,
+        hostname: 'luckread.com',
+        action: 'auth_login',
+        challenge_ts: new Date().toISOString(),
+      })
+    }
+    return originalFetch(input, init)
+  }) as typeof fetch
+
+  let workerSignInResponse: Response
+  try {
+    const challengedWrongPassword = await withTimeout('worker-entry-challenged-invalid-password', () =>
+      postWorkerSignIn(workerEntryPassword + '-wrong', 'w02-login-turnstile-token-1'),
+    )
+    assert.equal(challengedWrongPassword.status, 401)
+    const afterChallengedFailure = await readLoginAccountSprayState(workerRuntimePool, sprayAccountKey)
+    assert.equal(afterChallengedFailure.failedAttempts, 6)
+    assert.equal(afterChallengedFailure.challengeRequired, true)
+    assert.equal(afterChallengedFailure.challengeUntil?.getTime(), challengeUntilBeforeRetry,
+      'failed attempts during an active challenge must not extend its expiry')
+
+    workerSignInResponse = await withTimeout('worker-entry-sign-in-email', () =>
+      postWorkerSignIn(workerEntryPassword, 'w02-login-turnstile-token-2'),
+    )
+  } finally {
+    globalThis.fetch = originalFetch
+  }
+  assert.equal(siteverifyCalls, 2)
   assert.equal(workerSignInResponse.status, 200)
+  const clearedSprayState = await readLoginAccountSprayState(workerRuntimePool, sprayAccountKey)
+  assert.equal(clearedSprayState.failedAttempts, 0)
+  assert.equal(clearedSprayState.challengeRequired, false)
   const workerSignInPayload = await workerSignInResponse.json() as Record<string, unknown>
   const workerSignInData = workerSignInPayload.data &&
     typeof workerSignInPayload.data === 'object'
