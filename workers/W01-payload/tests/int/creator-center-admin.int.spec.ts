@@ -1045,7 +1045,7 @@ describe('Creator Center admin extension', () => {
     expect(registerForm).not.toContain("fetch('/auth/register'")
     expect(loginForm).toContain('<form className="grid gap-4" onSubmit={submit} aria-busy={busy} noValidate>')
     expect(loginForm).toContain('role="alert" aria-live="assertive">{error}</div>')
-    expect(loginForm).toContain('aria-busy={busy} disabled={busy} type="submit">')
+    expect(loginForm).toContain('aria-busy={busy} disabled={busy || (challengeRequired && !challengeToken)} type="submit">')
   })
 
   it('exposes safe subscriber lifecycle controls on the subscription page', () => {
