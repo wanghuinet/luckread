@@ -36,6 +36,7 @@ export default function LoginTurnstile({ onTokenChange, resetVersion }: LoginTur
 
   useEffect(() => {
     onTokenChange('')
+    setWidgetError(false)
     if (!siteKey || !containerRef.current) return
 
     let cancelled = false
