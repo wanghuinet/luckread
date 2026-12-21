@@ -36,7 +36,7 @@ export default function LoginTurnstile({
   useEffect(() => {
     setWidgetError(false);
     onTokenChange('');
-  }, [onTokenChange, resetVersion]);
+  }, [onTokenChange, reloadVersion, resetVersion]);
 
   const html = useMemo(() => {
     if (!siteKey) return '';
