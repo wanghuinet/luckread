@@ -55,11 +55,15 @@ describe('login Turnstile verification', () => {
     })).resolves.toEqual({ ok: false, reason: 'unavailable' })
   })
 
-  it('uses a stable opaque idempotency key and never forwards raw account data', async () => {
+  it('uses a fresh opaque Siteverify idempotency key for every request to prevent cached replay success', async () => {
     const fetcher = vi.fn(async () => valid())
     await verifyLoginTurnstile(headers(), env, { fetcher, now: () => now })
-    const body = JSON.parse(String(fetcher.mock.calls[0][1]?.body)) as Record<string, unknown>
-    expect(body.idempotency_key).toMatch(/^[0-9a-f-]{36}$/)
-    expect(JSON.stringify(body)).not.toContain('person@example.com')
+    await verifyLoginTurnstile(headers(), env, { fetcher, now: () => now })
+    const first = JSON.parse(String(fetcher.mock.calls[0][1]?.body)) as Record<string, unknown>
+    const second = JSON.parse(String(fetcher.mock.calls[1][1]?.body)) as Record<string, unknown>
+    expect(first.idempotency_key).toMatch(/^[0-9a-f-]{36}$/)
+    expect(second.idempotency_key).toMatch(/^[0-9a-f-]{36}$/)
+    expect(first.idempotency_key).not.toBe(second.idempotency_key)
+    expect(JSON.stringify([first, second])).not.toContain('person@example.com')
   })
 })
