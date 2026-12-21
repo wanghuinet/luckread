@@ -38,6 +38,7 @@ export default function LoginTurnstile({ onTokenChange, resetVersion }: LoginTur
 
   useEffect(() => {
     onTokenChange('')
+    setChallengeStatus('请完成安全验证。')
     if (!siteKey || !containerRef.current) return
 
     let cancelled = false
@@ -57,6 +58,7 @@ export default function LoginTurnstile({ onTokenChange, resetVersion }: LoginTur
             if (!token || token.length > 2048) {
               onTokenChange('')
               setWidgetError(true)
+              setChallengeStatus('安全验证未返回有效结果，请重新加载后重试。')
               return
             }
             onTokenChange(token)
@@ -74,6 +76,7 @@ export default function LoginTurnstile({ onTokenChange, resetVersion }: LoginTur
       } catch {
         onTokenChange('')
         setWidgetError(true)
+        setChallengeStatus('安全验证初始化失败，请重新加载后重试。')
       }
     }
 
