@@ -104,3 +104,12 @@ correction_2026_12_22_authority_decision_reconciliation:
     - "Resolve public.consents logical owner versus W01 historical migration stewardship."
     - "Complete schema, retention and deployed-reader inventory."
   status: "RECOVERY_MODEL_ADMITTED; ACCEPTANCE_EVIDENCE_PARTIAL"
+
+
+recovery_journal_ordering:
+  status: "IMPLEMENTED_PENDING_EXACT_HEAD_CI"
+  source: "workers/W02-identity/src/neon/registration-operation-command.ts"
+  test: "workers/W02-identity/src/neon/registration-operation-command.test.ts"
+  change: "Persist the immutable W02 identity ID under the current fencing lease immediately after identity materialization and before the separate consent transaction."
+  failure_behavior: "A consent persistence failure leaves the operation in IDENTITY_CREATED with its identity ID journaled; it is not marked FAILED and a later fenced owner can resume against the reserved identity."
+  acceptance: "The consent-failure coordinator test asserts recordIdentityMaterialized occurs and fail is not called. Exact-head CI and PostgreSQL recovery rehearsal remain required."
