@@ -839,8 +839,9 @@ continuation_2026_12_21_login_client_challenge_implementation:
       head_sha: "2b9e502783f0cf824ee6ce0d842073edcfcdb9ac"
       check_runs:
         total: 49
-        success: 44
+        success: 42
         skipped: 5
+        cancelled: 2
         failure: 0
         pending: 0
       skipped_checks:
