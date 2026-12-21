@@ -1,0 +1,31 @@
+stage: REG-S5-AUTHOR-ID-LINKAGE
+title: Stable W02 author ID linkage; no W01 user-profile projection
+status: IN_PROGRESS
+authority:
+  identity_and_profile: W02_BETTER_AUTH
+  content: W01_PAYLOAD
+decision:
+  - W01 content stores only the stable W02 author_user_id (or existing equivalent).
+  - W01 does not create or maintain a second user/profile authority.
+  - Registration completes after W02 identity and required consent evidence are durable.
+  - Public author display data is read from W02 public-profile APIs; any cache must be minimal, rebuildable, and non-authoritative.
+  - Historical auth_registration_projection_outbox schema/data remain untouched until separate deployed-reader review and migration approval.
+implementation:
+  - W02 registration coordinator no longer builds projectionPayload.
+  - W02 registration coordinator no longer writes registration profile-projection events.
+  - Registration operation idempotency, lease fencing, risk decisions, consent persistence, and recoverability remain mandatory.
+acceptance:
+  - W02 tests prove registration completion does not require W01 projection.
+  - W01 content write paths derive author ID from authenticated W02 context and prevent spoofing.
+  - Public author reads resolve through W02 public-profile boundary or approved non-authoritative cache.
+  - Existing content and historical author references remain compatible.
+  - Targeted tests and all required PR CI checks pass on the exact head SHA.
+blockers:
+  - W01 author-ID write-path authorization audit and tests not yet completed.
+  - Exact-head targeted tests and required CI not yet verified.
+  - Historical outbox deployed-reader inventory remains required before any later schema cleanup.
+production:
+  deployment: NOT_AUTHORIZED
+  ddl_or_dml: NOT_AUTHORIZED
+  secrets_or_configuration: NOT_AUTHORIZED
+verified_by: UNRESOLVED
