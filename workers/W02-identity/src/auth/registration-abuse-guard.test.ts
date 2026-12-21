@@ -40,7 +40,8 @@ describe('W02 registration abuse guard', () => {
   it('accepts Cloudflare official dummy Siteverify response only in explicit test mode', async () => {
     const testEnv = {
       ...baseEnv,
-      CLOUDFLARE_ENV: 'test',
+      CLOUDFLARE_ENV: 'development',
+      TURNSTILE_TEST_MODE: 'true',
       TURNSTILE_SECRET_KEY: '1x0000000000000000000000000000000AA',
       AUTH_SESSION_WRITE_LIMITER: { limit: vi.fn(async (_input: { key: string }) => ({ success: true })) },
     }
@@ -55,7 +56,7 @@ describe('W02 registration abuse guard', () => {
   })
 
   it('rejects unrecognized Turnstile secrets in explicit test mode', async () => {
-    const invalidTestEnv = { ...baseEnv, CLOUDFLARE_ENV: 'test' }
+    const invalidTestEnv = { ...baseEnv, CLOUDFLARE_ENV: 'development', TURNSTILE_TEST_MODE: 'true' }
     await expect(enforceRegistrationAbuseGuard(makeRequest(), invalidTestEnv as never, 'person@example.test', {
       fetcher: vi.fn(async () => Response.json({ success: true, hostname: 'example.com', challenge_ts: now.toISOString() })),
       now: () => now,
