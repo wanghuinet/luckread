@@ -41,7 +41,6 @@ describe('W02 registration operation command', () => {
     expect(db.recordRiskDecision).toHaveBeenCalledOnce()
     expect(db.recordRiskDecision).toHaveBeenCalledWith(expect.objectContaining({ outcome: 'ALLOW', policyVersion: 'registration-abuse-2026-12-20.v1' }))
     expect(db.complete).toHaveBeenCalledOnce()
-    expect(db.complete).toHaveBeenCalledOnce()
     expect(result).toMatchObject({ kind: 'COMPLETED', status: 201, body: { userId: 'user-1' } })
   })
 
