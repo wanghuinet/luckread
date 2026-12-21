@@ -278,3 +278,31 @@ deployed_cloudflare_topology_readonly_snapshot:
     - "Read-only Cloudflare Worker topology and deployment metadata were queried; no secrets or secret values were requested or emitted."
     - "No production Worker, binding, route, database, secret, configuration, deployment or traffic was changed."
     - "No inference of observed request traffic was made from configured service bindings."
+
+hyperdrive_target_reconciliation_readonly:
+  observed_at: "2026-12-21T23:47Z"
+  source: "Cloudflare Hyperdrive GET/list APIs; read-only metadata only."
+  deployed_w02_binding:
+    id: "f30f4ca1127042208ae7108722c1f531"
+    name: "luckread-identity-neon"
+    database: "luckread"
+    database_user: "luckread_runtime"
+    scheme: "postgres"
+    caching_disabled: true
+    finding: "The deployed W02 HYPERDRIVE binding resolves to the identity-named Neon configuration."
+  source_w02_binding:
+    id: "0c53a1bb9bc0484bac146e8ae2d3158b"
+    lookup_result: "HTTP 404 Hyperdrive config not found"
+    account_inventory_result: "Not present in the six Hyperdrive configurations returned by the account list query."
+  conclusion:
+    status: "SOURCE_BINDING_ID_NOT_FOUND_DEPLOYED_BINDING_TARGET_CONFIRMED"
+    detail: "The live W02 Worker uses the existing luckread-identity-neon Hyperdrive. The current W02 wrangler.jsonc references a Hyperdrive ID that the Cloudflare API cannot resolve. The live binding and source declaration therefore disagree, and the source ID is not an existing configuration in the queried account."
+    unknowns:
+      - "Whether the W02 source binding ID is stale, intentionally reserved, or should be replaced with the deployed identity Hyperdrive ID."
+      - "Whether W01's use of the same identity Hyperdrive is an intentional shared-schema/database arrangement or a separate ownership/configuration error."
+      - "Whether the deployed database contains the exact applied migration ledger and grants expected by both Workers."
+  disposition:
+    - "No Cloudflare binding or wrangler configuration was changed."
+    - "Do not deploy W02 from the current source config until the owner confirms the intended binding and the exact non-production/production migration plan."
+    - "Treat W02 database-target parity as an S1/S6 cutover blocker; verify Neon schema, migration ledger, role grants and rollback path read-only before any cutover."
+  secret_handling: "The Hyperdrive API does not return the write-only database password; no password, connection string or secret value was requested or emitted."
