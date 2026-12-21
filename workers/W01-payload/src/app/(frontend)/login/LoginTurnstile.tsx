@@ -25,7 +25,7 @@ type LoginTurnstileProps = {
   resetVersion: number
 }
 
-const SCRIPT_ID = 'luckread-cloudflare-turnstile'
+const SCRIPT_ID = 'luckread-login-cloudflare-turnstile'
 const SCRIPT_URL = 'https://challenges.cloudflare.com/turnstile/v0/api.js?render=explicit'
 
 export default function LoginTurnstile({ onTokenChange, resetVersion }: LoginTurnstileProps) {
