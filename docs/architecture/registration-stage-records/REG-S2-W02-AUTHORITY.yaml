@@ -65,3 +65,25 @@ production:
   secrets_or_configuration: NOT_AUTHORIZED
 verified_by: UNRESOLVED
 verified_at: UNRESOLVED
+
+
+consent_ownership_and_atomicity_gap:
+  status: "NOT_VERIFIED"
+  evidence:
+    - path: "workers/W02-identity/src/neon/registration-consent-postgres.ts"
+      finding: "W02 writer inserts and verifies public.consents in its own PostgreSQL transaction."
+    - path: "workers/W02-identity/src/neon/registration-operation-route.ts"
+      finding: "W02 command calls the W02 consent writer after identity preparation within the fenced operation lifecycle."
+    - path: "workers/W01-payload/src/neon-postgres-migrations-d1-01/0001_w01_auth001_registration_batch.sql"
+      finding: "The physical public.consents table was introduced by a W01-owned historical migration at manifest order 760."
+    - path: "contracts/persistence/PRIV-002-consent-persistence-contract.v1.json"
+      finding: "The consent semantic contract says registration consent is durable and created in the same authoritative registration transaction as the protected User write."
+    - path: "contracts/persistence/AUTH-W02-registration-runtime.v1.json"
+      finding: "The W02 registration command currently models identity, consent and operation completion as a recoverable multi-step lifecycle; this does not itself prove one atomic transaction with Better Auth user creation."
+  required_resolution:
+    - "Approve and document logical ownership and migration stewardship for public.consents; distinguish table owner from historical migration author."
+    - "Reconcile PRIV-002 same-transaction semantics with the W02 identity/consent recovery model, or provide executable atomicity evidence if the same transaction is intended."
+    - "Confirm exact schema, constraints, indexes and retention/withdrawal reader inventory for the existing consent table."
+    - "Keep W01 legacy consent/envelope code and historical rows intact until this reconciliation and S6 cutover gate are approved."
+  safety:
+    - "No production DDL/DML, migration rewrite, table move, secret/configuration change or deployment performed."
