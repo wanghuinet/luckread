@@ -29,9 +29,12 @@ test('native and Expo web login request a fresh auth_login Turnstile token only 
   expect(web).toContain('turnstile.render(container, {');
   expect(web).toContain('重新加载安全验证');
   expect(web).toContain('token.length > 2048');
+  expect(web).toContain('onTokenChange(token)\n            setWidgetError(false)');
   expect(fallback).toContain('暂不能继续登录');
   expect(registration).toContain("action: 'auth_register'");
   expect(native).not.toContain("action: 'auth_register'");
+  const website = read('../../workers/W01-payload/src/app/(frontend)/login/LoginTurnstile.tsx');
+  expect(website).toContain('onTokenChange(token)\n            setWidgetError(false)');
 });
 
 test('client login never includes challenge material in request JSON or persistent session state', () => {
@@ -55,6 +58,7 @@ test('native bridge accepts tokens only from the LuckRead top-level document', (
   expect(parseLoginTurnstileMessage('https://luckread.com/', JSON.stringify({ type: 'expired' })))
     .toEqual({ type: 'expired' });
   expect(parseLoginTurnstileMessage('https://luckread.com/', '[]')).toEqual({ type: 'error' });
+  expect(parseLoginTurnstileMessage('https://luckread.com/', 'x'.repeat(4097))).toEqual({ type: 'error' });
   expect(parseLoginTurnstileMessage('https://luckread.com/', '{')).toEqual({ type: 'error' });
 });
 
