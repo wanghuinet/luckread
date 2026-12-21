@@ -1124,7 +1124,7 @@ try {
         headers: {
           origin: 'https://luckread.com',
           'content-type': 'application/json',
-          'cf-connecting-ip': clientIp,
+          'cf-connecting-ip': '203.0.113.42',
           'X-LuckRead-Caller': 'W01',
           'X-LuckRead-Transport-Version': '1.0',
           'X-LuckRead-Correlation-Id': 'w02-worker-verification-' + nonce,
