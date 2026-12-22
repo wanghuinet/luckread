@@ -51,6 +51,7 @@ test('registration deploy preflight blocks when a required secret is absent', ()
     w01Config,
     w02Config,
     secretNamesByWorker: { ...secretNamesByWorker, 'luckread-w02': ['TURNSTILE_SECRET_KEY'] },
+    deployedSettingsByWorker,
   })
   assert.equal(result.ready, false)
   assert.ok(result.errors.some((error) => error.includes('RESEND_WEBHOOK_SECRET')))
@@ -72,6 +73,7 @@ test('registration deploy preflight blocks missing registration edge limiter bin
     w01Config: { ...w01Config, ratelimits: [] },
     w02Config,
     secretNamesByWorker,
+    deployedSettingsByWorker,
   })
   assert.equal(result.ready, false)
   assert.ok(result.errors.some((error) => error.includes('W01 registration edge limiter')))
@@ -85,6 +87,7 @@ test('checked-in production Wrangler configs parse and fail closed until approve
     w01Config: w01,
     w02Config: w02,
     secretNamesByWorker,
+    deployedSettingsByWorker,
   })
   assert.equal(result.ready, false)
   assert.ok(result.errors.some((error) => error.includes('REGISTRATION_GLOBAL_BUDGET_POLICY_VERSION')))
@@ -124,6 +127,7 @@ test('registration deploy preflight does not require a W01 fingerprint secret af
     w01Config,
     w02Config,
     secretNamesByWorker: { ...secretNamesByWorker, 'luckread-w01-payload': [] },
+    deployedSettingsByWorker,
   })
   assert.equal(result.ready, true)
 })
