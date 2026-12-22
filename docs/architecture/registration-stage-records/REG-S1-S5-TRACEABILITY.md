@@ -248,3 +248,13 @@ The initial PR head exposed two CI issues: missing implementation-admission fiel
 - Added W02-owned D1-01 order 860 migration `0018_retire_legacy_w01_registration_envelopes.sql`, which drops the legacy envelope table and obsolete fencing function after W02 registration migrations 790–850. The migration is committed but not applied to production.
 - Updated manifest count and W02 migration inventory, W01 readiness gates, W07/W08 schema verification, and W01 PostgreSQL 18 CI so W01 no longer needs legacy registration persistence or its fingerprint secret.
 - This is source/CI cleanup only. No production migration, Worker deployment, secret/config mutation or traffic cutover occurred. REG-S6 remains blocked pending exact-head CI and production rollout acceptance.
+
+
+### Neon production branch protection — deferred platform enhancement (2026-12-22)
+
+- **Decision:** Neon native production-branch protection is deferred to a later LuckRead product/platform release. It is not a blocking prerequisite for the current registration-system closeout or the current D1-01 runtime cutover sequence.
+- **Reason:** The current Neon plan rejects branch-protection updates with HTTP 422 because the feature is not included in the plan. Do not upgrade the Neon plan solely to unblock this feature in the current release.
+- **Current-release compensating controls remain mandatory:** exact migration-manifest/ledger reconciliation; reviewed append-only migration SQL and checksums; pre/post schema verification; backup/restore readiness; exact source SHA and CI admission; controlled workflow dispatch/environment approval; staged runtime and end-to-end postflight; explicit production authorization for each production mutation/deployment/cutover.
+- **Scope boundary:** This deferral applies only to Neon native branch protection. It does not waive GitHub main-branch protection, required CI checks, workflow/environment approvals, migration review, or any registration-stage acceptance gate.
+- **Future work:** Reassess Neon plan eligibility and enable native production-branch protection in a later release; add automated verification that the intended production branch is protected before any destructive or high-risk schema operation once the feature is available.
+- **Current status:** Deferred by product decision; no Neon plan change, production schema mutation, Worker deployment, or traffic change was performed as part of this decision.
