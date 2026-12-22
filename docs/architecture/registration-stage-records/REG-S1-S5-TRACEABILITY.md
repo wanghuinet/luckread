@@ -113,10 +113,10 @@ Audited against main after PR #2694 and PR #2695 were merged. This is source-lev
 | Old prepare helper | `workers/W01-payload/src/auth/w02-session-client.ts` | Exports `prepareRegistrationIdentity`, which calls W02 `/internal/auth/registration/prepare`. Repository code search found the definition and test references, but no production invocation in the indexed default-branch results. | LEGACY helper; caller absence in repository is not deployed proof |
 | Old recover helper | `workers/W01-payload/src/auth/w02-session-client.ts` | Exports `recoverExistingRegistrationIdentity`, which calls W02 `/internal/auth/registration/recover-existing`. Repository code search found the definition and tests, but no production invocation in indexed default-branch results. | LEGACY helper; retain pending full caller/deployment inventory |
 | Old W02 endpoints | `workers/W02-identity/src/index.ts` | PR #2737 removes `/prepare`, `/recover-existing`, `/identity-confirmation`, and `/rollback`; canonical registration is W01 thin ingress to W02 `POST /internal/auth/registration/execute`. | SOURCE REMOVED; exact-head CI/deployment pending |
-| Old W01 persistence module | `workers/W01-payload/src/auth/registration-persistence.ts` | No longer referenced by the canonical W01 registration request handler; still imported by the isolated PostgreSQL 18 rehearsal. | Retain; not safe to delete |
-| Rehearsal dependency | `workers/W01-payload/scripts/neon/rehearse-auth001-registration-neon-postgres-runtime.mjs` | Imports the legacy W01 persistence module and tests lease/fencing/consent/envelope behavior against disposable PostgreSQL. | Migration/evidence dependency |
+| Old W01 persistence module | `workers/W01-payload/src/auth/registration-persistence.ts` | Deleted with its isolated rehearsal; W01 ingress only forwards the bounded request to W02. | SOURCE REMOVED; W01 bundle deployment pending |
+| Rehearsal dependency | `workers/W01-payload/scripts/neon/rehearse-auth001-registration-neon-postgres-runtime.mjs` | Deleted; canonical recovery and consent recovery are tested by W02-owned runtime rehearsals. | RETIRED |
 | Workflow/migration references | `contracts/database/neon-d1-01-migration-manifest.v1.json`; `.github/workflows/neon-d1-01-migration-ledger.yml`; `.github/workflows/neon-w01-payload-postgres-runtime-rehearsal.yml`; `.github/workflows/neon-d1-01-full-local-rehearsal.yml` | Continue to reference the legacy module and its migrations/evidence. | Must be reconciled before deletion |
-| Historical envelope/outbox | `auth_registration_envelopes`; `auth_registration_projection_outbox` | Contract explicitly retains historical schemas/data until deployed-reader and retention evidence plus separate migration approval. | No destructive action authorized |
+| Historical envelope/outbox | `auth_registration_envelopes`; `auth_registration_projection_outbox` | Production envelope table was read-only verified empty; outbox table absent. W02 order 860 now drops the envelope table after W02 schema prerequisites. | DROP MIGRATION ADDED; PRODUCTION APPLY PENDING |
 
 ### Evidence boundary
 
@@ -239,3 +239,12 @@ PR #2737 removes the four W02 legacy registration HTTP routes (`/prepare`, `/rec
 The W01 `registration-persistence.ts` module is still present only for the isolated historical AUTH-001 PostgreSQL rehearsal and D1-01 migration/source evidence. It is not invoked by the canonical W01 registration handler. It is not included in this deletion until the rehearsal and manifest dependencies are replaced. Historical migration artifacts, Neon rows and Consent are preserved.
 
 The initial PR head exposed two CI issues: missing implementation-admission fields and stale D1-01 protected source blob pins. The PR body was amended with the admission record, and the two changed protected blob pins were refreshed. Exact-head CI rerun is pending; this addendum does not mark REG-S6 VERIFIED or authorize production deployment.
+
+
+### REG-S6 — W01 registration runtime retirement (2026-12-22)
+
+- Removed W01 `registration-persistence.ts`, its AUTH-001 PostgreSQL rehearsal script, and the W01-only registration fingerprint implementation/test/type declaration. W02 already owns canonical HMAC fingerprinting and registration persistence.
+- Removed unapplied W01 D1-01 order 780 fencing migration from the manifest and deleted its SQL artifact. Historical applied order 760 remains unchanged and immutable.
+- Added W02-owned D1-01 order 860 migration `0018_retire_legacy_w01_registration_envelopes.sql`, which drops the legacy envelope table and obsolete fencing function after W02 registration migrations 790–850. The migration is committed but not applied to production.
+- Updated manifest count and W02 migration inventory, W01 readiness gates, W07/W08 schema verification, and W01 PostgreSQL 18 CI so W01 no longer needs legacy registration persistence or its fingerprint secret.
+- This is source/CI cleanup only. No production migration, Worker deployment, secret/config mutation or traffic cutover occurred. REG-S6 remains blocked pending exact-head CI and production rollout acceptance.
