@@ -3,7 +3,7 @@ import { describe, expect, it, vi } from 'vitest'
 import {
   runPostCommitUserCreateLifecycle,
   type BetterAuthPostgresLifecycleAdapters,
-} from './better-auth.js'
+} from './post-commit-user-create-lifecycle.js'
 
 const user = { id: 'new-user-123', email: 'person@example.test', username: 'person123' }
 
