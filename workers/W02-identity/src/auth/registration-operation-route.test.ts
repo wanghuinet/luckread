@@ -25,7 +25,7 @@ const env = {
   REGISTRATION_GLOBAL_BUDGET_PER_MINUTE: '100',
   REGISTRATION_GLOBAL_BUDGET_PER_HOUR: '1000',
   REGISTRATION_GLOBAL_BUDGET_PER_DAY: '5000',
-  AUTH_SESSION_WRITE_LIMITER: { limit: vi.fn(async () => ({ success: true })) },
+  AUTH_REGISTRATION_LIMITER: { limit: vi.fn(async () => ({ success: true })) },
 } as never
 
 function fixture() {
@@ -172,7 +172,7 @@ describe('W02 registration operation command route', () => {
       REGISTRATION_GLOBAL_BUDGET_PER_MINUTE: '100',
       REGISTRATION_GLOBAL_BUDGET_PER_HOUR: '1000',
       REGISTRATION_GLOBAL_BUDGET_PER_DAY: '5000',
-      AUTH_SESSION_WRITE_LIMITER: { limit: vi.fn(async () => ({ success: false })) },
+      AUTH_REGISTRATION_LIMITER: { limit: vi.fn(async () => ({ success: false })) },
     } as never
     const response = await handleRegistrationOperationRequest(request(), limitedEnv, f.runtime, f.authHandler)
     expect(response.status).toBe(429)
@@ -203,7 +203,7 @@ describe('W02 registration operation command route', () => {
       CLOUDFLARE_ENV: 'development',
       REGISTRATION_FINGERPRINT_KEY_K1: 'k'.repeat(32),
       TURNSTILE_SECRET_KEY: 't'.repeat(32),
-      AUTH_SESSION_WRITE_LIMITER: { limit: vi.fn(async () => ({ success: true })) },
+      AUTH_REGISTRATION_LIMITER: { limit: vi.fn(async () => ({ success: true })) },
     } as never, f.runtime, f.authHandler)
     expect(response.status).toBe(503)
     expect(f.registrationOperationStore.reserve).toHaveBeenCalledOnce()
@@ -220,7 +220,7 @@ describe('W02 registration operation command route', () => {
       REGISTRATION_GLOBAL_BUDGET_PER_MINUTE: '100',
       REGISTRATION_GLOBAL_BUDGET_PER_HOUR: '1000',
       REGISTRATION_GLOBAL_BUDGET_PER_DAY: '5000',
-      AUTH_SESSION_WRITE_LIMITER: { limit: vi.fn(async () => ({ success: true })) },
+      AUTH_REGISTRATION_LIMITER: { limit: vi.fn(async () => ({ success: true })) },
     } as never, f.runtime, f.authHandler)
     expect(response.status).toBe(503)
     expect(response.headers.get('retry-after')).toBe('90')
