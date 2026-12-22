@@ -156,3 +156,11 @@ Audited against main after PR #2694 and PR #2695 were merged. This is source-lev
 - Production is therefore an exact ordered manifest prefix through order 770; prefix drift is no longer an evidenced blocker. Orders 780 and 800–850 remain unapplied.
 - The full local PostgreSQL 18 exact-manifest rehearsal is recorded in REG-S2. Neither that rehearsal nor this SELECT-only prefix check authorizes remote migration apply.
 - No production DDL/DML, deployment, secret read or traffic change occurred.
+### REG-S1/S2 — production consent schema and reader crosswalk (2026-12-22)
+
+- Read-only production catalog inspection found `public.consents` has 16 columns and 14 indexes, with zero rows. Its only table constraint is the primary key; there are no CHECK, FK, additional UNIQUE constraints, non-internal triggers, RLS policies or dependent views. The catalog therefore proves physical shape/index presence, not database-enforced consent immutability, legal state transitions, subject referential integrity or retention enforcement.
+- Current-main source references identify W02's `registration-consent-postgres.ts`, wired by W02 runtime and registration command, as the current registration writer. The old W01 `registration-persistence.ts` remains a writer implementation but no active public registration-handler callsite was found in indexed current-main source. It remains referenced by the isolated W01 PostgreSQL rehearsal and tests. W08 only verifies table presence; media E2E uses it for synthetic-fixture cleanup.
+- This is source-level inventory only. Deployed/external readers and rollback binaries remain unknown; no old helper or route is deleted.
+- Ownership is split across layers: W02 current logical registration writer; W01 historical migration author/manifest owner at order 760; `neondb_owner` physical PostgreSQL owner; `luckread_runtime` shared DML role. Shared ACL does not prove logical ownership or migration stewardship transfer. No transfer is approved by this evidence PR.
+- Next required work: reviewed ownership/lifecycle/rollback crosswalk; design and disposable PostgreSQL tests for DB-level consent semantic enforcement; retention/erasure workflow evidence; deployed/external reader inventory.
+- Safety: SELECT-only catalog/count queries. No consent values, grants, schema, secrets, Worker deployment or production data were changed.
