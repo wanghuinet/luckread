@@ -592,7 +592,7 @@
       "limitations": "Focused GPT-6 code-path review, not independent third-party review or formal GitHub approval. Current-head PostgreSQL 18 rehearsal and CI must pass before any manual production dispatch."
     },
     "reviewedPullRequest": 2756,
-    "reviewedChangeSummary": "Reviewed exact D1-01 runtime prefix through order 850; order 860 legacy envelope retirement remains deferred. Verified W01 internal-only registration gate, versioned email verification completion routing, and no changes to schema migration artifacts or remote execution behavior."
+    "reviewedChangeSummary": "Reviewed the D1-01 runtime-readiness change: W01/W02 deployment gates now require the exact reviewed schema prefix through order 850, explicitly defer legacy-envelope retirement at order 860, and verify the W02 runtime columns/tables needed by the prefix. Confirmed the change does not modify migration artifacts, runner execution, database contents, or remote DDL behavior."
   },
   "verificationEvidence": {
     "fullD1_01LocalPostgres18Rehearsal": {
