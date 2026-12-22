@@ -30,7 +30,13 @@ const env = {
 
 function fixture() {
   const registrationRollbackStore = {
-    findIdentityByEmail: vi.fn(async () => null),
+    findIdentityByEmail: vi.fn(async () => null as {
+      id: string
+      email: string
+      username: string | null
+      accountState: string
+      emailVerified: boolean
+    } | null),
     confirmIdentity: vi.fn(async () => ({
       identityById: {
         id: 'user-123',
