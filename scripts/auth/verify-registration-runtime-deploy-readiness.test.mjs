@@ -131,3 +131,34 @@ test('registration deploy preflight does not require a W01 fingerprint secret af
   })
   assert.equal(result.ready, true)
 })
+
+
+test('registration deploy preflight rejects malformed policy version identifiers in source config', () => {
+  const result = evaluateRegistrationDeployReadiness({
+    w01Config,
+    w02Config: { ...w02Config, vars: { ...w02Config.vars, REGISTRATION_GLOBAL_BUDGET_POLICY_VERSION: 'invalid policy/version' } },
+    secretNamesByWorker,
+    deployedSettingsByWorker,
+  })
+  assert.equal(result.ready, false)
+  assert.ok(result.errors.some((error) => error.includes('valid version identifier')))
+})
+
+test('registration deploy preflight rejects malformed deployed policy version identifiers', () => {
+  const result = evaluateRegistrationDeployReadiness({
+    w01Config,
+    w02Config,
+    secretNamesByWorker,
+    deployedSettingsByWorker: {
+      ...deployedSettingsByWorker,
+      'luckread-w02': {
+        bindings: deployedSettingsByWorker['luckread-w02'].bindings.map((binding) =>
+          binding.name === 'REGISTRATION_GLOBAL_BUDGET_POLICY_VERSION'
+            ? { ...binding, text: 'invalid policy/version' }
+            : binding),
+      },
+    },
+  })
+  assert.equal(result.ready, false)
+  assert.ok(result.errors.some((error) => error.includes('valid version identifier')))
+})

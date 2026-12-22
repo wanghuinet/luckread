@@ -32,7 +32,12 @@ export function evaluateRegistrationDeployReadiness({ w01Config, w02Config, secr
       errors.push('W02 deploy config is missing approved policy variable ' + name)
       continue
     }
-    if (name === 'REGISTRATION_GLOBAL_BUDGET_POLICY_VERSION') continue
+    if (name === 'REGISTRATION_GLOBAL_BUDGET_POLICY_VERSION') {
+      if (!/^[a-z0-9][a-z0-9._-]{0,127}$/.test(String(value))) {
+        errors.push('W02 policy variable ' + name + ' must be a valid version identifier')
+      }
+      continue
+    }
     if (!/^[1-9][0-9]*$/.test(String(value))) {
       errors.push('W02 policy variable ' + name + ' must be a positive integer')
     }
@@ -63,6 +68,8 @@ export function evaluateRegistrationDeployReadiness({ w01Config, w02Config, secr
         const value = deployedVars.get(name)
         if (value === undefined || value === null || String(value).trim() === '') {
           errors.push('W02 deployed settings are missing approved policy variable ' + name)
+        } else if (name === 'REGISTRATION_GLOBAL_BUDGET_POLICY_VERSION' && !/^[a-z0-9][a-z0-9._-]{0,127}$/.test(String(value))) {
+          errors.push('W02 deployed policy variable ' + name + ' must be a valid version identifier')
         } else if (name !== 'REGISTRATION_GLOBAL_BUDGET_POLICY_VERSION' && !/^[1-9][0-9]*$/.test(String(value))) {
           errors.push('W02 deployed policy variable ' + name + ' must be a positive integer')
         }
