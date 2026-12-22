@@ -554,3 +554,172 @@ neon_runtime_role_and_legacy_table_acl_snapshot:
     - "No user rows or consent values were selected."
     - "No role membership, password, secret or connection string was read."
     - "No grants, ownership, schema or data were changed."
+
+registration_route_table_migration_binding_test_crosswalk:
+  inspected_main_sha: "f066f79a43df4794435ec467b4c3ef8bf1c6c7fd"
+  public_client_and_ingress:
+    expo_app:
+      owner: "app"
+      source:
+        - "app/app/register.tsx"
+        - "app/lib/auth-flow-api.ts#registerWithEmail"
+      target: "W01 POST /auth/register"
+      tests:
+        - "app/lib/auth-flow-api.test.ts (if present in current tree; exact file must be verified before relying on it)"
+      deployed_build_evidence: "NOT_AVAILABLE"
+    w01_website:
+      owner: "W01"
+      source:
+        - "workers/W01-payload/src/app/(frontend)/register/RegisterForm.tsx"
+        - "workers/W01-payload/src/app/api/v1/auth/register/route.ts"
+        - "workers/W01-payload/src/app/auth/register/route.ts"
+      target: "W01 public ingress -> W02 POST /internal/auth/registration/execute"
+      tests:
+        - "workers/W01-payload/tests/int/auth-registration-idempotency.int.spec.ts"
+        - "workers/W01-payload/tests/int/auth-registration-legacy-route-boundary.int.spec.ts"
+        - "workers/W01-payload/tests/int/auth-registration-turnstile-ui.int.spec.ts"
+      deployed_build_evidence: "NOT_AVAILABLE"
+  w01_ingress:
+    owner: "W01"
+    source:
+      - "workers/W01-payload/src/app/auth/register/route.ts"
+      - "workers/W01-payload/src/app/api/v1/auth/register/route.ts"
+      - "workers/W01-payload/src/app/api/auth/[...segments]/route.ts"
+    behavior:
+      - "Bounded public registration request, idempotency key and captcha token."
+      - "Single W02_AUTH Service Binding request to W02 /internal/auth/registration/execute."
+      - "Raw Better Auth sign-up and verification-send public catch-all paths remain denied."
+    bindings:
+      - "workers/W01-payload/wrangler.jsonc: HYPERDRIVE"
+      - "workers/W01-payload/wrangler.jsonc: W02_AUTH"
+      - "workers/W01-payload/wrangler.jsonc: AUTH_REGISTER_LIMITER"
+    tests:
+      - "workers/W01-payload/tests/int/auth-registration-idempotency.int.spec.ts"
+      - "workers/W01-payload/tests/int/auth-registration-legacy-route-boundary.int.spec.ts"
+      - "workers/W01-payload/tests/int/auth-registration-turnstile-ui.int.spec.ts"
+  w02_identity_authority:
+    owner: "W02"
+    source:
+      - "workers/W02-identity/src/index.ts"
+      - "workers/W02-identity/src/auth/registration-operation-route.ts"
+      - "workers/W02-identity/src/neon/registration-operation-command.ts"
+      - "workers/W02-identity/src/neon/registration-operation-postgres.ts"
+      - "workers/W02-identity/src/neon/registration-consent-postgres.ts"
+      - "workers/W02-identity/src/auth/registration-abuse-guard.ts"
+    bindings_and_runtime_contract:
+      - "workers/W02-identity/wrangler.jsonc: HYPERDRIVE"
+      - "workers/W02-identity/wrangler.jsonc: AUTH_SESSION_WRITE_LIMITER"
+      - "workers/W02-identity/src/auth/identity-provider-contract.ts: REGISTRATION_FINGERPRINT_KEY_K1"
+      - "workers/W02-identity/src/auth/identity-provider-contract.ts: TURNSTILE_SECRET_KEY"
+      - "workers/W02-identity/src/auth/identity-provider-contract.ts: RESEND_API_KEY and RESEND_WEBHOOK_SECRET"
+      - "workers/W02-identity/src/auth/identity-provider-contract.ts: REGISTRATION_GLOBAL_BUDGET_POLICY_VERSION and PER_MINUTE/PER_HOUR/PER_DAY"
+    tests:
+      - "workers/W02-identity/src/auth/registration-operation-route.test.ts"
+      - "workers/W02-identity/src/neon/registration-operation-command.test.ts"
+      - "workers/W02-identity/src/neon/registration-operation-postgres.test.ts"
+      - "workers/W02-identity/src/neon/registration-consent-postgres.test.ts"
+      - "workers/W02-identity/src/auth/registration-abuse-guard.test.ts"
+      - "workers/W02-identity/src/auth/registration-fingerprint.test.ts"
+      - "workers/W02-identity/src/neon/registration-global-budget-postgres.test.ts"
+      - "workers/W02-identity/src/auth/email-verification-send-budget.test.ts"
+      - "workers/W02-identity/src/neon/email-verification-send-budget-postgres.test.ts"
+  persistence_and_migration_ownership:
+    manifest: "contracts/database/neon-d1-01-migration-manifest.v1.json"
+    runner: "scripts/neon/run-schema-migrations.mjs"
+    ledger: "public.neon_schema_migration_ledger"
+    entries:
+      - order: 760
+        migration: "D1-01-W01-AUTH-001-REGISTRATION-BATCH-0001"
+        owner: "W01"
+        artifact: "workers/W01-payload/src/neon-postgres-migrations-d1-01/0001_w01_auth001_registration_batch.sql"
+        creates:
+          - "public.auth_registration_envelopes"
+          - "public.consents"
+        tests_or_rehearsals:
+          - "workers/W01-payload/scripts/neon/rehearse-auth001-registration-neon-postgres-runtime.mjs"
+          - "workers/W01-payload/tests/int/auth-registration-idempotency.int.spec.ts"
+      - order: 780
+        migration: "D1-01-W01-AUTH-001-STALE-RESERVATION-LEASE-0002"
+        owner: "W01"
+        artifact: "workers/W01-payload/src/neon-postgres-migrations-d1-01/0002_w01_auth001_stale_reservation_lease.sql"
+        creates_or_changes:
+          - "auth_registration_envelopes.fencing_generation"
+          - "auth_registration_envelopes.fencing_token"
+          - "auth_registration_envelopes.lease_expires_at"
+        tests_or_rehearsals:
+          - "workers/W01-payload/scripts/neon/rehearse-auth001-registration-neon-postgres-runtime.mjs"
+      - order: 800
+        migration: "D1-01-W02-0012_AUTH_REGISTRATION_AUTHORITY"
+        owner: "W02"
+        artifact: "workers/W02-identity/src/neon-postgres-migrations/0012_auth_registration_authority.sql"
+        creates:
+          - "auth_registration_operations"
+          - "auth_registration_projection_outbox"
+        tests:
+          - "workers/W02-identity/src/neon/registration-operation-postgres.test.ts"
+      - order: 810
+        migration: "D1-01-W02-0013_AUTH_REGISTRATION_RISK_DECISIONS"
+        owner: "W02"
+        artifact: "workers/W02-identity/src/neon-postgres-migrations/0013_auth_registration_risk_decisions.sql"
+        creates:
+          - "auth_registration_risk_decisions"
+        tests:
+          - "workers/W02-identity/src/neon/registration-operation-postgres.test.ts"
+          - "workers/W02-identity/src/neon/registration-risk-decision-postgres-runtime-rehearsal.ts"
+      - order: 820
+        migration: "D1-01-W02-0014_AUTH_EMAIL_VERIFICATION_SEND_BUDGET"
+        owner: "W02"
+        artifact: "workers/W02-identity/src/neon-postgres-migrations/0014_auth_email_verification_send_budget.sql"
+        creates:
+          - "auth_email_verification_send_budgets"
+        tests:
+          - "workers/W02-identity/src/neon/email-verification-send-budget-postgres.test.ts"
+          - "workers/W02-identity/src/neon/email-verification-send-budget-postgres-runtime-rehearsal.ts"
+      - order: 830
+        migration: "D1-01-W02-0015_AUTH_REGISTRATION_GLOBAL_BUDGETS"
+        owner: "W02"
+        artifact: "workers/W02-identity/src/neon-postgres-migrations/0015_auth_registration_global_budgets.sql"
+        creates:
+          - "auth_registration_global_budgets"
+        tests:
+          - "workers/W02-identity/src/neon/registration-global-budget-postgres.test.ts"
+      - order: 840
+        migration: "D1-01-W02-0016_DEVELOPER_APP_REGISTRY"
+        owner: "W02"
+        artifact: "workers/W02-identity/src/neon-postgres-migrations/0016_developer_app_registry.sql"
+        disposition: "Adjacent W02 schema in the shared ordered D1-01 manifest; not a registration-only table."
+      - order: 850
+        migration: "D1-01-W02-0017_AUTH_LOGIN_ACCOUNT_SPRAY_BUDGET"
+        owner: "W02"
+        artifact: "workers/W02-identity/src/neon-postgres-migrations/0017_auth_login_account_spray_budget.sql"
+        disposition: "Adjacent login anti-abuse schema in the shared ordered D1-01 manifest; not a registration-only table."
+  legacy_and_historical_data:
+    public_consents:
+      logical_writer: "W02 workers/W02-identity/src/neon/registration-consent-postgres.ts"
+      historical_migration_steward: "W01 order 760"
+      current_runtime_reader_writer_role: "luckread_runtime has DML ACL arwd; table owner is neondb_owner."
+      ownership_status: "NOT_TRANSFERRED; requires reviewed logical ownership and migration stewardship decision."
+    auth_registration_envelopes:
+      logical_legacy_writer: "W01 workers/W01-payload/src/auth/registration-persistence.ts"
+      active_public_request_writer: false
+      remaining_reference: "W01 PostgreSQL rehearsal script and migration/evidence workflows."
+      production_state: "Table exists but fencing migration 780 is not in the production ledger; lease/fencing columns are absent."
+    auth_registration_projection_outbox:
+      schema_origin: "W02 migration 0012 at manifest order 800."
+      post_s5_runtime_writer: "No registration-time projection payload is produced after PR #2692."
+      remaining_code: "Generic claim/ack/retry helpers remain in registration-operation-postgres.ts."
+      current_consumer_callsite: "No current-main callsite found for claimProjectionEvents/acknowledgeProjectionEvent/retryProjectionEvent/replayDeadProjectionEvent."
+      production_state: "Table absent because migration 800 is not applied."
+      disposition: "Do not remove from the committed migration or drop until deployed-reader/retention and manifest-history review is completed."
+  acceptance_reconciliation:
+    repository_crosswalk: "SOURCE_PATHS_AND_TESTS_MAPPED"
+    production_runtime_parity: "NOT_VERIFIED; live ledger ends at 770."
+    deployed_client_builds: "NOT_VERIFIED"
+    legacy_endpoint_traffic: "NOT_VERIFIED"
+    consent_logical_ownership_transfer: "NOT_APPROVED"
+    schema_retention_and_rollback: "NOT_VERIFIED"
+    overall_reg_s1: "IN_PROGRESS"
+  caveats:
+    - "The Expo test path listed in earlier drafts is not asserted here; only tests confirmed in the current tree are listed."
+    - "A source search with no match is not proof of absence in deployed or external callers."
+    - "A source binding declaration or Cloudflare architecture diagram is not proof of request traffic."
