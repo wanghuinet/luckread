@@ -22,7 +22,8 @@ describe('Better Auth post-commit user lifecycle compensation', () => {
 
     await runPostCommitUserCreateLifecycle(user, adapters)
 
-    expect(adapters.afterUserCreated).toHaveBeenCalledExactlyOnceWith(user.id)
+    expect(adapters.afterUserCreated).toHaveBeenCalledTimes(1)
+    expect(adapters.afterUserCreated).toHaveBeenCalledWith(user.id)
     expect(adapters.rollbackUserCreated).not.toHaveBeenCalled()
   })
 
@@ -33,7 +34,8 @@ describe('Better Auth post-commit user lifecycle compensation', () => {
     })
 
     await expect(runPostCommitUserCreateLifecycle(user, adapters)).rejects.toBe(failure)
-    expect(adapters.rollbackUserCreated).toHaveBeenCalledExactlyOnceWith({
+    expect(adapters.rollbackUserCreated).toHaveBeenCalledTimes(1)
+    expect(adapters.rollbackUserCreated).toHaveBeenCalledWith({
       userId: user.id,
       email: user.email,
       username: user.username,
