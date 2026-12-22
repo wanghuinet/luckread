@@ -209,3 +209,13 @@ Audited against main after PR #2694 and PR #2695 were merged. This is source-lev
 - The bridge is a source candidate, not a built/staged/deployed artifact. Exact build, W01 PG18 fencing test, W02 legacy-route compatibility E2E, W01 thin-ingress E2E, secrets/config, Hyperdrive, branch protection, external callers and explicit production approval remain blockers.
 - No production database, Worker, secret, configuration or traffic was changed; registration was not paused.
 
+
+### REG-S3/S4 — current W01/W02 binding-name presence audit (2026-12-22)
+
+- Read-only Cloudflare script-settings API returned names/types only; no secret values were read.
+- W01 current settings include `AUTH_REGISTER_LIMITER`, `HYPERDRIVE` and `W02_AUTH`, but not `REGISTRATION_FINGERPRINT_KEY_K1`.
+- W02 current settings include `AUTH_SESSION_WRITE_LIMITER`, `HYPERDRIVE`, `RESEND_API_KEY` and `AUTH_EMAIL_FROM`; absent names are `REGISTRATION_FINGERPRINT_KEY_K1`, `TURNSTILE_SECRET_KEY`, `RESEND_WEBHOOK_SECRET`, `REGISTRATION_GLOBAL_BUDGET_POLICY_VERSION`, `REGISTRATION_GLOBAL_BUDGET_PER_MINUTE`, `REGISTRATION_GLOBAL_BUDGET_PER_HOUR`, and `REGISTRATION_GLOBAL_BUDGET_PER_DAY`.
+- W01 and W02 each require an independently generated value under the same `REGISTRATION_FINGERPRINT_KEY_K1` binding name. The W01 value must never be copied to W02. W02 uses its independent value for registration fingerprints and keyed registration/login abuse pseudonyms.
+- W02 `RESEND_API_KEY` and `AUTH_EMAIL_FROM` are present, but the webhook signing secret is not. The public App/H5/Web Turnstile site keys are build-time client settings and are not established by a Worker settings query.
+- These are current source deployment prerequisites; because active W01 v152/W02 v61 bundles predate the new implementation, the missing settings are not asserted to be the root cause of historical 503 samples.
+- No secret values, request data or database credentials were read. No Worker setting, secret, deployment or production traffic was changed. REG-S3 remains BLOCKED and REG-S4 remains IN_PROGRESS.
