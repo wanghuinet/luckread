@@ -31,7 +31,7 @@
       },
       {
         "path": ".github/workflows/neon-d1-01-reviewed-remote-schema-apply.yml",
-        "gitBlobSha1": "26e21e3062f6f99f8ccacee4c22d1c67ee5fed3c"
+        "gitBlobSha1": "68228cf690dd28653db949e424aa84653c6adf6c"
       },
       {
         "path": ".github/workflows/neon-d1-01-w02-better-auth-schema.yml",
@@ -139,7 +139,7 @@
       },
       {
         "path": "scripts/neon/d1-01-migration-manifest.mjs",
-        "gitBlobSha1": "5e4e9fd834459f4034accee79c5bd2af59743dab"
+        "gitBlobSha1": "1da4e81d7a09de3ffbf327f34c32dd28bd04ea23"
       },
       {
         "path": "scripts/neon/d1-01/0001_schema_migration_ledger.sql",
@@ -400,6 +400,10 @@
       {
         "path": "workers/W08-creator/src/neon-postgres-migrations/0001_w08_d1_01_creator_authorization.sql",
         "gitBlobSha1": "ef682b09266b70a6c4be6c53e03adbb888938581"
+      },
+      {
+        "path": "scripts/neon/d1-01-migration-manifest.test.mjs",
+        "gitBlobSha1": "b7d2bf486f7124d03bf9159f4ae8634a528ce7fd"
       }
     ],
     "controlsChecked": [
@@ -736,8 +740,8 @@
       "reviewer": "GPT-6",
       "reviewedPullRequestNumber": 2745,
       "reviewedPullRequestHeadSha": "c086db464e3361555841053f582af389fd5d8a2c",
-      "scope": "Compared all 31 entries shared by the historical pre-append D1-01 manifest and current 39-entry manifest. Order 760 was the sole changed field in that shared prefix: sourcePaths had been reduced from three paths to one. Restored the exact historical three paths; no migration SQL, checksum override, ledger mutation, or production data operation.",
-      "result": "HISTORICAL_MANIFEST_ENTRY_RESTORED_SOURCE_PIN_REFRESHED",
+      "scope": "Compared all 31 entries shared by the historical pre-append D1-01 manifest and current 39-entry manifest. Order 760 was the sole changed field in that shared prefix: sourcePaths had been reduced from three paths to one. Restored the exact historical three paths; no migration SQL, checksum override, ledger mutation, or production data operation. Added a narrowly scoped validator exception for this exact retired source path only, preserving the original manifest metadata without resurrecting retired W01 runtime code; added regression tests and wired them into the protected runner workflow.",
+      "result": "HISTORICAL_MANIFEST_ENTRY_RESTORED_RETIRED_SOURCE_EXCEPTION_TESTED_SOURCE_PINS_REFRESHED",
       "formalGitHubReviewSubmissions": 0,
       "findings": [],
       "limitations": "Focused source and history reconciliation, not an independent third-party review. Current PR CI and PostgreSQL 18 rehearsal must pass before the protected production schema-prefix workflow is rerun."
