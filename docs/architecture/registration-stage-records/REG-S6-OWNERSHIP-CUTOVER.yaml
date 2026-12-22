@@ -447,3 +447,54 @@ production_existing_data_preservation_readback_2026_12_22:
     status: "NOT_EXECUTED; PROTECTED_MANUAL_DISPATCH_AND_ENV_APPROVAL_REQUIRED"
     remote_ddl_executed: false
     production_cutover_authorized: false
+
+
+postflight_reconciliation_after_pr_2746_2026_12_22:
+  status: "SCHEMA_PREFIX_790_830_APPLIED; W02_SCHEMA_VERIFIER_FIXED; RUNTIME_CUTOVER_STILL_BLOCKED"
+  source_commit: "2366be5382664d8c8c6632bdfcafe8e8e1c42597"
+  pull_request:
+    number: 2746
+    merged: true
+    merge_commit: "2366be5382664d8c8c6632bdfcafe8e8e1c42597"
+    exact_head: "fe52793b1ab6bc58d5e040331a17fb3f98ea7b23"
+    ci: { total: 33, success: 27, skipped: 3, failure: 0, pending: 0 }
+  production_schema_readback:
+    source: "Protected workflow run 51047381040 postflight artifacts; execution github-51047381040-1"
+    ledger:
+      status: "D1_01_SHARED_LEDGER_REMOTE_VERIFY_PASS"
+      rows: 36
+      max_order: 830
+      applied_orders: [790, 800, 810, 820, 830]
+      append_only_ledger_verified: true
+      production_d1_touched: false
+      business_data_imported: false
+      production_cutover_authorized: false
+    preserved_counts:
+      auth_registration_envelopes: 2
+      role_assignments: 10
+      role_authorization_versions: 10
+    w01_schema_postflight:
+      status: "W01_PAYLOAD_NEON_SCHEMA_PASS"
+      failures: []
+      read_only_transaction_verified: true
+      read_only_transaction_rolled_back: true
+      production_authority_changed: false
+      business_data_imported: false
+  correction:
+    - "PR #2746 removes the incorrect zero-row assumption for Better Auth core tables."
+    - "Production postflight is limited to read-only schema/catalog verification; DML integration probes are excluded."
+  remaining_cutover_blockers:
+    - "Order 860 drops auth_registration_envelopes. Do not apply it while 2 IN_PROGRESS rows remain; preserve and reconcile these records first. Order 860 remains unauthorized."
+    - "Production Worker deployment/source parity and staging E2E remain unverified."
+    - "The latest read-only Worker settings inventory reported W02 AUTH_REGISTRATION_LIMITER missing; reconcile before deployment."
+    - "Turnstile client build-time site keys and approved staging runtime configuration/E2E remain unverified."
+    - "REG-S3 support/appeal owner, false-positive recovery exercise and independent security review remain outstanding."
+    - "REG-S4 W01-to-W02 staging runtime and App/H5/Web E2E remain outstanding."
+    - "REG-S7 exact-release acceptance and REG-S8 independent V1 security release review remain outstanding."
+  safety:
+    no_worker_deployment: true
+    no_secret_or_binding_mutation: true
+    no_traffic_cutover: true
+    no_business_data_mutation: true
+    order_840_850_860_applied: false
+    production_cutover_authorized: false
