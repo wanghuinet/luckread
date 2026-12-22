@@ -16,7 +16,7 @@
     "reviewer": "GPT-6",
     "reviewType": "GPT-6 code-path audit plus current-SHA CI evidence reconciliation",
     "reviewedAt": "2026-12-22",
-    "reviewedMainSha": "a881c13f2e6259d0800324164e4acc0b772a7c6a",
+    "reviewedMainSha": "7457c1c7e6a33be54dc23e2050a762ad9409c39e",
     "implementationMergeSha": "37f19bf7e8bded795e2a8996639bb6ea8dbc5a49",
     "postflightTargetFixMergeSha": "279549700211df85c0eaf92ceb488122722e2f31",
     "result": "NO_BLOCKING_FINDINGS",
@@ -31,7 +31,7 @@
       },
       {
         "path": ".github/workflows/neon-d1-01-reviewed-remote-schema-apply.yml",
-        "gitBlobSha1": "26e21e3062f6f99f8ccacee4c22d1c67ee5fed3c"
+        "gitBlobSha1": "68228cf690dd28653db949e424aa84653c6adf6c"
       },
       {
         "path": ".github/workflows/neon-d1-01-w02-better-auth-schema.yml",
@@ -59,7 +59,7 @@
       },
       {
         "path": "contracts/database/neon-d1-01-migration-manifest.v1.json",
-        "gitBlobSha1": "b36387d505e1e6c5f276e4c1d70e17b294379053"
+        "gitBlobSha1": "6a5885f32386ad8f0218f957d74b3bae456d3dae"
       },
       {
         "path": "contracts/database/neon-d1-01-schema-sources.v1.json",
@@ -139,7 +139,7 @@
       },
       {
         "path": "scripts/neon/d1-01-migration-manifest.mjs",
-        "gitBlobSha1": "5e4e9fd834459f4034accee79c5bd2af59743dab"
+        "gitBlobSha1": "1da4e81d7a09de3ffbf327f34c32dd28bd04ea23"
       },
       {
         "path": "scripts/neon/d1-01/0001_schema_migration_ledger.sql",
@@ -400,6 +400,10 @@
       {
         "path": "workers/W08-creator/src/neon-postgres-migrations/0001_w08_d1_01_creator_authorization.sql",
         "gitBlobSha1": "ef682b09266b70a6c4be6c53e03adbb888938581"
+      },
+      {
+        "path": "scripts/neon/d1-01-migration-manifest.test.mjs",
+        "gitBlobSha1": "b7d2bf486f7124d03bf9159f4ae8634a528ce7fd"
       }
     ],
     "controlsChecked": [
@@ -572,7 +576,7 @@
         "limitations": "Focused test-only follow-up by GPT-6 under repository-owner authorization; not an independent third-party review or formal GitHub approval. Remote Neon DDL remains unexecuted."
       }
     ],
-    "scope": "Re-reviewed the protected D1-01 remote runner and narrowed its only enabled production mode to the exact W02 registration schema prefix through order 830. The contiguous prefix includes order 790 solely as the declared prerequisite of order 800, then registration authority, risk-decision, email-verification-budget and global-budget migrations at orders 800-830. Orders 840 DeveloperApp registry, 850 login account spray budget and 860 legacy W01 envelope retirement are explicitly excluded. Production cutover remains unauthorized. Remote apply remains protected by main-only workflow_dispatch, exact confirmation, AUTH-007 dual-reviewer environment admission, immutable source SHA, TLS verify-full/channel binding, advisory lock, exact manifest/checksum/prefix validation, per-migration DDL+ledger transaction and read-only postflight. Follow-up: production read-only counts found 10 Better Auth user/account rows, 10 role_assignments, 10 role_authorization_versions and 2 unexpired IN_PROGRESS auth_registration_envelopes. The runner now explicitly preserves these three existing business tables, captures preflight/postflight counts and rejects any decrease; all other business tables, including newly created registration tables, remain subject to the zero-row assertion. No data import, replay, backfill, delete, truncate or DML is performed.",
+    "scope": "Re-reviewed the protected D1-01 remote runner and narrowed its only enabled production mode to the exact W02 registration schema prefix through order 830. The contiguous prefix includes order 790 solely as the declared prerequisite of order 800, then registration authority, risk-decision, email-verification-budget and global-budget migrations at orders 800-830. Orders 840 DeveloperApp registry, 850 login account spray budget and 860 legacy W01 envelope retirement are explicitly excluded. Production cutover remains unauthorized. Remote apply remains protected by main-only workflow_dispatch, exact confirmation, AUTH-007 dual-reviewer environment admission, immutable source SHA, TLS verify-full/channel binding, advisory lock, exact manifest/checksum/prefix validation, per-migration DDL+ledger transaction and read-only postflight. Follow-up: production read-only counts found 10 Better Auth user/account rows, 10 role_assignments, 10 role_authorization_versions and 2 unexpired IN_PROGRESS auth_registration_envelopes. The runner now explicitly preserves these three existing business tables, captures preflight/postflight counts and rejects any decrease; all other business tables, including newly created registration tables, remain subject to the zero-row assertion. No data import, replay, backfill, delete, truncate or DML is performed. Focused follow-up on PR #2745: compared the original 31 manifest entries with the pre-append baseline commit 7c5c5076851045720fef7421c4380859839f15f8, confirmed order 760 was the only historical entry drift and restored its exact three sourcePaths. The SQL artifact and all other original entry fields remain unchanged; no production ledger or data was modified.",
     "preservationGuardFollowUp": {
       "reviewedAt": "2026-12-22",
       "reviewer": "GPT-6",
@@ -730,6 +734,17 @@
       "formalGitHubReviewSubmissions": 0,
       "findings": [],
       "limitations": "Focused source review, not independent third-party review. Exact-head CI and PostgreSQL 18 rehearsal required. No remote Neon DDL or production Worker deployment."
+    },
+    "historicalManifestMetadataRepair": {
+      "reviewedAt": "2026-12-22",
+      "reviewer": "GPT-6",
+      "reviewedPullRequestNumber": 2745,
+      "reviewedPullRequestHeadSha": "c086db464e3361555841053f582af389fd5d8a2c",
+      "scope": "Compared all 31 entries shared by the historical pre-append D1-01 manifest and current 39-entry manifest. Order 760 was the sole changed field in that shared prefix: sourcePaths had been reduced from three paths to one. Restored the exact historical three paths; no migration SQL, checksum override, ledger mutation, or production data operation. Added a narrowly scoped validator exception for this exact retired source path only, preserving the original manifest metadata without resurrecting retired W01 runtime code; added regression tests and wired them into the protected runner workflow.",
+      "result": "HISTORICAL_MANIFEST_ENTRY_RESTORED_RETIRED_SOURCE_EXCEPTION_TESTED_SOURCE_PINS_REFRESHED",
+      "formalGitHubReviewSubmissions": 0,
+      "findings": [],
+      "limitations": "Focused source and history reconciliation, not an independent third-party review. Current PR CI and PostgreSQL 18 rehearsal must pass before the protected production schema-prefix workflow is rerun."
     }
   },
   "limitations": [

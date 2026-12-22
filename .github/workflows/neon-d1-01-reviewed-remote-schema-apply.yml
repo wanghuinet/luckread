@@ -17,6 +17,7 @@ on:
       - 'scripts/neon/run-schema-migrations.test.mjs'
       - 'scripts/neon/assert-d1-01-migration-ledger-ready.mjs'
       - 'scripts/neon/d1-01-migration-manifest.mjs'
+      - 'scripts/neon/d1-01-migration-manifest.test.mjs'
       - 'contracts/database/neon-d1-01-migration-manifest.v1.json'
       - 'contracts/database/neon-schema-migration-ledger.v1.json'
       - 'workers/W01-payload/scripts/neon/**'
@@ -95,7 +96,7 @@ jobs:
           node --check scripts/neon/run-schema-migrations.mjs
           node --check scripts/neon/remote-runner-review.mjs
           node --check scripts/neon/plan-d1-01-schema-migrations.mjs
-          node --test scripts/neon/run-schema-migrations.test.mjs scripts/neon/remote-runner-review.test.mjs scripts/neon/plan-d1-01-schema-migrations.test.mjs workers/W02-identity/scripts/neon/verify-schema-database-target.test.mjs
+          node --test scripts/neon/d1-01-migration-manifest.test.mjs scripts/neon/run-schema-migrations.test.mjs scripts/neon/remote-runner-review.test.mjs scripts/neon/plan-d1-01-schema-migrations.test.mjs workers/W02-identity/scripts/neon/verify-schema-database-target.test.mjs
           node scripts/neon/assert-d1-01-migration-ledger-ready.mjs --assert-runner-ready
 
   apply:
