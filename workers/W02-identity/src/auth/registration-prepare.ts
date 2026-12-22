@@ -228,8 +228,12 @@ export async function prepareRegistrationIdentity(input: {
     if (signUpResponse.status === 403 || errorCode(signUpPayload) === 'INVALID_ORIGIN') {
       throw new RegistrationPrepareError('INVALID_ORIGIN', 'registration origin is not trusted')
     }
-    const recovered = await resumeAfterUncertainSignup()
-    if (recovered) return recovered
+    // Only an ambiguous server outcome or a concurrent-create conflict can
+    // justify recovery. Respect explicit throttling and validation rejections.
+    if (signUpResponse.status === 409 || signUpResponse.status >= 500) {
+      const recovered = await resumeAfterUncertainSignup()
+      if (recovered) return recovered
+    }
     throw new RegistrationPrepareError('CONFLICT', 'registration identity is unavailable')
   }
   const proposedUserId = userIdFrom(signUpPayload)
