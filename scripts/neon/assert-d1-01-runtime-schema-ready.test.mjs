@@ -28,6 +28,10 @@ function readyAudit(throughOrder = Math.max(...manifest.entries.map((entry) => e
           presentColumns: ['redirect_eligible'],
           missingColumns: [],
         },
+        registrationRuntimeSchema: {
+          developerAppsTablePresent: throughOrder >= 840,
+          loginAccountSprayBudgetTablePresent: throughOrder >= 850,
+        },
       },
     },
   }
@@ -84,9 +88,25 @@ test('default full-manifest mode still requires every migration including order 
   assert.ok(result.errors.some((error) => error.includes('expected 39, observed 38')))
 })
 
-test('admits W01 from the safe shared prefix without requiring legacy envelope table retirement', () => {
-  const result = evaluateD101RuntimeReadiness({ manifest, audit: readyAudit(850), owners: ['W01'], throughOrder: 850 })
+test('admits coordinated W01/W02 deployment from the safe prefix without retiring legacy envelopes', () => {
+  const result = evaluateD101RuntimeReadiness({ manifest, audit: readyAudit(850), owners: ['W01', 'W02'], throughOrder: 850 })
   assert.equal(result.ready, true, result.errors.join('; '))
+})
+
+test('rejects W02 runtime readiness when order 840 is ledgered but developer_apps is absent', () => {
+  const audit = readyAudit(850)
+  audit.domains['D1-01'].registrationRuntimeSchema.developerAppsTablePresent = false
+  const result = evaluateD101RuntimeReadiness({ manifest, audit, owners: ['W02'], throughOrder: 850 })
+  assert.equal(result.ready, false)
+  assert.ok(result.errors.some((error) => error.includes('public.developer_apps')))
+})
+
+test('rejects W02 runtime readiness when order 850 is ledgered but login spray budget table is absent', () => {
+  const audit = readyAudit(850)
+  audit.domains['D1-01'].registrationRuntimeSchema.loginAccountSprayBudgetTablePresent = false
+  const result = evaluateD101RuntimeReadiness({ manifest, audit, owners: ['W02'], throughOrder: 850 })
+  assert.equal(result.ready, false)
+  assert.ok(result.errors.some((error) => error.includes('public.auth_login_account_spray_budgets')))
 })
 
 test('rejects W02 when the reviewed prefix is complete but redirect_eligible is absent', () => {
@@ -110,7 +130,7 @@ test('requires the canonical W02 runtime schema for coordinated W01/W02 deployme
 test('all D1-01 production runtime deployment workflows require the reviewed prefix through 850', () => {
   const cases = [
     ['.github/workflows/w02-deploy.yml', 'node scripts/neon/assert-d1-01-runtime-schema-ready.mjs W02 850'],
-    ['.github/workflows/w01-payload-app-deploy.yml', 'node scripts/neon/assert-d1-01-runtime-schema-ready.mjs W01 850'],
+    ['.github/workflows/w01-payload-app-deploy.yml', 'node scripts/neon/assert-d1-01-runtime-schema-ready.mjs W01_W02 850'],
     ['.github/workflows/w01-w02-binding-deploy.yml', 'node scripts/neon/assert-d1-01-runtime-schema-ready.mjs W01_W02 850'],
   ]
   for (const [workflowPath, command] of cases) {
