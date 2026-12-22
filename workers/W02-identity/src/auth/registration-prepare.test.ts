@@ -2,7 +2,6 @@ import { describe, expect, it, vi } from 'vitest'
 
 import {
   prepareRegistrationIdentity,
-  recoverExistingRegistrationIdentity,
   RegistrationPrepareError,
 } from './registration-prepare.js'
 import type {
