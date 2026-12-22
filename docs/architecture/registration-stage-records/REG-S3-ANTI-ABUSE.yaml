@@ -1104,3 +1104,47 @@ worker_binding_presence_audit_2026_12_22:
     settings_changed: false
     worker_deployed: false
     production_database_changed: false
+
+continuation_2026_12_22_registration_deploy_preflight:
+  status: IMPLEMENTED_CI_VERIFIED_RUNTIME_STILL_BLOCKED
+  implementation:
+    pull_request: 2731
+    pull_request_url: "https://github.com/wanghuinet/luckread/pull/2731"
+    merged_commit_sha: "4ffed3f3623cd4c04156a2fffc983f710046a3c6"
+    details:
+      - "Added a read-only deployment preflight to W02-only and coordinated W01/W02 deployment workflows."
+      - "Checks required Cloudflare secret names only; secret values are never retrieved."
+      - "Requires explicit W02 registration global-budget policy version and positive minute/hour/day caps; no default caps are invented."
+      - "Checks W01 AUTH_REGISTER_LIMITER and W02 AUTH_REGISTRATION_LIMITER in the production Wrangler configs."
+  test_automation:
+    pull_request: 2732
+    pull_request_url: "https://github.com/wanghuinet/luckread/pull/2732"
+    implementation_source_sha: "068f1aa1d53ec94597d4d4378b75e7dc70f6e741"
+    merged_commit_sha: "a26eef9b8fb2cfcb775ce8e5a4e40aa5a60832e2"
+    exact_head_ci:
+      - workflow: "CI Workflow Definition Validation"
+        result: PASS
+        run_id: 50984422055
+        required_steps:
+          - "Test registration runtime deployment preflight"
+          - "Lint only workflow definitions changed by this PR"
+      - workflow: "Development Admission Preflight"
+        result: PASS
+        run_id: 50984422081
+    test_coverage:
+      - "Complete secret inventory and explicit positive budget policy passes."
+      - "Missing required secret fails closed."
+      - "Missing or non-positive budget cap fails closed."
+      - "Missing registration edge limiter fails closed."
+      - "Actual checked-in W01/W02 production Wrangler configs parse and remain blocked when approved budget policy variables are absent."
+  runtime_disposition:
+    - "This preflight is a deployment guardrail, not proof of live W02 anti-abuse enforcement."
+    - "Production still lacks required W02 registration secret names and approved budget policy values; registration schema migrations remain unapplied."
+    - "No production secret values, Worker settings, Neon schema/data, Worker deployments or traffic were changed."
+    - "REG-S3 remains BLOCKED pending approved runtime prerequisites, staging/browser/iOS/Android challenge E2E, independent security review, and remaining operational acceptance evidence."
+  safety:
+    secret_values_read: false
+    production_settings_changed: false
+    production_migrations_run: false
+    worker_deployed: false
+    traffic_changed: false
