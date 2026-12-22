@@ -1,4 +1,6 @@
 import { getW02PostgresRuntime } from '../neon/runtime.js'
+import { runPostCommitUserCreateLifecycle, type BetterAuthPostgresLifecycleAdapters } from './post-commit-user-create-lifecycle.js'
+export type { BetterAuthPostgresLifecycleAdapters } from './post-commit-user-create-lifecycle.js'
 import { activateEmailVerifiedAccountPostgres } from '../neon/email-verification-activation-postgres.js'
 import { ensureBaseUserRolePostgres } from '../neon/role-assignment-postgres.js'
 import { APIError, createAuthMiddleware } from 'better-auth/api'
@@ -146,11 +148,6 @@ async function finalizeKnownMfaRejection(
 type BetterAuthDatabase = NonNullable<Parameters<typeof betterAuth>[0]['database']>
 
 export type BetterAuthPersistenceProfile = 'postgres-rehearsal' | 'postgres'
-
-export type BetterAuthPostgresLifecycleAdapters = {
-  afterUserCreated: (userId: string) => Promise<void>
-  afterEmailVerified?: (userId: string, now?: string) => Promise<unknown>
-}
 
 export const buildLuckReadAuth = (
   env: BetterAuthEnv,
@@ -618,7 +615,11 @@ export const buildLuckReadAuth = (
             after: async (user) => {
               const developmentDiagnostics = env.CLOUDFLARE_ENV?.trim().toLowerCase() === 'development'
               if (developmentDiagnostics) console.info(JSON.stringify({ event: 'w02.better_auth.role_materialization_started' }))
-              await postgresLifecycleAdapters.afterUserCreated(String(user.id))
+              await runPostCommitUserCreateLifecycle({
+                id: String(user.id),
+                email: String(user.email ?? ''),
+                username: typeof user.username === 'string' ? user.username : null,
+              }, postgresLifecycleAdapters)
               if (developmentDiagnostics) console.info(JSON.stringify({ event: 'w02.better_auth.role_materialization_completed' }))
             },
           },
@@ -787,8 +788,12 @@ export const createLuckReadAuth = (env: BetterAuthEnv) => {
     'postgres',
     runtime.mfaFactorStateStore,
     {
+      // Lifecycle callbacks deliberately expose completion, not Store result payloads.
       afterUserCreated: (userId) =>
         ensureBaseUserRolePostgres(runtime.pool, userId, new Date().toISOString()),
+      rollbackUserCreated: async ({ userId, email, username }) => {
+        await runtime.registrationRollbackStore.rollback({ userId, email, username })
+      },
       afterEmailVerified: (userId, now) =>
         activateEmailVerifiedAccountPostgres(runtime.pool, userId, now),
     },

@@ -35,6 +35,7 @@ import { createPostgresSessionLogoutStore } from '../../src/neon/session-logout-
 import { createPostgresSessionRevocationStore } from '../../src/neon/session-revocation-postgres-store.js'
 import { createPostgresPrincipalAuthorityStore } from '../../src/neon/principal-authority-postgres.js'
 import { deriveLoginAccountSprayKey, readLoginAccountSprayState } from '../../src/neon/login-account-spray-budget-postgres.js'
+import { createPostgresRegistrationRollbackStore } from '../../src/neon/registration-rollback-postgres.js'
 
 const scriptDir = path.dirname(fileURLToPath(import.meta.url))
 const workerRoot = path.resolve(scriptDir, '../..')
@@ -104,6 +105,80 @@ const withTimeout = async <T>(label: string, action: () => Promise<T>, timeoutMs
   }
 }
 
+async function runRegistrationFailureRollbackRehearsals(): Promise<string[]> {
+  // This harness is reached only after the explicit disposable-local-database guard above.
+  const rollbackStore = createPostgresRegistrationRollbackStore(postgresPool)
+  const suffix = randomUUID().replaceAll('-', '').slice(0, 16).toLowerCase()
+  const cases = [
+    {
+      label: 'native-adapter-transaction-account-insert-failure',
+      email: 'w02-tx-fail-' + suffix + '@example.test',
+      username: 'w02tx' + suffix,
+      password: 'W02-Tx-Fail-' + randomUUID().replaceAll('-', '').slice(0, 20),
+      table: '"account"',
+      trigger: 'w02_rehearsal_reject_account_insert',
+      fn: 'w02_rehearsal_reject_account_insert_fn',
+    },
+    {
+      label: 'post-commit-role-hook-compensation',
+      email: 'w02-role-fail-' + suffix + '@example.test',
+      username: 'w02role' + suffix,
+      password: 'W02-Role-Fail-' + randomUUID().replaceAll('-', '').slice(0, 20),
+      table: 'role_assignments',
+      trigger: 'w02_rehearsal_reject_role_insert',
+      fn: 'w02_rehearsal_reject_role_insert_fn',
+    },
+  ]
+  const verified: string[] = []
+
+  for (const item of cases) {
+    await postgresPool.query(`DROP TRIGGER IF EXISTS ${item.trigger} ON ${item.table}`)
+    await postgresPool.query(`CREATE OR REPLACE FUNCTION ${item.fn}() RETURNS trigger
+      LANGUAGE plpgsql AS 'BEGIN RAISE EXCEPTION ''W02_REHEARSAL_INJECTED_WRITE_FAILURE''; END;'`)
+    await postgresPool.query(`CREATE TRIGGER ${item.trigger} BEFORE INSERT ON ${item.table}
+      FOR EACH ROW EXECUTE FUNCTION ${item.fn}()`)
+    let rejected = false
+    try {
+      await withTimeout(item.label, () => auth.api.signUpEmail({
+        body: { name: 'W02 failure rehearsal', email: item.email, password: item.password, username: item.username },
+      }))
+    } catch {
+      rejected = true
+    } finally {
+      await postgresPool.query(`DROP TRIGGER IF EXISTS ${item.trigger} ON ${item.table}`)
+      await postgresPool.query(`DROP FUNCTION IF EXISTS ${item.fn}()`)
+    }
+    assert.ok(rejected, item.label + ' must reject the injected database failure')
+
+    const existing = await postgresPool.query<{ id: string; email: string; username: string | null; accountState: string }>(
+      'SELECT id, email, username, account_state AS "accountState" FROM "user" WHERE email = $1 LIMIT 1',
+      [item.email],
+    )
+    const residue = await postgresPool.query<{ users: number; accounts: number; sessions: number; roles: number }>(
+      'SELECT ' +
+        '(SELECT COUNT(*)::integer FROM "user" WHERE email = $1) AS users, ' +
+        '(SELECT COUNT(*)::integer FROM "account" a JOIN "user" u ON u.id = a.user_id WHERE u.email = $1) AS accounts, ' +
+        '(SELECT COUNT(*)::integer FROM "session" s JOIN "user" u ON u.id = s.user_id WHERE u.email = $1) AS sessions, ' +
+        '(SELECT COUNT(*)::integer FROM role_assignments r JOIN "user" u ON u.id = r.subject_id WHERE u.email = $1) AS roles',
+      [item.email],
+    )
+
+    // Preserve the pre-cleanup observation so a failing rollback assertion
+    // cannot be hidden by the rehearsal's best-effort fixture cleanup.
+    if (existing.rows[0]) {
+      await rollbackStore.rollback({
+        userId: existing.rows[0].id,
+        email: existing.rows[0].email,
+        username: existing.rows[0].username ?? '',
+      })
+    }
+    assert.deepEqual(residue.rows[0], { users: 0, accounts: 0, sessions: 0, roles: 0 }, item.label + ' must leave no identity residue')
+    verified.push(item.label.toUpperCase().replaceAll('-', '_'))
+  }
+
+  return verified
+}
+
 const nonce = randomUUID().replaceAll('-', '').slice(0, 18).toLowerCase()
 const email = 'w02-pg-' + nonce + '@example.test'
 const username = 'w02pg' + nonce
@@ -131,6 +206,7 @@ let report: Record<string, unknown> | undefined
 let cleanupVerified = false
 
 try {
+  const registrationFailureOperationsVerified = await runRegistrationFailureRollbackRehearsals()
   const signUp = await withTimeout('sign-up-email', () => auth.api.signUpEmail({
     body: {
       name: 'W02 PostgreSQL Runtime Rehearsal',
@@ -1378,12 +1454,13 @@ try {
   workerEntryPrincipalPassed = true
 
   report = {
-    reportVersion: 8,
+    reportVersion: 9,
     status: 'W02_BETTER_AUTH_POSTGRES_RUNTIME_REHEARSAL_PASS',
-    scope: 'Better Auth core PostgreSQL runtime and the real W02 Worker entrypoint in Neon mode: W01-to-W02 verification-mail service call, Better Auth verification URL callback, sign-in, session read and W01 principal resolution; existing provider-bound principal, L1/L2 role materialization, AUTH-013 activation, AUTH-007 MFA, and AUTH-010 rehearsals remain covered; D1 production remains authoritative.',
+    scope: 'Better Auth native PostgreSQL transaction rollback under injected Account-write failure; guarded compensation after a post-commit L1 role-hook failure; and the real W02 Worker entrypoint in Neon mode, including verification delivery, sign-in, session read, W01 principal resolution, L1/L2 roles, AUTH-013 activation, AUTH-007 MFA and AUTH-010 rehearsals. D1 production remains authoritative.',
     betterAuthVersion: '1.7.30',
     adapter: 'Better Auth native PostgreSQL dialect via pg.Pool plus W02 PostgreSQL identity lifecycle, AUTH-007 MFA status/enrollment-start/enrollment-confirm and durable receipt hooks, AUTH-010 session-list, atomic session-revocation and current-session logout adapters',
     operationsVerified: [
+      ...registrationFailureOperationsVerified,
       'SIGN_UP_EMAIL',
       'BASE_USER_L1_ROLE_PERSISTED',
       'AUTHZ_ROLE_VERSION_ADVANCED_ON_REGISTRATION',

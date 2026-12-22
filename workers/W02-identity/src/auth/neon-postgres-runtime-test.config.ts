@@ -13,6 +13,7 @@ import { createIdentityProviderFromAdapter } from './identity-provider.js'
 
 import { activateEmailVerifiedAccountPostgres } from '../neon/email-verification-activation-postgres.js'
 import { ensureBaseUserRolePostgres } from '../neon/role-assignment-postgres.js'
+import { createPostgresRegistrationRollbackStore } from '../neon/registration-rollback-postgres.js'
 import { createPostgresMfaFactorStateStore } from '../neon/mfa-factor-state-postgres.js'
 
 import { buildLuckReadAuth } from './better-auth.js'
@@ -46,6 +47,9 @@ const rehearsalEnvironment = {
 
 export const postgresLifecycleAdapters = {
   afterUserCreated: (userId: string) => ensureBaseUserRolePostgres(postgresPool, userId),
+  rollbackUserCreated: async ({ userId, email, username }: { userId: string; email: string; username: string }) => {
+    await createPostgresRegistrationRollbackStore(postgresPool).rollback({ userId, email, username })
+  },
   afterEmailVerified: (userId: string, now?: string) =>
     activateEmailVerifiedAccountPostgres(postgresPool, userId, now),
 }
