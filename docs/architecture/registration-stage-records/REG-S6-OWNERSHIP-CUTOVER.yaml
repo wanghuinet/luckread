@@ -7,7 +7,7 @@ base_sha: "be37286929e334d92111f218f3d0fe218ba2da43"
 head_sha: "0e3541e4e3eb98afb35ec141893fd9dd950ac6a5"
 owner: "ChatGPT implementation agent"
 preconditions:
-  - "REG-S2 through REG-S5 must pass on the same tested branch before W01 legacy registration writers or obsolete runtime routes are removed."
+  - "REG-S3 and REG-S4 acceptance must pass before production deployment/cutover; source retirement of W01 legacy registration persistence is already merged."
   - "REG-S3 remains blocked on environment-specific Turnstile, email-provider, operational and independent-review evidence."
   - "REG-S4 remains in progress pending approved environment configuration and staging W01-to-W02 runtime evidence."
   - "No production cutover, deployment, secret/configuration mutation, schema change or data mutation is authorized."
@@ -41,19 +41,19 @@ acceptance:
     evidence: "Existing ingress implementation plus new source-boundary regression test; exact-head CI has not run."
   - requirement: "All W01 legacy registration writers, obsolete recovery routines and rollback paths are removed or proven unable to recreate dual authority after REG-S2–REG-S5 are verified on the same tested branch."
     result: "NOT_VERIFIED"
-    evidence: "Not attempted: REG-S3 and REG-S4 have outstanding acceptance blockers. W01 registration persistence source is still referenced by the isolated Neon rehearsal script and migration/evidence workflows; it must not be deleted until those dependencies and legacy retention obligations are separately reconciled."
+    evidence: "W01 registration persistence and its isolated rehearsal harness were removed by the merged source-retirement change. The zero-legacy-data decision supersedes legacy retention/replay as a launch requirement. REG-S3/S4 still block production deployment, not source retirement."
   - requirement: "W01/W02 migration ownership, consent retention, schema constraints and deployed-reader compatibility agree with executable runtime ownership."
     result: "NOT_VERIFIED"
-    evidence: "Repository source inventory is incomplete for deployed readers and environment-specific retention evidence."
+    evidence: "W02 is the canonical logical writer; historical W01 migration order 760 remains immutable schema provenance. No old business data is imported. Production read-only counts on 2026-12-22: auth_registration_envelopes=0, consents=0, users=0."
 security_review:
   findings:
     - "The raw Better Auth catch-all has an empty public endpoint allowlist; the new test protects this deny-by-default boundary."
     - "W01 registration persistence, its isolated AUTH-001 rehearsal, W01-only fingerprint implementation, and unapplied order 780 were removed in the 2026-12-22 source-retirement PR; production order-860 cleanup and Worker deployment remain pending."
-    - "Historical order 760 remains immutable; the empty auth_registration_envelopes table is scheduled for W02-owned order 860 cleanup after W02 schema prerequisites. Consent data/table remains owned by W02 and is not dropped."
+    - "Historical order 760 remains immutable schema provenance; production auth_registration_envelopes and consents row counts are both zero. The consent schema and W02 writer remain; order 860 retires the obsolete envelope schema after prerequisites."
 blockers:
   - "REG-S3 environment/runtime acceptance is not VERIFIED."
   - "REG-S4 environment/runtime acceptance is not VERIFIED."
-  - "Complete H5/Web/external deployed caller inventory and W01 legacy envelope/consent reader-retention reconciliation are not established."
+  - "H5/Web/external deployed caller inventory remains open for routing cutover. Legacy envelope/consent data-retention reconciliation is no longer a blocker under the zero-legacy-data decision; current production row counts are zero."
   - "Separate explicit approval is required for any production cutover, deployment, secret/configuration change, schema change or data mutation."
 rollback:
   procedure: "Revert the W01 catch-all comment and the added boundary test on this feature branch. No runtime behavior, production configuration, database, deployed route or traffic was changed."
@@ -240,7 +240,7 @@ active_production_registration_bundle_cutover_gate_2026_12_22:
     order_780_and_800_830_applied: false
     w02_registration_operation_schema_present: false
   decision:
-    - "Do not retire W01 legacy registration paths/helpers or change traffic routing."
+    - "W01 legacy registration persistence and obsolete W02 legacy HTTP routes are retired in source; do not change production traffic routing until REG-S3/S4 and staged E2E pass."
     - "Do not deploy W02 canonical registration source until its migration tail, runtime prerequisites, Turnstile/email config, and staging E2E are verified."
     - "Production deployment and traffic cutover require separate explicit approval after the contract gates pass."
   safety:
@@ -296,7 +296,7 @@ supplemental_w01_runtime_retirement_2026_12_22:
       - "W02 D1-01 order 860: 0018_retire_legacy_w01_registration_envelopes.sql"
     preserved:
       - "Applied W01 order 760 migration artifact and history, unchanged"
-      - "public.consents and all consent lifecycle data"
+      - "public.consents schema and W02 writer; production row count was 0 on 2026-12-22"
       - "W02 canonical registration operation, recovery, fingerprint and consent writer"
   production:
     order_860_applied: false
@@ -322,3 +322,14 @@ zero_legacy_data_launch_decision_2026_12_22:
   acceptance_mode: "FRESH_EMPTY_SCHEMA_AND_NEW_SYNTHETIC_IDENTITIES_ONLY"
   production_mutation_authorized: false
   status: "DECISION_RECORDED_IMPLEMENTATION_AND_CLEAN_SYSTEM_ACCEPTANCE_PENDING"
+
+production_zero_business_data_readback_2026_12_22:
+  source: "Neon production branch br-weathered-bonus-azcmei70 / database luckread; SELECT-only counts"
+  rows:
+    auth_registration_envelopes: 0
+    consents: 0
+    users: 0
+    neon_schema_migration_ledger: 31
+    payload_migrations: 1
+  interpretation: "No old users, registration envelopes, or consent business records exist to migrate. Keep migration ledgers as immutable schema provenance."
+  production_mutation: false
