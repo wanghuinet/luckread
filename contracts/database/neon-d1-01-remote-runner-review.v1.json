@@ -147,7 +147,7 @@
       },
       {
         "path": "scripts/neon/d1-01/verify-combined-local-rehearsal.mjs",
-        "gitBlobSha1": "468bc60227c2cfed62d513d2ca2128607b9343ae"
+        "gitBlobSha1": "ac9537c36e2899eb031601314ba581c30688d830"
       },
       {
         "path": "scripts/neon/plan-d1-01-schema-migrations.mjs",
