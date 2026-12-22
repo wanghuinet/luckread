@@ -75,15 +75,16 @@ supplemental_source_inventory:
   legacy_w01_helpers:
     path: "workers/W01-payload/src/auth/w02-session-client.ts"
     exports:
-      - "prepareRegistrationIdentity -> /internal/auth/registration/prepare"
-      - "recoverExistingRegistrationIdentity -> /internal/auth/registration/recover-existing"
+      - "RETIRED by PR #2737: prepareRegistrationIdentity -> /internal/auth/registration/prepare"
+      - "RETIRED by PR #2737: recoverExistingRegistrationIdentity -> /internal/auth/registration/recover-existing"
     repository_callers: "No production invocation found in indexed default-branch source search; not proof of no deployed/external callers."
   legacy_w02_routes:
     path: "workers/W02-identity/src/index.ts"
-    routes:
+    routes_retired_by_pr_2737:
       - "/internal/auth/registration/prepare"
       - "/internal/auth/registration/recover-existing"
       - "/internal/auth/registration/identity-confirmation"
+      - "/internal/auth/registration/rollback"
       - "/internal/auth/registration/rollback"
     status: "RETAINED_PENDING_DEPLOYED_CALLER_INVENTORY"
   legacy_w01_persistence:
@@ -1150,3 +1151,9 @@ cloudflare_routes_and_worker_domains_direct_api_2026_12_22:
     production_worker_changed: false
     secrets_or_values_read: false
     production_database_changed: false
+
+legacy_route_retirement_2026_12_22:
+  pr: 2737
+  status: "SOURCE_REMOVED_PENDING_EXACT_HEAD_CI"
+  canonical_w01_to_w02: "POST /internal/auth/registration/execute"
+  note: "W01 legacy prepare/recovery client exports and all four W02 legacy registration HTTP routes removed in PR #2737. Production Workers remain old deployed versions; this is source evidence only."
