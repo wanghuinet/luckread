@@ -213,6 +213,21 @@ This contract does not authorize:
 - changing Hyperdrive, D1, Neon projects, databases, or bindings;
 - live payment, membership, or renewal operations.
 
+### 11.1 Separate production schema authorization — 2026-12-22
+
+A separate explicit user authorization has been granted for the D1-01 production Neon registration schema prefix only. This is not production cutover authorization.
+
+Authorized scope:
+- Target: existing Neon project `tiny-leaf-24641486`, production branch `br-weathered-bonus-azcmei70`, database `luckread`, PostgreSQL 18.
+- Apply the exact append-only D1-01 manifest prefix through order 830: order 790 (W02 username-redirect prerequisite), then orders 800, 810, 820 and 830 (W02 registration authority, risk decisions, email-verification send budgets and global registration budgets).
+- Keep orders 840 (DeveloperApp registry), 850 (login account spray budget) and 860 (legacy W01 envelope table retirement) unapplied by this authorization.
+- No business data import, backfill, replay, truncation, deletion, Payload migration replay, migration-ledger rewrite, Worker deployment, Cloudflare binding/secret mutation, DNS change or traffic cutover is authorized.
+- The existing shared migration runner must validate the exact ordered ledger prefix, artifact and manifest checksums, PostgreSQL 18 target, TLS verify-full/channel binding, advisory lock, per-migration DDL+ledger transaction and postflight checks.
+- The remote workflow remains main-only, manually dispatched, protected by the `auth-mfa-rollout` environment and its independent reviewer admission. A green PR does not execute production DDL.
+- The global ledger contract remains `remoteApplyReady: false`; only the reviewed D1-01 registration prefix may be released. Production cutover remains `productionCutoverAuthorized: false`.
+
+The authorization does not waive any runner, environment, CI, schema, or runtime safety gate. If the exact registration prefix cannot be applied as a contiguous manifest prefix, stop and obtain a reviewed migration-plan amendment rather than skipping or reordering ledger entries.
+
 ## 12. Completion criteria
 
 Status values: `OPEN`, `IN_PROGRESS`, `BLOCKED`, `FIXED`, `VERIFIED`, `CLOSED`.
