@@ -11,6 +11,7 @@ import {
 import { RegistrationConsentStoreError } from '../neon/registration-consent-postgres.js'
 import { executeRegistrationOperation } from '../neon/registration-operation-command.js'
 import { consumeGlobalRegistrationBudget } from '../neon/registration-global-budget-postgres.js'
+import { ensureBaseUserRolePostgres } from '../neon/role-assignment-postgres.js'
 
 type RegistrationOperationStore = Parameters<typeof executeRegistrationOperation>[0]['store']
 type RegistrationRollbackStore = Parameters<typeof prepareRegistrationIdentity>[0]['store']
@@ -28,7 +29,6 @@ export type RegistrationOperationRouteRuntime = {
   pool: Parameters<typeof consumeGlobalRegistrationBudget>[0]
   registrationOperationStore: RegistrationOperationStore
   registrationRollbackStore: RegistrationRollbackStore
-  ensureBaseRole: (userId: string) => Promise<void>
   registrationConsentWriter: RegistrationConsentWriter
 }
 
@@ -55,6 +55,113 @@ type RegistrationRequest = {
 }
 
 type AuthHandler = (request: Request) => Promise<Response>
+
+async function recoverPendingIdentityAfterSignupFailure(input: {
+  request: Request
+  authHandler: AuthHandler
+  store: RegistrationRollbackStore
+}): Promise<string | null> {
+  let body: unknown
+  try {
+    body = await input.request.clone().json()
+  } catch {
+    return null
+  }
+  if (!isRecord(body) || typeof body.email !== 'string' || typeof body.password !== 'string' ||
+      typeof body.username !== 'string') return null
+
+  const email = body.email.trim().toLowerCase()
+  let identity
+  try {
+    identity = await input.store.findIdentityByEmail(email)
+  } catch {
+    throw new Error('REGISTRATION_IDENTITY_RECOVERY_UNAVAILABLE')
+  }
+  if (!identity || identity.accountState !== 'PENDING_VERIFICATION' || identity.emailVerified ||
+      identity.username?.trim() !== body.username.trim()) return null
+
+  const headers = new Headers({ 'content-type': 'application/json' })
+  headers.set('origin', input.request.headers.get('origin') ?? new URL(input.request.url).origin)
+  for (const name of ['user-agent', 'x-forwarded-for', 'cf-connecting-ip', 'cf-ray', 'accept-language', 'referer']) {
+    const value = input.request.headers.get(name)
+    if (value) headers.set(name, value)
+  }
+  const signInRequest = new Request(new URL('/api/auth/sign-in/email', input.request.url), {
+    method: 'POST',
+    headers,
+    body: JSON.stringify({ email, password: body.password }),
+  })
+  let signInResponse: Response
+  let signInPayload: unknown
+  try {
+    signInResponse = await input.authHandler(signInRequest)
+    signInPayload = await signInResponse.clone().json()
+  } catch {
+    throw new Error('REGISTRATION_CREDENTIAL_RECOVERY_UNAVAILABLE')
+  }
+  const nested = isRecord(signInPayload) && isRecord(signInPayload.error) ? signInPayload.error : signInPayload
+  const signInErrorCode = isRecord(nested) && typeof nested.code === 'string' ? nested.code : null
+  if (signInResponse.ok) {
+    const headerBag = signInResponse.headers as Headers & { getSetCookie?: () => string[] }
+    const setCookies = headerBag.getSetCookie?.() ?? []
+    const singleCookie = signInResponse.headers.get('set-cookie')
+    if (setCookies.length === 0 && singleCookie) setCookies.push(singleCookie)
+    const cookie = setCookies
+      .flatMap((value) => value.split(/,(?=\\s*[^;,=\\s]+=)/))
+      .map((part) => part.split(';', 1)[0].trim())
+      .filter(Boolean)
+      .join('; ')
+    if (cookie) {
+      try {
+        await input.authHandler(new Request(new URL('/api/auth/sign-out', input.request.url), {
+          method: 'POST',
+          headers: {
+            origin: input.request.headers.get('origin') ?? new URL(input.request.url).origin,
+            cookie,
+          },
+        }))
+      } catch {
+        // The unexpected session is never returned to the caller.
+      }
+    }
+    return null
+  }
+  if (signInResponse.status !== 403 || signInErrorCode !== 'EMAIL_NOT_VERIFIED') return null
+  return identity.id
+}
+
+function createRegistrationAuthHandler(input: {
+  request: Request
+  authHandler: AuthHandler
+  store: RegistrationRollbackStore
+}): AuthHandler {
+  return async (authRequest) => {
+    if (new URL(authRequest.url).pathname !== '/api/auth/sign-up/email') {
+      return input.authHandler(authRequest)
+    }
+    let response: Response
+    try {
+      response = await input.authHandler(authRequest)
+    } catch (error) {
+      const recoveredUserId = await recoverPendingIdentityAfterSignupFailure({
+        request: authRequest,
+        authHandler: input.authHandler,
+        store: input.store,
+      })
+      if (recoveredUserId) return Response.json({ user: { id: recoveredUserId } })
+      throw error
+    }
+    if (response.ok || (response.status !== 409 && response.status < 500)) return response
+    const recoveredUserId = await recoverPendingIdentityAfterSignupFailure({
+      request: authRequest,
+      authHandler: input.authHandler,
+      store: input.store,
+    })
+    if (recoveredUserId) return Response.json({ user: { id: recoveredUserId } })
+    if (response.status >= 500) throw new Error('REGISTRATION_SIGNUP_OUTCOME_UNKNOWN')
+    return response
+  }
+}
 
 const json = (body: unknown, status = 200, headers: Record<string, string> = {}) =>
   new Response(JSON.stringify(body), {
@@ -326,10 +433,17 @@ export async function handleRegistrationOperationRequest(
         const identity = await prepareRegistrationIdentity({
           request,
           body: { email: body.identity, username: body.username, password: body.credential },
-          authHandler,
+          authHandler: createRegistrationAuthHandler({
+            request,
+            authHandler,
+            store: runtime.registrationRollbackStore,
+          }),
           store: runtime.registrationRollbackStore,
-          ensureBaseRole: runtime.ensureBaseRole,
         })
+        // This is deliberately outside Better Auth's post-commit hook: it
+        // revalidates the deterministic L1 assignment after both new-user
+        // creation and a credential-proven recovery of an existing pending ID.
+        await ensureBaseUserRolePostgres(runtime.pool, identity.userId)
         return {
           userId: identity.userId,
           accountState: identity.accountState,
