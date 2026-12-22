@@ -187,7 +187,6 @@ for (let i = 0; i < historicalAppliedPrefix.length; i++) {
 const requiredEntries = [
   [100, 'W01', 'D1-01-W01-PAYLOAD-BASELINE-20261107', 'PAYLOAD_NATIVE'],
   [760, 'W01', 'D1-01-W01-AUTH-001-REGISTRATION-BATCH-0001', 'POSTGRESQL_SQL'],
-  [780, 'W01', 'D1-01-W01-AUTH-001-STALE-RESERVATION-LEASE-0002', 'POSTGRESQL_SQL'],
   [770, 'W07', 'D1-01-W07-RENEWAL-CYCLE-APPLICATIONS-0015', 'POSTGRESQL_SQL'],
   [200, 'W02', 'D1-01-W02-BETTER-AUTH-CORE-1.7.8', 'GENERATED_POSTGRESQL_SQL'],
   [500, 'W07', 'D1-01-W07-MEMBERSHIP-SCHEMA-0001', 'POSTGRESQL_SQL'],
@@ -246,6 +245,7 @@ const expectedW02Files = [
   '0015_auth_registration_global_budgets.sql',
   '0016_developer_app_registry.sql',
   '0017_auth_login_account_spray_budget.sql',
+  '0018_retire_legacy_w01_registration_envelopes.sql',
 ]
 const actualW02Files = manifest.entries
   .filter((entry) => entry.ownerWorker === 'W02' && entry.migrationId !== 'D1-01-W02-BETTER-AUTH-CORE-1.7.8')
