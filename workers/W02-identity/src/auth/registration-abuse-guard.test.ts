@@ -6,7 +6,7 @@ const baseEnv = {
   CLOUDFLARE_ENV: 'production',
   REGISTRATION_FINGERPRINT_KEY_K1: 'f'.repeat(32),
   TURNSTILE_SECRET_KEY: 't'.repeat(32),
-  AUTH_SESSION_WRITE_LIMITER: { limit: vi.fn(async (_input: { key: string }) => ({ success: true })) },
+  AUTH_REGISTRATION_LIMITER: { limit: vi.fn(async (_input: { key: string }) => ({ success: true })) },
 }
 const makeRequest = (headers: Record<string, string> = {}) => new Request(
   'https://luckread-w02.internal/internal/auth/registration/execute',
@@ -23,11 +23,11 @@ afterEach(() => vi.restoreAllMocks())
 
 describe('W02 registration abuse guard', () => {
   it('consumes independent opaque IP, network and email budgets before Siteverify', async () => {
-    const env = { ...baseEnv, AUTH_SESSION_WRITE_LIMITER: { limit: vi.fn(async (_input: { key: string }) => ({ success: true })) } }
+    const env = { ...baseEnv, AUTH_REGISTRATION_LIMITER: { limit: vi.fn(async (_input: { key: string }) => ({ success: true })) } }
     const fetcher = vi.fn(async (_url: RequestInfo | URL, _init?: RequestInit) => validResponse())
     await expect(enforceRegistrationAbuseGuard(makeRequest(), env as never, 'person@example.test', { fetcher, now: () => now })).resolves.toMatchObject({ outcome: 'ALLOW', policyVersion: 'registration-abuse-2026-12-20.v1', reasonCodes: ['REGISTRATION_RATE_BUDGETS_PASSED', 'TURNSTILE_VERIFIED'] })
-    expect(env.AUTH_SESSION_WRITE_LIMITER.limit).toHaveBeenCalledTimes(3)
-    const keys = env.AUTH_SESSION_WRITE_LIMITER.limit.mock.calls.map(([input]) => input.key)
+    expect(env.AUTH_REGISTRATION_LIMITER.limit).toHaveBeenCalledTimes(3)
+    const keys = env.AUTH_REGISTRATION_LIMITER.limit.mock.calls.map(([input]) => input.key)
     expect(new Set(keys).size).toBe(3)
     expect(keys.every((key) => key.startsWith('auth-register:v1:'))).toBe(true)
     expect(keys.some((key) => key.includes('person@example.test') || key.includes('203.0.113.42'))).toBe(false)
@@ -42,7 +42,7 @@ describe('W02 registration abuse guard', () => {
       CLOUDFLARE_ENV: 'development',
       TURNSTILE_TEST_MODE: 'true',
       TURNSTILE_SECRET_KEY: '1x0000000000000000000000000000000AA',
-      AUTH_SESSION_WRITE_LIMITER: { limit: vi.fn(async (_input: { key: string }) => ({ success: true })) },
+      AUTH_REGISTRATION_LIMITER: { limit: vi.fn(async (_input: { key: string }) => ({ success: true })) },
     }
     const fetcher = vi.fn(async () => Response.json({
       success: true,
@@ -108,7 +108,7 @@ describe('W02 registration abuse guard', () => {
 
   it('counts missing challenges against rate budgets before rejecting', async () => {
     const limiter = { limit: vi.fn(async (_input: { key: string }) => ({ success: true })) }
-    await expect(enforceRegistrationAbuseGuard(makeRequest({ 'x-captcha-response': '' }), { ...baseEnv, AUTH_SESSION_WRITE_LIMITER: limiter } as never, 'person@example.test', { fetcher: vi.fn(), now: () => now }))
+    await expect(enforceRegistrationAbuseGuard(makeRequest({ 'x-captcha-response': '' }), { ...baseEnv, AUTH_REGISTRATION_LIMITER: limiter } as never, 'person@example.test', { fetcher: vi.fn(), now: () => now }))
       .rejects.toMatchObject({ reason: 'challenge' })
     expect(limiter.limit).toHaveBeenCalledTimes(3)
   })
@@ -144,10 +144,10 @@ describe('W02 registration abuse guard', () => {
   })
 
   it('fails closed when a rate budget is exhausted or unavailable', async () => {
-    const limited = { ...baseEnv, AUTH_SESSION_WRITE_LIMITER: { limit: vi.fn(async (_input: { key: string }) => ({ success: false })) } }
+    const limited = { ...baseEnv, AUTH_REGISTRATION_LIMITER: { limit: vi.fn(async (_input: { key: string }) => ({ success: false })) } }
     await expect(enforceRegistrationAbuseGuard(makeRequest(), limited as never, 'person@example.test', { fetcher: vi.fn(), now: () => now }))
       .rejects.toMatchObject({ reason: 'limited' })
-    const unavailable = { ...baseEnv, AUTH_SESSION_WRITE_LIMITER: { limit: vi.fn(async (_input: { key: string }) => { throw new Error('offline') }) } }
+    const unavailable = { ...baseEnv, AUTH_REGISTRATION_LIMITER: { limit: vi.fn(async (_input: { key: string }) => { throw new Error('offline') }) } }
     await expect(enforceRegistrationAbuseGuard(makeRequest(), unavailable as never, 'person@example.test', { fetcher: vi.fn(), now: () => now }))
       .rejects.toMatchObject({ reason: 'unavailable' })
   })
@@ -169,7 +169,7 @@ describe('W02 registration abuse guard', () => {
         return { success: true }
       }),
     }
-    const env = { ...baseEnv, AUTH_SESSION_WRITE_LIMITER: limiter }
+    const env = { ...baseEnv, AUTH_REGISTRATION_LIMITER: limiter }
     const fetcher = vi.fn(async () => validResponse())
     await enforceRegistrationAbuseGuard(makeRequest(), env as never, 'person@example.test', {
       fetcher, now: () => now,
@@ -195,7 +195,7 @@ describe('W02 registration abuse guard', () => {
         return { success: true }
       }),
     }
-    const env = { ...baseEnv, AUTH_SESSION_WRITE_LIMITER: limiter }
+    const env = { ...baseEnv, AUTH_REGISTRATION_LIMITER: limiter }
     const fetcher = vi.fn(async () => validResponse())
     await enforceRegistrationAbuseGuard(makeRequest(), env as never, 'first@example.test', {
       fetcher, now: () => now,
@@ -251,7 +251,7 @@ describe('W02 registration abuse guard', () => {
 
   it('does not expose raw email or IP when deriving rate-limit keys', async () => {
     const limiter = { limit: vi.fn(async () => ({ success: true })) }
-    await enforceRegistrationAbuseGuard(makeRequest(), { ...baseEnv, AUTH_SESSION_WRITE_LIMITER: limiter } as never, 'private.person@example.test', { fetcher: vi.fn(async () => validResponse()), now: () => now })
+    await enforceRegistrationAbuseGuard(makeRequest(), { ...baseEnv, AUTH_REGISTRATION_LIMITER: limiter } as never, 'private.person@example.test', { fetcher: vi.fn(async () => validResponse()), now: () => now })
     const serialized = JSON.stringify(limiter.limit.mock.calls)
     expect(serialized).not.toContain('private.person@example.test')
     expect(serialized).not.toContain('203.0.113.42')
@@ -263,7 +263,7 @@ describe('W02 registration abuse guard', () => {
       verifiedRemoteIps.push((JSON.parse(String(init?.body)) as Record<string, unknown>).remoteip)
       return validResponse()
     })
-    const env = { ...baseEnv, AUTH_SESSION_WRITE_LIMITER: limiter }
+    const env = { ...baseEnv, AUTH_REGISTRATION_LIMITER: limiter }
 
     await enforceRegistrationAbuseGuard(makeRequest({ 'cf-connecting-ip': '203.000.113.042' }), env as never, 'one@example.test', { fetcher, now: () => now })
     const firstIpv4Keys = limiter.limit.mock.calls.slice(0, 2).map(([input]) => input.key)
@@ -305,7 +305,7 @@ describe('W02 registration abuse guard', () => {
         return { success: true }
       }),
     }
-    const env = { ...baseEnv, AUTH_SESSION_WRITE_LIMITER: limiter }
+    const env = { ...baseEnv, AUTH_REGISTRATION_LIMITER: limiter }
     const fetcher = vi.fn(async () => validResponse())
     await enforceRegistrationAbuseGuard(
       makeRequest({ 'cf-connecting-ip': '2001:db8:1:2::1' }),
