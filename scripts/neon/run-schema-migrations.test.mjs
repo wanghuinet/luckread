@@ -7,6 +7,7 @@ import {
   extractSqlEffects,
   isRemoteApplyReleased,
   stripOuterTransaction,
+  resolveLocalStopAfterOrder,
   validateLocalTarget,
   validateRemoteNeonTarget,
 } from './run-schema-migrations.mjs'
@@ -33,6 +34,31 @@ const rows = [
     source_commit_sha: 'd'.repeat(40),
   },
 ]
+
+
+test('allows an exact manifest-prefix stop only in local rehearsal mode', () => {
+  assert.deepEqual(
+    resolveLocalStopAfterOrder(['--local-only', '--stop-after-order=100'], true, manifestEntries),
+    { order: 100, count: 1 },
+  )
+  assert.equal(resolveLocalStopAfterOrder(['--local-only'], true, manifestEntries), null)
+  assert.throws(
+    () => resolveLocalStopAfterOrder(['--stop-after-order=150'], true, manifestEntries),
+    /exact D1-01 manifest order/,
+  )
+  assert.throws(
+    () => resolveLocalStopAfterOrder(['--stop-after-order=abc'], true, manifestEntries),
+    /exact positive manifest order/,
+  )
+  assert.throws(
+    () => resolveLocalStopAfterOrder(['--stop-after-order=100', '--stop-after-order=200'], true, manifestEntries),
+    /only be supplied once/,
+  )
+  assert.throws(
+    () => resolveLocalStopAfterOrder(['--stop-after-order=100'], false, manifestEntries),
+    /restricted to the disposable local PostgreSQL runner/,
+  )
+})
 
 test('accepts only the disposable local PostgreSQL target', () => {
   assert.equal(validateLocalTarget('postgresql://local:secret@127.0.0.1:5432/luckread_schema').valid, true)
