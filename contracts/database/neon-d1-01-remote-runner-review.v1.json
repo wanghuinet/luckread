@@ -31,7 +31,7 @@
       },
       {
         "path": ".github/workflows/neon-d1-01-reviewed-remote-schema-apply.yml",
-        "gitBlobSha1": "68228cf690dd28653db949e424aa84653c6adf6c"
+        "gitBlobSha1": "e470a67f083e665c0649a99600a2104470b09c98"
       },
       {
         "path": ".github/workflows/neon-d1-01-w02-better-auth-schema.yml",
@@ -404,6 +404,10 @@
       {
         "path": "scripts/neon/d1-01-migration-manifest.test.mjs",
         "gitBlobSha1": "b7d2bf486f7124d03bf9159f4ae8634a528ce7fd"
+      },
+      {
+        "path": "workers/W02-identity/scripts/neon/verify-better-auth-core-schema.mjs",
+        "gitBlobSha1": "6bcba74520d9640dbd2e7065b92d590612e79b79"
       }
     ],
     "controlsChecked": [
