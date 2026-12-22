@@ -1197,7 +1197,7 @@ try {
       await postgresPool.query(`DROP TRIGGER IF EXISTS ${item.trigger} ON ${item.table}`)
       await postgresPool.query(`DROP FUNCTION IF EXISTS ${item.fn}()`)
     }
-    assert.ok(responseStatus >= 400, item.operation + ' must reject the injected database failure')
+    assert.ok(responseStatus >= 500, item.operation + ' must surface an internal failure for the injected database error')
 
     const residue = await workerRuntimePool.query<{ users: number; accounts: number; sessions: number; roles: number }>(
       'SELECT ' +
