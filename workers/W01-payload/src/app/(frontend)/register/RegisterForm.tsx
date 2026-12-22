@@ -201,7 +201,7 @@ export default function RegisterForm({ policyVersion }: RegisterFormProps) {
           throw new Error('注册请求中的字段或协议数据未通过服务端校验。请检查邮箱格式、用户名规则、密码长度及协议勾选；若信息均正确，请联系支持并提供错误代码 VALIDATION_FAILED。')
         }
         const apiMessage = getApiErrorMessage(payload, '')
-        throw new Error(/[\\u3400-\\u9fff]/.test(apiMessage)
+        throw new Error(/[\u3400-\u9fff]/.test(apiMessage)
           ? apiMessage
           : '注册暂时无法完成（' + (code || 'UNKNOWN_ERROR') + '）。请稍后重试；若持续发生，请联系支持并提供此错误代码。')
       }
