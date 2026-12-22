@@ -99,7 +99,7 @@ jobs:
         run: node scripts/neon/assert-production-cutover-authorized.mjs D1-01
 
       - name: Require exact D1-01 schema prefix through order 850; preserve order 860 legacy cleanup
-        run: node scripts/neon/assert-d1-01-runtime-schema-ready.mjs W01 850
+        run: node scripts/neon/assert-d1-01-runtime-schema-ready.mjs W01_W02 850
 
       - name: Verify D1-free Neon production Worker config
         working-directory: workers/W01-payload
