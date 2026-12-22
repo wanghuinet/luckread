@@ -150,3 +150,9 @@ Audited against main after PR #2694 and PR #2695 were merged. This is source-lev
 - Scope boundary: fresh clean-baseline rehearsal only. It does **not** prove that the production branch's existing 31-row ledger is a valid exact manifest prefix or that the missing production orders can safely be applied. It does not test staging Worker runtime, deployed App/H5/Web clients, grants/rollback, or production recovery.
 - PR #2714 is intentionally not merged: its edits to protected D1-01 runner/evidence files invalidated the pinned independent review snapshot. The remote Neon apply job remained skipped; no production resource was changed.
 - Disposition: record the exact local runner pass; keep REG-S1/S2 IN_PROGRESS and remote apply blocked.
+### REG-S1 — production D1-01 ledger prefix reconciled (2026-12-22)
+
+- Read-only comparison of the production ledger against the current 39-entry manifest checksum artifact from workflow run `50932785280` found **31/31 exact artifact checksum matches**, **31/31 exact manifest-entry checksum matches**, **31/31 ordered ID/order matches**, and **31/31 owner/kind/database/runner metadata matches**. Missing rows, checksum drift, and order mismatches were all zero.
+- Production is therefore an exact ordered manifest prefix through order 770; prefix drift is no longer an evidenced blocker. Orders 780 and 800–850 remain unapplied.
+- The full local PostgreSQL 18 exact-manifest rehearsal is recorded in REG-S2. Neither that rehearsal nor this SELECT-only prefix check authorizes remote migration apply.
+- No production DDL/DML, deployment, secret read or traffic change occurred.
