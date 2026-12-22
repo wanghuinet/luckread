@@ -151,7 +151,6 @@ export async function prepareRegistrationIdentity(input: {
   body: RegistrationPrepareInput
   authHandler: AuthHandler
   store: RegistrationRollbackStore
-  ensureBaseRole?: (userId: string) => Promise<void>
 }): Promise<RegistrationPrepareResult> {
   const email = input.body.email.trim().toLowerCase()
   const usernameCandidate = normalizeUsernameCandidate(input.body.username)
@@ -175,39 +174,16 @@ export async function prepareRegistrationIdentity(input: {
     throw new RegistrationPrepareError('SERVICE_UNAVAILABLE', 'registration identity lookup unavailable')
   }
   if (existingIdentity) {
-    const resumed = await provePendingIdentityPassword({
+    return provePendingIdentityPassword({
       request: input.request,
       identity: existingIdentity,
       body: command,
       authHandler: input.authHandler,
     })
-    // A prior post-commit role hook may have failed while its compensation
-    // was unavailable. Reconcile the deterministic L1 assignment on a
-    // credential-proven retry before allowing registration to continue.
-    if (input.ensureBaseRole) await input.ensureBaseRole(resumed.userId)
-    return resumed
   }
 
   let signUpResponse: Response
   let signUpPayload: unknown
-  const resumeAfterUncertainSignup = async (): Promise<RegistrationPrepareResult | null> => {
-    let recoveredIdentity: RegistrationIdentity | null
-    try {
-      recoveredIdentity = await input.store.findIdentityByEmail(email)
-    } catch {
-      throw new RegistrationPrepareError('SERVICE_UNAVAILABLE', 'registration identity recovery unavailable')
-    }
-    if (!recoveredIdentity) return null
-    const resumed = await provePendingIdentityPassword({
-      request: input.request,
-      identity: recoveredIdentity,
-      body: command,
-      authHandler: input.authHandler,
-    })
-    if (input.ensureBaseRole) await input.ensureBaseRole(resumed.userId)
-    return resumed
-  }
-
   try {
     signUpResponse = await input.authHandler(authRequest(input.request, 'sign-up/email', {
       email,
@@ -217,22 +193,11 @@ export async function prepareRegistrationIdentity(input: {
     }))
     signUpPayload = await readJson(signUpResponse)
   } catch {
-    // The Better Auth core transaction may have committed before a post-commit
-    // database hook failed or the response was lost. Resolve by email and prove
-    // the password before deciding whether a pending identity can be resumed.
-    const recovered = await resumeAfterUncertainSignup()
-    if (recovered) return recovered
     throw new RegistrationPrepareError('SERVICE_UNAVAILABLE', 'registration identity preparation unavailable')
   }
   if (!signUpResponse.ok) {
     if (signUpResponse.status === 403 || errorCode(signUpPayload) === 'INVALID_ORIGIN') {
       throw new RegistrationPrepareError('INVALID_ORIGIN', 'registration origin is not trusted')
-    }
-    // Only an ambiguous server outcome or a concurrent-create conflict can
-    // justify recovery. Respect explicit throttling and validation rejections.
-    if (signUpResponse.status === 409 || signUpResponse.status >= 500) {
-      const recovered = await resumeAfterUncertainSignup()
-      if (recovered) return recovered
     }
     throw new RegistrationPrepareError('CONFLICT', 'registration identity is unavailable')
   }
