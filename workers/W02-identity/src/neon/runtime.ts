@@ -13,6 +13,7 @@ import { createPostgresPrincipalAuthorityStore } from './principal-authority-pos
 import { createPostgresRegistrationRollbackStore } from './registration-rollback-postgres.js'
 import { createPostgresRegistrationOperationStore } from './registration-operation-postgres.js'
 import { createPostgresRegistrationConsentWriter } from './registration-consent-postgres.js'
+import { ensureBaseUserRolePostgres } from './role-assignment-postgres.js'
 import { createPostgresRoleLayerStore } from './role-layer-postgres.js'
 import { createPostgresSessionListStore } from './session-list-postgres.js'
 import { createPostgresSessionLogoutStore } from './session-logout-postgres-store.js'
@@ -259,6 +260,7 @@ function buildW02PostgresRuntime(pool: Pool) {
     mfaStatusStore: createPostgresMfaStatusStore(pool),
     principalAuthorityStore: createPostgresPrincipalAuthorityStore(pool),
     registrationRollbackStore: createPostgresRegistrationRollbackStore(pool),
+    ensureBaseRole: (userId: string) => ensureBaseUserRolePostgres(pool, userId),
     registrationOperationStore: createPostgresRegistrationOperationStore(pool),
     registrationConsentWriter: createPostgresRegistrationConsentWriter(pool),
     roleLayerStore: createPostgresRoleLayerStore(pool),
