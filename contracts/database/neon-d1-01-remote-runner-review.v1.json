@@ -16,7 +16,7 @@
     "reviewer": "GPT-6",
     "reviewType": "GPT-6 code-path audit plus current-SHA CI evidence reconciliation",
     "reviewedAt": "2026-12-22",
-    "reviewedMainSha": "74c3851c402a86a1a9c4e50deb217b37068e91c7",
+    "reviewedMainSha": "a881c13f2e6259d0800324164e4acc0b772a7c6a",
     "implementationMergeSha": "37f19bf7e8bded795e2a8996639bb6ea8dbc5a49",
     "postflightTargetFixMergeSha": "279549700211df85c0eaf92ceb488122722e2f31",
     "result": "NO_BLOCKING_FINDINGS",
@@ -167,11 +167,11 @@
       },
       {
         "path": "scripts/neon/run-schema-migrations.mjs",
-        "gitBlobSha1": "51c01c426ea6f0ef24b8805987a63191217d21aa"
+        "gitBlobSha1": "9304032f7c4346588ec39927e5c5b9e82ad32729"
       },
       {
         "path": "scripts/neon/run-schema-migrations.test.mjs",
-        "gitBlobSha1": "0ad54d677b5090352402d1b941e63cfd31318658"
+        "gitBlobSha1": "b24d4a052669a95d176695d47d89bdcc8b7bb47d"
       },
       {
         "path": "scripts/neon/verify-d1-01-schema-sources.mjs",
@@ -434,7 +434,10 @@
       "DeveloperApp order-840 migration and store passed disposable PostgreSQL 18 local integration; fixture user and apps are rolled back and no business data is retained.",
       "Remote production apply is limited to the exact contiguous D1-01 manifest prefix ending at order 830; orders 840-860 are not executable through this workflow.",
       "W02 registration operation/risk/email/global-budget schema has a dedicated read-only postflight verifier.",
-      "No production client cutover or Worker deployment is authorized by this schema-only release."
+      "No production client cutover or Worker deployment is authorized by this schema-only release.",
+      "Explicitly preserves existing auth_registration_envelopes, role_assignments and role_authorization_versions rows without importing or modifying them.",
+      "Captures preflight and postflight counts for preserved tables and fails closed if any count decreases.",
+      "New W02 registration tables remain required-empty after schema application; order 860 remains excluded."
     ],
     "findings": [],
     "limitations": [
@@ -569,7 +572,17 @@
         "limitations": "Focused test-only follow-up by GPT-6 under repository-owner authorization; not an independent third-party review or formal GitHub approval. Remote Neon DDL remains unexecuted."
       }
     ],
-    "scope": "Re-reviewed the protected D1-01 remote runner and narrowed its only enabled production mode to the exact W02 registration schema prefix through order 830. The contiguous prefix includes order 790 solely as the declared prerequisite of order 800, then registration authority, risk-decision, email-verification-budget and global-budget migrations at orders 800-830. Orders 840 DeveloperApp registry, 850 login account spray budget and 860 legacy W01 envelope retirement are explicitly excluded. Production cutover remains unauthorized. Remote apply remains protected by main-only workflow_dispatch, exact confirmation, AUTH-007 dual-reviewer environment admission, immutable source SHA, TLS verify-full/channel binding, advisory lock, exact manifest/checksum/prefix validation, per-migration DDL+ledger transaction and read-only postflight."
+    "scope": "Re-reviewed the protected D1-01 remote runner and narrowed its only enabled production mode to the exact W02 registration schema prefix through order 830. The contiguous prefix includes order 790 solely as the declared prerequisite of order 800, then registration authority, risk-decision, email-verification-budget and global-budget migrations at orders 800-830. Orders 840 DeveloperApp registry, 850 login account spray budget and 860 legacy W01 envelope retirement are explicitly excluded. Production cutover remains unauthorized. Remote apply remains protected by main-only workflow_dispatch, exact confirmation, AUTH-007 dual-reviewer environment admission, immutable source SHA, TLS verify-full/channel binding, advisory lock, exact manifest/checksum/prefix validation, per-migration DDL+ledger transaction and read-only postflight. Follow-up: production read-only counts found 10 Better Auth user/account rows, 10 role_assignments, 10 role_authorization_versions and 2 unexpired IN_PROGRESS auth_registration_envelopes. The runner now explicitly preserves these three existing business tables, captures preflight/postflight counts and rejects any decrease; all other business tables, including newly created registration tables, remain subject to the zero-row assertion. No data import, replay, backfill, delete, truncate or DML is performed.",
+    "preservationGuardFollowUp": {
+      "reviewedAt": "2026-12-22",
+      "reviewer": "GPT-6",
+      "reviewedMainSha": "a881c13f2e6259d0800324164e4acc0b772a7c6a",
+      "scope": "Focused review of the live-data preservation guard added after read-only Neon counts disproved the earlier zero-business-data assumption. The exact existing rows are retained in place: Better Auth user/account (10 each), role_assignments (10), role_authorization_versions (10), and auth_registration_envelopes (2 IN_PROGRESS, unexpired, no committed response). The remote schema prefix remains limited through order 830; order 860 remains excluded. The runner now separates preserved tables from new/empty business tables, records preflight/postflight counts, and rejects count decreases. No production DDL/DML, data import/replay/backfill/deletion, Worker deployment or traffic change was performed.",
+      "result": "NO_BLOCKING_FINDINGS_PRESERVATION_GUARD_ADDED; CURRENT_HEAD_CI_REQUIRED",
+      "formalGitHubReviewSubmissions": 0,
+      "findings": [],
+      "limitations": "Focused GPT-6 code-path review, not independent third-party review or formal GitHub approval. Current-head PostgreSQL 18 rehearsal and CI must pass before any manual production dispatch."
+    }
   },
   "verificationEvidence": {
     "fullD1_01LocalPostgres18Rehearsal": {
@@ -723,7 +736,8 @@
     "The AUTH-001 PostgreSQL migration is staged in the D1-01 shared manifest and has local PostgreSQL 18 evidence only; remote Neon application and production Worker cutover are not performed by PR validation.",
     "AUTH-USERNAME-REDIRECT-W02 is an additive W02 username-state extension and W01 compatibility-adapter change. The new PR's W02/W01 CI and disposable PostgreSQL 18 rehearsal are pending; no remote Neon DDL, production data change, Cloudflare binding change, or Worker deployment is included.",
     "AUTH-W02-PUBLIC-PROFILE-READ-RETIREMENT adds internal username and bounded batch public-profile reads and routes W01 author/profile reads to W02. This slice requires no schema change; its W01/W02 CI is pending. Legacy numeric Payload IDs are used only to recover immutable identityId mappings, never as a source of public profile fields. No production migration or Worker deployment is included.",
-    "Production execution remains unperformed until the protected manual workflow is dispatched and the auth-mfa-rollout environment reviewers approve it."
+    "Production execution remains unperformed until the protected manual workflow is dispatched and the auth-mfa-rollout environment reviewers approve it.",
+    "Existing production rows are present in Better Auth identity/RBAC tables and two unexpired IN_PROGRESS legacy registration envelopes; the runner must preserve them and must not assume all existing business tables are empty."
   ],
   "supersession": {
     "status": "RESOLVED_BY_CURRENT_SOURCE_REVIEW",
@@ -750,6 +764,26 @@
     "businessDataImport": false,
     "manualWorkflowDispatchRequired": true,
     "exactConfirmation": "APPLY_REVIEWED_SCHEMA_D1_01_REGISTRATION_LUCKREAD",
-    "remoteDdlExecuted": false
+    "remoteDdlExecuted": false,
+    "existingRows": {
+      "betterAuthUser": 10,
+      "betterAuthAccount": 10,
+      "roleAssignments": 10,
+      "roleAuthorizationVersions": 10,
+      "authRegistrationEnvelopes": {
+        "rows": 2,
+        "state": "IN_PROGRESS",
+        "expiredRows": 0,
+        "committedResponseRows": 0
+      },
+      "consents": 0,
+      "payloadUsersPlural": 0
+    },
+    "preservedExistingBusinessTables": [
+      "auth_registration_envelopes",
+      "role_assignments",
+      "role_authorization_versions"
+    ],
+    "preservationRule": "preflight/postflight counts are read-only; postflight count must not be lower; no DML or import"
   }
 }
