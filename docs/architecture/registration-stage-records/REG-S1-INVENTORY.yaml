@@ -1042,3 +1042,60 @@ d1_01_exact_31_row_prefix_resume_rehearsal_2026_12_22:
     production_schema_apply: "NOT_EXECUTED"
     reg_s1: "IN_PROGRESS"
     reg_s2: "IN_PROGRESS"
+
+cloudflare_worker_architecture_refresh_2026_12_22:
+  status: "READ_ONLY_DEPLOYED_TOPOLOGY_REFRESH; ROUTE_ENUMERATION_PARTIAL"
+  observed_at: "2026-12-22T05:56:48Z"
+  source: "Cloudflare Workers architecture API; no mutations."
+  source_main_sha: "a0836b3e05b375665164ba81ce198d84e93f2315"
+  workers:
+    w01:
+      name: "luckread-w01-payload"
+      active_version: "f9ebe6e7-86a0-48e5-82e4-9ca7a7b35b00"
+      created_on: "2026-12-17T00:28:39.047408Z"
+      custom_domains:
+        - "api.luckread.com"
+        - "img.luckread.com"
+        - "luckread.com"
+        - "mp.luckread.com"
+        - "sso.luckread.com"
+        - "video.luckread.com"
+        - "www.luckread.com"
+      registration_relevant:
+        outgoing_w02_service_binding: "W02_AUTH -> luckread-w02"
+        registration_edge_limiter: "AUTH_REGISTER_LIMITER"
+      logging: "disabled"
+      route_discovery: "PARTIAL_ROW_LIMIT"
+    w02:
+      name: "luckread-w02"
+      active_version: "f8166b40-2838-423a-b078-8eca420ca116"
+      created_on: "2026-12-16T05:53:59.042656Z"
+      incoming_service_bindings:
+        - "W01 luckread-w01-payload via W02_AUTH"
+        - "W08 luckread-w08-creator via W02_AUTH"
+      public_workers_dev: "disabled"
+      logging: "enabled"
+      route_discovery: "PARTIAL_ROW_LIMIT"
+    w08:
+      name: "luckread-w08-creator"
+      active_version: "91c3477e-f12d-4686-9a81-da7c8740fc3c"
+      created_on: "2026-12-16T04:48:55.012132Z"
+      incoming_w01_service_binding: "W08_CREATOR"
+      outgoing_w02_service_binding: "W02_AUTH -> luckread-w02"
+      route_discovery: "PARTIAL_ROW_LIMIT"
+  reconciliation:
+    - "The live W01 -> W02 service binding is present, but the active W01 version predates merged W01 thin-ingress PR #2652 and active W02 version predates merged W02 authority PR #2649."
+    - "W08 is another deployed W02 service-binding caller; current source inventory identifies creator authorization calls, not a registration endpoint. This does not prove absence of an external or deployed registration caller."
+    - "W02 has no enabled workers.dev public endpoint in this snapshot; custom-domain and route discovery is incomplete and must not be interpreted as a complete public ingress inventory."
+    - "Cloudflare route enumeration is partial due to rowLimit for W01, W02 and W08. The architecture API does not establish observed request traffic or exclusive reachability."
+    - "The current source SHA is recorded for repository reproducibility; deployed Worker version metadata does not expose an exact source commit SHA."
+  unresolved:
+    - "Complete Cloudflare route inventory beyond the API row limit and map every hostname/path to the relevant Worker."
+    - "Identify deployed App/H5/Web versions and any external callers of legacy W02 registration prepare/recover/identity-confirmation/rollback routes."
+    - "Prove deployed reader and retention obligations for historical registration envelopes, consent and projection-outbox records."
+  safety:
+    production_worker_changed: false
+    production_bindings_changed: false
+    production_routes_changed: false
+    secrets_or_values_read: false
+    production_database_changed: false
