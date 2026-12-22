@@ -16,7 +16,7 @@ const REQUIRED_BUDGET_VARS = [
   'REGISTRATION_GLOBAL_BUDGET_PER_DAY',
 ]
 
-export function evaluateRegistrationDeployReadiness({ w01Config, w02Config, secretNamesByWorker }) {
+export function evaluateRegistrationDeployReadiness({ w01Config, w02Config, secretNamesByWorker, deployedSettingsByWorker }) {
   const errors = []
   if (w01Config?.name !== 'luckread-w01-payload') errors.push('W01 Worker identity mismatch')
   if (w02Config?.name !== 'luckread-w02') errors.push('W02 Worker identity mismatch')
@@ -35,6 +35,38 @@ export function evaluateRegistrationDeployReadiness({ w01Config, w02Config, secr
     if (name === 'REGISTRATION_GLOBAL_BUDGET_POLICY_VERSION') continue
     if (!/^[1-9][0-9]*$/.test(String(value))) {
       errors.push('W02 policy variable ' + name + ' must be a positive integer')
+    }
+  }
+  const deployedW01 = deployedSettingsByWorker?.['luckread-w01-payload']
+  const deployedW02 = deployedSettingsByWorker?.['luckread-w02']
+  for (const [worker, settings] of [['W01', deployedW01], ['W02', deployedW02]]) {
+    if (!settings || !Array.isArray(settings.bindings)) {
+      errors.push(worker + ' deployed Worker settings are unavailable; remote binding parity cannot be verified')
+      continue
+    }
+    const bindings = new Map(settings.bindings.map((binding) => [binding?.name, binding]))
+    if (worker === 'W01') {
+      const w02 = bindings.get('W02_AUTH')
+      if (w02?.type !== 'service' || w02.service !== 'luckread-w02' || w02.environment !== 'production') {
+        errors.push('W01 deployed W02_AUTH production Service Binding is missing or mismatched')
+      }
+    } else {
+      const limiter = bindings.get('AUTH_REGISTRATION_LIMITER')
+      if (limiter?.type !== 'ratelimit' || limiter.namespace_id !== '2026100305' ||
+          limiter.simple?.limit !== 10 || limiter.simple?.period !== 60) {
+        errors.push('W02 deployed AUTH_REGISTRATION_LIMITER does not match the reviewed namespace and edge budget')
+      }
+      const deployedVars = new Map(settings.bindings
+        .filter((binding) => binding?.type === 'plain_text')
+        .map((binding) => [binding.name, binding.text]))
+      for (const name of REQUIRED_BUDGET_VARS) {
+        const value = deployedVars.get(name)
+        if (value === undefined || value === null || String(value).trim() === '') {
+          errors.push('W02 deployed settings are missing approved policy variable ' + name)
+        } else if (name !== 'REGISTRATION_GLOBAL_BUDGET_POLICY_VERSION' && !/^[1-9][0-9]*$/.test(String(value))) {
+          errors.push('W02 deployed policy variable ' + name + ' must be a positive integer')
+        }
+      }
     }
   }
   for (const [worker, required] of Object.entries(REQUIRED_SECRETS)) {
@@ -57,6 +89,17 @@ async function listSecretNames(accountId, token, worker) {
   return payload.result.map((item) => item?.name).filter((name) => typeof name === 'string')
 }
 
+async function getWorkerSettings(accountId, token, worker) {
+  const url = `https://api.cloudflare.com/client/v4/accounts/${accountId}/workers/scripts/${worker}/settings`
+  const response = await fetch(url, { headers: { Authorization: `Bearer ${token}` } })
+  if (!response.ok) throw new Error(`Cloudflare Worker settings inventory failed for ${worker} (HTTP ${response.status})`)
+  const payload = await response.json()
+  if (payload?.success !== true || !payload.result || !Array.isArray(payload.result.bindings)) {
+    throw new Error(`Cloudflare Worker settings response was invalid for ${worker}`)
+  }
+  return payload.result
+}
+
 async function main() {
   const accountId = process.env.CLOUDFLARE_ACCOUNT_ID
   const token = process.env.CLOUDFLARE_API_TOKEN
@@ -64,10 +107,14 @@ async function main() {
   const w01Config = JSON.parse(fs.readFileSync(path.resolve('workers/W01-payload/wrangler.neon.jsonc'), 'utf8'))
   const w02Config = JSON.parse(fs.readFileSync(path.resolve('workers/W02-identity/wrangler.neon.jsonc'), 'utf8'))
   const secretNamesByWorker = {}
+  const deployedSettingsByWorker = {}
+  for (const worker of ['luckread-w01-payload', 'luckread-w02']) {
+    deployedSettingsByWorker[worker] = await getWorkerSettings(accountId, token, worker)
+  }
   for (const worker of Object.keys(REQUIRED_SECRETS)) {
     secretNamesByWorker[worker] = await listSecretNames(accountId, token, worker)
   }
-  const result = evaluateRegistrationDeployReadiness({ w01Config, w02Config, secretNamesByWorker })
+  const result = evaluateRegistrationDeployReadiness({ w01Config, w02Config, secretNamesByWorker, deployedSettingsByWorker })
   if (!result.ready) {
     for (const error of result.errors) process.stderr.write('BLOCKED: ' + error + '\n')
     process.exitCode = 1
