@@ -1068,9 +1068,8 @@ worker_binding_presence_audit_2026_12_22:
       AUTH_REGISTER_LIMITER: "ratelimit"
       HYPERDRIVE: "hyperdrive"
       W02_AUTH: "service"
-    missing:
-      - "REGISTRATION_FINGERPRINT_KEY_K1"
-    note: "The W01 fingerprint key is required by the fencing-aware legacy compatibility bridge; active v152 predates that implementation and does not contain its marker."
+    missing: []
+    note: "W01 is now a thin registration ingress and does not require or read REGISTRATION_FINGERPRINT_KEY_K1; the W02-only key remains a deployment prerequisite."
   w02:
     script: "luckread-w02"
     present:
@@ -1089,8 +1088,8 @@ worker_binding_presence_audit_2026_12_22:
       - "REGISTRATION_GLOBAL_BUDGET_PER_DAY"
   key_separation:
     binding_name: "REGISTRATION_FINGERPRINT_KEY_K1"
-    w01_and_w02_values_must_be_independently_generated: true
-    shared_value_prohibited: true
+    w02_only_runtime_secret: true
+    w01_secret_not_required: true
     operations_contract: "docs/security/AUTH-001-REGISTRATION-FINGERPRINT-KEY-OPERATIONS.md"
   client_build:
     NEXT_PUBLIC_TURNSTILE_SITE_KEY: "NOT_ESTABLISHED_BY_WORKER_SETTINGS_QUERY"
@@ -1148,3 +1147,14 @@ continuation_2026_12_22_registration_deploy_preflight:
     production_migrations_run: false
     worker_deployed: false
     traffic_changed: false
+
+
+w01_fingerprint_secret_retirement_2026_12_22:
+  status: "W02_ONLY_SECRET_REQUIREMENT"
+  evidence:
+    - "W01 registration-fingerprint.ts and its env declaration were removed in REG-S6 source retirement."
+    - "W02 registration-fingerprint.ts remains the only runtime implementation."
+    - "Registration deployment preflight now checks REGISTRATION_FINGERPRINT_KEY_K1 only for luckread-w02."
+  safety:
+    production_secret_changed: false
+    worker_deployed: false
