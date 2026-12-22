@@ -116,4 +116,43 @@ describe('activateEmailVerifiedAccountPostgres', () => {
 
     expect(connect).not.toHaveBeenCalled()
   })
+
+  it('rolls back account activation and role assignment when AUTH-013 journal persistence fails', async () => {
+    let roleReadCount = 0
+    const statements: string[] = []
+    const { pool, client } = makePool(async (sql) => {
+      statements.push(sql)
+      if (sql.includes('FOR UPDATE')) return { rows: [verifiedAccount], rowCount: 1 }
+      if (sql.startsWith('UPDATE "user" SET account_state')) return { rows: [], rowCount: 1 }
+      if (sql.startsWith('SELECT account_state AS "accountState", email_verified AS "emailVerified"')) {
+        return { rows: [{ accountState: 'ACTIVE', emailVerified: true }], rowCount: 1 }
+      }
+      if (sql.startsWith('SELECT id, subject_id AS "subjectId"')) {
+        roleReadCount += 1
+        return roleReadCount === 1
+          ? { rows: [], rowCount: 0 }
+          : { rows: [{
+              id: 'verified-user-user-1', subjectId: 'user-1', roleId: 'verified_user',
+              scopeType: 'global', scopeId: null, status: 'ACTIVE',
+              validFrom: '2026-12-23T00:00:00.000Z', validUntil: null,
+            }], rowCount: 1 }
+      }
+      if (sql.startsWith('INSERT INTO role_assignments')) return { rows: [], rowCount: 1 }
+      if (sql.startsWith('INSERT INTO auth_013_publication_journal')) {
+        throw Object.assign(new Error('journal storage unavailable'), { code: '08006' })
+      }
+      return { rows: [], rowCount: 1 }
+    })
+
+    await expect(
+      activateEmailVerifiedAccountPostgres(pool, 'user-1', '2026-12-23T00:00:00.000Z'),
+    ).rejects.toMatchObject({ code: 'JOURNAL_PERSISTENCE_FAILED' })
+
+    expect(statements.some(sql => sql.startsWith('UPDATE "user" SET account_state'))).toBe(true)
+    expect(statements.some(sql => sql.startsWith('INSERT INTO role_assignments'))).toBe(true)
+    expect(client.query).toHaveBeenCalledWith('ROLLBACK')
+    expect(client.query).not.toHaveBeenCalledWith('COMMIT')
+    expect(client.release).toHaveBeenCalledOnce()
+  })
+
 })
