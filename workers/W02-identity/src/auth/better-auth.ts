@@ -820,8 +820,9 @@ export const createLuckReadAuth = (env: BetterAuthEnv) => {
     {
       afterUserCreated: (userId) =>
         ensureBaseUserRolePostgres(runtime.pool, userId, new Date().toISOString()),
-      rollbackUserCreated: ({ userId, email, username }) =>
-        runtime.registrationRollbackStore.rollback({ userId, email, username }),
+      rollbackUserCreated: async ({ userId, email, username }) => {
+        await runtime.registrationRollbackStore.rollback({ userId, email, username })
+      },
       afterEmailVerified: (userId, now) =>
         activateEmailVerifiedAccountPostgres(runtime.pool, userId, now),
     },
