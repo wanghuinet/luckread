@@ -723,3 +723,13 @@ registration_route_table_migration_binding_test_crosswalk:
     - "The Expo test path listed in earlier drafts is not asserted here; only tests confirmed in the current tree are listed."
     - "A source search with no match is not proof of absence in deployed or external callers."
     - "A source binding declaration or Cloudflare architecture diagram is not proof of request traffic."
+
+ordered_registration_schema_rehearsal_cross_reference:
+  evidence_file: "docs/architecture/registration-stage-records/REG-S2-W02-AUTHORITY.yaml"
+  evidence_key: "ordered_registration_schema_rehearsal_2026_12_22"
+  production_ledger_rechecked:
+    branch: "production"
+    applied_rows: 31
+    highest_applied_order: 770
+    required_orders_780_800_810_820_830: "NOT_APPLIED"
+  conclusion: "The ordered schema DDL has applied on an isolated Neon clone of production, but the production branch remains unchanged and does not contain the registration authority/risk/budget schema. REG-S1/S2 remain IN_PROGRESS."
