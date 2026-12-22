@@ -24,6 +24,8 @@ export interface IdentityProviderEnv {
   CLOUDFLARE_ENV?: string
   AUTH_SESSION_READ_LIMITER?: RateLimitBinding
   AUTH_SESSION_WRITE_LIMITER?: RateLimitBinding
+  /** Dedicated W02 registration abuse budget; never shared with session writes. */
+  AUTH_REGISTRATION_LIMITER?: RateLimitBinding
 }
 
 export type IdentitySession = {
