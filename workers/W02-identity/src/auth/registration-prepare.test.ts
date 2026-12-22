@@ -134,6 +134,25 @@ describe('W02 single-RPC registration identity preparation', () => {
     expect(authHandler).not.toHaveBeenCalled()
   })
 
+  it('maps the official Better Auth username conflict code to a typed username-taken error', async () => {
+    const store = storeFixture({ identityById: null, identityByEmail: null })
+    const authHandler = vi.fn(async () => new Response(JSON.stringify({
+      error: { code: 'USERNAME_IS_ALREADY_TAKEN' },
+    }), {
+      status: 422,
+      headers: { 'content-type': 'application/json' },
+    }))
+
+    await expect(prepareRegistrationIdentity({
+      request: request(),
+      body: input,
+      authHandler,
+      store,
+    })).rejects.toMatchObject({ code: 'USERNAME_TAKEN' })
+    expect(store.confirmIdentity).not.toHaveBeenCalled()
+    expect(store.rollback).not.toHaveBeenCalled()
+  })
+
   it('preserves Better Auth invalid-origin rejection for new registration', async () => {
     const store = storeFixture({ identityById: null, identityByEmail: null })
     const authHandler = vi.fn(async () => new Response(JSON.stringify({
