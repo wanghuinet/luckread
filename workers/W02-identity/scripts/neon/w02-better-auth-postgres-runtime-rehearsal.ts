@@ -106,6 +106,7 @@ const withTimeout = async <T>(label: string, action: () => Promise<T>, timeoutMs
 }
 
 async function runRegistrationFailureRollbackRehearsals(): Promise<string[]> {
+  // This harness is reached only after the explicit disposable-local-database guard above.
   const rollbackStore = createPostgresRegistrationRollbackStore(postgresPool)
   const suffix = randomUUID().replaceAll('-', '').slice(0, 16).toLowerCase()
   const cases = [
