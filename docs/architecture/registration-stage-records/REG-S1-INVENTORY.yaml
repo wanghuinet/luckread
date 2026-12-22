@@ -717,7 +717,7 @@ registration_route_table_migration_binding_test_crosswalk:
     production_runtime_parity: "NOT_VERIFIED; live ledger ends at 770."
     deployed_client_builds: "NOT_VERIFIED"
     legacy_endpoint_traffic: "NOT_VERIFIED"
-    consent_logical_ownership_transfer: "NOT_APPROVED"
+    consent_logical_ownership_transfer: "CONTRACT_ALIGNED_W02_LOGICAL_AUTHORITY; DB_PRINCIPAL_AND_DEPLOYED_READER_EXCLUSIVITY_PENDING"
     schema_retention_and_rollback: "NOT_VERIFIED"
     overall_reg_s1: "IN_PROGRESS"
   caveats:
