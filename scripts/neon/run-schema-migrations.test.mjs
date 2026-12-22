@@ -254,4 +254,15 @@ test('preserves existing business table row counts without importing or deleting
     ),
     /missing from postflight: role_assignments/,
   )
+  assert.equal(assertPreservedExistingBusinessTableCounts(
+    { auth_registration_envelopes: 0 },
+    {},
+  ), true)
+  assert.throws(
+    () => assertPreservedExistingBusinessTableCounts(
+      { auth_registration_envelopes: 2 },
+      {},
+    ),
+    /missing from postflight: auth_registration_envelopes/,
+  )
 })
