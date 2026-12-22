@@ -59,7 +59,7 @@ on:
   workflow_dispatch:
     inputs:
       confirm_target:
-        description: Apply only the reviewed W02 registration schema prefix through order 850 to Neon luckread; orders 840-860 remain unapplied; no business data or production cutover.
+        description: Apply only the reviewed W02 registration schema prefix through order 850 to Neon luckread; order 860 remains excluded; no business data or public registration cutover.
         required: true
         type: choice
         options:
