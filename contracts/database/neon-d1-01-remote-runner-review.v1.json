@@ -135,7 +135,7 @@
       },
       {
         "path": "scripts/neon/assert-d1-01-schema-apply-admission.mjs",
-        "gitBlobSha1": "c1c1568d7f69af944e736b22127b8483255be950"
+        "gitBlobSha1": "1868f0bd0e66b2418cd0e10d8dcbab20b3d7bd48"
       },
       {
         "path": "scripts/neon/d1-01-migration-manifest.mjs",
