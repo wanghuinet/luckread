@@ -37,6 +37,7 @@ import { bootstrapSuperAdminPostgres, checkL8BootstrapReadinessPostgres } from '
 interface Env extends IdentityProviderEnv {
   AUTH_SESSION_READ_LIMITER: RateLimitBinding
   AUTH_SESSION_WRITE_LIMITER: RateLimitBinding
+  AUTH_REGISTRATION_LIMITER: RateLimitBinding
   AUTH013_QUEUE: Queue
   AUTH013_PROJECTION_QUEUE: Queue
 }

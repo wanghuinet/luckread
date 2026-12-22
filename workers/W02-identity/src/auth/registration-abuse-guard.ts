@@ -164,7 +164,7 @@ export async function enforceRegistrationAbuseBudget(
   normalizedEmail: string,
 ): Promise<void> {
   const secret = env.REGISTRATION_FINGERPRINT_KEY_K1
-  const limiter = env.AUTH_SESSION_WRITE_LIMITER
+  const limiter = env.AUTH_REGISTRATION_LIMITER
   if (typeof secret !== 'string' || new TextEncoder().encode(secret).byteLength < 32 || !limiter) {
     reject('unavailable', 'INDETERMINATE', 'POLICY_OR_RATE_LIMIT_SECRET_UNAVAILABLE')
   }
