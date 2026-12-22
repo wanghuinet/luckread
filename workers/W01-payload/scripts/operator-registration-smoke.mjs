@@ -31,6 +31,8 @@ if (confirmation !== 'SEND') {
   fail('Refusing to send: set LUCKREAD_REGISTRATION_CONFIRM=SEND explicitly.')
 } else if (typeof token !== 'string' || Buffer.byteLength(token, 'utf8') < 32 || Buffer.byteLength(token, 'utf8') > 512) {
   fail('Refusing to send: a valid operator token is required in LUCKREAD_REGISTRATION_INTERNAL_TEST_TOKEN.')
+} else if (typeof turnstileResponse !== 'string' || turnstileResponse.length < 1 || turnstileResponse.length > 2048) {
+  fail('Refusing to send: a fresh Turnstile response is required in LUCKREAD_TURNSTILE_RESPONSE.')
 } else {
   let raw = ''
   for await (const chunk of process.stdin) {
