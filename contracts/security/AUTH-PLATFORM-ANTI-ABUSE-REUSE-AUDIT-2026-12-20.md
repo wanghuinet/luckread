@@ -11,7 +11,7 @@
 
 | Existing source | Verified capability | Boundary / limitation |
 |---|---|---|
-| `workers/W01-payload/src/auth/registration-fingerprint.ts` | Canonical JSON request fingerprint; HMAC-SHA256 key version `k1`; minimum 32-byte secret; constant-time comparison; legacy SHA-256 compatibility comparison. | This is an idempotency/request-payload fingerprint, **not** a device fingerprint or bot detector. It currently lives in W01 and must move with registration authority only as part of the verified W02 cutover. |
+| `workers/W02-identity/src/auth/registration-fingerprint.ts` | Canonical JSON request fingerprint; HMAC-SHA256 key version `k1`; minimum 32-byte secret; constant-time comparison; legacy SHA-256 compatibility comparison. | W02 owns the canonical fingerprint and abuse pseudonyms. W01's duplicate implementation was removed as part of REG-S6 source retirement. |
 | `workers/W01-payload/src/auth/registration-fingerprint.test.ts` | Tests key separation, stable canonicalization, no raw password disclosure in digest, secret length validation and legacy compatibility. | Does not test device correlation, bot detection, abuse-rate effectiveness or false positives. |
 | `workers/W01-payload/src/auth/traffic-limit.ts` | Existing Cloudflare RateLimit binding helper; origin-wide + endpoint/key-part buckets; fail unavailable if required bindings/context are missing. | Current registration call site supplies only `ip:<cf-connecting-ip>` plus origin-wide bucket. It does not correlate email, device, account graph or behavior. RateLimit binding semantics are not a strict global quota. |
 | `workers/W02-identity/src/auth/session-rate-limit.ts` | Existing W02 pattern for account + session + endpoint buckets, with explicit unavailable/limited outcomes. | Applies to authenticated session operations, not registration. Reuse its approach and existing binding model; do not create a new limiter service. |
@@ -196,3 +196,8 @@ A candidate is rejected or deferred if it requires a parallel identity authority
 | Browser/device evidence | OpenFingerprint limited SDK evaluation | **PARTIAL — optional signal only** |
 
 No new package, Worker, database, Queue, Service Binding, Redis instance, scheduled data pipeline or hosted fraud service is approved by this audit. Package adoption requires a separate implementation diff with lockfile, bundle/CPU/latency evidence, tests and exact upstream provenance.
+
+
+### REG-S6 W01 fingerprint ownership update — 2026-12-22
+
+W01's unused `registration-fingerprint.ts`, its unit test and type declaration have been removed. The canonical W02 fingerprint implementation remains in place. `REGISTRATION_FINGERPRINT_KEY_K1` is now a W02-only secret; W01 no longer requires or reads a copy. This is a source/config-preflight contract update only; no production secret was changed.
