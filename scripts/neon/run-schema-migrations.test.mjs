@@ -36,7 +36,7 @@ const rows = [
 ]
 
 
-test('allows an exact manifest-prefix stop only in local rehearsal mode', () => {
+test('allows local prefix rehearsal and only the reviewed remote registration prefix', () => {
   assert.deepEqual(
     resolveLocalStopAfterOrder(['--local-only', '--stop-after-order=100'], true, manifestEntries),
     { order: 100, count: 1 },
@@ -56,10 +56,21 @@ test('allows an exact manifest-prefix stop only in local rehearsal mode', () => 
   )
   assert.throws(
     () => resolveLocalStopAfterOrder(['--stop-after-order=100'], false, manifestEntries),
-    /restricted to the disposable local PostgreSQL runner/,
+    /requires local rehearsal or the reviewed remote registration scope/,
+  )
+  const registrationEntries = [
+    { order: 770 }, { order: 790 }, { order: 800 }, { order: 810 }, { order: 820 }, { order: 830 },
+    { order: 840 }, { order: 850 }, { order: 860 },
+  ]
+  assert.deepEqual(
+    resolveLocalStopAfterOrder(['--remote-neon', '--stop-after-order=830'], false, registrationEntries, true),
+    { order: 830, count: 6 },
+  )
+  assert.throws(
+    () => resolveLocalStopAfterOrder(['--remote-neon', '--stop-after-order=840'], false, registrationEntries, true),
+    /restricted to the registration schema prefix ending at order 830/,
   )
 })
-
 test('accepts only the disposable local PostgreSQL target', () => {
   assert.equal(validateLocalTarget('postgresql://local:secret@127.0.0.1:5432/luckread_schema').valid, true)
   assert.equal(validateLocalTarget('postgresql://local:secret@postgres:5432/luckread_schema').valid, true)
