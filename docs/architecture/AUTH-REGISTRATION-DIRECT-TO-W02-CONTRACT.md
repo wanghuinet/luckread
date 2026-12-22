@@ -90,6 +90,15 @@ The route must be versioned and documented independently of Better Auth's `/sign
 
 The current W01 API's exact validation and consent requirements must be inventoried and carried forward. No rule may be silently dropped during the move.
 
+### 4.1 Versioned email verification completion and controlled manual testing
+
+- Better Auth's raw `/api/auth/verify-email` endpoint is internal to W02 and MUST NOT be exposed through W01's generic Better Auth proxy.
+- W02 MUST rewrite the generated one-time verification URL to `GET /api/v1/auth/verification/complete?token=...`. W01 validates one token, applies its registration IP limiter, and forwards only that token to W02 through the existing `W02_AUTH` Service Binding.
+- The completion route MUST use a fixed LuckRead callback URL, reject external redirect origins, omit browser cookies/Authorization, and never log or persist the verification token. W02 remains the sole authority for token expiry, single-use consumption, email verification and AUTH-013 activation.
+- During controlled production manual testing, W01 MUST run with `REGISTRATION_INGRESS_MODE=internal`. Registration creation and verification resend require the separate W01 secret `REGISTRATION_INTERNAL_TEST_TOKEN` in the `X-LuckRead-Internal-Registration-Token` header. W01 consumes this header locally and MUST strip it before any W02 proxy request.
+- Missing/invalid ingress mode or missing/weak internal test secret MUST fail closed. The default mode is `disabled`; `public` mode is a separate release decision and MUST NOT be enabled without explicit user authorization after internal acceptance.
+- Deployment preflight MUST verify the W01 internal-test secret name and internal mode. Manual API testing may use the token through an approved operator test client; the token MUST NOT be placed in browser bundles, source files, workflow logs or this contract.
+
 ## 5. Anti-abuse and idempotency requirements
 
 Before W01 is removed from the synchronous path, W02 must have production-ready equivalents for all controls currently applied by W01, including:
