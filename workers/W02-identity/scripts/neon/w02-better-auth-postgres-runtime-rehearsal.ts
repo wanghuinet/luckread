@@ -131,6 +131,7 @@ async function runRegistrationFailureRollbackRehearsals(): Promise<string[]> {
   const verified: string[] = []
 
   for (const item of cases) {
+    await postgresPool.query(`DROP TRIGGER IF EXISTS ${item.trigger} ON ${item.table}`)
     await postgresPool.query(`CREATE OR REPLACE FUNCTION ${item.fn}() RETURNS trigger
       LANGUAGE plpgsql AS $ BEGIN RAISE EXCEPTION 'W02_REHEARSAL_INJECTED_WRITE_FAILURE'; END; $`)
     await postgresPool.query(`CREATE TRIGGER ${item.trigger} BEFORE INSERT ON ${item.table}
