@@ -86,3 +86,39 @@ supplemental_inventory:
     retained_rehearsal_reference: "workers/W01-payload/scripts/neon/rehearse-auth001-registration-neon-postgres-runtime.mjs"
     retained_workflow_and_manifest_references: true
     disposition: "RETAIN; no deletion until isolated rehearsal/migration evidence is replaced and retention review is accepted."
+supplemental_deployed_topology_and_acl_evidence_2026_12_22:
+  status: "BLOCKED_LEGACY_CALLER_AND_OWNERSHIP_PROOF_INCOMPLETE"
+  evidence:
+    cloudflare:
+      w01_active_version: "f9ebe6e7-86a0-48e5-82e4-9ca7a7b35b00"
+      w02_active_version: "f8166b40-2838-423a-b078-8eca420ca116"
+      w08_active_version: "91c3477e-f12d-4686-9a81-da7c8740fc3c"
+      w01_public_custom_domains: "api.luckread.com, img.luckread.com, luckread.com, mp.luckread.com, sso.luckread.com, video.luckread.com, www.luckread.com"
+      w02_public_custom_domains: []
+      w02_workers_dev_enabled: false
+      w02_incoming_service_bindings:
+        - "W01_AUTH from luckread-w01-payload"
+        - "W02_AUTH from luckread-w08-creator"
+      w08_outgoing_service_binding: "W02_AUTH to luckread-w02"
+      zone_route_patterns_for_luckread_com: []
+      limitation: "Architecture API shows configured topology, not invoked URL paths or actual traffic. The W08 service binding is not evidence of W08 calling a legacy registration route."
+    repository_caller_search:
+      legacy_w01_helpers:
+        - "prepareRegistrationIdentity"
+        - "recoverExistingRegistrationIdentity"
+      result: "No current-main production callsite found for these helper exports."
+      w08_legacy_registration_endpoint_calls: "No source search result found."
+      external_or_deployed_callers: "UNKNOWN"
+    neon_acl:
+      public_consents_owner: "neondb_owner"
+      public_auth_registration_envelopes_owner: "neondb_owner"
+      luckread_runtime_acl_on_both: "arwd"
+      ownership_decision: "NOT_APPROVED; shared DML access does not transfer migration stewardship or logical data ownership."
+  disposition:
+    - "Keep all four W02 legacy registration routes and W01 legacy persistence/recovery helpers until path-level deployed caller evidence, retention obligations, and rollback obligations are resolved."
+    - "Do not interpret W08's W02 service binding as proof of W08 calling a legacy registration route."
+    - "No table/route/helper deletion or migration ownership transfer in this phase."
+  safety:
+    - "Cloudflare topology and Neon ACL inspection were read-only."
+    - "No W02/W01 logs or request bodies were read."
+    - "No production configuration, role grant, migration, DDL/DML, deployment or traffic was changed."

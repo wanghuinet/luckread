@@ -472,3 +472,85 @@ registration_client_surface_completion:
     - "Repository source now identifies both Expo app and W01 website registration clients."
     - "This does not establish which client builds are deployed or whether external clients call legacy W02 endpoints."
     - "Cloudflare active Worker version metadata does not identify client build versions or request traffic."
+cloudflare_deployed_service_boundary_snapshot:
+  observed_at: "2026-12-22T00:01:06Z"
+  source: "Cloudflare Workers architecture API and Worker Domains/Routes GET APIs; read-only."
+  active_deployments:
+    w01:
+      worker: "luckread-w01-payload"
+      deployment_id: "a0cd6d53-ce99-4a80-9f12-8dd006c85c45"
+      active_version_id: "f9ebe6e7-86a0-48e5-82e4-9ca7a7b35b00"
+      active_percentage: 100
+      created_on: "2026-12-17T00:28:39.047408Z"
+      custom_domains:
+        - "api.luckread.com"
+        - "img.luckread.com"
+        - "luckread.com"
+        - "mp.luckread.com"
+        - "sso.luckread.com"
+        - "video.luckread.com"
+        - "www.luckread.com"
+      outgoing_service_binding: "W02_AUTH -> luckread-w02 (production)"
+    w02:
+      worker: "luckread-w02"
+      deployment_id: "3a4ec473-e8f5-41c9-bf56-39061a9b7cc6"
+      active_version_id: "f8166b40-2838-423a-b078-8eca420ca116"
+      active_percentage: 100
+      created_on: "2026-12-16T05:53:59.042656Z"
+      public_custom_domains: []
+      workers_dev_enabled: false
+      incoming_service_bindings:
+        - "luckread-w01-payload / W02_AUTH"
+        - "luckread-w08-creator / W02_AUTH"
+    w08:
+      worker: "luckread-w08-creator"
+      deployment_id: "92d6c8ae-74b0-47ba-986d-75248956731f"
+      active_version_id: "91c3477e-f12d-4686-9a81-da7c8740fc3c"
+      active_percentage: 100
+      created_on: "2026-12-16T04:48:55.012132Z"
+      outgoing_service_binding: "W02_AUTH -> luckread-w02 (production)"
+  zone_route_query:
+    zone: "luckread.com"
+    legacy_worker_route_patterns: []
+    worker_custom_domains_are_separately_configured: true
+  interpretation:
+    - "The configured public LuckRead hostnames listed above route to W01, not directly to W02."
+    - "W02 has no configured public custom domain in the returned Worker Domains inventory and workers.dev is disabled; its discovered incoming entry points are service bindings from W01 and W08."
+    - "W08 is a real deployed W02 service-binding caller, but the architecture API does not identify which W02 paths it invokes."
+    - "No repository source search result found W08 calling the legacy registration prepare/recover/confirmation/rollback endpoints; this is source-only evidence, not proof about deployed traffic."
+    - "The W02 internal legacy endpoints require the W01 caller marker and transport-version headers. W01 source contains old helper exports but no current-main production callsite was found."
+    - "Worker architecture/configuration is not request traffic. Logs are enabled for W02/W08 but no log contents or request payloads were read."
+  limitations:
+    - "Worker routes scan for the luckread.com zone returned no legacy route patterns; this does not enumerate routes in other zones."
+    - "Active deployment version metadata does not prove the exact Git commit embedded in the deployed artifact."
+    - "External API clients and deployed App/H5/Web build versions remain unverified."
+  acceptance_impact:
+    - "S1 has confirmed public host-to-W01 and service-binding topology, but deployed client versions, W08 path-level usage and historical endpoint traffic remain open."
+    - "Do not remove legacy W02 endpoints based only on this topology snapshot."
+
+neon_runtime_role_and_legacy_table_acl_snapshot:
+  observed_at: "2026-12-22T00:02:00Z"
+  source: "Neon production branch; read-only pg_class/pg_namespace/ACL query."
+  branch: "production"
+  database: "luckread"
+  table_owners:
+    public.auth_registration_envelopes: "neondb_owner"
+    public.consents: "neondb_owner"
+    public.user: "neondb_owner"
+    public.verification: "neondb_owner"
+  runtime_role_acl:
+    role: "luckread_runtime"
+    public.auth_registration_envelopes: "arwd"
+    public.consents: "arwd"
+    public.user: "arwd"
+    public.verification: "arwd"
+    privilege_interpretation: "SELECT, INSERT, UPDATE, DELETE; no explicit TRUNCATE, REFERENCES or TRIGGER privileges in the returned ACL."
+  conclusion:
+    - "The same Hyperdrive database role has DML privileges on the historical W01 envelope table, the consent table, and Better Auth user/verification tables."
+    - "The physical table owner remains neondb_owner; the runtime role is not the schema owner."
+    - "This proves shared database-role access, not an approved logical ownership transfer of public.consents from W01 migration stewardship to W02 registration writing."
+    - "No privileges could be inspected for W02 registration tables because those tables are absent from the production schema."
+  safety:
+    - "No user rows or consent values were selected."
+    - "No role membership, password, secret or connection string was read."
+    - "No grants, ownership, schema or data were changed."
