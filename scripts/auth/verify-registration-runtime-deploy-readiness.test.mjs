@@ -1,6 +1,6 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { evaluateRegistrationDeployReadiness } from './verify-registration-runtime-deploy-readiness.mjs'
+import { evaluateRegistrationDeployReadiness, evaluateApprovedRegistrationBudget } from './verify-registration-runtime-deploy-readiness.mjs'
 
 const w01Config = {
   name: 'luckread-w01-payload',
@@ -161,4 +161,56 @@ test('registration deploy preflight rejects malformed deployed policy version id
   })
   assert.equal(result.ready, false)
   assert.ok(result.errors.some((error) => error.includes('valid version identifier')))
+})
+
+const approvedBudgetPolicy = {
+  registrationGlobalBudget: {
+    policyVersion: 'registration-global-budget.v1',
+    limits: { perMinute: 100, perHour: 1000, perDay: 5000 },
+    approval: { status: 'APPROVED', approvalRef: 'USER-APPROVAL-2026-12-22-REGISTRATION-GLOBAL-BUDGET' },
+  },
+}
+const approvedBudgetConfig = {
+  vars: {
+    REGISTRATION_GLOBAL_BUDGET_POLICY_VERSION: 'registration-global-budget.v1',
+    REGISTRATION_GLOBAL_BUDGET_PER_MINUTE: '100',
+    REGISTRATION_GLOBAL_BUDGET_PER_HOUR: '1000',
+    REGISTRATION_GLOBAL_BUDGET_PER_DAY: '5000',
+  },
+}
+const approvedBudgetBindings = {
+  bindings: Object.entries(approvedBudgetConfig.vars).map(([name, text]) => ({ name, type: 'plain_text', text })),
+}
+
+test('approved production registration budget matches exact source and deployed values', () => {
+  const result = evaluateApprovedRegistrationBudget({
+    w02Config: approvedBudgetConfig,
+    deployedSettings: approvedBudgetBindings,
+    approvedPolicy: approvedBudgetPolicy,
+  })
+  assert.equal(result.ready, true)
+  assert.deepEqual(result.errors, [])
+})
+
+test('approved production registration budget rejects source cap drift', () => {
+  const result = evaluateApprovedRegistrationBudget({
+    w02Config: { vars: { ...approvedBudgetConfig.vars, REGISTRATION_GLOBAL_BUDGET_PER_DAY: '5001' } },
+    deployedSettings: approvedBudgetBindings,
+    approvedPolicy: approvedBudgetPolicy,
+  })
+  assert.equal(result.ready, false)
+  assert.ok(result.errors.some((error) => error.includes('source config does not match approved registration budget')))
+})
+
+test('approved production registration budget rejects deployed cap drift', () => {
+  const result = evaluateApprovedRegistrationBudget({
+    w02Config: approvedBudgetConfig,
+    deployedSettings: {
+      bindings: approvedBudgetBindings.bindings.map((binding) =>
+        binding.name === 'REGISTRATION_GLOBAL_BUDGET_PER_HOUR' ? { ...binding, text: '1001' } : binding),
+    },
+    approvedPolicy: approvedBudgetPolicy,
+  })
+  assert.equal(result.ready, false)
+  assert.ok(result.errors.some((error) => error.includes('deployed binding does not match approved registration budget')))
 })
