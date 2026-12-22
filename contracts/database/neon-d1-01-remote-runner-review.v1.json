@@ -279,7 +279,7 @@
       },
       {
         "path": "workers/W02-identity/src/auth/registration-prepare.test.ts",
-        "gitBlobSha1": "840935224b84506ace81da7b01569ea064a61386"
+        "gitBlobSha1": "d5592d600069367ba06224dfcba524d3f78930d1"
       },
       {
         "path": "workers/W02-identity/src/auth/registration-prepare.ts",
@@ -723,7 +723,7 @@
       "reviewedAt": "2026-12-22",
       "reviewer": "GPT-6",
       "reviewedPullRequestNumber": 2737,
-      "reviewedPullRequestHeadSha": "9e20db350f094ec9fd0ec8df1e40f240563dd233",
+      "reviewedPullRequestHeadSha": "1dc5bbfb33f82a250e07a5c44c7cb1f00edf61a0",
       "scope": "Removed W02 legacy registration routes, W01 legacy prepare/recovery clients, and recovery-only helper/tests. Preserved canonical internal Better Auth identity materializer. Updated all D1-01 reviewed source blob pins and removed retired test paths from protected review inventory.",
       "result": "PENDING_CURRENT_SHA_CI_RECONCILIATION",
       "formalGitHubReviewSubmissions": 0,
