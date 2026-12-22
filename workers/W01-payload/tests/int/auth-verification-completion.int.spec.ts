@@ -61,6 +61,7 @@ describe('versioned W01 email verification completion API', () => {
     expect(upstreamUrl.searchParams.get('callbackURL')).toBe('https://luckread.com/login?verified=1')
     expect(upstream.headers.get('origin')).toBe('https://luckread.com')
     expect(upstream.headers.get('x-luckread-caller')).toBe('W01')
+    expect(upstream.headers.get('x-luckread-correlation-id')).toMatch(/^[0-9a-f-]{36}$/i)
     expect(upstream.headers.has('cookie')).toBe(false)
     expect(upstream.headers.has('authorization')).toBe(false)
   })
