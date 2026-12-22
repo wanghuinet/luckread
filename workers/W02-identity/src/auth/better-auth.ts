@@ -818,6 +818,7 @@ export const createLuckReadAuth = (env: BetterAuthEnv) => {
     'postgres',
     runtime.mfaFactorStateStore,
     {
+      // Lifecycle callbacks deliberately expose completion, not Store result payloads.
       afterUserCreated: (userId) =>
         ensureBaseUserRolePostgres(runtime.pool, userId, new Date().toISOString()),
       rollbackUserCreated: async ({ userId, email, username }) => {
