@@ -226,3 +226,16 @@ ordered_registration_schema_rehearsal_2026_12_22:
     orders_780_800_810_820_830_applied: 0
     production_ddl_dml_executed: false
   disposition: "Keep REG-S2 IN_PROGRESS. Use this only as evidence that the ordered DDL statements apply to a clone of the current production schema; complete official runner, runtime, grant, rollback and independent review acceptance before any production migration request."
+
+ordered_neon_schema_rehearsal_documentation_merge:
+  pull_request: 2712
+  pull_request_url: "https://github.com/wanghuinet/luckread/pull/2712"
+  tested_head_sha: "ed3f75fa9d410b37ba75b22e36922b3acedfa5c3"
+  merge_commit_sha: "b61cf41280fb718ed913bac5589af1aa1f1e75f7"
+  exact_head_ci:
+    required_check_count: 1
+    successful_checks:
+      - "Lightweight admission and overlap check"
+    failed_checks: 0
+    pending_checks: 0
+  interpretation: "This verifies the evidence documentation PR only. It does not elevate REG-S2 to VERIFIED and does not substitute for the official migration runner, full runtime rehearsal, grants/rollback validation or independent review."
