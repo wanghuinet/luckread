@@ -4,6 +4,7 @@ import { evaluateRegistrationDeployReadiness, evaluateApprovedRegistrationBudget
 
 const w01Config = {
   name: 'luckread-w01-payload',
+  vars: { REGISTRATION_INGRESS_MODE: 'internal' },
   ratelimits: [{ name: 'AUTH_REGISTER_LIMITER', namespace_id: '2026100305', simple: { limit: 10, period: 60 } }],
 }
 const w02Config = {
@@ -17,7 +18,7 @@ const w02Config = {
   },
 }
 const secretNamesByWorker = {
-  'luckread-w01-payload': [],
+  'luckread-w01-payload': ['REGISTRATION_INTERNAL_TEST_TOKEN'],
   'luckread-w02': [
     'REGISTRATION_FINGERPRINT_KEY_K1',
     'TURNSTILE_SECRET_KEY',
@@ -47,6 +48,28 @@ test('registration deploy preflight accepts complete non-empty policy and secret
   const result = evaluateRegistrationDeployReadiness({ w01Config, w02Config, secretNamesByWorker, deployedSettingsByWorker })
   assert.equal(result.ready, true)
   assert.deepEqual(result.errors, [])
+})
+
+test('registration deploy preflight blocks W01 when its internal registration test secret is absent', () => {
+  const result = evaluateRegistrationDeployReadiness({
+    w01Config,
+    w02Config,
+    secretNamesByWorker: { ...secretNamesByWorker, 'luckread-w01-payload': [] },
+    deployedSettingsByWorker,
+  })
+  assert.equal(result.ready, false)
+  assert.ok(result.errors.some((error) => error.includes('REGISTRATION_INTERNAL_TEST_TOKEN')))
+})
+
+test('registration deploy preflight rejects public registration mode during controlled manual testing', () => {
+  const result = evaluateRegistrationDeployReadiness({
+    w01Config: { ...w01Config, vars: { REGISTRATION_INGRESS_MODE: 'public' } },
+    w02Config,
+    secretNamesByWorker,
+    deployedSettingsByWorker,
+  })
+  assert.equal(result.ready, false)
+  assert.ok(result.errors.some((error) => error.includes('internal-only')))
 })
 
 test('registration deploy preflight blocks when a required secret is absent', () => {
@@ -88,6 +111,7 @@ test('checked-in production Wrangler configs match the explicitly approved regis
   const w02 = JSON.parse(fs.readFileSync(new URL('../../workers/W02-identity/wrangler.neon.jsonc', import.meta.url), 'utf8'))
   const policy = JSON.parse(fs.readFileSync(new URL('../../artifacts/mapping-0/priv004-production-policy-instance-2026-09-27.json', import.meta.url), 'utf8'))
   assert.equal(w01.name, 'luckread-w01-payload')
+  assert.equal(w01.vars?.REGISTRATION_INGRESS_MODE, 'internal')
   const result = evaluateApprovedRegistrationBudget({
     w02Config: w02,
     deployedSettings: approvedBudgetBindings,
@@ -171,7 +195,7 @@ test('registration deploy preflight does not require a W01 fingerprint secret af
   const result = evaluateRegistrationDeployReadiness({
     w01Config,
     w02Config,
-    secretNamesByWorker: { ...secretNamesByWorker, 'luckread-w01-payload': [] },
+    secretNamesByWorker: { ...secretNamesByWorker, 'luckread-w01-payload': ['REGISTRATION_INTERNAL_TEST_TOKEN'] },
     deployedSettingsByWorker,
   })
   assert.equal(result.ready, true)
