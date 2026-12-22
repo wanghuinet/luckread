@@ -42,11 +42,11 @@ const order850 = manifest.entries.find((entry) => entry.order === 850)
 const order860 = manifest.entries.find((entry) => entry.order === 860)
 assert.ok(order840 && order850 && order860, 'the reviewed runtime prefix and deferred cleanup migration must remain in the manifest')
 
-test('current production evidence fails closed until the reviewed prefix through 850 is applied and audited', () => {
+test('current production evidence admits the applied prefix through 850 and preserves order 860 as deferred', () => {
   const result = evaluateD101RuntimeReadiness({ manifest, audit: currentAudit, owners: ['W02'], throughOrder: 850 })
-  assert.equal(result.ready, false)
-  assert.ok(result.errors.some((error) => error.includes('expected 38, observed 36')))
-  assert.ok(result.errors.some((error) => error.includes('required prefix migrations')))
+  assert.equal(result.ready, true, result.errors.join('; '))
+  assert.equal(result.expectedMigrationRows, 38)
+  assert.deepEqual(result.deferredMigrationIds, [order860.migrationId])
 })
 
 test('rejects an unapplied migration ordered before the applied ledger maximum', () => {
