@@ -122,3 +122,37 @@ supplemental_deployed_topology_and_acl_evidence_2026_12_22:
     - "Cloudflare topology and Neon ACL inspection were read-only."
     - "No W02/W01 logs or request bodies were read."
     - "No production configuration, role grant, migration, DDL/DML, deployment or traffic was changed."
+consent_ownership_and_schema_boundary_reconciliation_2026_12_22:
+  status: "CURRENT_WRITER_CONFIRMED; GOVERNANCE_TRANSFER_NOT_APPROVED"
+  current_main_source:
+    w02_writer: "workers/W02-identity/src/neon/registration-consent-postgres.ts"
+    w02_runtime_wiring: "workers/W02-identity/src/neon/runtime.ts"
+    w02_command: "workers/W02-identity/src/auth/registration-operation-route.ts"
+    w01_legacy_writer: "workers/W01-payload/src/auth/registration-persistence.ts"
+    w01_legacy_active_route_callsite: "NOT_FOUND_IN_CURRENT_MAIN_SEARCH"
+    retained_w01_rehearsal: "workers/W01-payload/scripts/neon/rehearse-auth001-registration-neon-postgres-runtime.mjs"
+    deployed_external_callers: "UNKNOWN"
+  production_catalog:
+    table: "public.consents"
+    rows: 0
+    columns: 16
+    indexes: 14
+    primary_key: 1
+    check_constraints: 0
+    foreign_keys: 0
+    additional_unique_constraints: 0
+    non_internal_triggers: 0
+    row_level_security: false
+    policies: 0
+    dependent_views: 0
+  ownership_layers:
+    logical_registration_writer: "W02"
+    historical_migration_author_and_order_760_manifest_owner: "W01"
+    physical_database_owner: "neondb_owner"
+    shared_runtime_dml_role: "luckread_runtime (arwd)"
+    transfer_decision: "NOT_APPROVED"
+  required_next_evidence:
+    - "Reviewed logical data owner, ongoing migration steward, lifecycle/withdrawal/retention owner and rollback owner decision."
+    - "Consent semantic enforcement design covering immutable fields, valid state transitions, legal hold and retention/erasure, with disposable PostgreSQL tests."
+    - "Deployed/external reader and rollback-client inventory; repository search alone is insufficient."
+  disposition: "No migration-history rewrite, table move, grant change, DDL/DML, W01 code deletion or production cutover."
