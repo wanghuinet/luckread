@@ -190,7 +190,7 @@ describe('W02 registration operation command route', () => {
     const signUpRequests: Request[] = []
     const authHandler = (signUpRequest: Request) => {
       signUpRequests.push(signUpRequest)
-      return f.authHandler()
+      return f.authHandler(signUpRequest)
     }
     const response = await handleRegistrationOperationRequest(
       request({ payload: { ...body, username: 'Person123' } }),
