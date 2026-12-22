@@ -61,3 +61,17 @@ test('registration deploy preflight blocks missing registration edge limiter bin
   assert.equal(result.ready, false)
   assert.ok(result.errors.some((error) => error.includes('W01 registration edge limiter')))
 })
+
+test('checked-in production Wrangler configs parse and fail closed until approved budget caps exist', async () => {
+  const fs = await import('node:fs')
+  const w01 = JSON.parse(fs.readFileSync(new URL('../../workers/W01-payload/wrangler.neon.jsonc', import.meta.url), 'utf8'))
+  const w02 = JSON.parse(fs.readFileSync(new URL('../../workers/W02-identity/wrangler.neon.jsonc', import.meta.url), 'utf8'))
+  const result = evaluateRegistrationDeployReadiness({
+    w01Config: w01,
+    w02Config: w02,
+    secretNamesByWorker,
+  })
+  assert.equal(result.ready, false)
+  assert.ok(result.errors.some((error) => error.includes('REGISTRATION_GLOBAL_BUDGET_POLICY_VERSION')))
+  assert.ok(result.errors.some((error) => error.includes('REGISTRATION_GLOBAL_BUDGET_PER_MINUTE')))
+})
