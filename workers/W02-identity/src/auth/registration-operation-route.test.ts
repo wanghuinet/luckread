@@ -62,7 +62,25 @@ function fixture() {
   const registrationConsentWriter = { commit: vi.fn(async () => undefined) }
   const globalBudgetQuery = vi.fn(async (_sql: string, _values?: unknown[]) => ({ rowCount: 1, rows: [] }))
   const globalBudgetRelease = vi.fn()
-  const pool = { connect: vi.fn(async () => ({ query: globalBudgetQuery, release: globalBudgetRelease })) }
+  const roleQuery = vi.fn(async (sql: string) => sql.startsWith('SELECT id, subject_id')
+    ? {
+        rowCount: 1,
+        rows: [{
+          id: 'base-user-user-123',
+          subjectId: 'user-123',
+          roleId: 'user',
+          scopeType: 'global',
+          scopeId: null,
+          status: 'ACTIVE',
+          validFrom: '2026-12-20T00:00:00.000Z',
+          validUntil: null,
+        }],
+      }
+    : { rowCount: 1, rows: [] })
+  const pool = {
+    connect: vi.fn(async () => ({ query: globalBudgetQuery, release: globalBudgetRelease })),
+    query: roleQuery,
+  }
   const authHandler = vi.fn(async () => Response.json({ user: { id: 'user-123' } }))
   return {
     runtime: {
@@ -76,6 +94,7 @@ function fixture() {
     registrationConsentWriter,
     globalBudgetQuery,
     globalBudgetRelease,
+    roleQuery,
     authHandler,
   }
 }
@@ -122,6 +141,42 @@ describe('W02 registration operation command route', () => {
     expect(f.registrationOperationStore.recordRiskDecision).toHaveBeenCalledWith(expect.objectContaining({ outcome: 'ALLOW', policyVersion: 'registration-abuse-2026-12-20.v1' }))
     expect(f.registrationOperationStore.complete).toHaveBeenCalledOnce()
     expect(f.authHandler).toHaveBeenCalledOnce()
+  })
+
+  it('recovers a committed pending identity after a post-commit Better Auth hook failure', async () => {
+    const f = fixture()
+    f.registrationRollbackStore.findIdentityByEmail
+      .mockResolvedValueOnce(null)
+      .mockResolvedValueOnce({
+        id: 'user-123',
+        email: 'person@example.test',
+        username: 'person123',
+        accountState: 'PENDING_VERIFICATION',
+        emailVerified: false,
+      })
+    f.authHandler.mockImplementation(async (authRequest: Request) => {
+      const path = new URL(authRequest.url).pathname
+      if (path === '/api/auth/sign-up/email') throw new Error('post-commit role hook failed')
+      if (path === '/api/auth/sign-in/email') {
+        return new Response(JSON.stringify({ error: { code: 'EMAIL_NOT_VERIFIED' } }), {
+          status: 403,
+          headers: { 'content-type': 'application/json' },
+        })
+      }
+      return new Response(null, { status: 404 })
+    })
+
+    const response = await handleRegistrationOperationRequest(request(), env, f.runtime, f.authHandler)
+
+    expect(response.status).toBe(201)
+    await expect(response.json()).resolves.toEqual({
+      userId: 'user-123',
+      accountState: 'PENDING_VERIFICATION',
+    })
+    expect(f.registrationRollbackStore.findIdentityByEmail).toHaveBeenCalledTimes(2)
+    expect(f.authHandler).toHaveBeenCalledTimes(2)
+    expect(f.roleQuery).toHaveBeenCalled()
+    expect(f.registrationOperationStore.complete).toHaveBeenCalledOnce()
   })
 
   it('canonicalizes mixed-case usernames before Better Auth and the identity projection', async () => {
