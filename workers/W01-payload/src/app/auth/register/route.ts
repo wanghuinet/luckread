@@ -67,7 +67,7 @@ export async function POST(request: Request): Promise<Response> {
     expectedToken: env.REGISTRATION_INTERNAL_TEST_TOKEN,
     suppliedToken: request.headers.get('x-luckread-internal-registration-token'),
   })
-  if (!ingress.allowed) {
+  if (ingress.allowed === false) {
     return jsonError(ingress.status, ingress.code, 'Registration is not available')
   }
 
