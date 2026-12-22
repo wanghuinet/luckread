@@ -167,7 +167,7 @@
       },
       {
         "path": "scripts/neon/run-schema-migrations.mjs",
-        "gitBlobSha1": "6a9699596f42dfb0c5a8826c881025a7b32fe096"
+        "gitBlobSha1": "4bc2359171d74f49377fd4e8d08b9dcfca2305a7"
       },
       {
         "path": "scripts/neon/run-schema-migrations.test.mjs",
@@ -761,6 +761,47 @@
       "formalGitHubReviewSubmissions": 0,
       "findings": [],
       "limitations": "Focused source and history reconciliation, not an independent third-party review. Current PR CI and PostgreSQL 18 rehearsal must pass before the protected production schema-prefix workflow is rerun."
+    },
+    "pr2758RuntimeGuardSourcePinRefresh": {
+      "reviewedAt": "2026-12-22",
+      "reviewer": "GPT-6",
+      "reviewedPullRequestNumber": 2758,
+      "reviewedPullRequestHeadSha": "65ac8e751f4157b9ef61cd9733ba59241ffe7355",
+      "scope": "Focused review of the second remote execution-time stopAfter guard. It now accepts only the previously authorized exact prefix through order 850; order 860 remains rejected. The reviewed source blob pin is refreshed to the PR head. No migration SQL, database data, credentials, Worker deployment, or public traffic is changed.",
+      "previousRunnerBlobSha": "6a9699596f42dfb0c5a8826c881025a7b32fe096",
+      "currentRunnerBlobSha": "4bc2359171d74f49377fd4e8d08b9dcfca2305a7",
+      "result": "SOURCE_PIN_REFRESHED_CURRENT_HEAD_CI_REQUIRED",
+      "formalGitHubReviewSubmissions": 0,
+      "findings": [],
+      "limitations": "Focused source review only; full current-head PostgreSQL 18 rehearsal and CI must pass before any protected manual schema workflow. Remote Neon DDL remains unexecuted.",
+      "admissionRecord": {
+        "canonicalFeatureId": "REG-SCHEMA-POSTFLIGHT-W02-CORE-READONLY",
+        "governingContract": "docs/architecture/AUTH-REGISTRATION-DIRECT-TO-W02-CONTRACT.md",
+        "outcome": "NARROW_CORRECTIVE_CHANGE_ADMITTED",
+        "mainShaInspected": "f078a9cc2485a2edd63942c4d4f752827b2b1eee",
+        "existingImplementation": "The shared runner already enforced the reviewed prefix in argument parsing; this change aligns the remaining execution-time guard.",
+        "reviewedPullRequests": [
+          2757,
+          2756,
+          2752,
+          2746
+        ],
+        "implementationOwner": [
+          "scripts/neon/run-schema-migrations.mjs",
+          "contracts/database/neon-d1-01-remote-runner-review.v1.json"
+        ],
+        "exactSourcePaths": [
+          "scripts/neon/run-schema-migrations.mjs",
+          "contracts/database/neon-d1-01-remote-runner-review.v1.json"
+        ],
+        "testsAndValidators": [
+          "scripts/neon/run-schema-migrations.test.mjs",
+          "scripts/neon/remote-runner-review.test.mjs",
+          "scripts/neon/d1-01-migration-manifest.test.mjs",
+          "full disposable PostgreSQL 18 rehearsal",
+          "remote runner guard validation"
+        ]
+      }
     }
   },
   "limitations": [
