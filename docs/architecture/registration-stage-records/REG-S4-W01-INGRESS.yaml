@@ -108,3 +108,43 @@ production_ingress_deployment_reconciliation_2026_12_22:
     production_worker_deployed: false
     production_traffic_changed: false
     production_database_changed: false
+production_registration_ingress_traffic_and_observability_2026_12_22:
+  status: "ACTIVE_PATH_ACTIVITY_WITH_503; DEPLOYED_RUNTIME_NOT_VERIFIED"
+  cloudflare_analytics:
+    dataset: "httpRequestsAdaptiveGroups"
+    zone: "luckread.com"
+    period_utc: "2026-11-22 through 2026-12-22"
+    adaptive_group_counts:
+      api_luckread_com_v1_auth_register:
+        status_204: 20
+        status_503: 10
+      api_v1_auth_register_status_405:
+        luckread_com: 13
+        api_luckread_com: 7
+        www_luckread_com: 5
+        mp_luckread_com: 4
+        sso_luckread_com: 2
+    caveat: "Adaptive sample/group counts, not guaranteed exact unsampled request totals. HTTP method and caller identity unavailable."
+  recent_window:
+    period_utc: "2026-12-15 through 2026-12-22"
+    api_luckread_com_v1_auth_register:
+      status_204: 6
+      status_503: 6
+    observed_hours: "2026-12-16 and 2026-12-17 UTC"
+  active_worker_versions:
+    w01: "version 152 / f9ebe6e7-86a0-48e5-82e4-9ca7a7b35b00 / created 2026-12-17T00:28:38Z"
+    w02: "version 61 / f8166b40-2838-423a-b078-8eca420ca116 / created 2026-12-16T05:53:58Z"
+    code_merge_timeline: "W02 authority #2649 and W01 ingress #2652 merged 2026-12-20; observed active versions predate both merges."
+  observability:
+    w01_observability: null
+    w01_logpush: false
+    w02_observability_enabled: true
+    w02_persisted_logs_enabled: true
+    account_log_explorer_datasets: 0
+    zone_log_explorer_entitlement: "MISSING_ENTITLEMENT"
+    raw_logs_read: false
+  conclusion: "The canonical route source and binding configuration are not deployed parity evidence. The public registration path has recent 503 samples; W01 persisted logs are disabled, so the failing branch cannot be attributed to the rate-limit binding, W02 service binding, or upstream response from the current evidence."
+  required_next:
+    - "Preserve the existing W01 public ingress and all rollback-compatible code; do not remove legacy routes/helpers based only on repository callsite search."
+    - "Use an approved non-production/staging deployment with W01/W02 source-parity checks and request-level observability to exercise POST, OPTIONS, rate-limit denial, W02 unavailable and upstream success."
+    - "Obtain explicit approval before enabling production logging, changing bindings/secrets, deploying, or changing registration traffic."
