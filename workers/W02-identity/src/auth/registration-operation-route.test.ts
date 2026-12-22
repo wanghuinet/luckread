@@ -87,7 +87,7 @@ function fixture() {
     connect: vi.fn(async () => ({ query: globalBudgetQuery, release: globalBudgetRelease })),
     query: roleQuery,
   }
-  const authHandler = vi.fn(async () => Response.json({ user: { id: 'user-123' } }))
+  const authHandler = vi.fn(async (_authRequest: Request) => Response.json({ user: { id: 'user-123' } }))
   return {
     runtime: {
       pool: pool as never,
