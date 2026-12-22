@@ -63,7 +63,7 @@
       },
       {
         "path": "contracts/database/neon-d1-01-schema-sources.v1.json",
-        "gitBlobSha1": "e912ca947184fd60aae303216e87011d8316530d"
+        "gitBlobSha1": "3c0a9eff9522eb1ad0d37184463c810bc4b348e0"
       },
       {
         "path": "contracts/database/neon-d1-01-w02-identity-schema.v1.json",
