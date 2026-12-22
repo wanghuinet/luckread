@@ -47,8 +47,9 @@ const rehearsalEnvironment = {
 
 export const postgresLifecycleAdapters = {
   afterUserCreated: (userId: string) => ensureBaseUserRolePostgres(postgresPool, userId),
-  rollbackUserCreated: ({ userId, email, username }: { userId: string; email: string; username: string }) =>
-    createPostgresRegistrationRollbackStore(postgresPool).rollback({ userId, email, username }),
+  rollbackUserCreated: async ({ userId, email, username }: { userId: string; email: string; username: string }) => {
+    await createPostgresRegistrationRollbackStore(postgresPool).rollback({ userId, email, username })
+  },
   afterEmailVerified: (userId: string, now?: string) =>
     activateEmailVerifiedAccountPostgres(postgresPool, userId, now),
 }
