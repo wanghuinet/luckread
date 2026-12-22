@@ -315,7 +315,7 @@
       },
       {
         "path": "workers/W02-identity/src/index.ts",
-        "gitBlobSha1": "ff2d5cfc7771b9b62573d4263ad1a1694f137df8"
+        "gitBlobSha1": "cbfc4698565f96424464f20d2ea591ef1ab7537c"
       },
       {
         "path": "workers/W02-identity/src/neon-postgres-migrations/0011_auth_username_redirect_eligibility.sql",
@@ -411,7 +411,7 @@
       },
       {
         "path": ".github/workflows/w02-better-auth-validation.yml",
-        "gitBlobSha1": "5b35cf9d079878f34d1de830645c234d1ad70313"
+        "gitBlobSha1": "b9cb1f10beea24407119c1b8e8d64574a8a31fa8"
       },
       {
         "path": "contracts/entity/entity-implementation-evidence.v1.json",
@@ -580,6 +580,16 @@
         "formalGitHubReviewSubmissions": 0,
         "findings": [],
         "limitations": "Focused test-only follow-up by GPT-6 under repository-owner authorization; not an independent third-party review or formal GitHub approval. Remote Neon DDL remains unexecuted."
+      },
+      {
+        "reviewedAt": "2026-12-22",
+        "pullRequestNumber": 2737,
+        "headSha": "494c7af91f05727e269f867c20d3f55d6801eadb",
+        "files": {
+          "workers/W02-identity/src/index.ts": "cbfc4698565f96424464f20d2ea591ef1ab7537c",
+          ".github/workflows/w02-better-auth-validation.yml": "b9cb1f10beea24407119c1b8e8d64574a8a31fa8"
+        },
+        "note": "Blob pins refreshed after retirement of legacy W02 registration routes and W01 prepare/recovery clients. CI reconciliation pending."
       }
     ],
     "status": "PENDING_CURRENT_SHA_CI_RECONCILIATION"
