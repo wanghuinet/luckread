@@ -88,3 +88,11 @@ The runtime-readiness gate now accepts only an exact contiguous prefix through t
 
 This code change does **not** apply order 840 or 850 and does not authorize production DDL. The current live ledger still ends at 830. After the separately protected schema workflow applies the reviewed prefix through 850, the read-only current-target audit must be refreshed again before deployment readiness can pass.
 
+### Internal-only registration manual-test gate
+
+The production W01 Wrangler config now pins `REGISTRATION_INGRESS_MODE=internal`. The new W01 ingress gate defaults to `disabled` if the mode is absent, and rejects registration creation/resend requests unless the operator supplies the W01 Cloudflare secret `REGISTRATION_INTERNAL_TEST_TOKEN` in `X-LuckRead-Internal-Registration-Token`. W01 consumes the secret locally and strips it before forwarding; it is never sent to W02 or logged.
+
+The Better Auth email callback now emits a versioned W01 verification link at `/api/v1/auth/verification/complete`. W01 validates the one-time token and proxies it to W02 over the existing private Service Binding; raw Better Auth verification URLs remain blocked by the generic W01 auth proxy. The completion route rate-limits by IP, rejects external redirects, and does not forward cookies or Authorization.
+
+Before any W01/W02 production deployment, the protected deployment preflight requires the W01 internal-test secret to exist and verifies that the checked-in production mode remains `internal`. The operator must configure the secret directly in Cloudflare; never place its value in source, a browser bundle, workflow output, or chat. Public registration requires a separate explicit user authorization and a deliberate mode change to `public`.
+
