@@ -66,15 +66,18 @@ W01 和 W02 目前共用这一个 Hyperdrive 配置及其 60 个 origin connecti
 
 以下项目全部完成并产生可核验证据前，保持注册发布 BLOCKED：
 
-1. 保护 D1-01 `production` branch，并完成生产目标、账号和连接路径的双重确认。
-2. 在 W01 配置随机生成、至少 32 字节的 `REGISTRATION_FINGERPRINT_KEY_K1`；不得把密钥写入 Git、PR、日志或聊天。
-3. 先部署并验证包含 recovery-only endpoint 的 W02 版本。
-4. 对 W01 注册入口安排短时维护/暂停。
-5. 使用 main 上已审查的 D1-01 runner，单独授权后执行 forward-only migration 0002；确认 ledger order 780、字段、trigger、索引与 postflight。
-6. 部署包含 lease/fencing 的 W01 版本。
-7. 完成注册、重复请求、同 key 不同 payload、过期恢复、pending identity proof、Payload projection 精确复用、consent exactly-once 的 smoke/E2E。
-8. 核实 W01/W02 共用的 Hyperdrive config 与 Neon pooled/direct endpoint 元数据一致，确认 origin connection limit 60 足以覆盖两 Worker 的连接预算；否则先走独立配置变更审查。
-9. 通过后恢复注册入口，并保存部署 SHA、migration ledger、Worker version IDs 与验收结果。
+1. 保护 D1-01 `production` branch，并完成生产目标、账号和连接路径的双重确认；当前记录显示该 branch 尚未受保护。
+2. 在 W01 配置随机生成、至少 32 字节的 `REGISTRATION_FINGERPRINT_KEY_K1`；不得把密钥写入 Git、PR、日志或聊天。W02 的 Turnstile/Resend 运行配置也必须先完成 presence-only 核验。
+3. 先部署 W02 兼容版本（候选源提交 `f1e8bc6737b57b88e0f2d4c6a50a453acc63020`，PR #2649 merge commit）。该版本同时保留旧 `/internal/auth/registration/prepare`、`/recover-existing` 路由和新 `/execute` 路由；在数据库迁移完成前，W01 仍只调用旧兼容路由，不得提前切流到 `/execute`。
+4. 对 W01 公共注册入口安排受控短时维护/暂停，并验证暂停生效；不要让当前 W01 v152 与 fencing schema 并行写入。
+5. 通过受保护的 D1-01 runner，在单独生产授权后执行经审查的 forward-only migration suffix（order 780–850）；核对 exact ledger、字段、trigger、索引、role grants 和 postflight。不得执行 ad-hoc SQL。
+6. 部署 W01 兼容桥版本（候选源提交同为 `f1e8bc6737b57b88e0f2d4c6a50a453acc63020`）：该提交中的 W01 仍保留旧注册 route，但 `registration-persistence.ts` 已使用 `fencing_generation`、`fencing_token`、`lease_expires_at` 和 transaction-local fencing context；同一提交中的 W02 保留旧 prepare/recovery 路由。先在隔离环境完成构建、PG18、恢复和回滚验证，再考虑生产部署。
+7. 使用兼容桥版本执行旧入口 smoke/E2E，确认 lease/fencing、重复请求、同 key 不同 payload、过期恢复、pending identity proof 和 consent 持久化。
+8. 通过单独验收后，再部署 W01 薄入口版本（PR #2652 merge commit `c6ff7532b05f8c13acefde1091131d7fe9e847b9`），使 W01 只把注册请求转发到 W02 `/execute`。W02 canonical operation schema 和运行配置必须已经就绪。
+9. 薄入口切换失败时，只能回滚到已验证的 W01 fencing 兼容桥版本；**不得回滚到当前生产 W01 v152**，因为该 bundle 不含 fencing 字段/写入逻辑，在 order 780 生效后不兼容。
+10. 核实 W01/W02 共用的 Hyperdrive config 与 Neon pooled/direct endpoint 元数据一致，确认 origin connection limit 60 足以覆盖两 Worker 的连接预算；否则先走独立配置变更审查。通过后恢复注册入口，并保存部署 SHA、migration ledger、Worker version IDs 与验收结果。
+
+以上是候选顺序，不是部署授权。桥接提交必须先在隔离环境重新构建并通过当前 CI/E2E，确认 Cloudflare 构建产物与提交一致；未完成前不得将它称为已验证的生产回滚版本。
 
 ## 5. 本次没有执行的操作
 
@@ -86,3 +89,22 @@ W01 和 W02 目前共用这一个 Hyperdrive 配置及其 60 个 origin connecti
 - 没有读取或输出任何 Secret 值。
 
 **最终结论：** 代码与本地 PostgreSQL 18 演练已合并，但生产环境仍未完成 AUTH-001 切换。当前最直接的阻塞是 D1-01 migration 0002 缺失、W01 指纹密钥缺失，以及 W01/W02 生产部署版本落后于 #2626。
+
+
+## 6. 2026-12-22 active-bundle compatibility and rollback-bridge reconciliation
+
+The read-only Cloudflare active-version module scan establishes:
+
+- Active W01 v152 (`f9ebe6e7-86a0-48e5-82e4-9ca7a7b35b00`) does not contain `fencing_generation`, `fencing_token`, `lease_expires_at`, `setFencingContext` or `AUTH001_FENCING_REJECTED`. It still contains the legacy `/internal/auth/registration/prepare` path and envelope persistence.
+- Active W02 v61 (`f8166b40-2838-423a-b078-8eca420ca116`) contains legacy prepare/identity-confirmation/rollback routes but not canonical `/internal/auth/registration/execute` or the registration operation/risk tables.
+- The W01 order-780 migration adds non-null fencing constraints and a database trigger. The active v152 bundle is therefore not a safe post-780 rollback target.
+
+A source-level compatibility bridge exists at PR #2649 merge commit `f1e8bc6737b57b88e0f2d4c6a50a453acc63020`, before W01 thin-ingress PR #2652:
+
+- W01 `src/app/auth/register/route.ts` at that commit still uses the legacy W01 registration route and W02 prepare/recovery client.
+- W01 `src/auth/registration-persistence.ts` at that commit contains fencing-aware writes, including the three lease columns and transaction-local fencing context.
+- W02 `src/index.ts` at that commit exposes both the new `/execute` route and legacy `/prepare`/`/recover-existing` routes.
+
+This is a candidate compatibility/rollback source commit, not a deployed or independently release-approved Worker artifact. Before production use, rebuild from the exact commit in an isolated environment, run the W01 PostgreSQL 18 lease/fencing and W02 legacy-route compatibility tests, deploy to staging, and record the exact Cloudflare version IDs. After order 780, never roll back to W01 v152; use only a verified fencing-aware bridge.
+
+The current production traffic sample includes 503 responses, but request-level logs/caller identity remain unavailable. The release remains BLOCKED. No Worker deployment, database mutation, secret/config change, traffic pause or route change was performed by this read-only reconciliation.

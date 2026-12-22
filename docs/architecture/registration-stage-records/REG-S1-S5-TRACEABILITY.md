@@ -198,3 +198,14 @@ Audited against main after PR #2694 and PR #2695 were merged. This is source-lev
 - The active versions were created 2026-12-17 and 2026-12-16; canonical W02 authority PR #2649 and W01 thin-ingress PR #2652 merged 2026-12-20. Production ledger remains at order 770, and orders 780/800–830 remain unapplied.
 - This confirms that production still runs pre-cutover registration bundles. It is a marker-level bundle comparison, not a complete source-map or exact Git SHA proof; no bundle source was emitted. Combined with public path 503 samples, this blocks claims of production cutover or retirement of W01 legacy paths.
 - No production deployment, database change, secret/config change, or traffic cutover occurred.
+
+
+### REG-S4/S6 — AUTH-001 migration-780 compatibility bridge and rollback target (2026-12-22)
+
+- Read-only active W01 v152 bundle scan found none of the fencing markers `fencing_generation`, `fencing_token`, `lease_expires_at`, `setFencingContext` or `AUTH001_FENCING_REJECTED`. The active bundle still uses the old W01 envelope/prepare path.
+- Migration order 780 adds non-null fencing requirements and a trigger that rejects W01 writes without transaction-local generation/token context. Therefore W01 v152 is not a safe rollback target after order 780.
+- A source-level bridge candidate is PR #2649 merge commit `f1e8bc6737b57b88e0f2d4c6a50a453acc63020`, before thin-ingress PR #2652: W01 still uses the old route and W02 prepare/recovery endpoints, but W01 persistence already uses the new fencing columns/context; W02 has both `/execute` and legacy `/prepare`/`/recover-existing`.
+- Candidate rollout: deploy W02 compatibility build; pause W01 registration; apply the reviewed 780–850 migration tail; deploy/test the W01 fencing-aware bridge; then switch W01 to thin ingress calling W02 `/execute`. If cutover fails, rollback only to the verified bridge, never v152.
+- The bridge is a source candidate, not a built/staged/deployed artifact. Exact build, W01 PG18 fencing test, W02 legacy-route compatibility E2E, W01 thin-ingress E2E, secrets/config, Hyperdrive, branch protection, external callers and explicit production approval remain blockers.
+- No production database, Worker, secret, configuration or traffic was changed; registration was not paused.
+
