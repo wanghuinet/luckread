@@ -1,0 +1,63 @@
+import test from 'node:test'
+import assert from 'node:assert/strict'
+import { evaluateRegistrationDeployReadiness } from './verify-registration-runtime-deploy-readiness.mjs'
+
+const w01Config = {
+  name: 'luckread-w01-payload',
+  ratelimits: [{ name: 'AUTH_REGISTER_LIMITER' }],
+}
+const w02Config = {
+  name: 'luckread-w02',
+  ratelimits: [{ name: 'AUTH_REGISTRATION_LIMITER' }],
+  vars: {
+    REGISTRATION_GLOBAL_BUDGET_POLICY_VERSION: 'reg-v1',
+    REGISTRATION_GLOBAL_BUDGET_PER_MINUTE: '10',
+    REGISTRATION_GLOBAL_BUDGET_PER_HOUR: '100',
+    REGISTRATION_GLOBAL_BUDGET_PER_DAY: '500',
+  },
+}
+const secretNamesByWorker = {
+  'luckread-w01-payload': ['REGISTRATION_FINGERPRINT_KEY_K1'],
+  'luckread-w02': [
+    'REGISTRATION_FINGERPRINT_KEY_K1',
+    'TURNSTILE_SECRET_KEY',
+    'RESEND_API_KEY',
+    'RESEND_WEBHOOK_SECRET',
+  ],
+}
+
+test('registration deploy preflight accepts complete non-empty policy and secret inventory', () => {
+  const result = evaluateRegistrationDeployReadiness({ w01Config, w02Config, secretNamesByWorker })
+  assert.equal(result.ready, true)
+  assert.deepEqual(result.errors, [])
+})
+
+test('registration deploy preflight blocks when a required secret is absent', () => {
+  const result = evaluateRegistrationDeployReadiness({
+    w01Config,
+    w02Config,
+    secretNamesByWorker: { ...secretNamesByWorker, 'luckread-w02': ['TURNSTILE_SECRET_KEY'] },
+  })
+  assert.equal(result.ready, false)
+  assert.ok(result.errors.some((error) => error.includes('RESEND_WEBHOOK_SECRET')))
+})
+
+test('registration deploy preflight blocks missing or non-positive global budget caps', () => {
+  const result = evaluateRegistrationDeployReadiness({
+    w01Config,
+    w02Config: { ...w02Config, vars: { ...w02Config.vars, REGISTRATION_GLOBAL_BUDGET_PER_HOUR: '0' } },
+    secretNamesByWorker,
+  })
+  assert.equal(result.ready, false)
+  assert.ok(result.errors.some((error) => error.includes('REGISTRATION_GLOBAL_BUDGET_PER_HOUR')))
+})
+
+test('registration deploy preflight blocks missing registration edge limiter bindings', () => {
+  const result = evaluateRegistrationDeployReadiness({
+    w01Config: { ...w01Config, ratelimits: [] },
+    w02Config,
+    secretNamesByWorker,
+  })
+  assert.equal(result.ready, false)
+  assert.ok(result.errors.some((error) => error.includes('W01 registration edge limiter')))
+})
