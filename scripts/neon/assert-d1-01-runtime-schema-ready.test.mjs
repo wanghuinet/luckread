@@ -27,11 +27,6 @@ function readyAudit() {
           presentColumns: ['redirect_eligible'],
           missingColumns: [],
         },
-        w01RuntimeSchema: {
-          table: 'public.auth_registration_envelopes',
-          presentColumns: ['fencing_generation', 'fencing_token', 'lease_expires_at'],
-          missingColumns: [],
-        },
       },
     },
   }
@@ -59,7 +54,7 @@ test('admits W02 only when the complete manifest and redirect eligibility column
   assert.equal(result.ready, true, result.errors.join('; '))
 })
 
-test('admits W01 only when the complete manifest and stale-reservation fencing columns are verified', () => {
+test('admits W01 from the shared manifest ledger without the retired envelope table', () => {
   const result = evaluateD101RuntimeReadiness({ manifest, audit: readyAudit(), owners: ['W01'] })
   assert.equal(result.ready, true, result.errors.join('; '))
 })
@@ -73,21 +68,13 @@ test('rejects W02 when the migration ledger is complete but redirect_eligible is
   assert.ok(result.errors.some((error) => error.includes('redirect_eligible')))
 })
 
-test('rejects W01 when the migration ledger is complete but lease fencing columns are absent', () => {
+test('requires the canonical W02 runtime schema for coordinated W01/W02 deployment', () => {
   const audit = readyAudit()
-  audit.domains['D1-01'].w01RuntimeSchema.presentColumns = []
-  audit.domains['D1-01'].w01RuntimeSchema.missingColumns = ['fencing_generation', 'fencing_token', 'lease_expires_at']
-  const result = evaluateD101RuntimeReadiness({ manifest, audit, owners: ['W01'] })
-  assert.equal(result.ready, false)
-  assert.ok(result.errors.some((error) => error.includes('stale-reservation lease fencing')))
-})
-
-test('requires both W01 and W02 schema readiness for the coordinated binding deployment', () => {
-  const audit = readyAudit()
-  audit.domains['D1-01'].w01RuntimeSchema.presentColumns = []
+  audit.domains['D1-01'].w02RuntimeSchema.presentColumns = []
+  audit.domains['D1-01'].w02RuntimeSchema.missingColumns = ['redirect_eligible']
   const result = evaluateD101RuntimeReadiness({ manifest, audit, owners: ['W01', 'W02'] })
   assert.equal(result.ready, false)
-  assert.ok(result.errors.some((error) => error.includes('W01 runtime schema')))
+  assert.ok(result.errors.some((error) => error.includes('W02 runtime schema')))
 })
 
 test('all D1-01 production runtime deployment workflows execute the matching readiness gate', () => {
