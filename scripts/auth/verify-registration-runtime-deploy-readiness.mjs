@@ -1,0 +1,85 @@
+import fs from 'node:fs'
+import path from 'node:path'
+
+const REQUIRED_SECRETS = {
+  'luckread-w01-payload': ['REGISTRATION_FINGERPRINT_KEY_K1'],
+  'luckread-w02': [
+    'REGISTRATION_FINGERPRINT_KEY_K1',
+    'TURNSTILE_SECRET_KEY',
+    'RESEND_API_KEY',
+    'RESEND_WEBHOOK_SECRET',
+  ],
+}
+const REQUIRED_BUDGET_VARS = [
+  'REGISTRATION_GLOBAL_BUDGET_POLICY_VERSION',
+  'REGISTRATION_GLOBAL_BUDGET_PER_MINUTE',
+  'REGISTRATION_GLOBAL_BUDGET_PER_HOUR',
+  'REGISTRATION_GLOBAL_BUDGET_PER_DAY',
+]
+
+export function evaluateRegistrationDeployReadiness({ w01Config, w02Config, secretNamesByWorker }) {
+  const errors = []
+  if (w01Config?.name !== 'luckread-w01-payload') errors.push('W01 Worker identity mismatch')
+  if (w02Config?.name !== 'luckread-w02') errors.push('W02 Worker identity mismatch')
+  for (const [worker, config] of [['W01', w01Config], ['W02', w02Config]]) {
+    const names = new Set((config?.ratelimits || []).map((item) => item?.name))
+    const expected = worker === 'W01' ? 'AUTH_REGISTER_LIMITER' : 'AUTH_REGISTRATION_LIMITER'
+    if (!names.has(expected)) errors.push(worker + ' registration edge limiter is missing from deploy config')
+  }
+  const vars = w02Config?.vars || {}
+  for (const name of REQUIRED_BUDGET_VARS) {
+    const value = vars[name]
+    if (value === undefined || value === null || String(value).trim() === '') {
+      errors.push('W02 deploy config is missing approved policy variable ' + name)
+      continue
+    }
+    if (name === 'REGISTRATION_GLOBAL_BUDGET_POLICY_VERSION') continue
+    if (!/^[1-9][0-9]*$/.test(String(value))) {
+      errors.push('W02 policy variable ' + name + ' must be a positive integer')
+    }
+  }
+  for (const [worker, required] of Object.entries(REQUIRED_SECRETS)) {
+    const available = new Set(secretNamesByWorker?.[worker] || [])
+    for (const name of required) {
+      if (!available.has(name)) errors.push(worker + ' is missing required Cloudflare secret ' + name)
+    }
+  }
+  return { ready: errors.length === 0, errors }
+}
+
+async function listSecretNames(accountId, token, worker) {
+  const url = `https://api.cloudflare.com/client/v4/accounts/${accountId}/workers/scripts/${worker}/secrets`
+  const response = await fetch(url, { headers: { Authorization: `Bearer ${token}` } })
+  if (!response.ok) throw new Error(`Cloudflare secret inventory failed for ${worker} (HTTP ${response.status})`)
+  const payload = await response.json()
+  if (payload?.success !== true || !Array.isArray(payload.result)) {
+    throw new Error(`Cloudflare secret inventory response was invalid for ${worker}`)
+  }
+  return payload.result.map((item) => item?.name).filter((name) => typeof name === 'string')
+}
+
+async function main() {
+  const accountId = process.env.CLOUDFLARE_ACCOUNT_ID
+  const token = process.env.CLOUDFLARE_API_TOKEN
+  if (!accountId || !token) throw new Error('Cloudflare read-only preflight credentials are not configured')
+  const w01Config = JSON.parse(fs.readFileSync(path.resolve('workers/W01-payload/wrangler.neon.jsonc'), 'utf8'))
+  const w02Config = JSON.parse(fs.readFileSync(path.resolve('workers/W02-identity/wrangler.neon.jsonc'), 'utf8'))
+  const secretNamesByWorker = {}
+  for (const worker of Object.keys(REQUIRED_SECRETS)) {
+    secretNamesByWorker[worker] = await listSecretNames(accountId, token, worker)
+  }
+  const result = evaluateRegistrationDeployReadiness({ w01Config, w02Config, secretNamesByWorker })
+  if (!result.ready) {
+    for (const error of result.errors) process.stderr.write('BLOCKED: ' + error + '\n')
+    process.exitCode = 1
+    return
+  }
+  process.stdout.write('REGISTRATION_RUNTIME_DEPLOY_PREFLIGHT=PASS; secret_values_read=false; remote_settings_changed=false\n')
+}
+
+if (process.argv[1] && import.meta.url === new URL(`file://${path.resolve(process.argv[1])}`).href) {
+  main().catch((error) => {
+    process.stderr.write('BLOCKED: ' + error.message + '\n')
+    process.exitCode = 1
+  })
+}
