@@ -153,6 +153,32 @@ export type BetterAuthPostgresLifecycleAdapters = {
   afterEmailVerified?: (userId: string, now?: string) => Promise<unknown>
 }
 
+export async function runPostCommitUserCreateLifecycle(
+  user: { id: string; email: string; username?: string | null },
+  lifecycle: BetterAuthPostgresLifecycleAdapters,
+): Promise<void> {
+  try {
+    await lifecycle.afterUserCreated(user.id)
+  } catch (error) {
+    // Better Auth's database after-hook runs after the core transaction commits.
+    // A failed mandatory L1 role write therefore needs an explicit, guarded
+    // compensation; otherwise the signup response fails with a persisted user.
+    try {
+      await lifecycle.rollbackUserCreated({
+        userId: user.id,
+        email: user.email,
+        username: user.username ?? '',
+      })
+    } catch (rollbackError) {
+      console.error(JSON.stringify({
+        event: 'w02.better_auth.user_create_compensation_failed',
+        errorType: rollbackError instanceof Error ? rollbackError.name : 'UNKNOWN',
+      }))
+    }
+    throw error
+  }
+}
+
 export const buildLuckReadAuth = (
   env: BetterAuthEnv,
   database: BetterAuthDatabase,
@@ -619,27 +645,11 @@ export const buildLuckReadAuth = (
             after: async (user) => {
               const developmentDiagnostics = env.CLOUDFLARE_ENV?.trim().toLowerCase() === 'development'
               if (developmentDiagnostics) console.info(JSON.stringify({ event: 'w02.better_auth.role_materialization_started' }))
-              try {
-                await postgresLifecycleAdapters.afterUserCreated(String(user.id))
-              } catch (error) {
-                // Better Auth runs database after-hooks after its core transaction
-                // commits. If mandatory L1 role materialization fails, explicitly
-                // compensate this newly-created, still-pending identity rather
-                // than returning an error while leaving an orphaned user/account.
-                try {
-                  await postgresLifecycleAdapters.rollbackUserCreated({
-                    userId: String(user.id),
-                    email: String(user.email ?? ''),
-                    username: String(user.username ?? ''),
-                  })
-                } catch (rollbackError) {
-                  console.error(JSON.stringify({
-                    event: 'w02.better_auth.user_create_compensation_failed',
-                    errorType: rollbackError instanceof Error ? rollbackError.name : 'UNKNOWN',
-                  }))
-                }
-                throw error
-              }
+              await runPostCommitUserCreateLifecycle({
+                id: String(user.id),
+                email: String(user.email ?? ''),
+                username: typeof user.username === 'string' ? user.username : null,
+              }, postgresLifecycleAdapters)
               if (developmentDiagnostics) console.info(JSON.stringify({ event: 'w02.better_auth.role_materialization_completed' }))
             },
           },
