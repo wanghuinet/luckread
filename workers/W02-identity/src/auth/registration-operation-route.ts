@@ -12,6 +12,7 @@ import { RegistrationConsentStoreError } from '../neon/registration-consent-post
 import { executeRegistrationOperation } from '../neon/registration-operation-command.js'
 import { consumeGlobalRegistrationBudget } from '../neon/registration-global-budget-postgres.js'
 import { ensureBaseUserRolePostgres } from '../neon/role-assignment-postgres.js'
+import type { RegistrationIdentity } from './registration-rollback-store.js'
 
 type RegistrationOperationStore = Parameters<typeof executeRegistrationOperation>[0]['store']
 type RegistrationRollbackStore = Parameters<typeof prepareRegistrationIdentity>[0]['store']
