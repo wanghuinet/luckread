@@ -3,6 +3,10 @@ import { pathToFileURL } from 'node:url'
 import { resolve } from 'node:path'
 
 const REQUIRED_W02_COLUMNS = ['redirect_eligible']
+const REQUIRED_W02_TABLES_BY_ORDER = [
+  { throughOrder: 840, field: 'developerAppsTablePresent', table: 'public.developer_apps' },
+  { throughOrder: 850, field: 'loginAccountSprayBudgetTablePresent', table: 'public.auth_login_account_spray_budgets' },
+]
 
 export function evaluateD101RuntimeReadiness({
   manifest,
@@ -96,6 +100,12 @@ export function evaluateD101RuntimeReadiness({
         !REQUIRED_W02_COLUMNS.every((column) => schema.presentColumns?.includes(column)) ||
         (schema.missingColumns || []).length !== 0) {
       errors.push('W02 runtime schema is missing auth_username_change_state.redirect_eligible')
+    }
+    const registrationSchema = domain.registrationRuntimeSchema
+    for (const requirement of REQUIRED_W02_TABLES_BY_ORDER) {
+      if (throughOrder >= requirement.throughOrder && registrationSchema?.[requirement.field] !== true) {
+        errors.push('W02 runtime schema is missing ' + requirement.table + ' required by migration prefix through order ' + requirement.throughOrder)
+      }
     }
   }
   return {
