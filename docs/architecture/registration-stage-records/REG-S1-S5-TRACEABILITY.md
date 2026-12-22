@@ -141,15 +141,18 @@ Audited against main after PR #2694 and PR #2695 were merged. This is source-lev
 | Lost consent acknowledgement recovery | PR #2700 merge `02871133b32d3e02969e238b2c76bfc8f9c0667b`; `registration-operation-command.test.ts` | Coordinator test models a committed consent write whose acknowledgement is lost, then retries under generation 2 from `IDENTITY_CREATED`; it asserts the same journaled W02 subject is reused and completion follows successful idempotent consent retry; exact-head CI passed | VERIFIED_FOR_COORDINATOR_TEST |
 
 **S1/S2 disposition:** The genuine unresolved issue is the logical-owner versus historical-migration-steward crosswalk for `public.consents`, plus verification that the W02 recovery model satisfies the already-admitted fallback in `AUTH-REGISTRATION-W02-TERMINAL-AUTHORITY-DECISION.md` §4. That decision explicitly permits a durable recoverable state machine if a shared Neon transaction cannot be proven; therefore this audit does not claim that separate transactions are automatically a contract violation. The current tests demonstrate identity preservation on consent failure, but a complete reconciliation/acceptance proof is still needed. Do not move/recreate the table, rewrite applied migration history, or delete W01 compatibility code.
-### REG-S2 — exact committed D1-01 manifest runner rehearsal (2026-12-22)
+### REG-S2 — exact 31-row production-prefix reconstruction and append-only PostgreSQL 18 resume (2026-12-22)
 
-- Exact source head: `41476b7b6d73bf8e46dccf5dcb7dc1bd5faa447b` (PR #2714, not merged).
-- Workflow run: `50932785280`, **Neon D1-01 Full Local PostgreSQL 18 Rehearsal — success**.
-- The official `scripts/neon/run-schema-migrations.mjs --local-only` executed the committed 39-entry D1-01 manifest against disposable PostgreSQL 18.6. The combined verifier confirmed 39 ledger rows, ownership/FK boundaries, empty business tables, and all W02 registration schema/risk-decision rehearsal steps passed.
-- This is stronger than the earlier hand-assembled temporary Neon clone DDL pass: the committed manifest, exact SQL artifacts and official shared runner were used.
-- Scope boundary: fresh clean-baseline rehearsal only. It does **not** prove that the production branch's existing 31-row ledger is a valid exact manifest prefix or that the missing production orders can safely be applied. It does not test staging Worker runtime, deployed App/H5/Web clients, grants/rollback, or production recovery.
-- PR #2714 is intentionally not merged: its edits to protected D1-01 runner/evidence files invalidated the pinned independent review snapshot. The remote Neon apply job remained skipped; no production resource was changed.
-- Disposition: record the exact local runner pass; keep REG-S1/S2 IN_PROGRESS and remote apply blocked.
+- PR #2724 merged as `e2dbc242132b4819a88131ecff2ae85867012e30`; exact tested source head `2f314825f3e7e877330fa43f999389a610fefacd`.
+- Workflow run `50939350930` — **Neon D1-01 Full Local PostgreSQL 18 Rehearsal — success**; evidence artifact `17496683238`.
+- First invocation of the official `scripts/neon/run-schema-migrations.mjs --local-only --stop-after-order=770` reconstructed the exact 31-entry prefix on disposable PostgreSQL 18.6. It recorded 31 rows and stopped at order 770 / `D1-01-W07-RENEWAL-CYCLE-APPLICATIONS-0015`.
+- The same database was then passed to the official runner again without a stop flag or reset. The runner validated the existing prefix, did not replay it, appended orders 780, 790, 800, 810, 820, 830, 840 and 850, and finished with 39 verified ledger rows.
+- Final combined schema verifier: 71 tables, 36 foreign keys, zero cross-owner foreign keys, zero business-table rows and exactly one Payload migration record. W02 registration-operation schema verification and risk-decision fencing runtime rehearsal passed.
+- The `--stop-after-order` flag is local-only; unit tests reject it in remote mode, for malformed/duplicate values and for any order not present in the manifest. Remote-runner guard checks passed and the remote apply job was skipped.
+- Scope boundary: this reconstructs the 31-row prefix from committed artifacts on a fresh disposable PostgreSQL 18 database. It is not a production branch clone or a live production migration; grants, production rollback, deployed Worker/App/H5/Web runtime, Turnstile and email provider behavior remain unverified.
+- No Neon connection, production DDL/DML, data import, Worker deployment, secret/config mutation or traffic cutover occurred.
+- Disposition: exact local prefix-resume behavior is verified; keep REG-S1/S2 IN_PROGRESS and remote apply blocked pending production grants/rollback, deployed runtime acceptance, independent review and explicit production authorization.
+
 ### REG-S1 — production D1-01 ledger prefix reconciled (2026-12-22)
 
 - Read-only comparison of the production ledger against the current 39-entry manifest checksum artifact from workflow run `50932785280` found **31/31 exact artifact checksum matches**, **31/31 exact manifest-entry checksum matches**, **31/31 ordered ID/order matches**, and **31/31 owner/kind/database/runner metadata matches**. Missing rows, checksum drift, and order mismatches were all zero.

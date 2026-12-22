@@ -998,3 +998,47 @@ deployed_worker_bundle_marker_reconciliation_2026_12_22:
     config_or_secret_changed: false
     production_database_changed: false
     traffic_changed: false
+d1_01_exact_31_row_prefix_resume_rehearsal_2026_12_22:
+  status: "PASS_DISPOSABLE_POSTGRES18_PREFIX_AND_APPEND_ONLY_RESUME"
+  pull_request: 2724
+  pull_request_url: "https://github.com/wanghuinet/luckread/pull/2724"
+  merge_commit_sha: "e2dbc242132b4819a88131ecff2ae85867012e30"
+  tested_head_sha: "2f314825f3e7e877330fa43f999389a610fefacd"
+  workflow_run_id: 50939350930
+  artifact_id: 17496683238
+  database: "disposable PostgreSQL 18.6 / luckread_schema"
+  first_runner_invocation:
+    mode: "--local-only --stop-after-order=770"
+    status: "D1_01_SHARED_LEDGER_LOCAL_PREFIX_VERIFY_PASS"
+    ledger_rows: 31
+    final_migration_order: 770
+    final_migration_id: "D1-01-W07-RENEWAL-CYCLE-APPLICATIONS-0015"
+    append_only_ledger_verified: true
+  second_runner_invocation:
+    mode: "--local-only"
+    resumed_without_reset_or_prefix_replay: true
+    appended_entries: 8
+    appended_orders: [780, 790, 800, 810, 820, 830, 840, 850]
+    status: "D1_01_SHARED_LEDGER_LOCAL_VERIFY_PASS"
+    final_ledger_rows: 39
+    append_only_ledger_verified: true
+  final_schema:
+    table_count: 71
+    foreign_key_count: 36
+    cross_owner_foreign_keys: 0
+    business_table_rows: 0
+    payload_migration_rows: 1
+  registration_verification:
+    operation_schema_verifier: "PASS"
+    risk_decision_fencing_runtime_rehearsal: "PASS"
+  safety:
+    remote_neon_connection_attempted: false
+    production_d1_touched: false
+    business_data_imported: false
+    production_cutover_authorized: false
+  limitation: "The 31-row prefix is reconstructed from the exact committed manifest and SQL artifacts on a fresh disposable database. It is not a production branch clone or proof of production grants, rollback, Worker runtime or deployed clients."
+  acceptance_impact:
+    exact_manifest_prefix_resume: "VERIFIED_ON_DISPOSABLE_POSTGRES18"
+    production_schema_apply: "NOT_EXECUTED"
+    reg_s1: "IN_PROGRESS"
+    reg_s2: "IN_PROGRESS"
