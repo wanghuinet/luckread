@@ -310,8 +310,12 @@ function mapError(error: unknown): Response {
     return json({ error: { code: 'SERVICE_UNAVAILABLE', message: 'registration protection temporarily unavailable' } }, 503, { 'retry-after': '90' })
   }
   if (error instanceof RegistrationPrepareError) {
-    const status = error.code === 'INVALID_INPUT' ? 400 : error.code === 'INVALID_ORIGIN' ? 403 : error.code === 'CONFLICT' ? 409 : 503
-    return json({ error: { code: error.code === 'INVALID_INPUT' ? 'VALIDATION_FAILED' : error.code === 'INVALID_ORIGIN' ? 'INVALID_ORIGIN' : error.code === 'CONFLICT' ? 'REGISTRATION_UNAVAILABLE' : 'SERVICE_UNAVAILABLE', message: 'registration operation unavailable' } }, status)
+    const status = error.code === 'INVALID_INPUT' ? 400 : error.code === 'INVALID_ORIGIN' ? 403 : error.code === 'USERNAME_TAKEN' || error.code === 'CONFLICT' ? 409 : 503
+    const responseCode = error.code === 'INVALID_INPUT' ? 'VALIDATION_FAILED'
+      : error.code === 'INVALID_ORIGIN' ? 'INVALID_ORIGIN'
+        : error.code === 'USERNAME_TAKEN' ? 'USERNAME_TAKEN'
+          : error.code === 'CONFLICT' ? 'REGISTRATION_UNAVAILABLE' : 'SERVICE_UNAVAILABLE'
+    return json({ error: { code: responseCode, message: 'registration operation unavailable' } }, status)
   }
   if (error instanceof RegistrationOperationStoreError) {
     const status = error.code === 'INVALID_INPUT' ? 400 : error.code === 'FENCED' ? 409 : 503
