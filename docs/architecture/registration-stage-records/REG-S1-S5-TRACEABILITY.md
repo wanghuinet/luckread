@@ -282,3 +282,14 @@ This section supersedes earlier dated source/deployment snapshots above where th
 - Do not apply order 860 or delete historical Neon tables/rows as part of source cleanup. Do not import, replay, backfill, migrate, or build compatibility for old business data. Preserve immutable schema-ledger and migration provenance.
 
 **Current disposition:** source-level legacy registration implementation and obsolete HTTP routes are retired; historical docs remain as dated evidence. Deployment and manual runtime acceptance are NOT VERIFIED. Public registration remains closed.
+
+
+## Controlled W01/W02 production deployment readback — 2026-12-23
+
+- W02 deployment workflow: https://github.com/wanghuinet/luckread/actions/runs/51156951654 — success; deployed source SHA `1504d9f120b3e848bbae54a1f0566938fb27a58a`; active version `d4c1e2c5-096e-4915-b39c-fb133b2d1718`.
+- W01 deployment workflow: https://github.com/wanghuinet/luckread/actions/runs/51157355566 — success; same deployed source SHA; active version `7de65dbf-785a-4eb6-b2a9-249f8152de6e`.
+- Both deployment logs passed the exact D1-01 runtime schema prefix-850 gate (38 expected migration rows; order 860 explicitly deferred) and deployed the Workers successfully.
+- Read-only Cloudflare settings verification confirms W01 `REGISTRATION_INGRESS_MODE=internal`, W01→W02_AUTH Service Binding, matching W01/W02 registration limiter namespace and limits, and the required secret names. Secret values were not read or exposed.
+- W01 deployment output explicitly reports the registration ingress mode as `internal`. Public registration remains closed.
+- This is exact-source deployment/configuration evidence, not proof of a successful live registration or email delivery. REG-S7 manual runtime acceptance remains NOT VERIFIED; REG-S8 remains OPEN.
+- No production DDL/DML, historical business-data import/replay/backfill/migration, compatibility layer, order-860 application, or historical table deletion was performed.
