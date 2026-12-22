@@ -249,6 +249,8 @@ Authorized scope:
 - The shared runner must require the exact remote stop order 850; it must reject other remote stop orders, including 860.
 - Retain main-only manual workflow dispatch, exact target confirmation, protected `auth-mfa-rollout` environment admission, immutable source SHA, TLS verify-full/channel binding, advisory lock, exact manifest/checksum/prefix validation, per-migration DDL+ledger transactions, and read-only postflight.
 
+Admission record: Canonical feature/capability ID `REG-SCHEMA-POSTFLIGHT-W02-CORE-READONLY`; Admission outcome: FIX; Canonical implementation owner: the existing shared D1-01 migration runner. The change repairs the stale remote prefix guard and does not introduce a parallel migration executor.
+
 This approval does not authorize production Worker deployment or public registration cutover. A green PR or successful local rehearsal does not itself execute production DDL; the protected production workflow must be dispatched separately after the corrected runner is merged and all current-head gates pass.
 
 ## 12. Completion criteria
