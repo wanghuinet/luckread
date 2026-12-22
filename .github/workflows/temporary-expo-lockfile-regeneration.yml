@@ -1,0 +1,29 @@
+name: Temporary Expo lockfile regeneration
+on:
+  pull_request:
+    branches: [main]
+    paths:
+      - "app/package.json"
+      - ".github/workflows/temporary-expo-lockfile-regeneration.yml"
+permissions:
+  contents: read
+jobs:
+  regenerate:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: app
+    steps:
+      - uses: actions/checkout@v5
+      - uses: oven-sh/setup-bun@v2
+        with:
+          bun-version: "1.1.38"
+      - name: Regenerate Bun lockfile with repository-pinned Bun
+        run: bun install
+      - name: Upload regenerated binary lockfile
+        uses: actions/upload-artifact@v4
+        with:
+          name: luckread-regenerated-bun-lockb
+          path: app/bun.lockb
+          if-no-files-found: error
+          retention-days: 2
