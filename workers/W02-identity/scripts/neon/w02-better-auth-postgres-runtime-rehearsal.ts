@@ -200,6 +200,7 @@ let workerEntryEmailDeliveryAccepted = false
 let workerEntryEmailVerificationPassed = false
 let workerEntryLoginSessionPassed = false
 let workerEntryPrincipalPassed = false
+let workerEntryRegistrationFailureOperationsVerified: string[] = []
 const workerEntryD1Accesses = { prepare: 0, batch: 0 }
 let primaryError: unknown
 let report: Record<string, unknown> | undefined
@@ -1129,6 +1130,7 @@ try {
     D1_01: workerD1Sentinel,
     AUTH_SESSION_READ_LIMITER: allowAuthRateLimit,
     AUTH_SESSION_WRITE_LIMITER: allowAuthRateLimit,
+    AUTH_REGISTRATION_LIMITER: allowAuthRateLimit,
     REGISTRATION_FINGERPRINT_KEY_K1: workerHmacKey,
     TURNSTILE_SECRET_KEY: 'w02-local-turnstile-secret-k1-' + 't'.repeat(32),
     AUTH013_QUEUE: noopQueue,
@@ -1137,6 +1139,93 @@ try {
     AUTH_EMAIL_FROM: 'LuckRead PostgreSQL Rehearsal <no-reply@example.test>',
   } as never
   workerRuntimePool = getW02PostgresRuntime(workerEnv).pool
+
+
+  // Exercise registration through the deployed W02 Worker entrypoint, not only
+  // auth.api.signUpEmail(). This proves the production runtime factory,
+  // Hyperdrive-backed pg.Pool, Better Auth adapter and post-commit lifecycle
+  // are wired together with the same composition used by the Worker.
+  const workerEntryFailureSuffix = randomUUID().replaceAll('-', '').slice(0, 16).toLowerCase()
+  const workerEntryFailureCases = [
+    {
+      operation: 'W02_WORKER_NATIVE_ADAPTER_TRANSACTION_ACCOUNT_INSERT_FAILURE',
+      email: 'w02-worker-tx-fail-' + workerEntryFailureSuffix + '@example.test',
+      username: 'w02wtx' + workerEntryFailureSuffix,
+      password: 'W02-Worker-Tx-Fail-' + randomUUID().replaceAll('-', '').slice(0, 20),
+      table: '"account"',
+      trigger: 'w02_worker_reject_account_insert',
+      fn: 'w02_worker_reject_account_insert_fn',
+    },
+    {
+      operation: 'W02_WORKER_POST_COMMIT_ROLE_HOOK_COMPENSATION',
+      email: 'w02-worker-role-fail-' + workerEntryFailureSuffix + '@example.test',
+      username: 'w02wrole' + workerEntryFailureSuffix,
+      password: 'W02-Worker-Role-Fail-' + randomUUID().replaceAll('-', '').slice(0, 20),
+      table: 'role_assignments',
+      trigger: 'w02_worker_reject_role_insert',
+      fn: 'w02_worker_reject_role_insert_fn',
+    },
+  ] as const
+
+  for (const item of workerEntryFailureCases) {
+    await postgresPool.query(`DROP TRIGGER IF EXISTS ${item.trigger} ON ${item.table}`)
+    await postgresPool.query(`CREATE OR REPLACE FUNCTION ${item.fn}() RETURNS trigger
+      LANGUAGE plpgsql AS 'BEGIN RAISE EXCEPTION ''W02_WORKER_REHEARSAL_INJECTED_WRITE_FAILURE''; END;'`)
+    await postgresPool.query(`CREATE TRIGGER ${item.trigger} BEFORE INSERT ON ${item.table}
+      FOR EACH ROW EXECUTE FUNCTION ${item.fn}()`)
+    let responseStatus = 0
+    try {
+      const response = await withTimeout(item.operation, () => w02Worker.fetch(
+        new Request('https://luckread.com/api/auth/sign-up/email', {
+          method: 'POST',
+          headers: {
+            origin: 'https://luckread.com',
+            'content-type': 'application/json',
+            'cf-connecting-ip': '203.0.113.60',
+          },
+          body: JSON.stringify({
+            name: 'W02 Worker registration failure rehearsal',
+            email: item.email,
+            password: item.password,
+            username: item.username,
+          }),
+        }),
+        workerEnv,
+      ))
+      responseStatus = response.status
+    } finally {
+      await postgresPool.query(`DROP TRIGGER IF EXISTS ${item.trigger} ON ${item.table}`)
+      await postgresPool.query(`DROP FUNCTION IF EXISTS ${item.fn}()`)
+    }
+    assert.ok(responseStatus >= 400, item.operation + ' must reject the injected database failure')
+
+    const residue = await workerRuntimePool.query<{ users: number; accounts: number; sessions: number; roles: number }>(
+      'SELECT ' +
+        '(SELECT COUNT(*)::integer FROM "user" WHERE email = $1) AS users, ' +
+        '(SELECT COUNT(*)::integer FROM "account" a JOIN "user" u ON u.id = a.user_id WHERE u.email = $1) AS accounts, ' +
+        '(SELECT COUNT(*)::integer FROM "session" s JOIN "user" u ON u.id = s.user_id WHERE u.email = $1) AS sessions, ' +
+        '(SELECT COUNT(*)::integer FROM role_assignments r JOIN "user" u ON u.id = r.subject_id WHERE u.email = $1) AS roles',
+      [item.email],
+    )
+    const observedResidue = residue.rows[0]
+    if (observedResidue && observedResidue.users > 0) {
+      const existing = await workerRuntimePool.query<{ id: string; email: string; username: string | null }>(
+        'SELECT id, email, username FROM "user" WHERE email = $1 LIMIT 1',
+        [item.email],
+      )
+      const user = existing.rows[0]
+      if (user) {
+        await createPostgresRegistrationRollbackStore(workerRuntimePool).rollback({
+          userId: user.id,
+          email: user.email,
+          username: user.username ?? '',
+        })
+      }
+    }
+    assert.deepEqual(observedResidue, { users: 0, accounts: 0, sessions: 0, roles: 0 },
+      item.operation + ' must leave no identity residue after the W02 Worker request')
+    workerEntryRegistrationFailureOperationsVerified.push(item.operation)
+  }
 
   const loginSprayTable = await workerRuntimePool.query<{ tableName: string | null }>(
     "SELECT to_regclass('public.auth_login_account_spray_budgets')::text AS \"tableName\"",
@@ -1456,11 +1545,12 @@ try {
   report = {
     reportVersion: 9,
     status: 'W02_BETTER_AUTH_POSTGRES_RUNTIME_REHEARSAL_PASS',
-    scope: 'Better Auth native PostgreSQL transaction rollback under injected Account-write failure; guarded compensation after a post-commit L1 role-hook failure; and the real W02 Worker entrypoint in Neon mode, including verification delivery, sign-in, session read, W01 principal resolution, L1/L2 roles, AUTH-013 activation, AUTH-007 MFA and AUTH-010 rehearsals. D1 production remains authoritative.',
+    scope: 'Better Auth native PostgreSQL transaction rollback and guarded post-commit compensation are verified both through the isolated Better Auth API harness and through the actual W02 Worker entrypoint using its Neon runtime factory and Hyperdrive-backed pg.Pool; the Worker entrypoint also covers verification delivery, sign-in, session read, W01 principal resolution, L1/L2 roles, AUTH-013 activation, AUTH-007 MFA and AUTH-010 rehearsals. Disposable local PostgreSQL only; no production authority is changed.',
     betterAuthVersion: '1.7.30',
     adapter: 'Better Auth native PostgreSQL dialect via pg.Pool plus W02 PostgreSQL identity lifecycle, AUTH-007 MFA status/enrollment-start/enrollment-confirm and durable receipt hooks, AUTH-010 session-list, atomic session-revocation and current-session logout adapters',
     operationsVerified: [
       ...registrationFailureOperationsVerified,
+      ...workerEntryRegistrationFailureOperationsVerified,
       'SIGN_UP_EMAIL',
       'BASE_USER_L1_ROLE_PERSISTED',
       'AUTHZ_ROLE_VERSION_ADVANCED_ON_REGISTRATION',
