@@ -107,7 +107,7 @@ async function recoverPendingIdentityAfterSignupFailure(input: {
     const singleCookie = signInResponse.headers.get('set-cookie')
     if (setCookies.length === 0 && singleCookie) setCookies.push(singleCookie)
     const cookie = setCookies
-      .flatMap((value) => value.split(/,(?=\\s*[^;,=\\s]+=)/))
+      .flatMap((value) => value.split(/,(?=\s*[^;,=\s]+=)/))
       .map((part) => part.split(';', 1)[0].trim())
       .filter(Boolean)
       .join('; ')
@@ -131,7 +131,6 @@ async function recoverPendingIdentityAfterSignupFailure(input: {
 }
 
 function createRegistrationAuthHandler(input: {
-  request: Request
   authHandler: AuthHandler
   store: RegistrationRollbackStore
 }): AuthHandler {
@@ -434,7 +433,6 @@ export async function handleRegistrationOperationRequest(
           request,
           body: { email: body.identity, username: body.username, password: body.credential },
           authHandler: createRegistrationAuthHandler({
-            request,
             authHandler,
             store: runtime.registrationRollbackStore,
           }),
