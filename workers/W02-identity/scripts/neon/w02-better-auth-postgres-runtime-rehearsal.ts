@@ -152,16 +152,6 @@ async function runRegistrationFailureRollbackRehearsals(): Promise<string[]> {
       'SELECT id, email, username, account_state AS "accountState" FROM "user" WHERE email = $1 LIMIT 1',
       [item.email],
     )
-    if (existing.rows[0]) {
-      // Keep the disposable rehearsal database clean even when a regression
-      // makes the assertion fail; the production rollback guards still apply.
-      await rollbackStore.rollback({
-        userId: existing.rows[0].id,
-        email: existing.rows[0].email,
-        username: existing.rows[0].username ?? '',
-      })
-    }
-
     const residue = await postgresPool.query<{ users: number; accounts: number; sessions: number; roles: number }>(
       'SELECT ' +
         '(SELECT COUNT(*)::integer FROM "user" WHERE email = $1) AS users, ' +
@@ -170,6 +160,16 @@ async function runRegistrationFailureRollbackRehearsals(): Promise<string[]> {
         '(SELECT COUNT(*)::integer FROM role_assignments r JOIN "user" u ON u.id = r.subject_id WHERE u.email = $1) AS roles',
       [item.email],
     )
+
+    // Preserve the pre-cleanup observation so a failing rollback assertion
+    // cannot be hidden by the rehearsal's best-effort fixture cleanup.
+    if (existing.rows[0]) {
+      await rollbackStore.rollback({
+        userId: existing.rows[0].id,
+        email: existing.rows[0].email,
+        username: existing.rows[0].username ?? '',
+      })
+    }
     assert.deepEqual(residue.rows[0], { users: 0, accounts: 0, sessions: 0, roles: 0 }, item.label + ' must leave no identity residue')
     verified.push(item.label.toUpperCase().replaceAll('-', '_'))
   }
