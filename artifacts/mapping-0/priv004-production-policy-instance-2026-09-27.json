@@ -33,5 +33,20 @@
     "retentionMeaning": "730-day internal engineering production policy for ACCOUNT_REGISTRATION / LEGAL_AUDIT; not a claim that any jurisdiction requires 730 days.",
     "engineeringRationale": "User-authorized project governance selects the already-tested deterministic 730-day rule for production engineering policy without changing runtime architecture. A formal jurisdiction-specific legal/compliance schedule, if later supplied, replaces this version through normal policy versioning.",
     "publicClaimRestriction": "This artifact is not by itself a jurisdiction-specific legal opinion or legal retention mandate."
+  },
+  "registrationGlobalBudget": {
+    "policyVersion": "registration-global-budget.v1",
+    "limits": {
+      "perMinute": 100,
+      "perHour": 1000,
+      "perDay": 5000
+    },
+    "approval": {
+      "status": "APPROVED",
+      "approvalRef": "USER-APPROVAL-2026-12-22-REGISTRATION-GLOBAL-BUDGET",
+      "approvedAt": "2026-12-22",
+      "scope": "Production W02 registration global admission budget only; public registration traffic remains closed.",
+      "changeControl": "Limits and policy version must not change without a new explicit user approval."
+    }
   }
 }

@@ -16,6 +16,57 @@ const REQUIRED_BUDGET_VARS = [
   'REGISTRATION_GLOBAL_BUDGET_PER_DAY',
 ]
 
+
+export function evaluateApprovedRegistrationBudget({ w02Config, deployedSettings, approvedPolicy }) {
+  const errors = []
+  const approved = approvedPolicy?.registrationGlobalBudget
+  const limits = approved?.limits
+  const expected = {
+    REGISTRATION_GLOBAL_BUDGET_POLICY_VERSION: approved?.policyVersion,
+    REGISTRATION_GLOBAL_BUDGET_PER_MINUTE: limits?.perMinute,
+    REGISTRATION_GLOBAL_BUDGET_PER_HOUR: limits?.perHour,
+    REGISTRATION_GLOBAL_BUDGET_PER_DAY: limits?.perDay,
+  }
+  if (approved?.approval?.status !== 'APPROVED' ||
+      typeof approved.approval.approvalRef !== 'string' ||
+      !approved.approval.approvalRef.startsWith('USER-APPROVAL-')) {
+    errors.push('Production registration global budget lacks an explicit user approval record')
+  }
+  if (typeof expected.REGISTRATION_GLOBAL_BUDGET_POLICY_VERSION !== 'string' ||
+      !/^[a-z0-9][a-z0-9._-]{0,127}$/.test(expected.REGISTRATION_GLOBAL_BUDGET_POLICY_VERSION)) {
+    errors.push('Approved registration budget policy version is invalid')
+  }
+  const approvedValues = {
+    REGISTRATION_GLOBAL_BUDGET_PER_MINUTE: limits?.perMinute,
+    REGISTRATION_GLOBAL_BUDGET_PER_HOUR: limits?.perHour,
+    REGISTRATION_GLOBAL_BUDGET_PER_DAY: limits?.perDay,
+  }
+  for (const [name, value] of Object.entries(approvedValues)) {
+    if (!Number.isSafeInteger(value) || value < 1) {
+      errors.push('Approved registration budget value is invalid: ' + name)
+      continue
+    }
+    if (String(w02Config?.vars?.[name] ?? '') !== String(value)) {
+      errors.push('W02 source config does not match approved registration budget: ' + name)
+    }
+  }
+  if (String(w02Config?.vars?.REGISTRATION_GLOBAL_BUDGET_POLICY_VERSION ?? '') !== String(expected.REGISTRATION_GLOBAL_BUDGET_POLICY_VERSION ?? '')) {
+    errors.push('W02 source config does not match approved registration budget policy version')
+  }
+  const bindings = deployedSettings?.bindings
+  if (!Array.isArray(bindings)) {
+    errors.push('W02 deployed settings unavailable for approved registration budget parity')
+  } else {
+    const deployed = new Map(bindings.filter((item) => item?.type === 'plain_text').map((item) => [item.name, item.text]))
+    for (const [name, value] of Object.entries({ ...approvedValues, REGISTRATION_GLOBAL_BUDGET_POLICY_VERSION: expected.REGISTRATION_GLOBAL_BUDGET_POLICY_VERSION })) {
+      if (String(deployed.get(name) ?? '') !== String(value ?? '')) {
+        errors.push('W02 deployed binding does not match approved registration budget: ' + name)
+      }
+    }
+  }
+  return { ready: errors.length === 0, errors }
+}
+
 export function evaluateRegistrationDeployReadiness({ w01Config, w02Config, secretNamesByWorker, deployedSettingsByWorker }) {
   const errors = []
   if (w01Config?.name !== 'luckread-w01-payload') errors.push('W01 Worker identity mismatch')
@@ -122,6 +173,10 @@ async function main() {
     secretNamesByWorker[worker] = await listSecretNames(accountId, token, worker)
   }
   const result = evaluateRegistrationDeployReadiness({ w01Config, w02Config, secretNamesByWorker, deployedSettingsByWorker })
+  const approvedPolicy = JSON.parse(fs.readFileSync(path.resolve('artifacts/mapping-0/priv004-production-policy-instance-2026-09-27.json'), 'utf8'))
+  const budgetResult = evaluateApprovedRegistrationBudget({ w02Config, deployedSettings: deployedSettingsByWorker['luckread-w02'], approvedPolicy })
+  result.errors.push(...budgetResult.errors)
+  result.ready = result.errors.length === 0
   if (!result.ready) {
     for (const error of result.errors) process.stderr.write('BLOCKED: ' + error + '\n')
     process.exitCode = 1
