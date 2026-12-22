@@ -265,3 +265,15 @@ worker_binding_presence_audit_2026_12_22:
     secret_values_read: false
     settings_changed: false
     production_worker_deployed: false
+
+source_retirement_addendum_2026_12_22:
+  pr: 2737
+  status: "SOURCE_REMOVED_PENDING_EXACT_HEAD_CI_AND_DEPLOYMENT"
+  w01_registration_route: "Canonical thin ingress to W02 POST /internal/auth/registration/execute"
+  w02_legacy_routes_removed:
+    - "/internal/auth/registration/prepare"
+    - "/internal/auth/registration/recover-existing"
+    - "/internal/auth/registration/identity-confirmation"
+    - "/internal/auth/registration/rollback"
+  w01_legacy_prepare_recovery_exports_removed: true
+  production_deployed: false
