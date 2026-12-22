@@ -1,5 +1,5 @@
 import { createHash } from 'node:crypto'
-import { readFileSync, statSync } from 'node:fs'
+import { existsSync, readFileSync, statSync } from 'node:fs'
 import { dirname, isAbsolute, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { validateRemoteRunnerReview } from './remote-runner-review.mjs'
@@ -22,6 +22,16 @@ const canonicalize = (value) => {
 }
 export const hashManifestEntry = (entry) =>
   createHash('sha256').update(JSON.stringify(canonicalize(entry)), 'utf8').digest('hex')
+
+const retiredHistoricalSourcePaths = new Map([
+  ['D1-01-W01-AUTH-001-REGISTRATION-BATCH-0001', new Set([
+    'workers/W01-payload/src/auth/registration-persistence.ts',
+  ])],
+])
+
+export function isRetiredHistoricalSourcePath(entry, relativePath) {
+  return retiredHistoricalSourcePaths.get(entry?.migrationId)?.has(relativePath) === true
+}
 
 export function hashArtifactBundle(artifactPaths) {
   if (!Array.isArray(artifactPaths) || artifactPaths.length === 0) {
@@ -284,7 +294,16 @@ for (const entry of manifest.entries) {
     fail('unsupported artifact state for ' + entry.migrationId)
   }
   for (const path of entry.sourcePaths) {
-    if (!isSafeRepositoryPath(path) || !statSync(resolve(repositoryRoot, path)).isFile()) {
+    if (!isSafeRepositoryPath(path)) {
+      fail('source input path is unsafe: ' + path)
+    }
+    // Applied migration provenance is immutable even after a source module is retired.
+    // Keep the exact historical path in the manifest/checksum; allow only this explicit
+    // retired source path for its owning already-applied migration, without restoring code.
+    if (!existsSync(resolve(repositoryRoot, path)) && !isRetiredHistoricalSourcePath(entry, path)) {
+      fail('source input missing or not a file: ' + path)
+    }
+    if (existsSync(resolve(repositoryRoot, path)) && !statSync(resolve(repositoryRoot, path)).isFile()) {
       fail('source input missing or not a file: ' + path)
     }
   }
