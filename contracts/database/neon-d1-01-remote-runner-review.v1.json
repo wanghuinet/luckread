@@ -199,7 +199,7 @@
       },
       {
         "path": "workers/W01-payload/src/app/auth/register/route.ts",
-        "gitBlobSha1": "9f8a46998fca1db50ed2c067efca6c8caa5dd5a8"
+        "gitBlobSha1": "a92ba38783f36656e40f4e23ace57fccb1f31014"
       },
       {
         "path": "workers/W01-payload/src/auth/w02-session-client.ts",
@@ -817,6 +817,19 @@
         "currentHeadRehearsalConclusion": "FAILED_BEFORE_REHEARSAL_ON_STALE_REVIEWED_SOURCE_PIN"
       },
       "limitations": "This is a focused source-pin refresh, not an independent third-party review or formal GitHub approval. Exact-head PostgreSQL 18 rehearsal and required CI must pass before merge."
+    },
+    "registrationW01SafeDiagnostics": {
+      "reviewedAt": "2026-12-23",
+      "reviewer": "GPT-6",
+      "reviewedPullRequestNumber": 2763,
+      "reviewedPullRequestHeadSha": "920579007250a1e179e999481debaca0c53c661d",
+      "scope": "Reviewed the W01 registration ingress diagnostic-only change. It emits fixed event names, validated upstream error code, upstream status, error class name and Cloudflare Ray ID only; it does not log request bodies, identity, credentials, Turnstile response, cookies, authorization or idempotency keys. It preserves the internal-only ingress gate and upstream response behavior. No schema, migration, Neon data, Payload CMS core, Better Auth core, secrets or production cutover changed.",
+      "previousSourceBlobSha1": "9f8a46998fca1db50ed2c067efca6c8caa5dd5a8",
+      "currentSourceBlobSha1": "a92ba38783f36656e40f4e23ace57fccb1f31014",
+      "result": "SAFE_DIAGNOSTIC_ONLY_SOURCE_PIN_REFRESHED",
+      "formalGitHubReviewSubmissions": 0,
+      "findings": [],
+      "limitations": "Focused source review only; exact-head CI remains required. This is not an independent third-party review or formal GitHub approval."
     }
   },
   "limitations": [
