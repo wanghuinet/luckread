@@ -48,8 +48,8 @@ acceptance:
 security_review:
   findings:
     - "The raw Better Auth catch-all has an empty public endpoint allowlist; the new test protects this deny-by-default boundary."
-    - "The W01 registration persistence module remains outside the active registration request path but is still used by a local PostgreSQL rehearsal script and referenced by migration/evidence workflows. It is not safe to delete in this slice."
-    - "Historical auth_registration_envelopes and consent records must remain untouched until retention, deployed-reader and rollback evidence is accepted."
+    - "W01 registration persistence, its isolated AUTH-001 rehearsal, W01-only fingerprint implementation, and unapplied order 780 were removed in the 2026-12-22 source-retirement PR; production order-860 cleanup and Worker deployment remain pending."
+    - "Historical order 760 remains immutable; the empty auth_registration_envelopes table is scheduled for W02-owned order 860 cleanup after W02 schema prerequisites. Consent data/table remains owned by W02 and is not dropped."
 blockers:
   - "REG-S3 environment/runtime acceptance is not VERIFIED."
   - "REG-S4 environment/runtime acceptance is not VERIFIED."
@@ -281,3 +281,25 @@ active_production_registration_bundle_cutover_gate_2026_12_22:
     production_configuration_changed: false
     worker_deployed: false
     database_changed: false
+
+
+supplemental_w01_runtime_retirement_2026_12_22:
+  status: "SOURCE_REMOVED; ORDER_860_ADDED; PRODUCTION_APPLY_AND_DEPLOYMENT_PENDING"
+  branch: "feat/reg-s6-w01-registration-retirement"
+  changes:
+    removed:
+      - "workers/W01-payload/src/auth/registration-persistence.ts"
+      - "workers/W01-payload/scripts/neon/rehearse-auth001-registration-neon-postgres-runtime.mjs"
+      - "workers/W01-payload/src/auth/registration-fingerprint.ts and W01-only test/type declaration"
+      - "W01 D1-01 order 780 unapplied fencing SQL and manifest entry"
+    added:
+      - "W02 D1-01 order 860: 0018_retire_legacy_w01_registration_envelopes.sql"
+    preserved:
+      - "Applied W01 order 760 migration artifact and history, unchanged"
+      - "public.consents and all consent lifecycle data"
+      - "W02 canonical registration operation, recovery, fingerprint and consent writer"
+  production:
+    order_860_applied: false
+    worker_deployed: false
+    secrets_or_bindings_changed: false
+    traffic_changed: false
