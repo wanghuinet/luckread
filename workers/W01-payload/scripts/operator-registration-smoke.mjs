@@ -51,8 +51,13 @@ if (confirmation !== 'SEND') {
 
     if (!process.exitCode) {
       if (!registration || typeof registration !== 'object' || Array.isArray(registration) ||
-          typeof registration.identity !== 'string' || !registration.identity.trim()) {
-        fail('Registration JSON must contain a non-empty identity field.')
+          registration.identityType !== 'email' ||
+          typeof registration.identity !== 'string' || !registration.identity.trim() ||
+          typeof registration.credential !== 'string' ||
+          typeof registration.username !== 'string' || !registration.username.trim() ||
+          registration.consent?.purpose !== 'ACCOUNT_REGISTRATION' ||
+          typeof registration.consent?.policyVersion !== 'string' || !registration.consent.policyVersion.trim()) {
+        fail('Registration JSON must match the current email registration DTO, including credential, username and consent policy version.')
       } else {
         const headers = {
           'content-type': 'application/json',
