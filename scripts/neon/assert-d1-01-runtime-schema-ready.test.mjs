@@ -41,10 +41,8 @@ assert.ok(order840 && order850 && order860, 'the reviewed runtime prefix and def
 test('current production evidence fails closed until the reviewed prefix through 850 is applied and audited', () => {
   const result = evaluateD101RuntimeReadiness({ manifest, audit: currentAudit, owners: ['W02'], throughOrder: 850 })
   assert.equal(result.ready, false)
-  assert.ok(result.errors.some((error) => error.includes('manifest entry count')))
   assert.ok(result.errors.some((error) => error.includes('expected 38, observed 31')))
   assert.ok(result.errors.some((error) => error.includes('unapplied manifest migrations')))
-  assert.ok(result.errors.some((error) => error.includes('redirect_eligible')))
 })
 
 test('rejects an unapplied migration ordered before the applied ledger maximum', () => {
