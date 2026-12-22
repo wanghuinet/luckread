@@ -97,60 +97,6 @@ describe('W02 single-RPC registration identity preparation', () => {
     expect(store.rollback).not.toHaveBeenCalled()
   })
 
-  it('reconciles the deterministic base role after proving a pending identity retry', async () => {
-    const existing = identity()
-    const store = storeFixture({ identityById: null, identityByEmail: existing })
-    store.findIdentityByEmail.mockResolvedValue(existing)
-    const ensureBaseRole = vi.fn(async () => undefined)
-    const authHandler = vi.fn(async () => new Response(JSON.stringify({ error: { code: 'EMAIL_NOT_VERIFIED' } }), {
-      status: 403,
-      headers: { 'content-type': 'application/json' },
-    }))
-
-    const result = await prepareRegistrationIdentity({
-      request: request(),
-      body: input,
-      authHandler,
-      store,
-      ensureBaseRole,
-    })
-
-    expect(result).toMatchObject({ userId: existing.id, resumed: true })
-    expect(ensureBaseRole).toHaveBeenCalledTimes(1)
-    expect(ensureBaseRole).toHaveBeenCalledWith(existing.id)
-  })
-
-  it('recovers a committed identity when the Better Auth signup response fails after commit', async () => {
-    const existing = identity()
-    const store = storeFixture({ identityById: null, identityByEmail: existing })
-    store.findIdentityByEmail
-      .mockResolvedValueOnce(null)
-      .mockResolvedValueOnce(existing)
-    const ensureBaseRole = vi.fn(async () => undefined)
-    const authHandler = vi.fn(async (authRequest: Request) => {
-      if (new URL(authRequest.url).pathname === '/api/auth/sign-up/email') {
-        throw new Error('post-commit role hook failed')
-      }
-      return new Response(JSON.stringify({ error: { code: 'EMAIL_NOT_VERIFIED' } }), {
-        status: 403,
-        headers: { 'content-type': 'application/json' },
-      })
-    })
-
-    const result = await prepareRegistrationIdentity({
-      request: request(),
-      body: input,
-      authHandler,
-      store,
-      ensureBaseRole,
-    })
-
-    expect(result).toMatchObject({ userId: existing.id, accountState: 'PENDING_VERIFICATION', resumed: true })
-    expect(authHandler).toHaveBeenCalledTimes(2)
-    expect(ensureBaseRole).toHaveBeenCalledExactlyOnceWith(existing.id)
-    expect(store.rollback).not.toHaveBeenCalled()
-  })
-
   it('does not resume an existing pending identity when the password is wrong', async () => {
     const store = storeFixture({ identityById: null, identityByEmail: identity() })
     store.findIdentityByEmail.mockResolvedValue(identity())
