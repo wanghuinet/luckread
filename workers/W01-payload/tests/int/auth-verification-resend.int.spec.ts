@@ -160,6 +160,20 @@ describe('public email verification resend API', () => {
     expect(mocks.proxyBetterAuth).not.toHaveBeenCalled()
   })
 
+  it('rejects malformed JSON before invoking Better Auth', async () => {
+    const response = await POST(new Request('https://luckread.test/api/v1/auth/verification/send', {
+      method: 'POST',
+      headers: {
+        'content-type': 'application/json',
+        'cf-connecting-ip': '203.0.113.10',
+        'x-luckread-internal-registration-token': 'luckread-internal-registration-test-token-k1-2026',
+      },
+      body: '{"identity":',
+    }))
+    expect(response.status).toBe(422)
+    expect(mocks.proxyBetterAuth).not.toHaveBeenCalled()
+  })
+
   it('rejects oversized resend bodies with a streaming cap before invoking Better Auth', async () => {
     const response = await POST(new Request('https://luckread.test/api/v1/auth/verification/send', {
       method: 'POST',
