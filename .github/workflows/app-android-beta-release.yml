@@ -31,6 +31,7 @@ concurrency:
 env:
   EXPO_NO_TELEMETRY: "1"
   CI: "1"
+  EXPO_PUBLIC_TURNSTILE_SITE_KEY: ${{ vars.EXPO_PUBLIC_TURNSTILE_SITE_KEY }}
 
 jobs:
   android-beta-release:
@@ -247,6 +248,12 @@ jobs:
           fi
           echo "Verified PostHog project ingestion key is available."
 
+      - name: Verify Expo Turnstile public Site Key is available
+        run: |
+          set -euo pipefail
+          test -n "$EXPO_PUBLIC_TURNSTILE_SITE_KEY" || { echo "Missing GitHub Actions Variable: EXPO_PUBLIC_TURNSTILE_SITE_KEY" >&2; exit 1; }
+          echo "Verified Expo Turnstile public Site Key is available (value not logged)."
+
       - name: Generate Android native project
         env:
           EXPO_PUBLIC_POSTHOG_API_KEY: ${{ vars.EXPO_PUBLIC_POSTHOG_API_KEY || secrets.EXPO_PUBLIC_POSTHOG_API_KEY }}
@@ -371,7 +378,6 @@ jobs:
           draft: false
           make_latest: false
           generate_release_notes: true
-          overwrite_files: true
           fail_on_unmatched_files: true
           files: |
             dist/LuckRead-Android-Beta-${{ steps.version.outputs.version_name }}-signed-code${{ steps.version.outputs.version_code }}.apk

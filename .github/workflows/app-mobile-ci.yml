@@ -68,7 +68,7 @@ jobs:
           key: luckread-bun-${{ runner.os }}-${{ hashFiles('app/bun.lockb', 'app/bun.lock', 'app/package.json') }}
           restore-keys: |
             luckread-bun-${{ runner.os }}-
-      - name: Install Expo app dependencies with committed lockfile
+      - name: Install Expo app dependencies from the committed lockfile
         run: bun install --frozen-lockfile
       - name: Apply and verify Hyperswitch React Native 0.88 compatibility
         run: |
