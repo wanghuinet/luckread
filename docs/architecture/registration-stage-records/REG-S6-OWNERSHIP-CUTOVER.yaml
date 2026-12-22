@@ -101,14 +101,14 @@ supplemental_deployed_topology_and_acl_evidence_2026_12_22:
         - "W02_AUTH from luckread-w08-creator"
       w08_outgoing_service_binding: "W02_AUTH to luckread-w02"
       zone_route_patterns_for_luckread_com: []
-      limitation: "Architecture API shows configured topology. Separate read-only Cloudflare HTTP analytics now prove sampled public path/status activity, including /v1/auth/register 204 and 503 responses; analytics do not identify the caller or prove an internal W02 service-binding path. The W08 service binding is not evidence of W08 calling a legacy registration route."
+      limitation: "Architecture API shows configured topology. Separate read-only Cloudflare HTTP analytics prove sampled public path/status activity. A read-only active-version module marker scan also confirms W01/W02 production bundles still contain legacy registration markers and lack the canonical execute/operation-store markers. Analytics and marker scans do not identify individual callers or prove every internal invocation path. The W08 service binding is not evidence of W08 calling a legacy registration route."
     repository_caller_search:
       legacy_w01_helpers:
         - "prepareRegistrationIdentity"
         - "recoverExistingRegistrationIdentity"
       result: "No current-main production callsite found for these helper exports."
       w08_legacy_registration_endpoint_calls: "No source search result found."
-      external_or_deployed_callers: "PUBLIC_REGISTRATION_PATH_ACTIVITY_OBSERVED; CALLER_IDENTITY_AND_INTERNAL_SERVICE-BINDING_CALLERS_UNKNOWN"
+      external_or_deployed_callers: "PUBLIC_REGISTRATION_PATH_ACTIVITY_OBSERVED; ACTIVE_W01_W02_BUNDLES_ARE_LEGACY; INDIVIDUAL_CALLER_IDENTITY_UNKNOWN"
     neon_acl:
       public_consents_owner: "neondb_owner"
       public_auth_registration_envelopes_owner: "neondb_owner"
@@ -181,3 +181,65 @@ production_public_registration_traffic_2026_12_22:
     - "Treat public registration ingress as active; do not retire W01 route, legacy compatibility paths or rollback helpers based on source search alone."
     - "Resolve deployed caller identity and source parity through an approved staging/non-production exercise; do not enable production logging or deploy without explicit approval."
     - "No production configuration, binding, secret, Worker, database or traffic change."
+active_production_registration_bundle_cutover_gate_2026_12_22:
+  status: "BLOCKED_ACTIVE_BUNDLES_PRECEDE_CANONICAL_W02_CUTOVER"
+  w01_active_bundle:
+    version: 152
+    id: "f9ebe6e7-86a0-48e5-82e4-9ca7a7b35b00"
+    present: ["/internal/auth/registration/prepare", "auth_registration_envelopes", "W02_AUTH"]
+    absent: ["/internal/auth/registration/execute", "auth_registration_operations"]
+  w02_active_bundle:
+    version: 61
+    id: "f8166b40-2838-423a-b078-8eca420ca116"
+    present: ["/internal/auth/registration/prepare", "/internal/auth/registration/identity-confirmation", "/internal/auth/registration/rollback", "prepareRegistrationIdentity"]
+    absent: ["/internal/auth/registration/execute", "auth_registration_operations", "auth_registration_risk_decisions"]
+  main_merge_timeline:
+    w02_authority_pr_2649: "2026-12-20"
+    w01_ingress_pr_2652: "2026-12-20"
+    active_versions_created_before_merges: true
+  database:
+    ledger_highest_order: 770
+    order_780_and_800_830_applied: false
+    w02_registration_operation_schema_present: false
+  decision:
+    - "Do not retire W01 legacy registration paths/helpers or change traffic routing."
+    - "Do not deploy W02 canonical registration source until its migration tail, runtime prerequisites, Turnstile/email config, and staging E2E are verified."
+    - "Production deployment and traffic cutover require separate explicit approval after the contract gates pass."
+  safety:
+    version_fetch: "READ_ONLY"
+    module_bytes_decoded_in_memory: true
+    module_source_emitted: false
+    production_configuration_changed: false
+    worker_deployed: false
+    database_changed: false
+active_production_registration_bundle_cutover_gate_2026_12_22:
+  status: "BLOCKED_ACTIVE_BUNDLES_PRECEDE_CANONICAL_W02_CUTOVER"
+  w01_active_bundle:
+    version: 152
+    id: "f9ebe6e7-86a0-48e5-82e4-9ca7a7b35b00"
+    present: ["/internal/auth/registration/prepare", "auth_registration_envelopes", "W02_AUTH"]
+    absent: ["/internal/auth/registration/execute", "auth_registration_operations"]
+  w02_active_bundle:
+    version: 61
+    id: "f8166b40-2838-423a-b078-8eca420ca116"
+    present: ["/internal/auth/registration/prepare", "/internal/auth/registration/identity-confirmation", "/internal/auth/registration/rollback", "prepareRegistrationIdentity"]
+    absent: ["/internal/auth/registration/execute", "auth_registration_operations", "auth_registration_risk_decisions"]
+  main_merge_timeline:
+    w02_authority_pr_2649: "2026-12-20"
+    w01_ingress_pr_2652: "2026-12-20"
+    active_versions_created_before_merges: true
+  database:
+    ledger_highest_order: 770
+    order_780_and_800_830_applied: false
+    w02_registration_operation_schema_present: false
+  decision:
+    - "Do not retire W01 legacy registration paths/helpers or change traffic routing."
+    - "Do not deploy W02 canonical registration source until its migration tail, runtime prerequisites, Turnstile/email config, and staging E2E are verified."
+    - "Production deployment and traffic cutover require separate explicit approval after the contract gates pass."
+  safety:
+    version_fetch: "READ_ONLY"
+    module_bytes_decoded_in_memory: true
+    module_source_emitted: false
+    production_configuration_changed: false
+    worker_deployed: false
+    database_changed: false
