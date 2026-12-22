@@ -113,11 +113,11 @@ supplemental_deployed_topology_and_acl_evidence_2026_12_22:
       public_consents_owner: "neondb_owner"
       public_auth_registration_envelopes_owner: "neondb_owner"
       luckread_runtime_acl_on_both: "arwd"
-      ownership_decision: "NOT_APPROVED; shared DML access does not transfer migration stewardship or logical data ownership."
+      ownership_decision: "CONTRACT_ALIGNED: W02 is canonical logical registration-consent writer and future registration-consent migration steward; W01 remains immutable historical order-760 author. Shared DML ACL does not provide per-Worker isolation; no physical owner or grant transfer is approved."
   disposition:
     - "Keep all four W02 legacy registration routes and W01 legacy persistence/recovery helpers until path-level deployed caller evidence, retention obligations, and rollback obligations are resolved."
     - "Do not interpret W08's W02 service binding as proof of W08 calling a legacy registration route."
-    - "No table/route/helper deletion or migration ownership transfer in this phase."
+    - "No table/route/helper deletion or historical order-760 migration rewrite. Future registration-consent schema changes are W02-owned append-only migrations; deployed-reader and rollback proof remains pending."
   safety:
     - "Cloudflare topology and Neon ACL inspection were read-only."
     - "No W02/W01 logs or request bodies were read."
