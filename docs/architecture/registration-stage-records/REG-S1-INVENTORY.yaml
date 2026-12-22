@@ -933,3 +933,68 @@ production_public_registration_traffic_2026_12_22:
     production_configuration_changed: false
     raw_logs_or_request_payloads_read: false
     deployment_or_traffic_changed: false
+deployed_worker_bundle_marker_reconciliation_2026_12_22:
+  status: "ACTIVE_VERSIONS_CONTAIN_LEGACY_REGISTRATION_MARKERS; CANONICAL_W02_CUTOVER_NOT_DEPLOYED"
+  source: "Cloudflare Workers Versions API GET with include=modules; module bytes decoded in-memory and searched for exact route/schema markers. No module source or secrets were emitted."
+  active_w01:
+    script: "luckread-w01-payload"
+    version: 152
+    version_id: "f9ebe6e7-86a0-48e5-82e4-9ca7a7b35b00"
+    created_on: "2026-12-17T00:28:38.390732Z"
+    markers:
+      present:
+        - "W02_AUTH"
+        - "/internal/auth/registration/prepare"
+        - "auth_registration_envelopes"
+        - "AUTH_REGISTER_LIMITER"
+      absent:
+        - "/internal/auth/registration/execute"
+        - "auth_registration_operations"
+        - "REGISTRATION_BODY_TOO_LARGE"
+    interpretation: "The active W01 bundle still contains the former prepare/envelope path and does not contain the canonical execute path marker or current bounded-ingress marker."
+  active_w02:
+    script: "luckread-w02"
+    version: 61
+    version_id: "f8166b40-2838-423a-b078-8eca420ca116"
+    created_on: "2026-12-16T05:53:58.669125Z"
+    markers:
+      present:
+        - "/internal/auth/registration/prepare"
+        - "/internal/auth/registration/identity-confirmation"
+        - "/internal/auth/registration/rollback"
+        - "prepareRegistrationIdentity"
+      absent:
+        - "/internal/auth/registration/execute"
+        - "auth_registration_operations"
+        - "auth_registration_risk_decisions"
+        - "auth_email_verification_send_budgets"
+        - "auth_registration_global_budgets"
+    interpretation: "The active W02 bundle contains legacy registration helper/routes and lacks the canonical operation coordinator/schema marker set."
+  source_timeline:
+    - "W02 authority PR #2649 merged 2026-12-20."
+    - "W01 thin ingress PR #2652 merged 2026-12-20."
+    - "Observed active W01/W02 versions were created 2026-12-17 and 2026-12-16, respectively."
+  production_schema:
+    d1_01_ledger_rows: 31
+    highest_order: 770
+    order_780: "NOT_APPLIED"
+    orders_800_810_820_830: "NOT_APPLIED"
+    auth_registration_operations: "ABSENT"
+    auth_registration_risk_decisions: "ABSENT"
+    auth_email_verification_send_budgets: "ABSENT"
+    auth_registration_global_budgets: "ABSENT"
+  conclusion: "Production still runs pre-cutover W01/W02 bundles and lacks the W02 registration schema. Current-main source and local PG18 evidence do not describe the active production runtime."
+  acceptance_impact:
+    source_deployment_parity: "FAIL"
+    production_w02_authority: "NOT_DEPLOYED"
+    w01_legacy_route_retirement: "PROHIBITED"
+    reg_s1: "IN_PROGRESS"
+    reg_s2: "IN_PROGRESS"
+    reg_s4: "IN_PROGRESS"
+    reg_s6: "BLOCKED"
+  safety:
+    operation: "READ_ONLY_VERSION_DOWNLOAD_AND_IN_MEMORY_MARKER_SCAN"
+    worker_deployed: false
+    config_or_secret_changed: false
+    production_database_changed: false
+    traffic_changed: false

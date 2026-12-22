@@ -148,3 +148,32 @@ production_registration_ingress_traffic_and_observability_2026_12_22:
     - "Preserve the existing W01 public ingress and all rollback-compatible code; do not remove legacy routes/helpers based only on repository callsite search."
     - "Use an approved non-production/staging deployment with W01/W02 source-parity checks and request-level observability to exercise POST, OPTIONS, rate-limit denial, W02 unavailable and upstream success."
     - "Obtain explicit approval before enabling production logging, changing bindings/secrets, deploying, or changing registration traffic."
+active_w01_bundle_ingress_reconciliation_2026_12_22:
+  status: "ACTIVE_W01_BUNDLE_PRECEDES_THIN_INGRESS_MERGE"
+  active_version:
+    number: 152
+    id: "f9ebe6e7-86a0-48e5-82e4-9ca7a7b35b00"
+    created_on: "2026-12-17T00:28:38.390732Z"
+  expected_current_main_source:
+    pr: 2652
+    merged_on: "2026-12-20"
+    endpoint: "/internal/auth/registration/execute"
+  active_bundle_markers:
+    present:
+      - "W02_AUTH"
+      - "/internal/auth/registration/prepare"
+      - "auth_registration_envelopes"
+      - "AUTH_REGISTER_LIMITER"
+    absent:
+      - "/internal/auth/registration/execute"
+      - "auth_registration_operations"
+      - "REGISTRATION_BODY_TOO_LARGE"
+  interpretation: "The active W01 version still carries the former prepare/envelope registration path and does not show the canonical thin-ingress route markers from current main."
+  paired_w02_active_version: "61 / f8166b40-2838-423a-b078-8eca420ca116; legacy prepare/identity-confirmation/rollback markers present."
+  production_traffic: "Cloudflare adaptive analytics observed /v1/auth/register 204 and 503 samples during 2026-12-16 to 2026-12-17."
+  conclusion: "The current production public registration path is still running pre-cutover bundles. Preserve W01 route and rollback compatibility. Production deployment and traffic cutover remain unapproved."
+  safety:
+    method: "READ_ONLY_WORKER_VERSION_MODULE_MARKER_SCAN"
+    raw_module_source_printed: false
+    production_worker_deployed: false
+    production_traffic_changed: false
