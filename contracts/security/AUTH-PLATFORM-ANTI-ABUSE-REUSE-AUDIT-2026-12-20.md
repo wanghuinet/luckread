@@ -201,3 +201,7 @@ No new package, Worker, database, Queue, Service Binding, Redis instance, schedu
 ### REG-S6 W01 fingerprint ownership update — 2026-12-22
 
 W01's unused `registration-fingerprint.ts`, its unit test and type declaration have been removed. The canonical W02 fingerprint implementation remains in place. `REGISTRATION_FINGERPRINT_KEY_K1` is now a W02-only secret; W01 no longer requires or reads a copy. This is a source/config-preflight contract update only; no production secret was changed.
+
+## Registration fingerprint policy correction — 2026-12-22
+
+The zero-legacy-data launch decision removes unkeyed SHA-256 compatibility. W02 registration fingerprints are HMAC-SHA256 `k1` only; an unprefixed 64-character digest is rejected. Do not retain or reintroduce a legacy digest read path for old registration envelopes. This policy does not remove HMAC key separation, constant-time comparison, canonicalization, or minimum secret length.
