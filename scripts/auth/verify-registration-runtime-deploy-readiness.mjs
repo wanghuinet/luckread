@@ -65,7 +65,7 @@ export function evaluateApprovedRegistrationBudget({ w02Config, deployedSettings
       }
     }
   }
-  return { ready: errors.length === 0, errors, plannedBindings }
+  return { ready: errors.length === 0, errors }
 }
 
 const matchesConfiguredLimiter = (binding, name) =>
@@ -163,7 +163,7 @@ export function evaluateRegistrationDeployReadiness({ w01Config, w02Config, secr
       if (!available.has(name)) errors.push(worker + ' is missing required Cloudflare secret ' + name)
     }
   }
-  return { ready: errors.length === 0, errors }
+  return { ready: errors.length === 0, errors, plannedBindings }
 }
 
 async function listSecretNames(accountId, token, worker) {
