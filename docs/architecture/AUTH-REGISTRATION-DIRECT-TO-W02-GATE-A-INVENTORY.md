@@ -35,8 +35,8 @@ The app is therefore not currently direct-to-W02. W01 remains a synchronous regi
 | Password policy | W01 route + app helper | 15–128 Unicode code points | W02 canonical policy |
 | Consent/policy admission | W01 route + PRIV004 policy artifacts | Checks purpose/version and active policy window | W02 admission; preserve exact policy and evidence |
 | IP rate limiting | W01 `enforceAuthRateLimit` | Uses `AUTH_REGISTER_LIMITER` and cf-connecting-ip | W02 distributed limiter and abuse budgets |
-| Payload fingerprint | W01 `registration-fingerprint.ts` | HMAC-SHA-256 keyed digest over canonical registration payload | W02-owned keyed digest; no raw password persisted |
-| Idempotency lease/fencing | W01 `registration-persistence.ts` | Neon `auth_registration_envelopes`, 90-second lease, fencing generation/token, 24-hour retention | W02-owned durable state machine, no process-local lock |
+| Payload fingerprint | W02 `registration-fingerprint.ts` | HMAC-SHA-256 keyed digest over canonical registration payload | W02 sole owner; no W01 duplicate implementation |
+| Idempotency lease/fencing | W02 registration operation store | Neon `auth_registration_operations`, fenced durable state machine and replay response | W02 sole owner; W01 has no registration persistence |
 | Identity creation | W02 `registration-prepare.ts` | Calls Better Auth `sign-up/email`; confirms identity in Neon | W02 public boundary invokes the same provider adapter |
 | Pending identity recovery | W02 `registration-prepare.ts` + rollback store | Existing pending identity is resumed only after password proof and state checks | Preserve credential proof, fail-closed recovery, no duplicate identity |
 | Payload profile | W01 registration route | Synchronous find/create by immutable `identityId`; mismatch/duplicate fails request | W01 async idempotent projection |
@@ -71,7 +71,7 @@ These are explicit Gate A open items, not assumed absent from the entire reposit
 4. Do not make W01 Payload availability part of the W02 identity transaction.
 5. Preserve pending-identity recovery semantics, AUTH-013 activation rules, username reservation/redirect behavior, and immutable W02 identity IDs.
 6. Keep Payload Core and Better Auth Core unchanged.
-7. Do not delete old AUTH-001 envelopes, secrets, database objects, or production resources as part of code implementation. Retirement needs a separately evidenced retention and rollback gate.
+7. The empty legacy `auth_registration_envelopes` table is retired by W02 D1-01 order 860 after W02 orders 790–850. The old W01 fingerprint secret is no longer required. Preserve the applied order-760 migration history and `public.consents`; do not retain obsolete registration data or runtime code.
 8. No production DDL, production Worker deployment, Cloudflare binding/resource mutation, or DNS change is authorized by this inventory.
 
 ## 5. Gate A completion checklist
@@ -120,7 +120,7 @@ Confirmed source artifacts:
 
 - Contract: `contracts/persistence/AUTH-001-registration-envelope-contract.v1.json` (version 1.1.0; status `CONTRACTED_PARTIAL`).
 - Recovery contract: `contracts/persistence/AUTH-001-stale-reservation-recovery-contract.v1.json`.
-- Runtime writer: `workers/W01-payload/src/auth/registration-persistence.ts`.
+- Canonical runtime writer: W02 registration operation store and W02 Consent writer. The former W01 writer was removed by REG-S6.
 - Runtime route: `workers/W01-payload/src/app/auth/register/route.ts`.
 - Initial Neon migration: `workers/W01-payload/src/neon-postgres-migrations-d1-01/0001_w01_auth001_registration_batch.sql`.
 - Lease/fencing follow-up migration: `workers/W01-payload/src/neon-postgres-migrations-d1-01/0002_w01_auth001_stale_reservation_lease.sql`.
@@ -503,3 +503,8 @@ The earlier inventory rows above describe the original profile-projection propos
 - The existing `auth_registration_projection_outbox` schema and historical rows are retained. No production DDL/DML or deployed-reader assumption is authorized.
 - The registration coordinator no longer constructs `projectionPayload` or calls `recordIdentityCreated`; exact-head tests and CI remain the acceptance evidence.
 
+
+
+## 14. REG-S6 current-source retirement update — 2026-12-22
+
+The earlier Gate-A inventory sections describe the former W01 AUTH-001 split implementation and are historical evidence, not current runtime architecture. Current source after PR #2737 and the REG-S6 retirement PR has one registration authority: W01 is a bounded ingress that forwards to W02 `POST /internal/auth/registration/execute`; W02 owns identity creation, request fingerprinting, idempotency, recovery and registration Consent. W01's persistence module, duplicate fingerprint code, recovery rehearsal and unapplied order-780 fencing migration are removed. The applied order-760 migration remains immutable. W02 order 860 drops the empty legacy envelope table after the W02 schema suffix; it is committed but not applied to production. `public.consents` is retained for the new system. No old registration data is migrated or retained for compatibility.
