@@ -26,7 +26,7 @@ describe('registration Turnstile UI boundary', () => {
     const form = read('src/app/(frontend)/register/RegisterForm.tsx')
     expect(form).toContain('if (!captchaToken)')
     expect(form).toContain("'x-captcha-response': captchaToken")
-    expect(form).toContain('disabled={status === \'submitting\' || !captchaToken}')
+    expect(form).toContain("disabled={status === 'submitting' || !captchaToken}")
     expect(form).toContain('<RegisterTurnstile onTokenChange={setCaptchaToken}')
   })
 
@@ -36,6 +36,7 @@ describe('registration Turnstile UI boundary', () => {
     expect(form).toContain('setCaptchaResetVersion((version) => version + 1)')
     expect(form).toContain('finally {')
   })
+
   it('maps registration policy, origin, validation and idempotency errors to actionable messages', () => {
     const form = read('src/app/(frontend)/register/RegisterForm.tsx')
     expect(form).toContain("code === 'CONSENT_POLICY_VERSION_INVALID'")
@@ -43,7 +44,9 @@ describe('registration Turnstile UI boundary', () => {
     expect(form).toContain("code === 'INVALID_ORIGIN' || response.status === 403")
     expect(form).toContain("code === 'IDEMPOTENCY_KEY_REUSE_CONFLICT' || code === 'REGISTRATION_OPERATION_CONFLICT'")
     expect(form).toContain("code === 'VALIDATION_FAILED'")
-    expect(form).toContain('UNKNOWN_ERROR')
+    expect(form).toContain("code === 'USERNAME_TAKEN' || code === 'USERNAME_ALREADY_EXISTS'")
+    expect(form).toContain("code || 'UNKNOWN_ERROR'")
+    expect(form).toContain('联系支持并提供此错误代码')
     expect(form).not.toContain('注册信息未通过校验，请检查邮箱、用户名和密码格式后重试。')
   })
 
