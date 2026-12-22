@@ -167,11 +167,11 @@
       },
       {
         "path": "scripts/neon/run-schema-migrations.mjs",
-        "gitBlobSha1": "29b44e1de4c5784ab221294bf0345e80409917e5"
+        "gitBlobSha1": "6a9699596f42dfb0c5a8826c881025a7b32fe096"
       },
       {
         "path": "scripts/neon/run-schema-migrations.test.mjs",
-        "gitBlobSha1": "29188c154fb2a421c5061e9cab0e6965c15a09c4"
+        "gitBlobSha1": "6c7b352403ecca70a9c88d2cd23cab2ff86c4571"
       },
       {
         "path": "scripts/neon/verify-d1-01-schema-sources.mjs",
@@ -465,7 +465,8 @@
       "REG-S4 W01 ingress route and its boundary test source pins were reconciled to the exact current PR blobs after owner-authorized implementation. This is source-pin reconciliation only, not independent security review, runtime proof, production ingress approval or authorization to execute remote DDL.",
       "REG-S4 W01 ingress route and its boundary test source pins were reconciled to exact current PR blobs after owner-authorized implementation. Source-pin reconciliation is not independent security review, runtime proof, production ingress approval or remote DDL authorization.",
       "PR #2669 adds the W02 DeveloperApp persistence foundation only. No public/internal registration route, W08 organization authorization orchestration, W06 review transition, MiniApp release/artifact pipeline, or host runtime launch is included.",
-      "Entity-level persistence is verified locally; the complete B09-MINIAPP-002 feature remains unverified until W08 organization authorization and W01 public API integration are implemented."
+      "Entity-level persistence is verified locally; the complete B09-MINIAPP-002 feature remains unverified until W08 organization authorization and W01 public API integration are implemented.",
+      "A production workflow attempt on 2026-12-22 stopped before executing the remote migration runner because the runner still allowed only order 830. The exact failure was a pre-connection argument guard; this amendment fixes the stale guard and preserves the order-860 exclusion. Current-head CI and PostgreSQL 18 rehearsal are required before retry."
     ],
     "formalGitHubReviewSubmissions": 0,
     "followUpReview": {
@@ -473,7 +474,16 @@
       "scope": "PR #2669 W02 DeveloperApp identity/master-metadata persistence foundation. Reconciled exact Git blob pins for the current D1-01 runner, W02 Neon runtime, appended order-840 migration, W07/W08 integrated-table allowlists, entity/field/persistence registries, and the dedicated PostgreSQL 18 runtime rehearsal. Audited that W02 creates stable app identity, W08 retains organization membership/authorization, W06 retains review/governance, W01 remains the public API gateway, and W11 remains analytics authority. The disposable PostgreSQL 18 rehearsal applied all 38 D1-01 manifest entries, exercised DeveloperApp create/duplicate/read/owner-scope/optimistic-update/conflict behavior, rolled back all fixtures, and completed the W07/W08 owner and combined table/FK/empty-business-data verifiers. Remote Neon DDL remains disabled. The canonical entity implementation-evidence registry now includes ENT-DEVELOPER-APP as IMPLEMENTED/VERIFIED, with source pins and local PostgreSQL 18 evidence. Feature-level persistence admission remains CONTRACTED_NOT_VERIFIED until W08 organization authorization and W01 API orchestration are delivered.",
       "result": "SOURCE_PINS_RECONCILED_AND_DEVELOPER_APP_LOCAL_POSTGRES18_VERIFIED_NO_GATE_BYPASS",
       "formalGitHubReviewSubmissions": 0,
-      "limitations": "GPT-6 review under repository-owner authorization; not a third-party review. The DeveloperApp API/organization authorization orchestration and W06 review transitions are not implemented in this persistence slice. Remote Neon DDL remains disabled."
+      "limitations": "GPT-6 review under repository-owner authorization; not a third-party review. The DeveloperApp API/organization authorization orchestration and W06 review transitions are not implemented in this persistence slice. Remote Neon DDL remains disabled.",
+      "remotePrefix850GuardCorrection": {
+        "reviewedAt": "2026-12-22",
+        "reviewer": "GPT-6",
+        "scope": "Correct the stale remote runner allowlist that still stopped at order 830 despite the approved workflow and registrationPrefixScope specifying order 850. Expand the exact remote stop-order guard to 850, add regression coverage that 850 is accepted and 840/860 are rejected as standalone remote targets, and record the superseding user authorization in the registration contract. Order 840 remains included in the contiguous prefix through 850; order 860 remains excluded. No production DDL/DML or Worker deployment is performed by this code change.",
+        "result": "PENDING_CURRENT_HEAD_CI_AND_POSTGRES18_REHEARSAL",
+        "formalGitHubReviewSubmissions": 0,
+        "findings": [],
+        "limitations": "Focused correction based on the failed production workflow log; current-head CI, PostgreSQL 18 full rehearsal, and reviewed source-pin validation must pass before rerunning the protected production workflow. No claim of independent third-party review."
+      }
     },
     "appendOnlyOrderCorrection": {
       "inspectedProductionLedgerMaximumOrder": 770,
@@ -580,7 +590,7 @@
         "limitations": "Focused test-only follow-up by GPT-6 under repository-owner authorization; not an independent third-party review or formal GitHub approval. Remote Neon DDL remains unexecuted."
       }
     ],
-    "scope": "Re-reviewed the protected D1-01 remote runner and narrowed its only enabled production mode to the exact W02 registration schema prefix through order 830. The contiguous prefix includes order 790 solely as the declared prerequisite of order 800, then registration authority, risk-decision, email-verification-budget and global-budget migrations at orders 800-830. Orders 840 DeveloperApp registry, 850 login account spray budget and 860 legacy W01 envelope retirement are explicitly excluded. Production cutover remains unauthorized. Remote apply remains protected by main-only workflow_dispatch, exact confirmation, AUTH-007 dual-reviewer environment admission, immutable source SHA, TLS verify-full/channel binding, advisory lock, exact manifest/checksum/prefix validation, per-migration DDL+ledger transaction and read-only postflight. Follow-up: production read-only counts found 10 Better Auth user/account rows, 10 role_assignments, 10 role_authorization_versions and 2 unexpired IN_PROGRESS auth_registration_envelopes. The runner now explicitly preserves these three existing business tables, captures preflight/postflight counts and rejects any decrease; all other business tables, including newly created registration tables, remain subject to the zero-row assertion. No data import, replay, backfill, delete, truncate or DML is performed. Focused follow-up on PR #2745: compared the original 31 manifest entries with the pre-append baseline commit 7c5c5076851045720fef7421c4380859839f15f8, confirmed order 760 was the only historical entry drift and restored its exact three sourcePaths. The SQL artifact and all other original entry fields remain unchanged; no production ledger or data was modified.",
+    "scope": "Re-reviewed the protected D1-01 remote runner after the product owner's superseding production schema-only authorization through order 850. The exact contiguous manifest prefix includes all prerequisites through order 830, order 840 W02 DeveloperApp registry, and order 850 W02 login account spray budget. Order 860 legacy W01 envelope retirement remains explicitly excluded. The remote runner accepts only stop-after-order=850 and rejects 840 as a standalone remote target and 860. Production cutover remains unauthorized. Remote apply remains protected by main-only workflow_dispatch, exact confirmation, AUTH-007 dual-reviewer environment admission, immutable source SHA, TLS verify-full/channel binding, advisory lock, exact manifest/checksum/prefix validation, per-migration DDL+ledger transaction and read-only postflight. Existing Better Auth user/account, RBAC, and two auth_registration_envelopes rows are preserved through preflight/postflight count guards. No data import, replay, backfill, delete, truncate or business-data DML is permitted.",
     "preservationGuardFollowUp": {
       "reviewedAt": "2026-12-22",
       "reviewer": "GPT-6",
@@ -806,7 +816,7 @@
       "role_authorization_versions"
     ],
     "preservationRule": "preflight/postflight counts are read-only; postflight count must not be lower; no DML or import",
-    "scope": "D1-01 W02 registration and runtime schema prefix through order 850; order 860 is excluded while the legacy W01 envelope table contains two unexpired IN_PROGRESS rows."
+    "scope": "Superseding user authorization: D1-01 contiguous W02 registration/runtime schema prefix through order 850, including order 840 DeveloperApp registry and order 850 login account spray budget; order 860 legacy W01 envelope retirement is excluded while two existing unexpired IN_PROGRESS envelope rows must be preserved."
   },
   "changeAdmission": {
     "canonicalFeatureId": "REG-SCHEMA-POSTFLIGHT-W02-CORE-READONLY",
@@ -839,7 +849,8 @@
       "Read-only Better Auth schema/catalog verifier",
       "Remote runner guard validation without Neon credentials",
       "Reviewed source-pin manifest verification",
-      "Reviewed schema prefix extends only through order 850; order 860 remains excluded."
+      "Reviewed schema prefix extends only through order 850; order 860 remains excluded.",
+      "Remote runner exact stop-order regression: only order 850 accepted; order 840 standalone and order 860 rejected."
     ],
     "safety": {
       "productionSchemaApplyAgain": false,
@@ -847,8 +858,6 @@
       "workerDeployment": false,
       "productionCutoverAuthorized": false,
       "excludedMigrationOrders": [
-        840,
-        850,
         860
       ]
     }
