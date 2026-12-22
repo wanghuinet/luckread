@@ -42,7 +42,7 @@ export function resolveLocalStopAfterOrder(args, localOnly, entries) {
   if (stopArgs.length !== 1) fail('--stop-after-order may be supplied only once')
   if (!localOnly) fail('--stop-after-order is restricted to the disposable local PostgreSQL runner')
   const value = stopArgs[0].slice('--stop-after-order='.length)
-  if (!stopArgs[0].startsWith('--stop-after-order=') || !/^\\d+$/.test(value)) {
+  if (!stopArgs[0].startsWith('--stop-after-order=') || !/^\d+$/.test(value)) {
     fail('--stop-after-order requires an exact positive manifest order')
   }
   const order = Number(value)
