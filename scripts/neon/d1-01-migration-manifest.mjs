@@ -187,7 +187,6 @@ for (let i = 0; i < historicalAppliedPrefix.length; i++) {
 const requiredEntries = [
   [100, 'W01', 'D1-01-W01-PAYLOAD-BASELINE-20261107', 'PAYLOAD_NATIVE'],
   [760, 'W01', 'D1-01-W01-AUTH-001-REGISTRATION-BATCH-0001', 'POSTGRESQL_SQL'],
-  [780, 'W01', 'D1-01-W01-AUTH-001-STALE-RESERVATION-LEASE-0002', 'POSTGRESQL_SQL'],
   [770, 'W07', 'D1-01-W07-RENEWAL-CYCLE-APPLICATIONS-0015', 'POSTGRESQL_SQL'],
   [200, 'W02', 'D1-01-W02-BETTER-AUTH-CORE-1.7.8', 'GENERATED_POSTGRESQL_SQL'],
   [500, 'W07', 'D1-01-W07-MEMBERSHIP-SCHEMA-0001', 'POSTGRESQL_SQL'],
@@ -211,6 +210,7 @@ const requiredEntries = [
   [830, 'W02', 'D1-01-W02-0015_AUTH_REGISTRATION_GLOBAL_BUDGETS', 'POSTGRESQL_SQL'],
   [840, 'W02', 'D1-01-W02-0016_DEVELOPER_APP_REGISTRY', 'POSTGRESQL_SQL'],
   [850, 'W02', 'D1-01-W02-0017_AUTH_LOGIN_ACCOUNT_SPRAY_BUDGET', 'POSTGRESQL_SQL'],
+  [860, 'W02', 'D1-01-W02-0018_RETIRE_LEGACY_W01_REGISTRATION_ENVELOPES', 'POSTGRESQL_SQL'],
   [610, 'W08', 'D1-01-W08-GROUP-WORKSPACE-0002', 'POSTGRESQL_SQL'],
   [620, 'W08', 'D1-01-W08-GROUP-WORKSPACE-INVITATIONS-0003', 'POSTGRESQL_SQL'],
   [750, 'W08', 'D1-01-W08-CREATOR-MCN-REPRESENTATION-0004', 'POSTGRESQL_SQL'],
@@ -246,6 +246,7 @@ const expectedW02Files = [
   '0015_auth_registration_global_budgets.sql',
   '0016_developer_app_registry.sql',
   '0017_auth_login_account_spray_budget.sql',
+  '0018_retire_legacy_w01_registration_envelopes.sql',
 ]
 const actualW02Files = manifest.entries
   .filter((entry) => entry.ownerWorker === 'W02' && entry.migrationId !== 'D1-01-W02-BETTER-AUTH-CORE-1.7.8')

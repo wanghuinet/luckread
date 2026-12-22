@@ -180,10 +180,10 @@ test('rejects a half-formed outer transaction wrapper', () => {
   assert.throws(() => stripOuterTransaction('BEGIN;\nCREATE TABLE demo (id TEXT);', 'broken'), /incomplete outer transaction/)
 })
 
-test('extracts quoted table effects and required extensions', () => {
+test('extracts created/altered/dropped table effects and required extensions', () => {
   assert.deepEqual(
-    extractSqlEffects('CREATE EXTENSION IF NOT EXISTS btree_gist; CREATE TABLE "user" (id text); ALTER TABLE public."user" ADD COLUMN name text;'),
-    { tables: ['user'], extensions: ['btree_gist'] },
+    extractSqlEffects('CREATE EXTENSION IF NOT EXISTS btree_gist; CREATE TABLE "user" (id text); ALTER TABLE public."user" ADD COLUMN name text; DROP TABLE IF EXISTS public.old_user;'),
+    { tables: ['user'], droppedTables: ['old_user'], extensions: ['btree_gist'] },
   )
 })
 

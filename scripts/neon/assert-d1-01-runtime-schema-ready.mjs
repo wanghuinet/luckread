@@ -3,7 +3,6 @@ import { pathToFileURL } from 'node:url'
 import { resolve } from 'node:path'
 
 const REQUIRED_W02_COLUMNS = ['redirect_eligible']
-const REQUIRED_W01_COLUMNS = ['fencing_generation', 'fencing_token', 'lease_expires_at']
 
 export function evaluateD101RuntimeReadiness({ manifest, audit, owners = ['W02'] }) {
   const errors = []
@@ -63,14 +62,6 @@ export function evaluateD101RuntimeReadiness({ manifest, audit, owners = ['W02']
         !REQUIRED_W02_COLUMNS.every((column) => schema.presentColumns?.includes(column)) ||
         (schema.missingColumns || []).length !== 0) {
       errors.push('W02 runtime schema is missing auth_username_change_state.redirect_eligible')
-    }
-  }
-  if (owners.includes('W01')) {
-    const schema = domain.w01RuntimeSchema
-    if (schema?.table !== 'public.auth_registration_envelopes' ||
-        !REQUIRED_W01_COLUMNS.every((column) => schema.presentColumns?.includes(column)) ||
-        (schema.missingColumns || []).length !== 0) {
-      errors.push('W01 runtime schema is missing AUTH-001 stale-reservation lease fencing columns')
     }
   }
   return {

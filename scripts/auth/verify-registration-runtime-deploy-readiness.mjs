@@ -2,7 +2,6 @@ import fs from 'node:fs'
 import path from 'node:path'
 
 const REQUIRED_SECRETS = {
-  'luckread-w01-payload': ['REGISTRATION_FINGERPRINT_KEY_K1'],
   'luckread-w02': [
     'REGISTRATION_FINGERPRINT_KEY_K1',
     'TURNSTILE_SECRET_KEY',

@@ -87,6 +87,13 @@ function collectOwnerTables() {
   for (const table of ['users', 'user', 'membership_subscriptions', 'creator_applications', 'organizations', 'organization_memberships']) {
     if (!ownerByTable.has(table)) fail('expected owner table is not derived from committed artifacts: ' + table)
   }
+  // W01 order 760 remains immutable and historically creates the legacy
+  // envelope table. W02 order 860 explicitly retires it after the canonical
+  // registration schema suffix; it must not remain in the final table union.
+  const envelopeRetirement = manifest.entries.find((entry) =>
+    entry.migrationId === 'D1-01-W02-0018_RETIRE_LEGACY_W01_REGISTRATION_ENVELOPES' &&
+    entry.order === 860 && entry.ownerWorker === 'W02')
+  if (envelopeRetirement) ownerByTable.delete('auth_registration_envelopes')
   ownerByTable.set('neon_schema_migration_ledger', 'MIGRATION_LEDGER')
   return ownerByTable
 }

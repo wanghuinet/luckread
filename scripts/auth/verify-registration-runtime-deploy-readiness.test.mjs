@@ -17,7 +17,7 @@ const w02Config = {
   },
 }
 const secretNamesByWorker = {
-  'luckread-w01-payload': ['REGISTRATION_FINGERPRINT_KEY_K1'],
+  'luckread-w01-payload': [],
   'luckread-w02': [
     'REGISTRATION_FINGERPRINT_KEY_K1',
     'TURNSTILE_SECRET_KEY',
@@ -74,4 +74,13 @@ test('checked-in production Wrangler configs parse and fail closed until approve
   assert.equal(result.ready, false)
   assert.ok(result.errors.some((error) => error.includes('REGISTRATION_GLOBAL_BUDGET_POLICY_VERSION')))
   assert.ok(result.errors.some((error) => error.includes('REGISTRATION_GLOBAL_BUDGET_PER_MINUTE')))
+})
+
+test('registration deploy preflight does not require a W01 fingerprint secret after W02 ownership cutover', () => {
+  const result = evaluateRegistrationDeployReadiness({
+    w01Config,
+    w02Config,
+    secretNamesByWorker: { ...secretNamesByWorker, 'luckread-w01-payload': [] },
+  })
+  assert.equal(result.ready, true)
 })

@@ -124,18 +124,21 @@ export function stripOuterTransaction(sql, migrationId = 'unknown') {
 
 export function extractSqlEffects(sql) {
   const tables = new Set()
+  const droppedTables = new Set()
   const relation = '(?:(?:"public"|public)\\s*\\.\\s*)?"?([A-Za-z_][A-Za-z0-9_$]*)"?'
   const patterns = [
     new RegExp('\\bCREATE\\s+TABLE\\s+(?:IF\\s+NOT\\s+EXISTS\\s+)?' + relation, 'gi'),
     new RegExp('\\bALTER\\s+TABLE\\s+(?:ONLY\\s+)?(?:IF\\s+EXISTS\\s+)?' + relation, 'gi'),
   ]
+  const dropPattern = new RegExp('\\bDROP\\s+TABLE\\s+(?:IF\\s+EXISTS\\s+)?' + relation, 'gi')
   for (const pattern of patterns) {
     for (const match of String(sql).matchAll(pattern)) tables.add(match[1])
   }
+  for (const match of String(sql).matchAll(dropPattern)) droppedTables.add(match[1])
   const extensions = new Set()
   const extensionPattern = /\bCREATE\s+EXTENSION\s+(?:IF\s+NOT\s+EXISTS\s+)?(?:"([^"]+)"|([A-Za-z_][A-Za-z0-9_]*))/gi
   for (const match of String(sql).matchAll(extensionPattern)) extensions.add(match[1] || match[2])
-  return { tables: [...tables].sort(), extensions: [...extensions].sort() }
+  return { tables: [...tables].sort(), droppedTables: [...droppedTables].sort(), extensions: [...extensions].sort() }
 }
 
 export function assertManifestPrefixRows(entries, checksums, rows) {
@@ -263,7 +266,7 @@ function loadSqlArtifacts(checksums) {
     }
     const sql = readFileSync(resolve(repositoryRoot, path), 'utf8')
     const effects = extractSqlEffects(sql)
-    if (effects.tables.length === 0) fail('SQL migration declares no table effect: ' + entry.migrationId)
+    if (effects.tables.length === 0 && effects.droppedTables.length === 0) fail('SQL migration declares no table effect: ' + entry.migrationId)
     sqlById.set(entry.migrationId, {
       path,
       body: stripOuterTransaction(sql, entry.migrationId),
@@ -280,6 +283,7 @@ function expectedTablesForPrefix(prefixEntries, sqlById) {
   for (const entry of prefixEntries) {
     if (entry.kind === 'PAYLOAD_NATIVE') continue
     for (const table of sqlById.get(entry.migrationId).effects.tables) tables.add(table)
+    for (const table of sqlById.get(entry.migrationId).effects.droppedTables) tables.delete(table)
   }
   return [...tables].sort()
 }
