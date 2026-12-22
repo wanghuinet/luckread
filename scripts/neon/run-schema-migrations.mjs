@@ -492,8 +492,8 @@ async function run() {
         !/^\d+$/.test(process.env.GITHUB_RUN_ATTEMPT || '')) {
       fail('remote execution requires the protected main-only manual workflow and exact D1-01 confirmation')
     }
-    if (stopAfter?.order !== 830) {
-      fail('remote D1-01 apply requires the exact registration-only manifest prefix through order 830')
+    if (stopAfter?.order !== 850) {
+      fail('remote D1-01 apply requires the exact registration-only manifest prefix through order 850; order 860 is excluded')
     }
     if (!isRemoteApplyReleased(manifest, ledgerContract)) {
       fail('remote Neon execution remains disabled until the reviewed release gate is enabled')
