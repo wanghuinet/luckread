@@ -191,3 +191,38 @@ production_database_runtime_reconciliation_2026_12_22:
     production_ddl_dml_executed: false
     worker_deployed: false
     secrets_read: false
+
+ordered_registration_schema_rehearsal_2026_12_22:
+  status: "SCHEMA_APPLICATION_PASS_ON_ISOLATED_TEMPORARY_BRANCH; OFFICIAL_RUNNER_AND_RUNTIME_REHEARSAL_NOT_VERIFIED"
+  source_main_sha: "c988a7d8396c1cfa2ca686abebc652497ef2a3b4"
+  parent_branch: "production"
+  temporary_branch_id: "br-lucky-sea-azdoe8td"
+  database: "luckread"
+  applied_in_order:
+    - "D1-01 W01 migration order 780: auth_registration_envelopes fencing columns, state backfill, lease constraint, recovery index, fencing guard function and trigger."
+    - "D1-01 W02 migration order 800: auth_registration_operations and historical projection outbox."
+    - "D1-01 W02 migration order 810: auth_registration_risk_decisions."
+    - "D1-01 W02 migration order 820: auth_email_verification_send_budgets."
+    - "D1-01 W02 migration order 830: auth_registration_global_budgets."
+  result:
+    statements_executed: 18
+    statement_errors: 0
+    required_tables_present: 6
+    fencing_columns_present:
+      - "fencing_generation bigint"
+      - "fencing_token uuid"
+      - "lease_expires_at timestamptz"
+    fencing_function_present: true
+    fencing_trigger_present_and_enabled: true
+    constraints_and_foreign_keys_catalogued: true
+  limitation:
+    - "This was a schema-application compatibility rehearsal on a temporary Neon branch cloned from production, not the official D1-01 migration runner or a complete registration runtime rehearsal."
+    - "The temporary branch is isolated from production; no data or schema was applied to the parent production branch."
+    - "The temporary branch remains pending explicit cleanup; do not treat it as a permanent staging environment."
+    - "No Worker runtime, role-grant parity, migration-ledger recording, registration request, email provider, Turnstile or concurrency behavior was tested in this pass."
+  production_recheck:
+    highest_applied_migration_order: 770
+    applied_rows: 31
+    orders_780_800_810_820_830_applied: 0
+    production_ddl_dml_executed: false
+  disposition: "Keep REG-S2 IN_PROGRESS. Use this only as evidence that the ordered DDL statements apply to a clone of the current production schema; complete official runner, runtime, grant, rollback and independent review acceptance before any production migration request."
