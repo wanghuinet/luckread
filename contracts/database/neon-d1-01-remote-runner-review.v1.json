@@ -822,14 +822,42 @@
       "reviewedAt": "2026-12-23",
       "reviewer": "GPT-6",
       "reviewedPullRequestNumber": 2763,
-      "reviewedPullRequestHeadSha": "920579007250a1e179e999481debaca0c53c661d",
+      "reviewedPullRequestHeadSha": "e9088ecb4d0ba2bf295f31d0a4af44924568b8e6",
       "scope": "Reviewed the W01 registration ingress diagnostic-only change. It emits fixed event names, validated upstream error code, upstream status, error class name and Cloudflare Ray ID only; it does not log request bodies, identity, credentials, Turnstile response, cookies, authorization or idempotency keys. It preserves the internal-only ingress gate and upstream response behavior. No schema, migration, Neon data, Payload CMS core, Better Auth core, secrets or production cutover changed.",
       "previousSourceBlobSha1": "9f8a46998fca1db50ed2c067efca6c8caa5dd5a8",
       "currentSourceBlobSha1": "a92ba38783f36656e40f4e23ace57fccb1f31014",
       "result": "SAFE_DIAGNOSTIC_ONLY_SOURCE_PIN_REFRESHED",
       "formalGitHubReviewSubmissions": 0,
       "findings": [],
-      "limitations": "Focused source review only; exact-head CI remains required. This is not an independent third-party review or formal GitHub approval."
+      "limitations": "Focused source review only; exact-head CI remains required. This is not an independent third-party review or formal GitHub approval.",
+      "admissionRecord": {
+        "canonicalFeatureId": "REG-S7-W01-REGISTRATION-INGRESS-DIAGNOSTICS",
+        "governingContract": "docs/architecture/AUTH-REGISTRATION-DIRECT-TO-W02-CONTRACT.md",
+        "outcome": "ADMITTED_DIAGNOSTIC_ONLY",
+        "mainShaInspected": "db91b08fef90d69e7d79305d24730e6471b49555",
+        "existingImplementation": "W01 registration ingress existed; safe production attribution for NOT_FOUND was unavailable.",
+        "reviewedPullRequests": [
+          2760,
+          2758,
+          2757,
+          2756
+        ],
+        "implementationOwner": [
+          "workers/W01-payload/src/app/auth/register/route.ts"
+        ],
+        "exactSourcePaths": [
+          "workers/W01-payload/src/app/auth/register/route.ts",
+          "contracts/database/neon-d1-01-remote-runner-review.v1.json"
+        ],
+        "testsAndValidators": [
+          "W01 registration route tests",
+          "Payload Foundation CI",
+          "W01 PostgreSQL 18 runtime rehearsal",
+          "W01/W02 boundary and security gates"
+        ],
+        "noProductionMutation": true,
+        "publicRegistrationRemainsClosed": true
+      }
     }
   },
   "limitations": [
