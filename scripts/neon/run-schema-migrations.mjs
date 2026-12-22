@@ -35,25 +35,27 @@ export function validateLocalTarget(connectionString) {
   return { valid: true, parsed }
 }
 
-export function resolveLocalStopAfterOrder(args, localOnly, entries) {
+export function resolveLocalStopAfterOrder(args, localOnly, entries, remoteNeon = false) {
   const stopArgs = args.filter((arg) =>
     arg === '--stop-after-order' || arg.startsWith('--stop-after-order='))
   if (stopArgs.length === 0) return null
   if (stopArgs.length !== 1) fail('--stop-after-order may be supplied only once')
-  if (!localOnly) fail('--stop-after-order is restricted to the disposable local PostgreSQL runner')
+  if (!localOnly && !remoteNeon) fail('--stop-after-order requires local rehearsal or the reviewed remote registration scope')
   const value = stopArgs[0].slice('--stop-after-order='.length)
-  if (!stopArgs[0].startsWith('--stop-after-order=') || !/^\d+$/.test(value)) {
+  if (!stopArgs[0].startsWith('--stop-after-order=') || !/^\\d+$/.test(value)) {
     fail('--stop-after-order requires an exact positive manifest order')
   }
   const order = Number(value)
   if (!Number.isSafeInteger(order) || order <= 0) {
     fail('--stop-after-order requires an exact positive manifest order')
   }
+  if (remoteNeon && order !== 830) {
+    fail('remote D1-01 apply is restricted to the registration schema prefix ending at order 830')
+  }
   const index = entries.findIndex((entry) => entry.order === order)
   if (index < 0) fail('--stop-after-order must match an exact D1-01 manifest order')
   return { order, count: index + 1 }
 }
-
 export function validateRemoteNeonTarget(connectionString) {
   if (typeof connectionString !== 'string' || connectionString.length === 0) {
     return { valid: false, reason: 'NEON_DATABASE_URL_LUCKREAD is required' }
@@ -434,7 +436,7 @@ async function run() {
   if (localOnly === remoteNeon) {
     fail('select exactly one execution mode: --local-only or --remote-neon')
   }
-  const stopAfter = resolveLocalStopAfterOrder(process.argv, localOnly, manifest.entries)
+  const stopAfter = resolveLocalStopAfterOrder(process.argv, localOnly, manifest.entries, remoteNeon)
 
   let target
   let connectionString
@@ -449,10 +451,13 @@ async function run() {
     if (process.env.GITHUB_ACTIONS !== 'true' ||
         process.env.GITHUB_REF !== 'refs/heads/main' ||
         process.env.GITHUB_EVENT_NAME !== 'workflow_dispatch' ||
-        process.env.D1_01_REMOTE_APPLY_CONFIRMATION !== 'APPLY_REVIEWED_SCHEMA_D1_01_LUCKREAD' ||
+        process.env.D1_01_REMOTE_APPLY_CONFIRMATION !== 'APPLY_REVIEWED_SCHEMA_D1_01_REGISTRATION_LUCKREAD' ||
         !/^\d+$/.test(process.env.GITHUB_RUN_ID || '') ||
         !/^\d+$/.test(process.env.GITHUB_RUN_ATTEMPT || '')) {
       fail('remote execution requires the protected main-only manual workflow and exact D1-01 confirmation')
+    }
+    if (stopAfter?.order !== 830) {
+      fail('remote D1-01 apply requires the exact registration-only manifest prefix through order 830')
     }
     if (!isRemoteApplyReleased(manifest, ledgerContract)) {
       fail('remote Neon execution remains disabled until the reviewed release gate is enabled')
