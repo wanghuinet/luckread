@@ -237,6 +237,22 @@ Authorized scope:
 
 The authorization does not waive any runner, environment, CI, schema, or runtime safety gate. If the exact registration prefix cannot be applied as a contiguous manifest prefix, stop and obtain a reviewed migration-plan amendment rather than skipping or reordering ledger entries.
 
+### 11.2 Superseding production schema-only authorization — 2026-12-22
+
+The product owner subsequently approved the expanded D1-01 production schema-only prefix through order 850 after the earlier order-830-only authorization in §11.1. This section supersedes only the migration-prefix boundary in §11.1; all other safety restrictions remain in force.
+
+Authorized scope:
+- Apply the exact contiguous, append-only D1-01 manifest prefix through order 850, including order 840 (W02 DeveloperApp registry) and order 850 (W02 login account spray budget), with all earlier prerequisite entries in manifest order.
+- Explicitly exclude order 860 (legacy W01 registration envelope retirement). Preserve the existing `auth_registration_envelopes` table and its two existing rows.
+- Keep the operation schema-only: no business-data DML, import, replay, backfill, truncation, deletion, migration-ledger rewrite, Worker deployment, Cloudflare binding/secret mutation, DNS change, or traffic cutover.
+- Preserve existing Better Auth user/account and RBAC rows, and preserve the existing registration envelope rows. Read-only preflight/postflight counts must prove no count decreases.
+- The shared runner must require the exact remote stop order 850; it must reject other remote stop orders, including 860.
+- Retain main-only manual workflow dispatch, exact target confirmation, protected `auth-mfa-rollout` environment admission, immutable source SHA, TLS verify-full/channel binding, advisory lock, exact manifest/checksum/prefix validation, per-migration DDL+ledger transactions, and read-only postflight.
+
+Admission record: Canonical feature/capability ID `REG-SCHEMA-POSTFLIGHT-W02-CORE-READONLY`; Admission outcome: FIX; Canonical implementation owner: the existing shared D1-01 migration runner. Main SHA inspected: `d5bc0e3c8d6d40fe710cb0cda05ae2e461a89e1a`; Existing implementation found: the workflow requested order 850 while the runner stopped at 830; Open or recently merged PRs reviewed: #2756, #2752, #2746 and #2745; Exact intended source paths: `scripts/neon/run-schema-migrations.mjs`, `scripts/neon/run-schema-migrations.test.mjs`, `docs/architecture/AUTH-REGISTRATION-DIRECT-TO-W02-CONTRACT.md`, `contracts/database/neon-d1-01-remote-runner-review.v1.json`; Tests and validators added/updated: runner boundary regression, source-pin validation and PostgreSQL 18 rehearsals. The change repairs the stale remote prefix guard and does not introduce a parallel migration executor.
+
+This approval does not authorize production Worker deployment or public registration cutover. A green PR or successful local rehearsal does not itself execute production DDL; the protected production workflow must be dispatched separately after the corrected runner is merged and all current-head gates pass.
+
 ## 12. Completion criteria
 
 Status values: `OPEN`, `IN_PROGRESS`, `BLOCKED`, `FIXED`, `VERIFIED`, `CLOSED`.

@@ -49,8 +49,8 @@ export function resolveLocalStopAfterOrder(args, localOnly, entries, remoteNeon 
   if (!Number.isSafeInteger(order) || order <= 0) {
     fail('--stop-after-order requires an exact positive manifest order')
   }
-  if (remoteNeon && order !== 830) {
-    fail('remote D1-01 apply is restricted to the registration schema prefix ending at order 830')
+  if (remoteNeon && order !== 850) {
+    fail('remote D1-01 apply is restricted to the explicitly authorized registration schema prefix ending at order 850; order 860 is excluded')
   }
   const index = entries.findIndex((entry) => entry.order === order)
   if (index < 0) fail('--stop-after-order must match an exact D1-01 manifest order')

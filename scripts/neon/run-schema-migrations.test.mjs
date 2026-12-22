@@ -64,12 +64,16 @@ test('allows local prefix rehearsal and only the reviewed remote registration pr
     { order: 840 }, { order: 850 }, { order: 860 },
   ]
   assert.deepEqual(
-    resolveLocalStopAfterOrder(['--remote-neon', '--stop-after-order=830'], false, registrationEntries, true),
-    { order: 830, count: 6 },
+    resolveLocalStopAfterOrder(['--remote-neon', '--stop-after-order=850'], false, registrationEntries, true),
+    { order: 850, count: 8 },
   )
   assert.throws(
     () => resolveLocalStopAfterOrder(['--remote-neon', '--stop-after-order=840'], false, registrationEntries, true),
-    /restricted to the registration schema prefix ending at order 830/,
+    /restricted to the explicitly authorized registration schema prefix ending at order 850/,
+  )
+  assert.throws(
+    () => resolveLocalStopAfterOrder(['--remote-neon', '--stop-after-order=860'], false, registrationEntries, true),
+    /order 860 is excluded/,
   )
 })
 test('accepts only the disposable local PostgreSQL target', () => {
