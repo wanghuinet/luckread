@@ -149,6 +149,7 @@ export type BetterAuthPersistenceProfile = 'postgres-rehearsal' | 'postgres'
 
 export type BetterAuthPostgresLifecycleAdapters = {
   afterUserCreated: (userId: string) => Promise<void>
+  rollbackUserCreated: (input: { userId: string; email: string; username: string }) => Promise<void>
   afterEmailVerified?: (userId: string, now?: string) => Promise<unknown>
 }
 
@@ -618,7 +619,27 @@ export const buildLuckReadAuth = (
             after: async (user) => {
               const developmentDiagnostics = env.CLOUDFLARE_ENV?.trim().toLowerCase() === 'development'
               if (developmentDiagnostics) console.info(JSON.stringify({ event: 'w02.better_auth.role_materialization_started' }))
-              await postgresLifecycleAdapters.afterUserCreated(String(user.id))
+              try {
+                await postgresLifecycleAdapters.afterUserCreated(String(user.id))
+              } catch (error) {
+                // Better Auth runs database after-hooks after its core transaction
+                // commits. If mandatory L1 role materialization fails, explicitly
+                // compensate this newly-created, still-pending identity rather
+                // than returning an error while leaving an orphaned user/account.
+                try {
+                  await postgresLifecycleAdapters.rollbackUserCreated({
+                    userId: String(user.id),
+                    email: String(user.email ?? ''),
+                    username: String(user.username ?? ''),
+                  })
+                } catch (rollbackError) {
+                  console.error(JSON.stringify({
+                    event: 'w02.better_auth.user_create_compensation_failed',
+                    errorType: rollbackError instanceof Error ? rollbackError.name : 'UNKNOWN',
+                  }))
+                }
+                throw error
+              }
               if (developmentDiagnostics) console.info(JSON.stringify({ event: 'w02.better_auth.role_materialization_completed' }))
             },
           },
