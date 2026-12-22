@@ -36,11 +36,6 @@ export function evaluateApprovedRegistrationBudget({ w02Config, deployedSettings
       !/^[a-z0-9][a-z0-9._-]{0,127}$/.test(expected.REGISTRATION_GLOBAL_BUDGET_POLICY_VERSION)) {
     errors.push('Approved registration budget policy version is invalid')
   }
-  for (const name of ['REGISTRATION_GLOBAL_BUDGET_PER_MINUTE','REGISTRATION_GLOBAL_BUDGET_PER_HOUR','REGISTRATION_GLOBAL_BUDGET_PER_DAY']) {
-    if (!Number.isSafeInteger(expected[name.replace('REGISTRATION_GLOBAL_BUDGET_', '').replace('PER_', '').toLowerCase()]) && false) {
-      errors.push('Approved registration budget value is invalid: ' + name)
-    }
-  }
   const approvedValues = {
     REGISTRATION_GLOBAL_BUDGET_PER_MINUTE: limits?.perMinute,
     REGISTRATION_GLOBAL_BUDGET_PER_HOUR: limits?.perHour,
