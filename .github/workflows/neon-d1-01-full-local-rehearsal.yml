@@ -192,11 +192,20 @@ jobs:
           PAYLOAD_SCHEMA_REPORT: artifacts/neon/w01-payload-postgres-schema.json
         run: pnpm run neon:schema:verify
 
-      - name: Execute the manifest-driven shared runner on disposable PostgreSQL 18 only
+      - name: Rehearse the exact 31-row production prefix and append-only local resume
         env:
           D1_01_LOCAL_DATABASE_URL: postgresql://postgres:postgres_local_only@127.0.0.1:5432/luckread_schema
           REHEARSAL_SOURCE_COMMIT_SHA: ${{ github.event.pull_request.head.sha }}
-        run: node scripts/neon/run-schema-migrations.mjs --local-only
+        run: |
+          set -euo pipefail
+          mkdir -p artifacts/neon
+          node scripts/neon/run-schema-migrations.mjs --local-only --stop-after-order=770 \
+            | tee artifacts/neon/d1-01-prefix-runner.json
+          cp artifacts/neon/d1-01-ledger-postflight.json artifacts/neon/d1-01-prefix-ledger-postflight.json
+          node --input-type=module -e "import fs from 'node:fs'; const p=JSON.parse(fs.readFileSync('artifacts/neon/d1-01-prefix-ledger-postflight.json','utf8')); const last=p.migrations?.at(-1); if (p.status !== 'D1_01_SHARED_LEDGER_LOCAL_PREFIX_VERIFY_PASS' || p.migrationCount !== 31 || last?.order !== 770 || last?.migrationId !== 'D1-01-W07-RENEWAL-CYCLE-APPLICATIONS-0015' || p.remoteConnectionAttempted !== false) throw new Error('D1-01 exact 31-row prefix rehearsal failed'); console.log('D1_01_EXACT_31_ROW_PREFIX_PASS');"
+          node scripts/neon/run-schema-migrations.mjs --local-only \
+            | tee artifacts/neon/d1-01-resume-runner.json
+          node --input-type=module -e "import fs from 'node:fs'; const p=JSON.parse(fs.readFileSync('artifacts/neon/d1-01-ledger-postflight.json','utf8')); if (p.status !== 'D1_01_SHARED_LEDGER_LOCAL_VERIFY_PASS' || p.migrationCount !== 39 || p.remoteConnectionAttempted !== false) throw new Error('D1-01 append-only resume to full manifest failed'); console.log('D1_01_PREFIX_RESUME_TO_39_PASS');"
 
       - name: Verify W02 Better Auth core schema with the official checker after shared execution
         working-directory: workers/W02-identity
@@ -285,6 +294,9 @@ jobs:
           path: |
             artifacts/neon/d1-01-manifest-checksums.json
             artifacts/neon/d1-01-ledger-postflight.json
+            artifacts/neon/d1-01-prefix-ledger-postflight.json
+            artifacts/neon/d1-01-prefix-runner.json
+            artifacts/neon/d1-01-resume-runner.json
             artifacts/neon/d1-01-full-local-rehearsal.json
             workers/W01-payload/artifacts/neon/w01-payload-postgres-schema.json
             workers/W02-identity/artifacts/neon/
