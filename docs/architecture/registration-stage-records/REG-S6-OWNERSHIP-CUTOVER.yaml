@@ -670,3 +670,40 @@ current_main_reconciliation_2026_12_23:
     delete_historical_database_rows_or_tables: false
     rewrite_immutable_migration_history: false
   final_disposition: "Source retirement and schema prefix 850 are complete. Worker deployment, internal manual acceptance, REG-S7 exact-release acceptance and REG-S8 independent security release review remain open. Public registration stays closed."
+
+
+controlled_deployment_readback_2026_12_23:
+  source_sha: "1504d9f120b3e848bbae54a1f0566938fb27a58a"
+  w02:
+    workflow_run: 51156951654
+    workflow_url: "https://github.com/wanghuinet/luckread/actions/runs/51156951654"
+    conclusion: "SUCCESS"
+    active_version: "d4c1e2c5-096e-4915-b39c-fb133b2d1718"
+  w01:
+    workflow_run: 51157355566
+    workflow_url: "https://github.com/wanghuinet/luckread/actions/runs/51157355566"
+    conclusion: "SUCCESS"
+    active_version: "7de65dbf-785a-4eb6-b2a9-249f8152de6e"
+    registration_ingress_mode: "internal"
+  schema_gate:
+    prefix_through_order: 850
+    expected_migration_rows: 38
+    result: "PASS"
+    order_860: "DEFERRED_NOT_APPLIED"
+  live_configuration_readback:
+    w01_internal_registration_token_secret_name_present: true
+    w01_to_w02_service_binding_present: true
+    w01_w02_registration_limiter_parity: true
+    w02_registration_abuse_and_email_secret_names_present: true
+    secret_values_read_or_logged: false
+  runtime_acceptance:
+    live_registration: "NOT_YET_MANUALLY_VERIFIED"
+    real_email_delivery_and_verification: "NOT_YET_MANUALLY_VERIFIED"
+    idempotency_concurrency_and_failure_recovery: "AUTOMATED_TESTS_PRESENT_LIVE_ACCEPTANCE_PENDING"
+    public_registration: "CLOSED"
+  scope:
+    legacy_business_data_import_migration_replay_backfill: false
+    compatibility_layer: false
+    historical_database_cleanup_or_order_860: false
+    production_ddl_or_dml_in_deployment: false
+  disposition: "Controlled W01/W02 deployment is verified. This evidence does not close REG-S7 runtime acceptance or REG-S8 independent security review."
