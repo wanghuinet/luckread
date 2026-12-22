@@ -139,7 +139,7 @@
       },
       {
         "path": "scripts/neon/d1-01-migration-manifest.mjs",
-        "gitBlobSha1": "8b9341d67278647000e8dd6f48fdc948745ac388"
+        "gitBlobSha1": "5e4e9fd834459f4034accee79c5bd2af59743dab"
       },
       {
         "path": "scripts/neon/d1-01/0001_schema_migration_ledger.sql",
