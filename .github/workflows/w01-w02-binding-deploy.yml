@@ -60,8 +60,8 @@ jobs:
       - name: Require imported business data and explicit Neon production cutover approval
         run: node scripts/neon/assert-production-cutover-authorized.mjs D1-01
 
-      - name: Require exact D1-01 migration ledger and W01 W02 runtime schema readiness
-        run: node scripts/neon/assert-d1-01-runtime-schema-ready.mjs W01_W02
+      - name: Require exact D1-01 schema prefix through order 850; preserve order 860 legacy cleanup
+        run: node scripts/neon/assert-d1-01-runtime-schema-ready.mjs W01_W02 850
 
       - name: Verify protected AUTH-007 rollout admission before W01/W02 deployment
         env:
