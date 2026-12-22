@@ -365,3 +365,37 @@ live_zero_legacy_and_runtime_schema_reconciliation_2026_12_22:
     - "Reconcile the exact current manifest tail (including W02 registration migrations and W01 order-860 retirement) against the 31-row production ledger and disposable PostgreSQL 18 rehearsal."
     - "Run the approved schema workflow only after explicit production mutation authorization."
     - "Deploy only after schema and live binding preflight pass, then run fresh synthetic-identity acceptance with cleanup."
+production_schema_authorization_2026_12_22:
+  status: "USER_AUTHORIZED_SCHEMA_ONLY_REGISTRATION_PREFIX; NOT_YET_EXECUTED"
+  authorized_at: "2026-12-22"
+  target:
+    project_id: "tiny-leaf-24641486"
+    branch_id: "br-weathered-bonus-azcmei70"
+    database: "luckread"
+    postgres_major: 18
+  manifest_prefix:
+    through_order: 830
+    included_orders: [790, 800, 810, 820, 830]
+    excluded_orders: [840, 850, 860]
+    rationale:
+      - "Order 790 is the declared predecessor of W02 registration authority order 800."
+      - "Orders 800-830 establish W02 registration operation, risk, email-verification and global-budget schema."
+      - "Orders 840-860 are outside this registration-only authorization and remain unapplied."
+  safeguards:
+    business_data_import: false
+    legacy_business_data_replay_or_backfill: false
+    payload_migration_replay: false
+    migration_ledger_rewrite: false
+    worker_deployment: false
+    cloudflare_configuration_change: false
+    production_cutover: false
+  execution_gate:
+    workflow: ".github/workflows/neon-d1-01-reviewed-remote-schema-apply.yml"
+    confirmation: "APPLY_REVIEWED_SCHEMA_D1_01_REGISTRATION_LUCKREAD"
+    manual_workflow_dispatch_required: true
+    protected_environment: "auth-mfa-rollout"
+  current_state:
+    remote_ddl_executed: false
+    production_ledger_max_order: 770
+    production_ledger_rows: 31
+    note: "Authorization is recorded; no production mutation is claimed until the protected workflow reports success and postflight is independently read back."

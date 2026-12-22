@@ -114,7 +114,7 @@ export function validateRemoteRunnerReview({
       safety.businessDataImported !== false ||
       safety.productionCutoverAuthorized !== false ||
       safety.manualWorkflowDispatchRequired !== true ||
-      safety.exactConfirmationRequired !== 'APPLY_REVIEWED_SCHEMA_D1_01_LUCKREAD') {
+      safety.exactConfirmationRequired !== 'APPLY_REVIEWED_SCHEMA_D1_01_REGISTRATION_LUCKREAD') {
     fail(errors, 'review record does not preserve the manual-only schema bootstrap safety boundary')
   }
 

@@ -58,11 +58,11 @@ on:
   workflow_dispatch:
     inputs:
       confirm_target:
-        description: Apply only the reviewed D1-01 schema to the existing Neon luckread database; no business data or production cutover.
+        description: Apply only the reviewed W02 registration schema prefix through order 830 to Neon luckread; orders 840-860 remain unapplied; no business data or production cutover.
         required: true
         type: choice
         options:
-          - APPLY_REVIEWED_SCHEMA_D1_01_LUCKREAD
+          - APPLY_REVIEWED_SCHEMA_D1_01_REGISTRATION_LUCKREAD
 
 permissions:
   actions: read
@@ -96,11 +96,11 @@ jobs:
           node --check scripts/neon/remote-runner-review.mjs
           node --check scripts/neon/plan-d1-01-schema-migrations.mjs
           node --test scripts/neon/run-schema-migrations.test.mjs scripts/neon/remote-runner-review.test.mjs scripts/neon/plan-d1-01-schema-migrations.test.mjs workers/W02-identity/scripts/neon/verify-schema-database-target.test.mjs
-          node scripts/neon/assert-d1-01-migration-ledger-ready.mjs --expect-blocked
+          node scripts/neon/assert-d1-01-migration-ledger-ready.mjs --assert-runner-ready
 
   apply:
-    if: ${{ github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main' && github.ref_protected == true && inputs.confirm_target == 'APPLY_REVIEWED_SCHEMA_D1_01_LUCKREAD' }}
-    name: Apply reviewed schema to Neon D1-01 luckread
+    if: ${{ github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main' && github.ref_protected == true && inputs.confirm_target == 'APPLY_REVIEWED_SCHEMA_D1_01_REGISTRATION_LUCKREAD' }}
+    name: Apply reviewed registration schema prefix through order 830 to Neon D1-01 luckread
     runs-on: ubuntu-latest
     environment: auth-mfa-rollout
     timeout-minutes: 45
@@ -112,7 +112,7 @@ jobs:
         run: |
           set -euo pipefail
           test "${GITHUB_REF}" = "refs/heads/main"
-          test "${CONFIRM_TARGET}" = "APPLY_REVIEWED_SCHEMA_D1_01_LUCKREAD"
+          test "${CONFIRM_TARGET}" = "APPLY_REVIEWED_SCHEMA_D1_01_REGISTRATION_LUCKREAD"
 
       - name: Checkout reviewed main
         uses: actions/checkout@v4
@@ -187,10 +187,10 @@ jobs:
           PAYLOAD_SCHEMA_REPORT: artifacts/neon/w01-payload-neon-preflight.json
         run: PAYLOAD_SCHEMA_DATABASE_URL="$NEON_DATABASE_URL_LUCKREAD_VERIFIED" pnpm run neon:schema:verify
 
-      - name: Apply the exact D1-01 manifest through the shared remote runner
+      - name: Apply only the approved W02 registration prefix through order 830
         env:
           D1_01_REMOTE_APPLY_CONFIRMATION: ${{ inputs.confirm_target }}
-        run: NEON_DATABASE_URL_LUCKREAD="$NEON_DATABASE_URL_LUCKREAD_VERIFIED" node scripts/neon/run-schema-migrations.mjs --remote-neon
+        run: NEON_DATABASE_URL_LUCKREAD="$NEON_DATABASE_URL_LUCKREAD_VERIFIED" node scripts/neon/run-schema-migrations.mjs --remote-neon --stop-after-order=830
 
       - name: Re-verify W01 Payload schema and empty business tables (read-only)
         working-directory: workers/W01-payload
@@ -216,32 +216,7 @@ jobs:
           npm run neon:username-change:verify > artifacts/neon/w02-username-change-postflight.json
           npm run neon:auth007-mfa-journal:verify > artifacts/neon/w02-auth007-mfa-journal-postflight.json
           npm run neon:auth007-mfa-receipts:verify > artifacts/neon/w02-auth007-mfa-receipts-postflight.json
-
-      - name: Install PostgreSQL client for owner-specific postflight verifiers
-        run: |
-          set -euo pipefail
-          sudo apt-get update
-          sudo apt-get install --yes postgresql-client
-
-      - name: Configure libpq system CA bundle for verify-full
-        shell: bash
-        run: |
-          set -euo pipefail
-          test -s /etc/ssl/certs/ca-certificates.crt
-          printf 'PGSSLROOTCERT=%s\n' /etc/ssl/certs/ca-certificates.crt >> "$GITHUB_ENV"
-          psql --version
-
-      - name: Run W07 membership schema probes with transactional rollback
-        run: |
-          set -euo pipefail
-          mkdir -p workers/W07-subscription-commerce/artifacts/neon
-          psql "$NEON_DATABASE_URL_LUCKREAD_VERIFIED" -A -t -q --set ON_ERROR_STOP=1 --no-psqlrc             --file workers/W07-subscription-commerce/scripts/neon/verify-d1-01-membership-postgres-schema.sql             > workers/W07-subscription-commerce/artifacts/neon/w07-d1-01-membership-postgres-schema-postflight.json
-
-      - name: Run W08 creator schema probes with transactional rollback
-        run: |
-          set -euo pipefail
-          mkdir -p workers/W08-creator/artifacts/neon
-          psql "$NEON_DATABASE_URL_LUCKREAD_VERIFIED" -A -t -q --set ON_ERROR_STOP=1 --no-psqlrc             --file workers/W08-creator/scripts/neon/verify-d1-01-creator-postgres-schema.sql             > workers/W08-creator/artifacts/neon/w08-d1-01-creator-postgres-schema-postflight.json
+          npm run neon:registration-operation:verify > artifacts/neon/w02-registration-operation-postflight.json
 
       - name: Upload sanitized D1-01 Neon migration evidence
         if: always()
@@ -253,7 +228,5 @@ jobs:
             workers/W01-payload/artifacts/neon/w01-payload-neon-preflight.json
             workers/W01-payload/artifacts/neon/w01-payload-neon-postflight.json
             workers/W02-identity/artifacts/neon/
-            workers/W07-subscription-commerce/artifacts/neon/w07-d1-01-membership-postgres-schema-postflight.json
-            workers/W08-creator/artifacts/neon/w08-d1-01-creator-postgres-schema-postflight.json
           if-no-files-found: error
           retention-days: 90
