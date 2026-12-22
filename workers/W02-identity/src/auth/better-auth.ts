@@ -17,6 +17,7 @@ import { isUnexpiredMfaChallengeRecord } from './mfa-challenge-verification.js'
 import { deriveMfaAuditEventIdForIdempotencyKey } from './mfa-audit-events.js'
 import { sendResendEmail } from './resend-email.js'
 import { buildPasswordResetPageUrl } from './password-reset-link.js'
+import { buildEmailVerificationCompletionUrl } from './email-verification-link.js'
 import type { MfaAuditReceiptEvent } from './mfa-audit-receipts.js'
 import type { MfaAuditOperationReceiptStore } from './mfa-audit-operation-receipt-store.js'
 import {
@@ -69,12 +70,13 @@ async function sendVerificationEmail(
   env: BetterAuthEnv,
   input: { user: { email: string }; url: string },
 ): Promise<void> {
-  const safeUrl = escapeHtml(input.url)
+  const completionUrl = buildEmailVerificationCompletionUrl(input.url)
+  const safeUrl = escapeHtml(completionUrl)
   await sendResendEmail(env, {
     purpose: 'email_verification',
     to: input.user.email,
     subject: 'Verify your LuckRead email',
-    text: 'Verify your LuckRead email by opening this link: ' + input.url,
+    text: 'Verify your LuckRead email by opening this link: ' + completionUrl,
     html: '<p>Welcome to LuckRead.</p><p>Verify your email address to activate your account:</p><p><a href="' + safeUrl + '">Verify email address</a></p>',
   })
 }
