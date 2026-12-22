@@ -100,7 +100,7 @@ export default function RegisterForm({ policyVersion }: RegisterFormProps) {
       return
     }
 
-    const passwordLength = password.length
+    const passwordLength = Array.from(password).length
     if (!password) {
       setStatus('error')
       setMessage('请输入登录密码。')
@@ -327,7 +327,7 @@ export default function RegisterForm({ policyVersion }: RegisterFormProps) {
                     autoComplete="new-password"
                     name="password"
                     minLength={15}
-                    maxLength={128}
+                    maxLength={256}
                     required
                     onChange={(event) => setPassword(event.target.value)}
                     placeholder="请设置 15–128 位密码"
@@ -347,7 +347,7 @@ export default function RegisterForm({ policyVersion }: RegisterFormProps) {
                     onChange={(event) => setConfirmPassword(event.target.value)}
                     placeholder="再次输入密码"
                     minLength={15}
-                    maxLength={128}
+                    maxLength={256}
                     required
                     type="password"
                     value={confirmPassword}
