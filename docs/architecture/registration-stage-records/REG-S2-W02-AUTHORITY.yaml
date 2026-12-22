@@ -232,7 +232,7 @@ ordered_registration_schema_rehearsal_2026_12_22:
   limitation:
     - "This was a schema-application compatibility rehearsal on a temporary Neon branch cloned from production, not the official D1-01 migration runner or a complete registration runtime rehearsal."
     - "The temporary branch is isolated from production; no data or schema was applied to the parent production branch."
-    - "The temporary branch remains pending explicit cleanup; do not treat it as a permanent staging environment."
+    - "The temporary Neon rehearsal branch was deleted after explicit user approval; it is not a permanent staging environment and no production branch was changed."
     - "No Worker runtime, role-grant parity, migration-ledger recording, registration request, email provider, Turnstile or concurrency behavior was tested in this pass."
   production_recheck:
     highest_applied_migration_order: 770
@@ -253,33 +253,50 @@ ordered_neon_schema_rehearsal_documentation_merge:
     failed_checks: 0
     pending_checks: 0
   interpretation: "This verifies the evidence documentation PR only. It does not elevate REG-S2 to VERIFIED and does not substitute for the official migration runner, full runtime rehearsal, grants/rollback validation or independent review."
-exact_manifest_runner_full_pg18_rehearsal_2026_12_22:
-  status: "PASS_ON_EXACT_PR_HEAD; PRODUCTION_AND_REMOTE_APPLY_UNTOUCHED"
-  source_pr: 2714
-  source_pr_head_sha: "41476b7b6d73bf8e46dccf5dcb7dc1bd5faa447b"
-  workflow_run_id: 50932785280
+exact_manifest_prefix_resume_full_pg18_rehearsal_2026_12_22:
+  status: "PASS_EXACT_31_ROW_PREFIX_AND_APPEND_ONLY_RESUME; PRODUCTION_UNTOUCHED"
+  source_pr: 2724
+  source_pr_url: "https://github.com/wanghuinet/luckread/pull/2724"
+  merge_commit_sha: "e2dbc242132b4819a88131ecff2ae85867012e30"
+  exact_tested_head_sha: "2f314825f3e7e877330fa43f999389a610fefacd"
+  workflow_run_id: 50939350930
   workflow: ".github/workflows/neon-d1-01-full-local-rehearsal.yml"
-  workflow_result: "success"
-  runner_execution: "scripts/neon/run-schema-migrations.mjs --local-only"
+  artifact_id: 17496683238
   database: "disposable PostgreSQL 18.6 / luckread_schema"
-  exact_manifest:
-    entries: 39
-    migration_ledger_rows_verified: 39
-  registration_acceptance_steps:
-    - "W02 registration operation schema verifier: passed."
-    - "W02 registration risk decision fencing runtime rehearsal: passed."
-    - "Combined ownership/FK/empty-business-data/full-ledger verifier: passed."
-  result:
-    full_local_rehearsal: "D1_01_FULL_LOCAL_POSTGRES18_REHEARSAL_PASS"
-    failed_steps: 0
-    artifact_id: 17494990486
-    artifact_name: "neon-d1-01-full-local-rehearsal-92e0964d3b07b4ddffe0f61d0fd93d765d1329ce"
+  prefix_run:
+    command: "node scripts/neon/run-schema-migrations.mjs --local-only --stop-after-order=770"
+    result: "D1_01_SHARED_LEDGER_LOCAL_PREFIX_VERIFY_PASS"
+    ledger_rows: 31
+    terminal_order: 770
+    terminal_migration: "D1-01-W07-RENEWAL-CYCLE-APPLICATIONS-0015"
+  resume_run:
+    command: "node scripts/neon/run-schema-migrations.mjs --local-only"
+    same_database_without_reset: true
+    prefix_replayed: false
+    appended_migration_orders: [780, 790, 800, 810, 820, 830, 840, 850]
+    result: "D1_01_SHARED_LEDGER_LOCAL_VERIFY_PASS"
+    final_ledger_rows: 39
+  final_schema:
+    tables: 71
+    foreign_keys: 36
+    cross_owner_foreign_keys: 0
+    business_table_rows: 0
+    payload_migration_rows: 1
+  registration_checks:
+    operation_schema_verifier: "PASS"
+    risk_decision_fencing_runtime_rehearsal: "PASS"
+    remote_runner_guards_without_neon_credentials: "PASS"
+  safety:
+    remote_apply_job: "SKIPPED"
+    remote_neon_connection_attempted: false
+    production_d1_touched: false
+    business_data_imported: false
+    production_cutover_authorized: false
   scope_boundary:
-    - "The full official shared runner consumed the committed manifest and actual SQL artifacts on a fresh disposable PostgreSQL 18 database; unlike the earlier temporary Neon branch compatibility pass, this is exact-artifact/runner evidence."
-    - "This verifies clean baseline application of the full 39-entry manifest, not migration of the production branch's existing 31-row prefix."
-    - "No Neon connection, remote DDL, production DML, Worker deployment, secret/config mutation or traffic cutover occurred."
-    - "The run used PR #2714's exact source head; PR #2714 itself is not merged because the modified protected D1-01 source files invalidate the existing independent remote-runner review snapshot. Do not use this run as approval to refresh that review or enable remote apply."
-  disposition: "Upgrade exact committed D1-01 artifact and full local runner rehearsal evidence only. Keep REG-S1/S2 IN_PROGRESS and remote apply blocked pending current 31-row production-prefix reconciliation, independent review, grants/rollback and runtime acceptance."
+    - "This is stronger than a clean 39-entry baseline run: it reconstructs the exact 31-entry prefix through order 770 from committed artifacts, then proves the same official runner resumes and appends the remaining eight entries without resetting or replaying the prefix."
+    - "The 31-row prefix is reconstructed on a fresh disposable PostgreSQL 18 database; it is not a production branch clone or a production-data snapshot."
+    - "It does not prove production role grants, live production rollback, deployed Worker/App/H5/Web runtime, Turnstile/email provider behavior or actual production migration execution."
+  disposition: "Record the exact local prefix-resume pass. Keep REG-S1/S2 IN_PROGRESS and remote apply blocked until independent review, production grants/rollback, deployed runtime and explicit production migration authorization are satisfied."
 production_manifest_prefix_reconciliation_2026_12_22:
   status: "PASS_READ_ONLY_EXACT_CURRENT_MANIFEST_PREFIX"
   evidence:
