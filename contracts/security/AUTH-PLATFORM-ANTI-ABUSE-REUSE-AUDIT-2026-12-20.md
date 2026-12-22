@@ -11,8 +11,8 @@
 
 | Existing source | Verified capability | Boundary / limitation |
 |---|---|---|
-| `workers/W02-identity/src/auth/registration-fingerprint.ts` | Canonical JSON request fingerprint; HMAC-SHA256 key version `k1`; minimum 32-byte secret; constant-time comparison; legacy SHA-256 compatibility comparison. | W02 owns the canonical fingerprint and abuse pseudonyms. W01's duplicate implementation was removed as part of REG-S6 source retirement. |
-| `workers/W01-payload/src/auth/registration-fingerprint.test.ts` | Tests key separation, stable canonicalization, no raw password disclosure in digest, secret length validation and legacy compatibility. | Does not test device correlation, bot detection, abuse-rate effectiveness or false positives. |
+| `workers/W02-identity/src/auth/registration-fingerprint.ts` | Canonical JSON request fingerprint; HMAC-SHA256 key version `k1` only; minimum 32-byte secret; constant-time comparison. Unkeyed legacy SHA-256 digests are rejected. | W02 owns the canonical fingerprint and abuse pseudonyms. No legacy envelope digest compatibility is retained for the clean launch. |
+| `workers/W02-identity/src/auth/registration-fingerprint.test.ts` | Tests key separation, stable canonicalization, no raw password disclosure in digest, secret length validation and rejection of unkeyed legacy digests. | Does not test device correlation, bot detection, abuse-rate effectiveness or false positives. |
 | `workers/W01-payload/src/auth/traffic-limit.ts` | Existing Cloudflare RateLimit binding helper; origin-wide + endpoint/key-part buckets; fail unavailable if required bindings/context are missing. | Current registration call site supplies only `ip:<cf-connecting-ip>` plus origin-wide bucket. It does not correlate email, device, account graph or behavior. RateLimit binding semantics are not a strict global quota. |
 | `workers/W02-identity/src/auth/session-rate-limit.ts` | Existing W02 pattern for account + session + endpoint buckets, with explicit unavailable/limited outcomes. | Applies to authenticated session operations, not registration. Reuse its approach and existing binding model; do not create a new limiter service. |
 | `workers/W02-identity/src/auth/better-auth.ts` | Better Auth is the W02 identity runtime and already owns email verification, session and MFA configuration. | Better Auth is not a bot/risk engine. Do not replace it or modify its core. |
@@ -20,7 +20,7 @@
 
 ### Important correction to the older registration baseline
 
-The 2026-12-17 baseline document contains a finding that the stored registration payload fingerprint is an unkeyed SHA-256 over password-bearing canonical JSON. The current main source at SHA `9355a8b...` implements versioned HMAC-SHA256 (`hmac-sha256:k1:`) and retains a legacy SHA-256 comparison path for compatibility. Therefore that old finding must not be repeated as the current active-path implementation without checking actual stored records and legacy usage. The current code still computes a legacy digest for compatibility; removal requires an evidence-backed compatibility plan, not a blind deletion.
+The 2026-12-17 baseline document contains a finding that the stored registration payload fingerprint is an unkeyed SHA-256 over password-bearing canonical JSON. The current main source at SHA `9355a8b...` implements versioned HMAC-SHA256 (`hmac-sha256:k1:`) and retains a legacy SHA-256 comparison path for compatibility. Therefore that old finding must not be repeated as the current active-path implementation without checking actual stored records and legacy usage. The 2026-12-22 zero-legacy-data launch decision supersedes that compatibility behavior: W02 now computes and matches only versioned HMAC-SHA256 `k1`; unkeyed legacy digests are rejected.
 
 The same baseline document records a Cloudflare zone/WAF snapshot and old main SHA `9bcd6b...`. Those live configuration observations are stale relative to the current main SHA and must be re-read read-only before any WAF/rate-rule recommendation or configuration change.
 
@@ -201,3 +201,7 @@ No new package, Worker, database, Queue, Service Binding, Redis instance, schedu
 ### REG-S6 W01 fingerprint ownership update — 2026-12-22
 
 W01's unused `registration-fingerprint.ts`, its unit test and type declaration have been removed. The canonical W02 fingerprint implementation remains in place. `REGISTRATION_FINGERPRINT_KEY_K1` is now a W02-only secret; W01 no longer requires or reads a copy. This is a source/config-preflight contract update only; no production secret was changed.
+
+## Registration fingerprint policy correction — 2026-12-22
+
+The zero-legacy-data launch decision removes unkeyed SHA-256 compatibility. W02 registration fingerprints are HMAC-SHA256 `k1` only; an unprefixed 64-character digest is rejected. Do not retain or reintroduce a legacy digest read path for old registration envelopes. This policy does not remove HMAC key separation, constant-time comparison, canonicalization, or minimum secret length.

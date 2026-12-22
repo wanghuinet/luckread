@@ -10,15 +10,14 @@ describe('W02 registration fingerprint', () => {
     expect(first.current).toMatch(/^hmac-sha256:k1:[a-f0-9]{64}$/)
     expect(matchesRegistrationPayloadHash(first.current, second)).toBe(true)
     expect(first.current).not.toContain('secret-value')
-    expect(first.legacy).toMatch(/^[a-f0-9]{64}$/)
   })
 
-  it('separates environments by HMAC key and preserves legacy comparison compatibility', async () => {
+  it('separates environments by HMAC key and rejects legacy unkeyed digests', async () => {
     const payload = { identity: 'a@example.com', credential: 'secret-value' }
     const first = await createRegistrationPayloadFingerprints(payload, 'a'.repeat(64))
     const other = await createRegistrationPayloadFingerprints(payload, 'b'.repeat(64))
     expect(matchesRegistrationPayloadHash(first.current, other)).toBe(false)
-    expect(matchesRegistrationPayloadHash(first.legacy, other)).toBe(true)
+    expect(matchesRegistrationPayloadHash('a'.repeat(64), other)).toBe(false)
   })
 
   it('rejects weak keys and malformed fingerprints', async () => {
