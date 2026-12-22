@@ -610,7 +610,7 @@ continuation_2026_12_20_better_auth_trusted_ip_and_rate_limits:
       version_or_commit: "W01 namespace 2026100305 reused by W02; no new namespace created"
       license: "First-party Cloudflare binding"
       disposition: "ADOPT"
-      rationale: "Write endpoints use the existing 60 requests/60 seconds per-key binding; namespaced keys avoid collision with email resend budgets."
+      rationale: "Registration abuse checks use the existing W01 AUTH_REGISTER_LIMITER namespace 2026100305, shared with W02 at 10 requests/60 seconds per opaque per-dimension key; this is an approximate edge limit, not a globally consistent registration quota. Better Auth session write routes remain separately governed by AUTH_SESSION_WRITE_LIMITER."
   acceptance:
     - requirement: "Better Auth derives client IP only from the trusted Cloudflare header."
       result: PASS
