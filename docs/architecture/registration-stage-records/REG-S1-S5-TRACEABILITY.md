@@ -93,7 +93,7 @@ The current main contract file header still declares `Status: PROPOSED` and `Ver
 1. Complete REG-S1 caller/reader/schema/migration/registry inventory from current source and any approved deployed evidence.
 2. Reconcile REG-S2 exact tests, route, consent and recovery evidence against the completed S1 inventory; create no duplicate implementation.
 3. Close only actual source/test defects found in the consolidated traceability pass.
-4. Continue REG-S6 only after its prerequisites and the exact-head PR checks are satisfied; do not delete legacy W01 persistence or historical rows while rehearsal/readers still depend on them.
+4. Continue REG-S6 against the zero-legacy-data decision: W01 persistence/rehearsal source is already removed; do not import or replay old business data. Keep immutable schema migration history.
 5. Execute REG-S7's full exact-head acceptance suite after S6.
 6. Execute REG-S8 independent security review and non-waivable V1 release gates. Public registration remains closed until REG-S8 and separately authorized production cutover.
 
@@ -162,7 +162,7 @@ Audited against main after PR #2694 and PR #2695 were merged. This is source-lev
 ### REG-S1/S2 — production consent schema and reader crosswalk (2026-12-22)
 
 - Read-only production catalog inspection found `public.consents` has 16 columns and 14 indexes, with zero rows. Its only table constraint is the primary key; there are no CHECK, FK, additional UNIQUE constraints, non-internal triggers, RLS policies or dependent views. The catalog therefore proves physical shape/index presence, not database-enforced consent immutability, legal state transitions, subject referential integrity or retention enforcement.
-- Current-main source references identify W02's `registration-consent-postgres.ts`, wired by W02 runtime and registration command, as the current registration writer. The old W01 `registration-persistence.ts` remains a writer implementation but no active public registration-handler callsite was found in indexed current-main source. It remains referenced by the isolated W01 PostgreSQL rehearsal and tests. W08 only verifies table presence; media E2E uses it for synthetic-fixture cleanup.
+- Current-main source references identify W02's `registration-consent-postgres.ts`, wired by W02 runtime and registration command, as the current registration writer. The old W01 `registration-persistence.ts` and its isolated rehearsal harness were subsequently removed by the merged REG-S6 source-retirement change; this earlier inventory statement is superseded. W08 only verifies table presence; media E2E uses it for synthetic-fixture cleanup.
 - This is source-level inventory only. Deployed/external readers and rollback binaries remain unknown; no old helper or route is deleted.
 - Ownership is split across layers: W02 current logical registration writer; W01 historical migration author/manifest owner at order 760; `neondb_owner` physical PostgreSQL owner; `luckread_runtime` shared DML role. Shared ACL does not prove logical ownership or migration stewardship transfer. No transfer is approved by this evidence PR.
 - Next required work: reviewed ownership/lifecycle/rollback crosswalk; design and disposable PostgreSQL tests for DB-level consent semantic enforcement; retention/erasure workflow evidence; deployed/external reader inventory.
@@ -236,7 +236,7 @@ Audited against main after PR #2694 and PR #2695 were merged. This is source-lev
 
 PR #2737 removes the four W02 legacy registration HTTP routes (`/prepare`, `/recover-existing`, `/identity-confirmation`, `/rollback`), W01 prepare/recovery client exports, and the two obsolete W02 route test files. The canonical W01 public ingress continues to forward registration requests to W02 `POST /internal/auth/registration/execute`. The W02 Better Auth identity materializer remains internal to the canonical command; it is not a legacy HTTP endpoint.
 
-The W01 `registration-persistence.ts` module is still present only for the isolated historical AUTH-001 PostgreSQL rehearsal and D1-01 migration/source evidence. It is not invoked by the canonical W01 registration handler. It is not included in this deletion until the rehearsal and manifest dependencies are replaced. Historical migration artifacts, Neon rows and Consent are preserved.
+The W01 `registration-persistence.ts` module is still present only for the isolated historical AUTH-001 PostgreSQL rehearsal and D1-01 migration/source evidence. It is not invoked by the canonical W01 registration handler. It is not included in this deletion until the rehearsal and manifest dependencies are replaced. Historical applied migration artifacts remain immutable schema provenance; no old registration or consent business rows are imported.
 
 The initial PR head exposed two CI issues: missing implementation-admission fields and stale D1-01 protected source blob pins. The PR body was amended with the admission record, and the two changed protected blob pins were refreshed. Exact-head CI rerun is pending; this addendum does not mark REG-S6 VERIFIED or authorize production deployment.
 
@@ -258,3 +258,12 @@ The initial PR head exposed two CI issues: missing implementation-admission fiel
 - **Scope boundary:** This deferral applies only to Neon native branch protection. It does not waive GitHub main-branch protection, required CI checks, workflow/environment approvals, migration review, or any registration-stage acceptance gate.
 - **Future work:** Reassess Neon plan eligibility and enable native production-branch protection in a later release; add automated verification that the intended production branch is protected before any destructive or high-risk schema operation once the feature is available.
 - **Current status:** Deferred by product decision; no Neon plan change, production schema mutation, Worker deployment, or traffic change was performed as part of this decision.
+
+### Zero-legacy-data launch readback — 2026-12-22
+
+- Product decision: no migration/import/backfill/replay of old D1 users, Payload users, profiles, sessions, registration envelopes, idempotency records, outbox payloads, or old business records into the new registration system.
+- Read-only production Neon counts on branch `br-weathered-bonus-azcmei70`, database `luckread`: `public.users=0`, `public.auth_registration_envelopes=0`, `public.consents=0`, `public.neon_schema_migration_ledger=31`, `public.payload_migrations=1`.
+- There are no old users, registration envelope rows, or Consent business rows to migrate or delete. The 31 D1-01 ledger rows and one Payload migration record are schema provenance and must remain immutable.
+- New acceptance uses only a fresh empty schema and newly generated synthetic identities. Each test owns and cleans up its rows. No production export or old fixture may be loaded.
+- D1-01 order 860 is a schema-only retirement migration for the obsolete empty W01 envelope table/function; it is not an old-business-data migration. Apply only after exact manifest/ledger and dependency preflight, through the approved workflow.
+- This readback was SELECT-only. No production data, schema, secrets, bindings, Workers, or traffic were changed.
