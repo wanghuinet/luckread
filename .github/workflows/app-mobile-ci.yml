@@ -68,15 +68,8 @@ jobs:
           key: luckread-bun-${{ runner.os }}-${{ hashFiles('app/bun.lockb', 'app/bun.lock', 'app/package.json') }}
           restore-keys: |
             luckread-bun-${{ runner.os }}-
-      - name: Regenerate Expo app lockfile using pinned Bun 1.1.38
-        run: bun install
-      - name: Upload regenerated Bun lockfile for commit
-        uses: actions/upload-artifact@v4
-        with:
-          name: luckread-regenerated-bun-lockb
-          path: app/bun.lockb
-          if-no-files-found: error
-          retention-days: 2
+      - name: Install Expo app dependencies from the committed lockfile
+        run: bun install --frozen-lockfile
       - name: Apply and verify Hyperswitch React Native 0.88 compatibility
         run: |
           node scripts/apply-hyperswitch-rn88-compat.mjs
@@ -377,34 +370,3 @@ jobs:
           path: app/ios/build/Build/Products/Debug-iphonesimulator/
           if-no-files-found: error
           retention-days: 7
-
-  sync-registration-pr-lockfile:
-    name: Sync regenerated Bun lockfile to PR branch
-    if: >-
-      github.event_name == 'pull_request' &&
-      github.event.pull_request.number == 2761 &&
-      github.event.pull_request.head.repo.full_name == github.repository
-    runs-on: ubuntu-latest
-    permissions:
-      contents: write
-    steps:
-      - uses: actions/checkout@v5
-        with:
-          ref: ${{ github.event.pull_request.head.ref }}
-      - uses: oven-sh/setup-bun@v2
-        with:
-          bun-version: "1.1.38"
-      - name: Regenerate and commit binary Bun lockfile
-        run: |
-          cd app
-          bun install
-          cd ..
-          git config user.name "github-actions[bot]"
-          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add app/bun.lockb
-          if git diff --cached --quiet; then
-            echo "Bun lockfile already matches package.json."
-            exit 0
-          fi
-          git commit -m "chore(app): sync Expo Bun lockfile"
-          git push origin "HEAD:${{ github.event.pull_request.head.ref }}"
