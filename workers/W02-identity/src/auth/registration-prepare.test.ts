@@ -116,7 +116,8 @@ describe('W02 single-RPC registration identity preparation', () => {
     })
 
     expect(result).toMatchObject({ userId: existing.id, resumed: true })
-    expect(ensureBaseRole).toHaveBeenCalledExactlyOnceWith(existing.id)
+    expect(ensureBaseRole).toHaveBeenCalledTimes(1)
+    expect(ensureBaseRole).toHaveBeenCalledWith(existing.id)
   })
 
   it('recovers a committed identity when the Better Auth signup response fails after commit', async () => {
