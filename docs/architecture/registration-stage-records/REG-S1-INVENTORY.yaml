@@ -733,3 +733,35 @@ ordered_registration_schema_rehearsal_cross_reference:
     highest_applied_order: 770
     required_orders_780_800_810_820_830: "NOT_APPLIED"
   conclusion: "The ordered schema DDL has applied on an isolated Neon clone of production, but the production branch remains unchanged and does not contain the registration authority/risk/budget schema. REG-S1/S2 remain IN_PROGRESS."
+production_manifest_prefix_reconciliation_2026_12_22:
+  status: "READ_ONLY_EXACT_PREFIX_AND_CHECKSUM_MATCH"
+  production_database: "luckread / production branch"
+  production_ledger:
+    rows: 31
+    highest_order: 770
+    expected_manifest_prefix_entries: 31
+  checksum_source:
+    workflow_run_id: 50932785280
+    artifact_id: 17494990486
+    artifact_file: "artifacts/neon/d1-01-manifest-checksums.json"
+    manifest_entry_count: 39
+  read_only_comparison:
+    expected_prefix_rows: 31
+    production_rows: 31
+    exact_artifact_and_manifest_checksum_matches: 31
+    missing_rows: 0
+    checksum_drift: 0
+    exact_ordered_position_matches: 31
+    missing_positions: 0
+    mismatched_positions: 0
+    owner_kind_database_runner_metadata_matches: 31
+    metadata_mismatches: 0
+  result: "The existing production D1-01 ledger is an exact ordered 31-entry prefix of the current committed 39-entry manifest. Its artifact SHA-256, manifest-entry SHA-256, migration order/ID, owner, kind, database name and runner version match the current source evidence."
+  remaining:
+    - "Production orders 780 and 800–850 remain unapplied."
+    - "This prefix check does not authorize remote apply; independent remote-runner review, full rollback/grant plan, migration approval and runtime readiness are still required."
+    - "No production DDL/DML was executed; this was SELECT-only."
+  safety:
+    production_ddl_dml_executed: false
+    worker_deployed: false
+    secret_values_read: false
