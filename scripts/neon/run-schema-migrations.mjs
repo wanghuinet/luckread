@@ -307,12 +307,36 @@ async function actualPublicTables(client) {
 }
 
 const BETTER_AUTH_IDENTITY_TABLES = new Set(['user', 'account', 'session', 'verification'])
+// These tables already contain production rows. Schema-only registration migrations
+// must preserve them; they are never imported, replayed, truncated or deleted.
+const PRESERVED_EXISTING_BUSINESS_TABLES = new Set([
+  'auth_registration_envelopes',
+  'role_assignments',
+  'role_authorization_versions',
+])
+
+export function assertPreservedExistingBusinessTableCounts(before, after) {
+  for (const [table, beforeCount] of Object.entries(before ?? {})) {
+    if (!Object.prototype.hasOwnProperty.call(after ?? {}, table)) {
+      fail('preserved existing business table is missing from postflight: ' + table)
+    }
+    const previous = Number(beforeCount)
+    const current = Number(after[table])
+    if (!Number.isSafeInteger(previous) || !Number.isSafeInteger(current) || current < previous) {
+      fail('preserved existing business table row count decreased: ' + table)
+    }
+  }
+  return true
+}
 
 export function classifyOwnerTables(expectedTables) {
   return {
     identityTables: expectedTables.filter((name) => BETTER_AUTH_IDENTITY_TABLES.has(name)),
+    preservedExistingBusinessTables: expectedTables.filter((name) =>
+      PRESERVED_EXISTING_BUSINESS_TABLES.has(name)),
     businessTables: expectedTables.filter((name) =>
-      name !== 'payload_migrations' && !BETTER_AUTH_IDENTITY_TABLES.has(name)),
+      name !== 'payload_migrations' && !BETTER_AUTH_IDENTITY_TABLES.has(name) &&
+      !PRESERVED_EXISTING_BUSINESS_TABLES.has(name)),
   }
 }
 
@@ -343,14 +367,20 @@ async function verifyOwnerSchemaState(client, prefixEntries, sqlById) {
     fail('extension set does not match the applied manifest prefix')
   }
 
-  const { businessTables, identityTables } = classifyOwnerTables(expected)
+  const { businessTables, identityTables, preservedExistingBusinessTables } = classifyOwnerTables(expected)
   const rowCounts = {}
+  const preservedExistingBusinessTableRowCounts = {}
   for (const table of businessTables) {
     const result = await client.query('SELECT COUNT(*)::bigint AS count FROM public."' +
       table.replace(/"/g, '""') + '"')
     const count = Number(result.rows[0].count)
     rowCounts[table] = count
     if (count !== 0) fail('business table is not empty: ' + table)
+  }
+  for (const table of preservedExistingBusinessTables) {
+    const result = await client.query('SELECT COUNT(*)::bigint AS count FROM public."' +
+      table.replace(/"/g, '""') + '"')
+    preservedExistingBusinessTableRowCounts[table] = Number(result.rows[0].count)
   }
   const identityRowCounts = {}
   for (const table of identityTables) {
@@ -363,7 +393,7 @@ async function verifyOwnerSchemaState(client, prefixEntries, sqlById) {
   if (payload.rows.length !== 1 || payload.rows[0].name !== expectedPayloadName) {
     fail('W01 Payload migration ledger must contain exactly the committed baseline migration')
   }
-  return { tableCount: expected.length, businessTableRowCounts: rowCounts, identityTableRowCounts: identityRowCounts }
+  return { tableCount: expected.length, businessTableRowCounts: rowCounts, identityTableRowCounts, preservedExistingBusinessTableRowCounts }
 }
 
 async function verifyLedgerSchema(client) {
@@ -510,11 +540,12 @@ async function run() {
     )).rows[0].present
 
     let appliedEntries = []
+    let preflightSchemaState
     if (ledgerExists) {
       await verifyLedgerSchema(client)
       const rows = await readLedgerRows(client)
       appliedEntries = assertManifestPrefixRows(manifest.entries, checksums, rows)
-      await verifyOwnerSchemaState(client, appliedEntries, sqlById)
+      preflightSchemaState = await verifyOwnerSchemaState(client, appliedEntries, sqlById)
     } else {
       const existing = await actualPublicTables(client)
       const expectedW01 = expectedTablesForPrefix([manifest.entries[0]], sqlById)
@@ -522,6 +553,7 @@ async function run() {
         fail('without a shared ledger, target must contain only the already-reconciled W01 Payload baseline')
       }
       const preflight = await verifyOwnerSchemaState(client, [manifest.entries[0]], sqlById)
+      preflightSchemaState = preflight
       const ledgerSql = stripOuterTransaction(readFileSync(resolve(repositoryRoot, ledgerSqlPath), 'utf8'), 'shared-ledger')
       await client.query('BEGIN')
       try {
@@ -572,6 +604,10 @@ async function run() {
       fail('shared D1-01 schema runner ledger count does not match the requested manifest prefix')
     }
     const finalSchema = await verifyOwnerSchemaState(client, appliedEntries, sqlById)
+    assertPreservedExistingBusinessTableCounts(
+      preflightSchemaState?.preservedExistingBusinessTableRowCounts,
+      finalSchema.preservedExistingBusinessTableRowCounts,
+    )
     const ledgerEvidence = {
       status: remoteNeon
         ? 'D1_01_SHARED_LEDGER_REMOTE_VERIFY_PASS'
@@ -599,6 +635,7 @@ async function run() {
       productionD1Touched: false,
       businessDataImported: false,
       productionCutoverAuthorized: false,
+      preservedExistingBusinessTableRowCounts: finalSchema.preservedExistingBusinessTableRowCounts,
     }
     const ledgerReportPath = resolve(repositoryRoot, 'artifacts/neon/d1-01-ledger-postflight.json')
     mkdirSync(dirname(ledgerReportPath), { recursive: true })
@@ -614,6 +651,7 @@ async function run() {
       businessTableCount: Object.keys(finalSchema.businessTableRowCounts).length,
       businessRows: finalSchema.businessTableRowCounts,
       identityRows: finalSchema.identityTableRowCounts,
+      preservedExistingBusinessRows: finalSchema.preservedExistingBusinessTableRowCounts,
       sourceCommitSha,
       executionId,
       remoteConnectionAttempted: remoteNeon,
