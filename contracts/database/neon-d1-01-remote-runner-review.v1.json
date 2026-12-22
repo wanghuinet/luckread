@@ -135,7 +135,7 @@
       },
       {
         "path": "scripts/neon/run-schema-migrations.test.mjs",
-        "gitBlobSha1": "ea992b51c0592991775824bd8a99d7f1c6ffa020"
+        "gitBlobSha1": "20cdb1827d4f653691f277ccff6da94e770fd21d"
       },
       {
         "path": "scripts/w02-username-change-migration-static-audit.mjs",
@@ -576,6 +576,18 @@
         "formalGitHubReviewSubmissions": 0,
         "findings": [],
         "limitations": "Focused GPT-6 review under repository-owner authorization; not an independent third-party review or formal GitHub approval. This rehearsal reconstructs the 31-entry schema prefix from committed artifacts on a disposable clean PostgreSQL 18 database; it does not clone production data or prove live production grants, runtime or rollback. Remote Neon DDL remains unexecuted."
+      },
+      {
+        "reviewedAt": "2026-12-22",
+        "reviewer": "GPT-6",
+        "reviewedMainSha": "e0f0077656c46842d7b35cb8cc9254a62414f071",
+        "reviewedPullRequestNumber": 2724,
+        "reviewedPullRequestHeadSha": "c9c2aaafe1dd8de740b6c843e84ce5b0d7b09b96",
+        "scope": "Corrected the new unit test's duplicate-flag expected error fragment to match the runner's existing stable diagnostic ('only once'). No production or remote execution code changed in this follow-up; the source pin now matches the exact test file.",
+        "result": "TEST_ASSERTION_CORRECTED_SOURCE_PIN_REFRESHED",
+        "formalGitHubReviewSubmissions": 0,
+        "findings": [],
+        "limitations": "Focused test-only follow-up by GPT-6 under repository-owner authorization; not an independent third-party review or formal GitHub approval. Remote Neon DDL remains unexecuted."
       }
     ]
   },
