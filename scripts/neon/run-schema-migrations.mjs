@@ -42,7 +42,7 @@ export function resolveLocalStopAfterOrder(args, localOnly, entries, remoteNeon 
   if (stopArgs.length !== 1) fail('--stop-after-order may be supplied only once')
   if (!localOnly && !remoteNeon) fail('--stop-after-order requires local rehearsal or the reviewed remote registration scope')
   const value = stopArgs[0].slice('--stop-after-order='.length)
-  if (!stopArgs[0].startsWith('--stop-after-order=') || !/^\\d+$/.test(value)) {
+  if (!stopArgs[0].startsWith('--stop-after-order=') || !/^\d+$/.test(value)) {
     fail('--stop-after-order requires an exact positive manifest order')
   }
   const order = Number(value)
