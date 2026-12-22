@@ -7,6 +7,50 @@ import {
 import { proxyBetterAuth } from '../../../../../../auth/w02-session-client.js'
 import { evaluateRegistrationIngressGate } from '../../../../../../auth/registration-ingress-gate.js'
 
+const MAX_VERIFICATION_REQUEST_BYTES = 2048
+
+class VerificationRequestTooLargeError extends Error {
+  constructor() {
+    super('verification request body too large')
+    this.name = 'VerificationRequestTooLargeError'
+  }
+}
+
+/** Parse the small resend DTO without buffering an attacker-controlled body. */
+async function readBoundedJson(request: Request): Promise<unknown> {
+  const declaredLength = request.headers.get('content-length')
+  if (declaredLength !== null) {
+    const parsedLength = Number(declaredLength)
+    if (!Number.isSafeInteger(parsedLength) || parsedLength < 0) throw new Error('INVALID_CONTENT_LENGTH')
+    if (parsedLength > MAX_VERIFICATION_REQUEST_BYTES) throw new VerificationRequestTooLargeError()
+  }
+  if (!request.body) throw new Error('EMPTY_BODY')
+  const reader = request.body.getReader()
+  const chunks: Uint8Array[] = []
+  let total = 0
+  try {
+    while (true) {
+      const { done, value } = await reader.read()
+      if (done) break
+      total += value.byteLength
+      if (total > MAX_VERIFICATION_REQUEST_BYTES) {
+        try { await reader.cancel() } catch { /* preserve size rejection */ }
+        throw new VerificationRequestTooLargeError()
+      }
+      chunks.push(value)
+    }
+  } finally {
+    reader.releaseLock()
+  }
+  const bytes = new Uint8Array(total)
+  let offset = 0
+  for (const chunk of chunks) {
+    bytes.set(chunk, offset)
+    offset += chunk.byteLength
+  }
+  return JSON.parse(new TextDecoder('utf-8', { fatal: true }).decode(bytes))
+}
+
 const UPSTREAM_PRIVACY_NOOP_CODES = new Set([
   'USER_NOT_FOUND',
   'EMAIL_ALREADY_VERIFIED',
@@ -77,10 +121,18 @@ export async function POST(request: Request): Promise<Response> {
     return errorResponse(503, 'SERVICE_UNAVAILABLE', '验证邮件服务暂时不可用，请稍后重试。')
   }
 
+  const contentType = request.headers.get('content-type')?.split(';', 1)[0].trim().toLowerCase()
+  if (contentType !== 'application/json') {
+    return errorResponse(415, 'UNSUPPORTED_MEDIA_TYPE', '验证邮件请求必须使用 application/json。')
+  }
+
   let body: unknown
   try {
-    body = await request.json()
-  } catch {
+    body = await readBoundedJson(request)
+  } catch (error) {
+    if (error instanceof VerificationRequestTooLargeError) {
+      return errorResponse(413, 'REQUEST_TOO_LARGE', '验证邮件请求过大。')
+    }
     return errorResponse(422, 'VALIDATION_FAILED', '验证邮件请求格式无效，请检查邮箱地址。')
   }
 
