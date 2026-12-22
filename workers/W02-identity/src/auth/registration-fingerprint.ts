@@ -3,8 +3,7 @@ const PREFIX = 'hmac-sha256:k1:'
 
 export type RegistrationPayloadFingerprints = Readonly<{
   current: string
-  legacy: string
-}>
+  }>
 
 const toHex = (value: ArrayBuffer): string =>
   Array.from(new Uint8Array(value), (byte) => byte.toString(16).padStart(2, '0')).join('')
@@ -40,14 +39,10 @@ export async function createRegistrationPayloadFingerprints(
   }
   const canonicalJson = JSON.stringify(canonicalize(payload))
   if (typeof canonicalJson !== 'string') throw new Error('AUTH001_FINGERPRINT_PAYLOAD_INVALID')
-  const canonicalBytes = encoder.encode(canonicalJson)
   const hmacBytes = encoder.encode(`luckread:AUTH-001:REGISTRATION:PAYLOAD:k1\0${canonicalJson}`)
-  const [legacyDigest, hmacKey] = await Promise.all([
-    crypto.subtle.digest('SHA-256', canonicalBytes),
-    crypto.subtle.importKey('raw', encoder.encode(secret), { name: 'HMAC', hash: 'SHA-256' }, false, ['sign']),
-  ])
+  const hmacKey = await crypto.subtle.importKey('raw', encoder.encode(secret), { name: 'HMAC', hash: 'SHA-256' }, false, ['sign'])
   const currentDigest = await crypto.subtle.sign('HMAC', hmacKey, hmacBytes)
-  return { current: PREFIX + toHex(currentDigest), legacy: toHex(legacyDigest) }
+  return { current: PREFIX + toHex(currentDigest) }
 }
 
 export function matchesRegistrationPayloadHash(
@@ -55,6 +50,5 @@ export function matchesRegistrationPayloadHash(
   fingerprints: RegistrationPayloadFingerprints,
 ): boolean {
   if (stored.startsWith(PREFIX)) return constantTimeEqual(stored, fingerprints.current)
-  if (/^[a-f0-9]{64}$/.test(stored)) return constantTimeEqual(stored, fingerprints.legacy)
   return false
 }
