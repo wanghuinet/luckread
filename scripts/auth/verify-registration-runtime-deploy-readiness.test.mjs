@@ -4,11 +4,11 @@ import { evaluateRegistrationDeployReadiness, evaluateApprovedRegistrationBudget
 
 const w01Config = {
   name: 'luckread-w01-payload',
-  ratelimits: [{ name: 'AUTH_REGISTER_LIMITER' }],
+  ratelimits: [{ name: 'AUTH_REGISTER_LIMITER', namespace_id: '2026100305', simple: { limit: 10, period: 60 } }],
 }
 const w02Config = {
   name: 'luckread-w02',
-  ratelimits: [{ name: 'AUTH_REGISTRATION_LIMITER' }],
+  ratelimits: [{ name: 'AUTH_REGISTRATION_LIMITER', namespace_id: '2026100305', simple: { limit: 10, period: 60 } }],
   vars: {
     REGISTRATION_GLOBAL_BUDGET_POLICY_VERSION: 'reg-v1',
     REGISTRATION_GLOBAL_BUDGET_PER_MINUTE: '10',
@@ -27,7 +27,10 @@ const secretNamesByWorker = {
 }
 const deployedSettingsByWorker = {
   'luckread-w01-payload': {
-    bindings: [{ name: 'W02_AUTH', type: 'service', service: 'luckread-w02', environment: 'production' }],
+    bindings: [
+      { name: 'W02_AUTH', type: 'service', service: 'luckread-w02', environment: 'production' },
+      { name: 'AUTH_REGISTER_LIMITER', type: 'ratelimit', namespace_id: '2026100305', simple: { limit: 10, period: 60 } },
+    ],
   },
   'luckread-w02': {
     bindings: [
@@ -76,7 +79,7 @@ test('registration deploy preflight blocks missing registration edge limiter bin
     deployedSettingsByWorker,
   })
   assert.equal(result.ready, false)
-  assert.ok(result.errors.some((error) => error.includes('W01 registration edge limiter')))
+  assert.ok(result.errors.some((error) => error.includes('W01 source AUTH_REGISTER_LIMITER')))
 })
 
 test('checked-in production Wrangler configs match the explicitly approved registration budget', async () => {
@@ -95,6 +98,48 @@ test('checked-in production Wrangler configs match the explicitly approved regis
 })
 
 
+test('registration deploy preflight plans the first W02 limiter binding from the verified W01 namespace', () => {
+  const withoutW02Limiter = {
+    ...deployedSettingsByWorker,
+    'luckread-w02': {
+      bindings: deployedSettingsByWorker['luckread-w02'].bindings.filter((binding) => binding.name !== 'AUTH_REGISTRATION_LIMITER'),
+    },
+  }
+  const result = evaluateRegistrationDeployReadiness({ w01Config, w02Config, secretNamesByWorker, deployedSettingsByWorker: withoutW02Limiter })
+  assert.equal(result.ready, true, result.errors.join('; '))
+  assert.deepEqual(result.plannedBindings, ['AUTH_REGISTRATION_LIMITER'])
+})
+
+test('registration deploy preflight blocks first W02 limiter creation when W01 does not prove the shared namespace', () => {
+  const withoutW02Limiter = {
+    ...deployedSettingsByWorker,
+    'luckread-w01-payload': {
+      bindings: deployedSettingsByWorker['luckread-w01-payload'].bindings.filter((binding) => binding.name !== 'AUTH_REGISTER_LIMITER'),
+    },
+    'luckread-w02': {
+      bindings: deployedSettingsByWorker['luckread-w02'].bindings.filter((binding) => binding.name !== 'AUTH_REGISTRATION_LIMITER'),
+    },
+  }
+  const result = evaluateRegistrationDeployReadiness({ w01Config, w02Config, secretNamesByWorker, deployedSettingsByWorker: withoutW02Limiter })
+  assert.equal(result.ready, false)
+  assert.ok(result.errors.some((error) => error.includes('W02 AUTH_REGISTRATION_LIMITER is absent and cannot be safely provisioned')))
+})
+
+test('registration deploy preflight rejects a mismatched live W02 limiter instead of replacing it silently', () => {
+  const mismatched = {
+    ...deployedSettingsByWorker,
+    'luckread-w02': {
+      bindings: deployedSettingsByWorker['luckread-w02'].bindings.map((binding) =>
+        binding.name === 'AUTH_REGISTRATION_LIMITER'
+          ? { ...binding, namespace_id: '2026100999' }
+          : binding),
+    },
+  }
+  const result = evaluateRegistrationDeployReadiness({ w01Config, w02Config, secretNamesByWorker, deployedSettingsByWorker: mismatched })
+  assert.equal(result.ready, false)
+  assert.ok(result.errors.some((error) => error.includes('does not match the reviewed namespace')))
+})
+
 test('registration deploy preflight blocks missing live W02 limiter and W01 service binding', () => {
   const result = evaluateRegistrationDeployReadiness({
     w01Config,
@@ -107,7 +152,7 @@ test('registration deploy preflight blocks missing live W02 limiter and W01 serv
   })
   assert.equal(result.ready, false)
   assert.ok(result.errors.some((error) => error.includes('W01 deployed W02_AUTH')))
-  assert.ok(result.errors.some((error) => error.includes('W02 deployed AUTH_REGISTRATION_LIMITER')))
+  assert.ok(result.errors.some((error) => error.includes('W02 AUTH_REGISTRATION_LIMITER is absent and cannot be safely provisioned')))
   assert.ok(result.errors.some((error) => error.includes('REGISTRATION_GLOBAL_BUDGET_PER_MINUTE')))
 })
 
