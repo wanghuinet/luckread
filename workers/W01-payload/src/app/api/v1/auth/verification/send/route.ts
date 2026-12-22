@@ -43,15 +43,15 @@ async function readUpstreamDiagnosticCode(response: Response): Promise<string | 
  * remains the only public resend path.
  */
 export async function POST(request: Request): Promise<Response> {
-  let env: {
-    REGISTRATION_INGRESS_MODE?: string
-    REGISTRATION_INTERNAL_TEST_TOKEN?: string
-  }
+  let context: Awaited<ReturnType<typeof getCloudflareContext>>
   try {
-    const context = await getCloudflareContext({ async: true })
-    env = context.env as unknown as typeof env
+    context = await getCloudflareContext({ async: true })
   } catch {
     return errorResponse(503, 'SERVICE_UNAVAILABLE', '验证邮件服务暂时不可用，请稍后重试。')
+  }
+  const env = context.env as unknown as {
+    REGISTRATION_INGRESS_MODE?: string
+    REGISTRATION_INTERNAL_TEST_TOKEN?: string
   }
   const ingress = evaluateRegistrationIngressGate({
     mode: env.REGISTRATION_INGRESS_MODE,
