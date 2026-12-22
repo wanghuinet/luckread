@@ -47,7 +47,7 @@
       },
       {
         "path": ".github/workflows/w02-session-runtime-ci.yml",
-        "gitBlobSha1": "b0d2e7539c3df00cca8e04dc65fe9452b48b8f86"
+        "gitBlobSha1": "f7156e62be035906414a733bfc33ec56e29551be"
       },
       {
         "path": "contracts/database/neon-d1-01-migration-manifest.v1.json",
@@ -183,7 +183,7 @@
       },
       {
         "path": "workers/W01-payload/src/auth/w02-session-client.ts",
-        "gitBlobSha1": "2f091b2ead478367df49957ea76ebd53ce123117"
+        "gitBlobSha1": "46b17e69478c8edf51e297d9f78ccd14dc13c642"
       },
       {
         "path": "workers/W01-payload/src/collections/Users.ts",
@@ -278,20 +278,12 @@
         "gitBlobSha1": "fc665ea12c9266359d4c4a6ce71b552e807e759d"
       },
       {
-        "path": "workers/W02-identity/src/auth/registration-identity-confirmation-route.test.ts",
-        "gitBlobSha1": "abcaca674415a7d06ab7c2190ac7b507bf1ee1f8"
-      },
-      {
-        "path": "workers/W02-identity/src/auth/registration-prepare-route.test.ts",
-        "gitBlobSha1": "ec7af1745df879b8cdeba841b6ceff3ee992f14d"
-      },
-      {
         "path": "workers/W02-identity/src/auth/registration-prepare.test.ts",
         "gitBlobSha1": "840935224b84506ace81da7b01569ea064a61386"
       },
       {
         "path": "workers/W02-identity/src/auth/registration-prepare.ts",
-        "gitBlobSha1": "1e44a3afe3786a13a9f33883192bd1b42bae577c"
+        "gitBlobSha1": "a14120393e2b34c253d3e3b869469a14a9769af3"
       },
       {
         "path": "workers/W02-identity/src/auth/registration-rollback-store.test.ts",
@@ -731,12 +723,12 @@
       "reviewedAt": "2026-12-22",
       "reviewer": "GPT-6",
       "reviewedPullRequestNumber": 2737,
-      "reviewedPullRequestHeadSha": "f33fdf98358102f7409e5408f357cdc3923bf22b",
-      "scope": "Retires W02 legacy prepare/recover-existing/identity-confirmation/rollback HTTP routes and W01 prepare/recovery clients. Preserves prepareRegistrationIdentity as the internal Better Auth identity materializer required by canonical /execute. Removes only recoveryExistingRegistrationIdentity and its recovery-only tests. Refreshes protected source pins.",
+      "reviewedPullRequestHeadSha": "9e20db350f094ec9fd0ec8df1e40f240563dd233",
+      "scope": "Removed W02 legacy registration routes, W01 legacy prepare/recovery clients, and recovery-only helper/tests. Preserved canonical internal Better Auth identity materializer. Updated all D1-01 reviewed source blob pins and removed retired test paths from protected review inventory.",
       "result": "PENDING_CURRENT_SHA_CI_RECONCILIATION",
       "formalGitHubReviewSubmissions": 0,
       "findings": [],
-      "limitations": "Focused source review; not independent third-party security review. Exact-head CI and PostgreSQL 18 rehearsal required. No remote Neon DDL or production Worker deployment."
+      "limitations": "Focused source review, not independent third-party review. Exact-head CI and PostgreSQL 18 rehearsal required. No remote Neon DDL or production Worker deployment."
     }
   },
   "limitations": [
