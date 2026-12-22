@@ -146,6 +146,34 @@ describe('public email verification resend API', () => {
     expect(mocks.proxyBetterAuth).not.toHaveBeenCalled()
   })
 
+  it('rejects non-JSON requests before parsing or invoking Better Auth', async () => {
+    const response = await POST(new Request('https://luckread.test/api/v1/auth/verification/send', {
+      method: 'POST',
+      headers: {
+        'content-type': 'text/plain',
+        'cf-connecting-ip': '203.0.113.10',
+        'x-luckread-internal-registration-token': 'luckread-internal-registration-test-token-k1-2026',
+      },
+      body: 'identity=reader%40example.com',
+    }))
+    expect(response.status).toBe(415)
+    expect(mocks.proxyBetterAuth).not.toHaveBeenCalled()
+  })
+
+  it('rejects oversized resend bodies with a streaming cap before invoking Better Auth', async () => {
+    const response = await POST(new Request('https://luckread.test/api/v1/auth/verification/send', {
+      method: 'POST',
+      headers: {
+        'content-type': 'application/json',
+        'cf-connecting-ip': '203.0.113.10',
+        'x-luckread-internal-registration-token': 'luckread-internal-registration-test-token-k1-2026',
+      },
+      body: JSON.stringify({ identity: 'reader@example.com', padding: 'x'.repeat(3000) }),
+    }))
+    expect(response.status).toBe(413)
+    expect(mocks.proxyBetterAuth).not.toHaveBeenCalled()
+  })
+
   it('fails closed when the identity service is unavailable', async () => {
     mocks.proxyBetterAuth.mockRejectedValue(new Error('W02 unavailable'))
 
