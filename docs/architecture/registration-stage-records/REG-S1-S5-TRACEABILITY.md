@@ -230,3 +230,12 @@ Audited against main after PR #2694 and PR #2695 were merged. This is source-lev
 - This verifies source and component CI, not a built Cloudflare artifact or integrated staging W01→W02 E2E. The bridge remains un-deployed and must be built/staged with exact version IDs before it can be used as a production rollback target.
 - Do not roll back to active W01 v152 after order 780; it lacks fencing markers. REG-S4 remains IN_PROGRESS and no production deployment is authorized.
 
+
+
+## REG-S6 source retirement addendum — 2026-12-22
+
+PR #2737 removes the four W02 legacy registration HTTP routes (`/prepare`, `/recover-existing`, `/identity-confirmation`, `/rollback`), W01 prepare/recovery client exports, and the two obsolete W02 route test files. The canonical W01 public ingress continues to forward registration requests to W02 `POST /internal/auth/registration/execute`. The W02 Better Auth identity materializer remains internal to the canonical command; it is not a legacy HTTP endpoint.
+
+The W01 `registration-persistence.ts` module is still present only for the isolated historical AUTH-001 PostgreSQL rehearsal and D1-01 migration/source evidence. It is not invoked by the canonical W01 registration handler. It is not included in this deletion until the rehearsal and manifest dependencies are replaced. Historical migration artifacts, Neon rows and Consent are preserved.
+
+The initial PR head exposed two CI issues: missing implementation-admission fields and stale D1-01 protected source blob pins. The PR body was amended with the admission record, and the two changed protected blob pins were refreshed. Exact-head CI rerun is pending; this addendum does not mark REG-S6 VERIFIED or authorize production deployment.
