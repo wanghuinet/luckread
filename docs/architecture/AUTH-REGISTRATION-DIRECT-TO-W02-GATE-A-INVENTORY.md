@@ -508,3 +508,15 @@ The earlier inventory rows above describe the original profile-projection propos
 ## 14. REG-S6 current-source retirement update — 2026-12-22
 
 The earlier Gate-A inventory sections describe the former W01 AUTH-001 split implementation and are historical evidence, not current runtime architecture. Current source after PR #2737 and the REG-S6 retirement PR has one registration authority: W01 is a bounded ingress that forwards to W02 `POST /internal/auth/registration/execute`; W02 owns identity creation, request fingerprinting, idempotency, recovery and registration Consent. W01's persistence module, duplicate fingerprint code, recovery rehearsal and unapplied order-780 fencing migration are removed. The applied order-760 migration remains immutable. W02 order 860 drops the empty legacy envelope table after the W02 schema suffix; it is committed but not applied to production. `public.consents` is retained for the new system. No old registration data is migrated or retained for compatibility.
+
+## Zero-legacy-data launch correction — 2026-12-22
+
+The later REG-S6 product decision supersedes historical Gate A references to legacy registration-envelope replay, old W01 persistence compatibility, or migration of old account data.
+
+- Do not import or migrate old D1 users, Payload users, profiles, sessions, registration envelopes, idempotency records, outbox payloads, or consent rows into the new registration system.
+- W01 registration persistence and its isolated historical rehearsal harness have been removed. The historical source paths above are provenance only, not active runtime/test requirements.
+- W02 registration fingerprint matching is HMAC-SHA256 `k1` only; unkeyed legacy SHA-256 comparison is removed.
+- Production read-only row counts on 2026-12-22: `public.users=0`, `public.auth_registration_envelopes=0`, `public.consents=0`, `public.neon_schema_migration_ledger=31`, `public.payload_migrations=1`.
+- Keep applied migration artifacts and append-only ledgers as schema provenance. D1-01 order 860 is a schema cleanup for an empty obsolete table, not a business-data migration.
+- Acceptance must run on a fresh schema with newly generated synthetic identities and no imported business rows. Do not use production exports or historical account fixtures.
+- The readback was SELECT-only; no production mutation or deployment occurred.
