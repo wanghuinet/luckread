@@ -67,7 +67,7 @@ W01 和 W02 目前共用这一个 Hyperdrive 配置及其 60 个 origin connecti
 以下项目全部完成并产生可核验证据前，保持注册发布 BLOCKED：
 
 1. 保护 D1-01 `production` branch，并完成生产目标、账号和连接路径的双重确认；当前记录显示该 branch 尚未受保护。
-2. 在 W01 配置随机生成、至少 32 字节的 `REGISTRATION_FINGERPRINT_KEY_K1`；不得把密钥写入 Git、PR、日志或聊天。W02 的 Turnstile/Resend 运行配置也必须先完成 presence-only 核验。
+2. 分别为 W01 和 W02 配置独立随机生成、至少 32 字节的 `REGISTRATION_FINGERPRINT_KEY_K1`；两 Worker 绝不能复用同一个密钥值。W02 还必须配置 `TURNSTILE_SECRET_KEY`、`RESEND_WEBHOOK_SECRET`，以及经批准的 `REGISTRATION_GLOBAL_BUDGET_POLICY_VERSION`、`REGISTRATION_GLOBAL_BUDGET_PER_MINUTE`、`REGISTRATION_GLOBAL_BUDGET_PER_HOUR`、`REGISTRATION_GLOBAL_BUDGET_PER_DAY`。所有 secret 只做 presence-only 核验，所有预算数值必须由政策/运营责任方批准；不得在本执行中自行发明。
 3. 先部署 W02 兼容版本（候选源提交 `f1e8bc6737b57b88e0f2d4c6a50a453acc63020`，PR #2649 merge commit）。该版本同时保留旧 `/internal/auth/registration/prepare`、`/recover-existing` 路由和新 `/execute` 路由；在数据库迁移完成前，W01 仍只调用旧兼容路由，不得提前切流到 `/execute`。
 4. 对 W01 公共注册入口安排受控短时维护/暂停，并验证暂停生效；不要让当前 W01 v152 与 fencing schema 并行写入。
 5. 通过受保护的 D1-01 runner，在单独生产授权后执行经审查的 forward-only migration suffix（order 780–850）；核对 exact ledger、字段、trigger、索引、role grants 和 postflight。不得执行 ad-hoc SQL。
@@ -108,3 +108,18 @@ A source-level compatibility bridge exists at PR #2649 merge commit `f1e8bc6737b
 This is a candidate compatibility/rollback source commit, not a deployed or independently release-approved Worker artifact. Before production use, rebuild from the exact commit in an isolated environment, run the W01 PostgreSQL 18 lease/fencing and W02 legacy-route compatibility tests, deploy to staging, and record the exact Cloudflare version IDs. After order 780, never roll back to W01 v152; use only a verified fencing-aware bridge.
 
 The current production traffic sample includes 503 responses, but request-level logs/caller identity remain unavailable. The release remains BLOCKED. No Worker deployment, database mutation, secret/config change, traffic pause or route change was performed by this read-only reconciliation.
+
+
+## 7. 2026-12-22 W01/W02 runtime binding-name audit (values not read)
+
+A read-only Cloudflare Workers script-settings inspection returned binding names and types only:
+
+- W01 `luckread-w01-payload`: `AUTH_REGISTER_LIMITER` (ratelimit), `HYPERDRIVE`, `W02_AUTH`, and `PAYLOAD_SECRET` are present. `REGISTRATION_FINGERPRINT_KEY_K1` is absent.
+- W02 `luckread-w02`: `AUTH_SESSION_WRITE_LIMITER`, `HYPERDRIVE`, `RESEND_API_KEY`, and `AUTH_EMAIL_FROM` are present. The following are absent: `REGISTRATION_FINGERPRINT_KEY_K1`, `TURNSTILE_SECRET_KEY`, `RESEND_WEBHOOK_SECRET`, `REGISTRATION_GLOBAL_BUDGET_POLICY_VERSION`, `REGISTRATION_GLOBAL_BUDGET_PER_MINUTE`, `REGISTRATION_GLOBAL_BUDGET_PER_HOUR`, and `REGISTRATION_GLOBAL_BUDGET_PER_DAY`.
+- The public App/H5/Web Turnstile site keys are build-time/client configuration and are not established by this Worker settings query. Their exact staging build presence remains unverified.
+- Active W01 v152 and W02 v61 bundle marker scans show both active bundles predate the current W02 registration implementation; neither bundle contains the newer W02 binding names/route markers. These absent settings are release prerequisites for the candidate code, not a proven root cause for the historical 503 samples.
+- The binding query did not retrieve secret values, database URLs, or payloads. No settings were changed.
+
+The W01 and W02 `REGISTRATION_FINGERPRINT_KEY_K1` values must be independently generated and independently provisioned. W02 uses its own value for registration request fingerprints and keyed abuse/account-spray pseudonyms; it must never receive the W01 key value. The operations contract `docs/security/AUTH-001-REGISTRATION-FINGERPRINT-KEY-OPERATIONS.md` is authoritative for this separation.
+
+The release remains BLOCKED until each required secret is provisioned out-of-band, approved budget caps are supplied, the public site keys are verified in the target client builds, and staging runtime tests prove the resulting bindings are actually consumed. This section authorizes no secret write or deployment.

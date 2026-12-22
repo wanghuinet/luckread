@@ -159,7 +159,7 @@ Implementation must proceed in these gates:
 
 - Remove only W01's public registration orchestration after caller inventory proves no supported client depends on it.
 - Retain existing W01 read-only compatibility mappings and unrelated business routes only until their separately governed readers are migrated; do not make them a registration dependency.
-- Remove W01-only registration fingerprint secrets and persistence code only after no deployed version or rollback path requires them, and after retention obligations are satisfied.
+- Remove W01's independently generated legacy registration fingerprint secret and W01 persistence code only after no deployed version or rollback path requires them, and after retention obligations are satisfied. Do not reuse or remove W02's separately generated `REGISTRATION_FINGERPRINT_KEY_K1`, which remains required by W02 registration fingerprints and registration/login abuse pseudonyms.
 - Update runbooks, workflows, alerts, API docs, and deployment configuration.
 - Do not delete shared Hyperdrive bindings, databases, tables, or unrelated W01 resources.
 

@@ -1059,3 +1059,48 @@ production_runtime_admission_reconciliation_2026_12_22:
     secret_values_read: false
     production_migrations_run: false
     worker_deployed: false
+worker_binding_presence_audit_2026_12_22:
+  status: "BLOCKED_REQUIRED_W02_REGISTRATION_BINDINGS_ABSENT"
+  source: "Read-only Cloudflare Workers script-settings API; binding names/types only; no secret values retrieved."
+  w01:
+    script: "luckread-w01-payload"
+    present:
+      AUTH_REGISTER_LIMITER: "ratelimit"
+      HYPERDRIVE: "hyperdrive"
+      W02_AUTH: "service"
+    missing:
+      - "REGISTRATION_FINGERPRINT_KEY_K1"
+    note: "The W01 fingerprint key is required by the fencing-aware legacy compatibility bridge; active v152 predates that implementation and does not contain its marker."
+  w02:
+    script: "luckread-w02"
+    present:
+      AUTH_SESSION_WRITE_LIMITER: "ratelimit"
+      HYPERDRIVE: "hyperdrive"
+      RESEND_API_KEY: "secret_text"
+      AUTH_EMAIL_FROM: "plain_text"
+    missing_secrets:
+      - "REGISTRATION_FINGERPRINT_KEY_K1"
+      - "TURNSTILE_SECRET_KEY"
+      - "RESEND_WEBHOOK_SECRET"
+    missing_plain_text_policy:
+      - "REGISTRATION_GLOBAL_BUDGET_POLICY_VERSION"
+      - "REGISTRATION_GLOBAL_BUDGET_PER_MINUTE"
+      - "REGISTRATION_GLOBAL_BUDGET_PER_HOUR"
+      - "REGISTRATION_GLOBAL_BUDGET_PER_DAY"
+  key_separation:
+    binding_name: "REGISTRATION_FINGERPRINT_KEY_K1"
+    w01_and_w02_values_must_be_independently_generated: true
+    shared_value_prohibited: true
+    operations_contract: "docs/security/AUTH-001-REGISTRATION-FINGERPRINT-KEY-OPERATIONS.md"
+  client_build:
+    NEXT_PUBLIC_TURNSTILE_SITE_KEY: "NOT_ESTABLISHED_BY_WORKER_SETTINGS_QUERY"
+    EXPO_PUBLIC_TURNSTILE_SITE_KEY: "NOT_ESTABLISHED_BY_WORKER_SETTINGS_QUERY"
+  interpretation:
+    - "W02 code reads the fingerprint key, Turnstile secret and all four global budget policy variables; missing values fail closed."
+    - "W02 has RESEND_API_KEY and AUTH_EMAIL_FROM, but the suppression webhook secret is absent; webhook verification remains unavailable."
+    - "These missing settings are prerequisites for deploying the current source, not proven causes of historical 503 responses from the older active bundles."
+  safety:
+    secret_values_read: false
+    settings_changed: false
+    worker_deployed: false
+    production_database_changed: false

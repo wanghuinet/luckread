@@ -223,3 +223,32 @@ active_w01_fencing_compatibility_and_rollback_bridge_2026_12_22:
     production_worker_deployed: false
     production_secret_changed: false
     production_traffic_paused: false
+worker_binding_presence_audit_2026_12_22:
+  source: "Read-only Cloudflare Workers script-settings API; names/types only."
+  w01:
+    present:
+      AUTH_REGISTER_LIMITER: "ratelimit"
+      HYPERDRIVE: "hyperdrive"
+      W02_AUTH: "service"
+    missing:
+      - "REGISTRATION_FINGERPRINT_KEY_K1"
+  w02:
+    present:
+      AUTH_SESSION_WRITE_LIMITER: "ratelimit"
+      RESEND_API_KEY: "secret_text"
+      AUTH_EMAIL_FROM: "plain_text"
+      HYPERDRIVE: "hyperdrive"
+    missing:
+      - "REGISTRATION_FINGERPRINT_KEY_K1"
+      - "TURNSTILE_SECRET_KEY"
+      - "RESEND_WEBHOOK_SECRET"
+      - "REGISTRATION_GLOBAL_BUDGET_POLICY_VERSION"
+      - "REGISTRATION_GLOBAL_BUDGET_PER_MINUTE"
+      - "REGISTRATION_GLOBAL_BUDGET_PER_HOUR"
+      - "REGISTRATION_GLOBAL_BUDGET_PER_DAY"
+  disposition: "Do not deploy the W01 fenced bridge or W02 authority until independent per-Worker HMAC keys, Turnstile, approved global budget policy and Resend webhook secret are provisioned and presence-verified in the target environment."
+  note: "Public NEXT_PUBLIC_TURNSTILE_SITE_KEY and EXPO_PUBLIC_TURNSTILE_SITE_KEY are client build-time variables; Worker settings cannot establish their presence."
+  safety:
+    secret_values_read: false
+    settings_changed: false
+    production_worker_deployed: false
