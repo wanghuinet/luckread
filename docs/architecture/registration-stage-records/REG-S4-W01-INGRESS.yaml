@@ -61,8 +61,8 @@ blockers:
   - "No repository-managed public Turnstile site key is available; registration UI challenge integration must be completed with an approved environment site key before this stage can be VERIFIED."
   - "Production W02 Turnstile secret and global quota policy caps remain separately unapproved/unprovisioned; no production configuration is changed here."
 rollback:
-  procedure: "Revert the W01 route and test changes on this feature branch. No production route or traffic was changed; do not modify production bindings or deploy."
-next_stage: "REG-S5-AUTHOR-ID-LINKAGE"
+  procedure: "After order 780 is applied, never roll back to active production W01 v152 because its bundle lacks fencing fields and writes. Candidate rollback source is W01 fencing-aware legacy-route bridge at commit f1e8bc6737b57b88e0f2d4c6a50a453acc63020 (W01 old route + fenced persistence; W02 retains prepare/recovery and execute). This is not yet a verified/deployed artifact: rebuild, test and stage it before production use. No production route or traffic was changed; no deployment is authorized."
+next_stage: "REG-S6-OWNERSHIP-CUTOVER"
 verified_by: "UNRESOLVED"
 verified_at: "UNRESOLVED"
 
@@ -177,3 +177,49 @@ active_w01_bundle_ingress_reconciliation_2026_12_22:
     raw_module_source_printed: false
     production_worker_deployed: false
     production_traffic_changed: false
+active_w01_fencing_compatibility_and_rollback_bridge_2026_12_22:
+  status: "ACTIVE_V152_INCOMPATIBLE_WITH_ORDER_780; SOURCE_BRIDGE_IDENTIFIED_NOT_STAGED"
+  active_w01:
+    version: 152
+    version_id: "f9ebe6e7-86a0-48e5-82e4-9ca7a7b35b00"
+    fencing_markers_present: false
+    markers_absent:
+      - "fencing_generation"
+      - "fencing_token"
+      - "lease_expires_at"
+      - "setFencingContext"
+      - "AUTH001_FENCING_REJECTED"
+  migration_780_effect:
+    - "Adds non-null fencing columns/defaults and a CHECK constraint requiring token and lease for IN_PROGRESS rows."
+    - "Adds a trigger requiring transaction-local generation/token context for inserts and mutations."
+    - "The current active v152 bundle has no corresponding fencing writes and must not receive registration traffic after order 780."
+  candidate_compatibility_bridge:
+    source_commit: "f1e8bc6737b57b88e0f2d4c6a50a453acc63020"
+    source_pr: 2649
+    w01_route: "Legacy W01 registration route remains; calls W02 prepare/recovery endpoints."
+    w01_persistence: "Fencing-aware registration-persistence.ts writes all three lease fields and transaction-local fencing context."
+    w02_routes:
+      present:
+        - "/internal/auth/registration/execute"
+        - "/internal/auth/registration/prepare"
+        - "/internal/auth/registration/recover-existing"
+      purpose: "Allows W01 legacy route to remain compatible while W02 canonical execute endpoint is deployed but not yet selected by W01."
+    state: "SOURCE_CANDIDATE_ONLY; NOT BUILT/DEPLOYED/PRODUCTION_VERIFIED"
+  candidate_rollout_sequence:
+    - "Deploy W02 compatibility build first; preserve legacy prepare/recovery endpoints and do not route callers to execute before schema exists."
+    - "Pause W01 public registration before order 780."
+    - "Apply reviewed D1-01 orders 780–850 only with separate production approval."
+    - "Deploy and stage-verify W01 fencing-aware bridge build from the candidate source commit."
+    - "Smoke the legacy route through W02 prepare; then deploy W01 thin ingress to W02 execute after W02 schema/config acceptance."
+    - "If thin-ingress cutover fails, rollback only to the verified fencing-aware bridge, never W01 v152."
+  blockers:
+    - "Build and exact-head CI/PG18 verification of the candidate bridge deployment artifact."
+    - "Staging W01 legacy-route plus W02 prepare/recovery E2E after migration 780."
+    - "Staging W01 thin-ingress plus W02 execute E2E after orders 800–830."
+    - "W01 fingerprint secret, W02 Turnstile/Resend configuration, Hyperdrive target/capacity and protected production branch."
+    - "External caller inventory and explicit maintenance/cutover/rollback approval."
+  safety:
+    production_database_changed: false
+    production_worker_deployed: false
+    production_secret_changed: false
+    production_traffic_paused: false
