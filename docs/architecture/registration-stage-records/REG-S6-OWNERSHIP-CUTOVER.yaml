@@ -333,3 +333,35 @@ production_zero_business_data_readback_2026_12_22:
     payload_migrations: 1
   interpretation: "No old users, registration envelopes, or consent business records exist to migrate. Keep migration ledgers as immutable schema provenance."
   production_mutation: false
+
+live_zero_legacy_and_runtime_schema_reconciliation_2026_12_22:
+  status: "BLOCKED_PRODUCTION_SCHEMA_TAIL_AND_DEPLOYMENT_NOT_APPLIED"
+  zero_legacy_business_data:
+    source: "Neon production SELECT-only readback"
+    users: 0
+    auth_registration_envelopes: 0
+    consents: 0
+    neon_schema_migration_ledger_rows: 31
+    payload_migrations_rows: 1
+    disposition: "No legacy business data is imported, replayed, backfilled or migrated. Migration ledgers remain immutable schema provenance."
+  schema:
+    highest_applied_d1_01_order: 770
+    order_860_retirement_migration: "NOT_APPLIED"
+    auth_registration_operations: "ABSENT"
+    auth_registration_risk_decisions: "ABSENT"
+    auth_email_verification_send_budgets: "ABSENT"
+    auth_registration_global_budgets: "ABSENT"
+  worker_runtime:
+    W01_active_bundle: "Still requires a controlled deployment to prove current source/runtime parity."
+    W02_active_bundle: "Still requires a controlled deployment to prove current source/runtime parity."
+    W02_missing_live_binding:
+      - "AUTH_REGISTRATION_LIMITER"
+  decision:
+    - "The zero-legacy-data decision removes old business-data migration/replay requirements; it does not waive new-system schema migrations."
+    - "Order 860 is a schema-only cleanup of the empty legacy envelope structure; it remains unapplied."
+    - "New W02 registration operation/risk/global-budget/email-budget schema is absent from production and must be reconciled through the reviewed append-only D1-01 manifest."
+    - "No production DDL/DML, Worker deployment, binding mutation or traffic cutover was performed by this readback."
+  next_gate:
+    - "Reconcile the exact current manifest tail (including W02 registration migrations and W01 order-860 retirement) against the 31-row production ledger and disposable PostgreSQL 18 rehearsal."
+    - "Run the approved schema workflow only after explicit production mutation authorization."
+    - "Deploy only after schema and live binding preflight pass, then run fresh synthetic-identity acceptance with cleanup."
