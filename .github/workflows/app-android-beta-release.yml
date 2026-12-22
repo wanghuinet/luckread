@@ -378,7 +378,6 @@ jobs:
           draft: false
           make_latest: false
           generate_release_notes: true
-          overwrite_files: true
           fail_on_unmatched_files: true
           files: |
             dist/LuckRead-Android-Beta-${{ steps.version.outputs.version_name }}-signed-code${{ steps.version.outputs.version_code }}.apk
