@@ -159,7 +159,7 @@
       },
       {
         "path": "scripts/neon/remote-runner-review.mjs",
-        "gitBlobSha1": "d8f5fc54c14924ec56095b821d341dec3dd7392d"
+        "gitBlobSha1": "42f8befc778c12c310763a7456d26450945ec271"
       },
       {
         "path": "scripts/neon/remote-runner-review.test.mjs",
@@ -478,7 +478,7 @@
       "admissionHelper": "scripts/verify-auth-007-rollout-admission.mjs",
       "exactSourceSha": "github.sha",
       "dispatchOnly": true,
-      "confirmation": "APPLY_REVIEWED_SCHEMA_D1_01_LUCKREAD",
+      "confirmation": "APPLY_REVIEWED_SCHEMA_D1_01_REGISTRATION_LUCKREAD",
       "productionDdlExecutedDuringReview": false
     },
     "reviewedPrNumber": 2675,
