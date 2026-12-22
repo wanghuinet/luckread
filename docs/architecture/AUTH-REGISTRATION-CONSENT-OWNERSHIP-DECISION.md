@@ -27,7 +27,7 @@ This decision makes explicit the authority already required by the governing reg
 - Canonical W01 ingress: `workers/W01-payload/src/app/auth/register/route.ts` forwards one bounded request to W02 `POST /internal/auth/registration/execute`.
 - Canonical W02 command: `workers/W02-identity/src/auth/registration-operation-route.ts` invokes the fenced registration coordinator and `workers/W02-identity/src/neon/registration-consent-postgres.ts`.
 - The W02 consent writer persists and verifies the immutable registration evidence in its own PostgreSQL transaction. The admitted consistency model is a durable recoverable state machine; no shared SQL transaction with Better Auth is claimed.
-- Legacy W01 writer: `workers/W01-payload/src/auth/registration-persistence.ts` remains in the repository and can still perform historical envelope/consent operations if called. Current-main source search found no active public registration-handler invocation; it remains referenced by the isolated W01 rehearsal and boundary tests.
+- Legacy W01 writer: removed from current source along with its isolated rehearsal and recovery-only fencing migration. W01 no longer implements or stores registration idempotency, identity or consent state.
 - The old `contracts/persistence/AUTH-001-stale-reservation-recovery-contract.v1.json` describes the former W01 envelope-based registration implementation. It remains historical compatibility evidence and does not override the newer canonical W02 authority contract. Do not delete it or its migration history as part of this decision.
 
 ## 4. Database enforcement boundary
@@ -39,7 +39,7 @@ The read-only production catalog snapshot dated 2026-12-22 found:
 - `luckread_runtime` has DML ACL `arwd`; the physical table owner is `neondb_owner`.
 - W01 and W02 currently share the same runtime database principal. Therefore source-level sole-writer behavior is not equivalent to database-principal isolation.
 
-This decision does not pretend the above is stronger than it is. Database-level semantic enforcement, per-Worker database privilege isolation, deployed/external reader inventory, and retention/withdrawal/erasure execution remain separate acceptance items. No ACL, trigger, constraint, owner, row or schema is changed here.
+This decision does not pretend the above is stronger than it is. Database-level semantic enforcement, per-Worker database privilege isolation, deployed/external reader inventory, and retention/withdrawal/erasure execution remain separate acceptance items. No ACL, trigger, constraint, owner or row is changed by this source-only PR; the table drop is a separate forward-only order-860 migration and is not executed by this PR.
 
 ## 5. Consistency and lifecycle
 
@@ -51,7 +51,7 @@ This decision does not pretend the above is stronger than it is. Database-level 
 ## 6. Migration and compatibility rules
 
 1. Keep W01 order 760 and all applied migration history unchanged.
-2. Keep W01 legacy persistence helpers, W02 legacy endpoints, historical envelope/outbox schemas and rollback artifacts until deployed/external callers, retention, and rollback dependencies are reconciled.
+2. Retire W01 runtime persistence and recovery code. Preserve immutable order-760 migration history; remove the unapplied order-780 fencing migration from the forward manifest; drop the empty legacy envelope table through W02-owned order 860 after all W02 prerequisites.
 3. Do not dual-write consent from W01 and W02 on any canonical registration request.
 4. Future registration-consent schema changes are authored as append-only W02 D1-01 entries and must pass the exact shared runner, disposable PostgreSQL 18 rehearsal, independent remote-runner review, grant/rollback review, and explicit remote-apply approval.
 5. Do not grant W02 new privileges, change database ownership, apply DDL/DML, deploy Workers, change secrets/configuration, or cut over traffic under this document.
