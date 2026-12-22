@@ -55,6 +55,7 @@ export async function POST(request: Request): Promise<Response> {
   try {
     context = await getCloudflareContext({ async: true })
   } catch {
+    console.error(JSON.stringify({ event: 'auth.registration.w01_context_unavailable', code: 'W01_CONTEXT_UNAVAILABLE' }))
     return jsonError(503, 'SERVICE_UNAVAILABLE', 'Registration service unavailable')
   }
   const env = context.env as unknown as {
@@ -68,6 +69,7 @@ export async function POST(request: Request): Promise<Response> {
     suppliedToken: request.headers.get('x-luckread-internal-registration-token'),
   })
   if (ingress.allowed === false) {
+    console.warn(JSON.stringify({ event: 'auth.registration.w01_ingress_denied', code: ingress.code, status: ingress.status }))
     return jsonError(ingress.status, ingress.code, 'Registration is not available')
   }
 
@@ -101,7 +103,10 @@ export async function POST(request: Request): Promise<Response> {
   if (!body) return jsonError(400, 'VALIDATION_FAILED', 'Invalid registration request')
 
   const service = env.W02_AUTH
-  if (!service) return jsonError(503, 'SERVICE_UNAVAILABLE', 'Registration service unavailable')
+  if (!service) {
+    console.error(JSON.stringify({ event: 'auth.registration.w01_binding_missing', code: 'W02_AUTH_BINDING_MISSING' }))
+    return jsonError(503, 'SERVICE_UNAVAILABLE', 'Registration service unavailable')
+  }
 
   // Forward only the inputs W02 needs. Never forward browser cookies,
   // Authorization, caller-supplied internal identity headers or arbitrary headers.
@@ -124,8 +129,27 @@ export async function POST(request: Request): Promise<Response> {
       body,
       signal: AbortSignal.timeout(25_000),
     }))
-  } catch {
+  } catch (error) {
+    console.error(JSON.stringify({
+      event: 'auth.registration.w01_upstream_transport_failed',
+      code: 'W02_UPSTREAM_TRANSPORT_FAILED',
+      errorName: error instanceof Error ? error.name : 'UNKNOWN',
+      cfRay: request.headers.get('cf-ray') ?? undefined,
+    }))
     return jsonError(503, 'SERVICE_UNAVAILABLE', 'Registration service unavailable', { 'retry-after': '5' })
+  }
+  if (upstream.status >= 400) {
+    let upstreamCode = 'UNKNOWN'
+    try {
+      const payload = await upstream.clone().json() as { error?: { code?: unknown } }
+      if (typeof payload?.error?.code === 'string' && /^[A-Z0-9_.-]{1,80}$/.test(payload.error.code)) upstreamCode = payload.error.code
+    } catch { /* status-only diagnostic is sufficient */ }
+    console.warn(JSON.stringify({
+      event: 'auth.registration.w01_upstream_response',
+      upstreamStatus: upstream.status,
+      upstreamCode,
+      cfRay: request.headers.get('cf-ray') ?? undefined,
+    }))
   }
 
   const responseHeaders = new Headers({
