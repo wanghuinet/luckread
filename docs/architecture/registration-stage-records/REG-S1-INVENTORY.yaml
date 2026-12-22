@@ -1197,3 +1197,45 @@ direct_cloudflare_worker_route_domain_api_evidence_2026_12_22:
     changed: false
     secret_values_read: false
     database_or_worker_mutation: false
+
+live_evidence_reconciliation_2026_12_22_after_pr_2736:
+  status: "IN_PROGRESS; ROUTE_DOMAIN_EVIDENCE_REFRESHED; CALLER_AND_FULL_CROSSWALK_OPEN"
+  source:
+    cloudflare_read_only_api:
+      evidence_prs:
+        - 2735
+        - 2736
+      zone_worker_routes:
+        count: 0
+        interpretation: "No zone Worker Route objects were returned for the inspected LuckRead zone."
+      worker_custom_domains:
+        enabled_count: 7
+        mapped_to_w01: true
+        w02_count: 0
+        w08_count: 0
+      limitation: "Custom-domain and route API evidence does not establish DNS/proxy completeness or identify individual clients/callers."
+    neon_read_only_catalog:
+      branch_id: "br-weathered-bonus-azcmei70"
+      database: "luckread"
+      registration_business_rows:
+        users: 0
+        auth_registration_envelopes: 0
+        consents: 0
+      schema_provenance:
+        neon_schema_migration_ledger_rows: 31
+        payload_migrations_rows: 1
+      highest_applied_d1_01_order: 770
+      interpretation: "No legacy user, registration-envelope or consent business rows require migration. Schema ledgers and Payload migration history remain immutable."
+  accepted_dispositions:
+    - "PR #2736 records direct route/domain API evidence; it does not close deployed caller identity."
+    - "Zero-legacy-data launch decision removes old business-data import/replay/backfill from acceptance; it does not remove schema migration provenance."
+    - "D1-01 order 860 remains an unapplied schema-only cleanup and is not authorized by this read-only audit."
+  remaining_blockers:
+    - "App/H5/Web and external deployed caller inventory remains incomplete; individual caller identity is UNKNOWN."
+    - "Complete route/table/migration/binding/registry-to-test ownership crosswalk remains open."
+    - "W02 current registration schema tail and staged runtime acceptance remain prerequisites for final cutover."
+  safety:
+    cloudflare_settings_changed: false
+    neon_ddl_or_dml: false
+    worker_deployed: false
+    traffic_changed: false

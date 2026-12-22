@@ -1158,3 +1158,62 @@ w01_fingerprint_secret_retirement_2026_12_22:
   safety:
     production_secret_changed: false
     worker_deployed: false
+
+live_runtime_binding_and_schema_readback_2026_12_22:
+  status: "BLOCKED_W02_EDGE_LIMITER_AND_REGISTRATION_SCHEMA_TAIL_ABSENT"
+  cloudflare:
+    source: "Read-only Worker script-settings API; names/types only; secret values and plain-text values were not retrieved."
+    w01:
+      script: "luckread-w01-payload"
+      present:
+        AUTH_REGISTER_LIMITER: "ratelimit"
+        W02_AUTH: "service"
+        HYPERDRIVE: "hyperdrive"
+    w02:
+      script: "luckread-w02"
+      present:
+        REGISTRATION_FINGERPRINT_KEY_K1: "secret_text"
+        TURNSTILE_SECRET_KEY: "secret_text"
+        RESEND_API_KEY: "secret_text"
+        RESEND_WEBHOOK_SECRET: "secret_text"
+        REGISTRATION_GLOBAL_BUDGET_POLICY_VERSION: "plain_text"
+        REGISTRATION_GLOBAL_BUDGET_PER_MINUTE: "plain_text"
+        REGISTRATION_GLOBAL_BUDGET_PER_HOUR: "plain_text"
+        REGISTRATION_GLOBAL_BUDGET_PER_DAY: "plain_text"
+        AUTH_EMAIL_FROM: "plain_text"
+        HYPERDRIVE: "hyperdrive"
+      missing:
+        - "AUTH_REGISTRATION_LIMITER"
+      note: "Checked-in workers/W02-identity/wrangler.jsonc declares AUTH_REGISTRATION_LIMITER namespace 2026100305 at 10 requests/60 seconds, but the inspected live Worker settings do not yet expose that binding."
+    client_build_keys:
+      NEXT_PUBLIC_TURNSTILE_SITE_KEY: "NOT_ESTABLISHED_BY_WORKER_SETTINGS_API"
+      EXPO_PUBLIC_TURNSTILE_SITE_KEY: "NOT_ESTABLISHED_BY_WORKER_SETTINGS_API"
+  neon:
+    source: "Read-only information_schema and neon_schema_migration_ledger SELECTs."
+    branch_id: "br-weathered-bonus-azcmei70"
+    database: "luckread"
+    highest_applied_d1_01_order: 770
+    registration_runtime_tables:
+      present:
+        - "auth_registration_envelopes"
+        - "users"
+        - "consents"
+        - "neon_schema_migration_ledger"
+      absent:
+        - "auth_registration_operations"
+        - "auth_registration_risk_decisions"
+        - "auth_email_verification_send_budgets"
+        - "auth_registration_global_budgets"
+    interpretation: "W02 source configuration and required secret names are now present in live settings, correcting the earlier stale missing-secret inventory; the live registration limiter binding and W02 registration schema tail remain absent. Presence-only checks do not prove secret correctness or approved budget values."
+  disposition:
+    - "Keep REG-S3 BLOCKED; do not deploy the current W02 registration source against the incomplete production schema."
+    - "Do not treat the presence of secret names or policy-variable names as proof that values are correct, positive, or approved."
+    - "Do not infer that the missing limiter binding caused historical 503 responses."
+    - "NEXT_PUBLIC_TURNSTILE_SITE_KEY and EXPO_PUBLIC_TURNSTILE_SITE_KEY require separate build-environment evidence."
+  safety:
+    secret_values_read: false
+    plain_text_values_read: false
+    cloudflare_settings_changed: false
+    neon_ddl_or_dml: false
+    worker_deployed: false
+    traffic_changed: false
