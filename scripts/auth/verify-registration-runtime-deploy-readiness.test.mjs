@@ -25,9 +25,23 @@ const secretNamesByWorker = {
     'RESEND_WEBHOOK_SECRET',
   ],
 }
+const deployedSettingsByWorker = {
+  'luckread-w01-payload': {
+    bindings: [{ name: 'W02_AUTH', type: 'service', service: 'luckread-w02', environment: 'production' }],
+  },
+  'luckread-w02': {
+    bindings: [
+      { name: 'AUTH_REGISTRATION_LIMITER', type: 'ratelimit', namespace_id: '2026100305', simple: { limit: 10, period: 60 } },
+      { name: 'REGISTRATION_GLOBAL_BUDGET_POLICY_VERSION', type: 'plain_text', text: 'approved-reg-v1' },
+      { name: 'REGISTRATION_GLOBAL_BUDGET_PER_MINUTE', type: 'plain_text', text: '10' },
+      { name: 'REGISTRATION_GLOBAL_BUDGET_PER_HOUR', type: 'plain_text', text: '100' },
+      { name: 'REGISTRATION_GLOBAL_BUDGET_PER_DAY', type: 'plain_text', text: '500' },
+    ],
+  },
+}
 
 test('registration deploy preflight accepts complete non-empty policy and secret inventory', () => {
-  const result = evaluateRegistrationDeployReadiness({ w01Config, w02Config, secretNamesByWorker })
+  const result = evaluateRegistrationDeployReadiness({ w01Config, w02Config, secretNamesByWorker, deployedSettingsByWorker })
   assert.equal(result.ready, true)
   assert.deepEqual(result.errors, [])
 })
@@ -47,6 +61,7 @@ test('registration deploy preflight blocks missing or non-positive global budget
     w01Config,
     w02Config: { ...w02Config, vars: { ...w02Config.vars, REGISTRATION_GLOBAL_BUDGET_PER_HOUR: '0' } },
     secretNamesByWorker,
+    deployedSettingsByWorker,
   })
   assert.equal(result.ready, false)
   assert.ok(result.errors.some((error) => error.includes('REGISTRATION_GLOBAL_BUDGET_PER_HOUR')))
@@ -74,6 +89,34 @@ test('checked-in production Wrangler configs parse and fail closed until approve
   assert.equal(result.ready, false)
   assert.ok(result.errors.some((error) => error.includes('REGISTRATION_GLOBAL_BUDGET_POLICY_VERSION')))
   assert.ok(result.errors.some((error) => error.includes('REGISTRATION_GLOBAL_BUDGET_PER_MINUTE')))
+})
+
+
+test('registration deploy preflight blocks missing live W02 limiter and W01 service binding', () => {
+  const result = evaluateRegistrationDeployReadiness({
+    w01Config,
+    w02Config,
+    secretNamesByWorker,
+    deployedSettingsByWorker: {
+      'luckread-w01-payload': { bindings: [] },
+      'luckread-w02': { bindings: [] },
+    },
+  })
+  assert.equal(result.ready, false)
+  assert.ok(result.errors.some((error) => error.includes('W01 deployed W02_AUTH')))
+  assert.ok(result.errors.some((error) => error.includes('W02 deployed AUTH_REGISTRATION_LIMITER')))
+  assert.ok(result.errors.some((error) => error.includes('REGISTRATION_GLOBAL_BUDGET_PER_MINUTE')))
+})
+
+test('registration deploy preflight blocks when live settings cannot be read', () => {
+  const result = evaluateRegistrationDeployReadiness({
+    w01Config,
+    w02Config,
+    secretNamesByWorker,
+    deployedSettingsByWorker: {},
+  })
+  assert.equal(result.ready, false)
+  assert.ok(result.errors.some((error) => error.includes('remote binding parity cannot be verified')))
 })
 
 test('registration deploy preflight does not require a W01 fingerprint secret after W02 ownership cutover', () => {
