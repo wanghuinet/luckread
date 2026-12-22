@@ -284,3 +284,34 @@ production_manifest_prefix_reconciliation_2026_12_22:
   safety:
     query_mode: "SELECT_ONLY"
     production_ddl_dml_executed: false
+consent_production_schema_and_recovery_boundary_2026_12_22:
+  source: "Read-only production Neon catalog inspection and current-main source reference inventory."
+  schema:
+    row_count: 0
+    columns_present: 16
+    indexes_present: 14
+    constraints:
+      primary_key: 1
+      check: 0
+      foreign_key: 0
+      additional_unique: 0
+    triggers: 0
+    row_level_security: false
+    policies: 0
+    dependent_views: 0
+  source_ownership:
+    current_registration_writer: "W02 registration-consent-postgres.ts, wired through registration-operation-route.ts and W02 runtime."
+    historical_writer_retained: "W01 registration-persistence.ts; current source search shows no active public route callsite, but isolated rehearsal and test references remain."
+    migration_history: "W01 order 760 created public.consents; applied migration history must remain immutable."
+    physical_owner: "neondb_owner"
+    runtime_acl: "luckread_runtime arwd; not a logical ownership transfer."
+  unresolved:
+    - "No DB-level CHECK/FK/trigger/RLS evidence currently enforces consent semantic constraints or immutability."
+    - "The 16-column/14-index catalog snapshot does not establish retention/withdrawal/erasure workflow correctness."
+    - "W01 historical writer and deployed/external readers must be inventoried before retirement."
+    - "Logical writer, future migration steward, lifecycle owner and rollback owner require a reviewed crosswalk."
+  disposition: "Record W02 as current registration writer only. Do not claim ownership transfer, add constraints, change ACL, or remove W01 legacy code without separate reviewed migration/contract work."
+  safety:
+    query_mode: "SELECT_ONLY"
+    consent_values_selected: false
+    production_ddl_dml: false
