@@ -23,7 +23,7 @@
     "reviewedFiles": [
       {
         "path": ".github/workflows/neon-d1-01-full-local-rehearsal.yml",
-        "gitBlobSha1": "c951127b45b5a0a3ac0a9d291a5e170e0d1d4191"
+        "gitBlobSha1": "d6e27f6615faea4a3ebe31ec6844ac7920cce64b"
       },
       {
         "path": ".github/workflows/neon-d1-01-migration-ledger.yml",
@@ -131,11 +131,11 @@
       },
       {
         "path": "scripts/neon/run-schema-migrations.mjs",
-        "gitBlobSha1": "7ec4dc0d2382721534c4e59323d795549edf81af"
+        "gitBlobSha1": "74f866aa17f7761184f74fbaaf728dcf0775e40e"
       },
       {
         "path": "scripts/neon/run-schema-migrations.test.mjs",
-        "gitBlobSha1": "aedc84e83180e2e8a7082135fcc57d43a3e7690d"
+        "gitBlobSha1": "ea992b51c0592991775824bd8a99d7f1c6ffa020"
       },
       {
         "path": "scripts/w02-username-change-migration-static-audit.mjs",
@@ -564,6 +564,18 @@
         "formalGitHubReviewSubmissions": 0,
         "findings": [],
         "limitations": "Focused GPT-6 review under repository-owner authorization; not an independent third-party review or formal GitHub approval. The full local PostgreSQL 18 rehearsal passed on the prior exact PR implementation head 41476b7b6d73bf8e46dccf5dcb7dc1bd5faa447b. CI must rerun on the final source-pinned PR head. Remote Neon DDL remains separately protected and unexecuted."
+      },
+      {
+        "reviewedAt": "2026-12-22",
+        "reviewer": "GPT-6",
+        "reviewedMainSha": "e0f0077656c46842d7b35cb8cc9254a62414f071",
+        "reviewedPullRequestNumber": 2724,
+        "reviewedPullRequestHeadSha": "9e1211fe673f58fb692a90e334ada28753c76a00",
+        "scope": "Focused follow-up review of a local-only prefix-resume rehearsal mode for the existing D1-01 shared migration runner. The new --stop-after-order option is rejected unless --local-only is the selected mode, accepts only one positive integer matching an exact manifest order, and bounds execution to that manifest prefix. The default local full-manifest and protected remote execution paths remain unchanged; remote mode cannot accept the prefix flag. CI now first applies the exact 31-entry prefix ending at order 770 on disposable PostgreSQL 18, validates the prefix ledger count/order/ID, then reruns the same shared runner without the flag to resume orders 780–850 and verify all 39 entries. Unit tests cover local-only enforcement, duplicate/malformed/non-manifest orders and the no-flag default. No SQL artifacts, manifest entries, production credentials or remote release flags are changed.",
+        "result": "NO_BLOCKING_FINDINGS_LOCAL_ONLY_PREFIX_RESUME",
+        "formalGitHubReviewSubmissions": 0,
+        "findings": [],
+        "limitations": "Focused GPT-6 review under repository-owner authorization; not an independent third-party review or formal GitHub approval. This rehearsal reconstructs the 31-entry schema prefix from committed artifacts on a disposable clean PostgreSQL 18 database; it does not clone production data or prove live production grants, runtime or rollback. Remote Neon DDL remains unexecuted."
       }
     ]
   },
