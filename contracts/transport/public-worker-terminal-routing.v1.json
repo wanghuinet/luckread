@@ -2,7 +2,7 @@
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "https://luckread.com/contracts/v1/public-worker-terminal-routing.v1.json",
   "title": "LuckRead Public Ingress and Business Terminal Worker Boundary",
-  "version": "1.1.0",
+  "version": "1.2.0",
   "status": "CONTRACTED_PARTIAL",
   "purpose": "Separate public HTTP ingress from authoritative business execution so W01 does not become a universal business owner or mandatory worker-to-worker hop.",
   "topology": {
@@ -37,13 +37,14 @@
       "operationIdFamily": "authRegistration",
       "publicPaths": [
         "/auth/register",
-        "/auth/verification/send"
+        "/auth/verification/send",
+        "/auth/verification/complete"
       ],
       "ingressWorker": "W01",
       "terminalWorker": "W02",
       "transportBinding": "W02_AUTH",
       "transportContract": "Existing authenticated W01-to-W02 HTTP Service Binding; preserve caller/version/correlation headers and bounded timeout/retry semantics.",
-      "authorityNote": "W01 remains the already-admitted public ingress only. It forwards registration and verification commands through the existing W02_AUTH Service Binding; W02 is the sole terminal authority for validation, anti-abuse, Better Auth identity creation, consent evidence, idempotency/recovery and durable projection intent. W01 must not create identities, decide registration outcomes, persist consent or synchronously project profiles. W01 may consume authenticated asynchronous profile projection events only after durable W02 completion. No new public hostname, Worker, Service Binding, Queue or database is introduced; no deployment or cutover is authorized by this contract."
+      "authorityNote": "W01 remains the already-admitted public ingress only. It forwards registration and verification commands through the existing W02_AUTH Service Binding; W02 is the sole terminal authority for validation, anti-abuse, Better Auth identity creation, consent evidence, idempotency/recovery and durable projection intent. W01 must not create identities, decide registration outcomes, persist consent or synchronously project profiles. W01 may consume authenticated asynchronous profile projection events only after durable W02 completion. No new public hostname, Worker, Service Binding, Queue or database is introduced; no deployment or cutover is authorized by this contract. Registration creation and verification resend remain internal-only during controlled production manual testing and require the W01 operator test token. Email completion is public only through a single-use Better Auth token at the versioned W01 route; W01 forwards that token to W02 over W02_AUTH, fixes the callback to luckread.com, and does not expose the raw Better Auth endpoint."
     },
     {
       "operationIdFamily": "content",
