@@ -498,3 +498,59 @@ postflight_reconciliation_after_pr_2746_2026_12_22:
     no_business_data_mutation: true
     order_840_850_860_applied: false
     production_cutover_authorized: false
+
+live_evidence_correction_2026_12_22_after_pr_2746_and_2747:
+  status: "BLOCKED; READ_ONLY_PRODUCTION_AND_DEPLOYED_BINDING_RECHECK"
+  source_commit_at_check: "main after PR #2747 merge"
+  neon:
+    target:
+      project_id: "tiny-leaf-24641486"
+      branch_id: "br-weathered-bonus-azcmei70"
+      database: "luckread"
+    read_only_queries:
+      envelope_count: "SELECT count(*) FROM public.auth_registration_envelopes"
+      envelope_state_counts: "GROUP BY state; count expired rows by expires_at < now()"
+      consent_count: "SELECT count(*) FROM public.consents"
+      migration_ledger: "public.neon_schema_migration_ledger"
+    observed:
+      auth_registration_envelopes_total: 2
+      auth_registration_envelopes_by_state:
+        IN_PROGRESS: 2
+      auth_registration_envelopes_expired: 0
+      consents: 0
+      migration_ledger_rows: 36
+      migration_ledger_max_order: 830
+      applied_orders: [790, 800, 810, 820, 830]
+    disposition:
+      - "The later protected postflight artifact and this direct read-only recheck supersede older zero-envelope and max-order-770 snapshots."
+      - "Both IN_PROGRESS envelope rows remain untouched. Do not apply order 860, drop the table, delete rows, replay rows, or infer that expiry permits deletion."
+      - "Existing Better Auth identities and RBAC rows remain outside registration migration scope and must be preserved."
+  cloudflare_w02:
+    worker_name: "luckread-w02"
+    read_only_architecture_fetch_at: "2026-12-22T11:54:36Z"
+    active_deployment_id: "d83e0a97-c56c-42e7-8d54-98c8db976518"
+    active_version_id: "ddbe4ed6-bccd-4db6-88f4-7e29b404b1f1"
+    observed_bindings:
+      present:
+        - "HYPERDRIVE"
+        - "AUTH_SESSION_READ_LIMITER"
+        - "AUTH_SESSION_WRITE_LIMITER"
+        - "AUTH013_QUEUE"
+        - "AUTH013_PROJECTION_QUEUE"
+      absent:
+        - "AUTH_REGISTRATION_LIMITER"
+    source_config:
+      path: "workers/W02-identity/wrangler.jsonc"
+      declared_binding: "AUTH_REGISTRATION_LIMITER"
+      declared_namespace_id: "2026100305"
+    disposition:
+      - "The production active version does not expose AUTH_REGISTRATION_LIMITER even though current source config declares it."
+      - "Treat this as a source/deployment parity blocker. Do not mutate production bindings or deploy as part of this documentation reconciliation."
+      - "Before any deployment, prove the namespace exists, its ownership/compatibility is correct, and the exact staged bundle has the binding; then require explicit production deployment approval."
+  safety:
+    database_queries_read_only: true
+    production_ddl_or_dml: false
+    worker_deployment: false
+    binding_or_secret_mutation: false
+    traffic_cutover: false
+    order_860_applied: false
