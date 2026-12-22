@@ -1099,3 +1099,54 @@ cloudflare_worker_architecture_refresh_2026_12_22:
     production_routes_changed: false
     secrets_or_values_read: false
     production_database_changed: false
+
+cloudflare_routes_and_worker_domains_direct_api_2026_12_22:
+  status: "DIRECT_ROUTE_AND_CUSTOM_DOMAIN_LIST_COMPLETED_FOR_LUCKREAD_ZONE"
+  source: "Cloudflare API GET /zones/{zone_id}/workers/routes and GET /accounts/{account_id}/workers/domains?zone_id=...; read-only."
+  zone: "luckread.com"
+  worker_routes:
+    api_result_count: 0
+    result: []
+    conclusion: "No legacy zone Worker Routes are configured in the direct routes API result for luckread.com at observation time."
+  worker_custom_domains:
+    api_result_total_count: 7
+    all_enabled: true
+    all_environment: "production"
+    assignments:
+      - hostname: "luckread.com"
+        service: "luckread-w01-payload"
+      - hostname: "www.luckread.com"
+        service: "luckread-w01-payload"
+      - hostname: "api.luckread.com"
+        service: "luckread-w01-payload"
+      - hostname: "mp.luckread.com"
+        service: "luckread-w01-payload"
+      - hostname: "sso.luckread.com"
+        service: "luckread-w01-payload"
+      - hostname: "img.luckread.com"
+        service: "luckread-w01-payload"
+      - hostname: "video.luckread.com"
+        service: "luckread-w01-payload"
+    filtered_service_queries:
+      luckread_w01_payload: 7
+      luckread_w02: 0
+      luckread_w08_creator: 0
+  reconciliation:
+    - "All seven returned custom domains are assigned to W01; W02 and W08 have no Worker custom-domain records in this zone query."
+    - "The direct Workers Routes API returned zero records, resolving the earlier route-row-limit uncertainty for legacy zone Worker Routes."
+    - "Worker custom domains remain distinct from zone Worker Routes. This result does not establish all DNS records, external reverse proxies, client build versions, request traffic, or external callers."
+    - "W02 is not publicly exposed through a Worker custom domain in this zone snapshot; its service binding callers remain W01 and W08 as previously recorded."
+  acceptance_impact:
+    legacy_zone_worker_routes: "DIRECT_API_EMPTY_RESULT"
+    custom_domain_to_worker_mapping: "7_OF_7_RETURNED_AND_MAPPED"
+    external_callers_and_deployed_client_versions: "STILL_UNVERIFIED"
+    deployed_reader_retention_reconciliation: "STILL_UNVERIFIED"
+    reg_s1: "IN_PROGRESS"
+  safety:
+    operation: "READ_ONLY_GET_ONLY"
+    worker_routes_changed: false
+    custom_domains_changed: false
+    dns_changed: false
+    production_worker_changed: false
+    secrets_or_values_read: false
+    production_database_changed: false
