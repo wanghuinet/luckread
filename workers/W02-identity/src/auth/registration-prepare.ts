@@ -151,6 +151,7 @@ export async function prepareRegistrationIdentity(input: {
   body: RegistrationPrepareInput
   authHandler: AuthHandler
   store: RegistrationRollbackStore
+  ensureBaseRole?: (userId: string) => Promise<void>
 }): Promise<RegistrationPrepareResult> {
   const email = input.body.email.trim().toLowerCase()
   const usernameCandidate = normalizeUsernameCandidate(input.body.username)
@@ -174,12 +175,17 @@ export async function prepareRegistrationIdentity(input: {
     throw new RegistrationPrepareError('SERVICE_UNAVAILABLE', 'registration identity lookup unavailable')
   }
   if (existingIdentity) {
-    return provePendingIdentityPassword({
+    const resumed = await provePendingIdentityPassword({
       request: input.request,
       identity: existingIdentity,
       body: command,
       authHandler: input.authHandler,
     })
+    // A prior post-commit role hook may have failed while its compensation
+    // was unavailable. Reconcile the deterministic L1 assignment on a
+    // credential-proven retry before allowing registration to continue.
+    if (input.ensureBaseRole) await input.ensureBaseRole(resumed.userId)
+    return resumed
   }
 
   let signUpResponse: Response
