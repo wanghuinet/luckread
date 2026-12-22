@@ -1,8 +1,8 @@
 # LuckRead Direct-to-W02 Registration Contract
 
 - Contract ID: AUTH-REGISTRATION-DIRECT-W02
-- Status: PROPOSED
-- Version: 1.0.0
+- Status: ACTIVE
+- Version: 2.0.0
 - Owner: W02 Identity
 - Consumers: App, H5, Web; W01 Payload content with stable W02 author-ID references
 - Related contracts: AUTH-PROVIDER-ADAPTER, AUTH-001, AUTH-013
