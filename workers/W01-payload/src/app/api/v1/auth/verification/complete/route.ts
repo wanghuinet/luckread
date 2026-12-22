@@ -69,10 +69,12 @@ export async function GET(request: Request): Promise<Response> {
   const upstreamUrl = new URL('/api/auth/verify-email', 'https://luckread-w02.internal')
   upstreamUrl.searchParams.set('token', token)
   upstreamUrl.searchParams.set('callbackURL', PUBLIC_ORIGIN + '/login?verified=1')
+  const correlationId = crypto.randomUUID()
   const headers = new Headers({
     origin: PUBLIC_ORIGIN,
     'x-luckread-caller': 'W01',
     'x-luckread-transport-version': '1.0',
+    'x-luckread-correlation-id': correlationId,
   })
   for (const name of ['cf-connecting-ip', 'cf-ray', 'user-agent']) {
     const value = request.headers.get(name)
