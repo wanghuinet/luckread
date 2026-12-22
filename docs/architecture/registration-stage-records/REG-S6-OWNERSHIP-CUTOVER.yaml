@@ -444,6 +444,6 @@ production_existing_data_preservation_readback_2026_12_22:
     - "The previous zero-envelope count is superseded; two unexpired IN_PROGRESS rows were found."
     - "Existing identity and RBAC rows are not imported into a new system; they remain in place and are not modified by the registration schema prefix."
   remote_schema_apply:
-    status: "WAIT_FOR_PR_2744_CI_AND_MERGE"
+    status: "NOT_EXECUTED; PROTECTED_MANUAL_DISPATCH_AND_ENV_APPROVAL_REQUIRED"
     remote_ddl_executed: false
     production_cutover_authorized: false
