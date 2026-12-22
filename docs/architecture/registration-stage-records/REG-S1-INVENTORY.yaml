@@ -765,3 +765,90 @@ production_manifest_prefix_reconciliation_2026_12_22:
     production_ddl_dml_executed: false
     worker_deployed: false
     secret_values_read: false
+consent_runtime_schema_and_reader_inventory_2026_12_22:
+  source: "Production Neon catalog SELECTs plus current-main source reference search; no consent values selected."
+  production_table:
+    table: "public.consents"
+    row_count: 0
+    columns:
+      - "id text NOT NULL PRIMARY KEY"
+      - "actor_subject_id text NOT NULL"
+      - "owner_subject_id text NOT NULL"
+      - "resource_id text NOT NULL"
+      - "resource_type text NOT NULL"
+      - "purpose text NOT NULL"
+      - "state text NOT NULL"
+      - "policy_version text NOT NULL"
+      - "legal_basis text NOT NULL"
+      - "withdrawn_at timestamptz NULL"
+      - "retention_class text NOT NULL"
+      - "retention_until timestamptz NOT NULL"
+      - "source_authority text NOT NULL"
+      - "legal_hold_ref text NULL"
+      - "updated_at timestamptz NOT NULL DEFAULT now()"
+      - "created_at timestamptz NOT NULL DEFAULT now()"
+    indexes:
+      count: 14
+      primary_key: "consents_pkey(id)"
+      secondary:
+        - "actor_subject_id"
+        - "legal_basis"
+        - "legal_hold_ref"
+        - "owner_subject_id"
+        - "policy_version"
+        - "purpose"
+        - "resource_id"
+        - "resource_type"
+        - "retention_class"
+        - "retention_until"
+        - "source_authority"
+        - "state"
+        - "withdrawn_at"
+    enforcement_inventory:
+      check_constraints: 0
+      unique_constraints_excluding_primary_key: 0
+      foreign_keys: 0
+      non_internal_triggers: 0
+      row_level_security: false
+      policies: 0
+      dependent_views: 0
+    conclusion: "The physical columns and lookup indexes are present and the table is empty. The catalog exposes no DB CHECK/FK/extra UNIQUE/trigger/RLS enforcement for consent semantic immutability, valid state transitions, subject references or retention policy."
+  source_reference_inventory:
+    current_w02_writer:
+      - "workers/W02-identity/src/neon/registration-consent-postgres.ts"
+      - "workers/W02-identity/src/neon/runtime.ts"
+      - "workers/W02-identity/src/auth/registration-operation-route.ts"
+    retained_w01_legacy_writer:
+      - "workers/W01-payload/src/auth/registration-persistence.ts"
+      caller_search:
+        exact_symbol: "getW01RegistrationPersistenceStore"
+        results:
+          - "workers/W01-payload/src/auth/registration-persistence.ts"
+          - "workers/W01-payload/scripts/neon/rehearse-auth001-registration-neon-postgres-runtime.mjs"
+          - "workers/W01-payload/tests/int/auth-registration-legacy-route-boundary.int.spec.ts"
+          - "workers/W01-payload/tests/int/auth-registration-idempotency.int.spec.ts"
+        interpretation: "No active public request-handler invocation found in current-main indexed source; rehearsal and boundary-test references remain. This is not deployed/external caller proof."
+    other_references:
+      - "workers/W08-creator/scripts/neon/verify-d1-01-creator-postgres-schema.sql: table-presence verification only"
+      - ".github/workflows/media-runtime-e2e.yml: synthetic test fixture cleanup only"
+  ownership_crosswalk:
+    current_logical_registration_writer: "W02"
+    historical_migration_author_and_manifest_owner_at_order_760: "W01"
+    physical_postgres_table_owner: "neondb_owner"
+    shared_runtime_role: "luckread_runtime; existing ACL arwd"
+    approved_logical_ownership_transfer: false
+    approved_migration_stewardship_transfer: false
+    disposition: "Retain historical W01 migration and legacy helper. Treat W02 as current registration writer/authority in runtime source, but do not declare governance transfer until a reviewed decision assigns ongoing schema stewardship, lifecycle/withdrawal handling, retention/erasure responsibility and rollback compatibility."
+  acceptance_impact:
+    schema_and_index_presence: "OBSERVED"
+    consent_semantic_db_enforcement: "NOT_ESTABLISHED"
+    deployed_reader_inventory: "INCOMPLETE"
+    retention_and_erasure_execution: "NOT_VERIFIED"
+    reg_s1: "IN_PROGRESS"
+    reg_s2: "IN_PROGRESS"
+  safety:
+    query_mode: "READ_ONLY_CATALOG_AND_COUNT_ONLY"
+    consent_values_selected: false
+    production_ddl_dml: false
+    grants_or_owner_changed: false
+    secrets_read: false
