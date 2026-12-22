@@ -67,12 +67,12 @@ describe('registration ingress gate', () => {
     for (const source of [registrationRoute, resendRoute]) {
       expect(source).toContain('evaluateRegistrationIngressGate')
       expect(source).toContain("request.headers.get('x-luckread-internal-registration-token')")
-      expect(source).toContain('if (!ingress.allowed)')
+      expect(source).toContain('if (ingress.allowed === false)')
     }
     expect(resendRoute).toContain("upstreamHeaders.delete('x-luckread-internal-registration-token')")
     expect(resendRoute.indexOf("upstreamHeaders.delete('x-luckread-internal-registration-token')")).toBeLessThan(resendRoute.indexOf('proxyBetterAuth('))
-    expect(registrationRoute.indexOf('if (!ingress.allowed)')).toBeLessThan(registrationRoute.indexOf("enforceAuthRateLimit(request, 'AUTH_REGISTER_LIMITER'"))
-    expect(resendRoute.indexOf('if (!ingress.allowed)')).toBeLessThan(resendRoute.indexOf("enforceAuthRateLimit(request, 'AUTH_REGISTER_LIMITER'"))
+    expect(registrationRoute.indexOf('if (ingress.allowed === false)')).toBeLessThan(registrationRoute.indexOf("enforceAuthRateLimit(request, 'AUTH_REGISTER_LIMITER'"))
+    expect(resendRoute.indexOf('if (ingress.allowed === false)')).toBeLessThan(resendRoute.indexOf("enforceAuthRateLimit(request, 'AUTH_REGISTER_LIMITER'"))
   })
 
   it('keeps the production W01 Wrangler config in internal-only registration mode', () => {
