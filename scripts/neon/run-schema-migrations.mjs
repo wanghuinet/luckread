@@ -35,6 +35,25 @@ export function validateLocalTarget(connectionString) {
   return { valid: true, parsed }
 }
 
+export function resolveLocalStopAfterOrder(args, localOnly, entries) {
+  const stopArgs = args.filter((arg) =>
+    arg === '--stop-after-order' || arg.startsWith('--stop-after-order='))
+  if (stopArgs.length === 0) return null
+  if (stopArgs.length !== 1) fail('--stop-after-order may be supplied only once')
+  if (!localOnly) fail('--stop-after-order is restricted to the disposable local PostgreSQL runner')
+  const value = stopArgs[0].slice('--stop-after-order='.length)
+  if (!stopArgs[0].startsWith('--stop-after-order=') || !/^\d+$/.test(value)) {
+    fail('--stop-after-order requires an exact positive manifest order')
+  }
+  const order = Number(value)
+  if (!Number.isSafeInteger(order) || order <= 0) {
+    fail('--stop-after-order requires an exact positive manifest order')
+  }
+  const index = entries.findIndex((entry) => entry.order === order)
+  if (index < 0) fail('--stop-after-order must match an exact D1-01 manifest order')
+  return { order, count: index + 1 }
+}
+
 export function validateRemoteNeonTarget(connectionString) {
   if (typeof connectionString !== 'string' || connectionString.length === 0) {
     return { valid: false, reason: 'NEON_DATABASE_URL_LUCKREAD is required' }
@@ -411,6 +430,7 @@ async function run() {
   if (localOnly === remoteNeon) {
     fail('select exactly one execution mode: --local-only or --remote-neon')
   }
+  const stopAfter = resolveLocalStopAfterOrder(process.argv, localOnly, manifest.entries)
 
   let target
   let connectionString
@@ -511,7 +531,11 @@ async function run() {
       }
     }
 
-    for (const entry of manifest.entries.slice(appliedEntries.length)) {
+    const expectedMigrationCount = stopAfter?.count ?? manifest.entries.length
+    if (appliedEntries.length > expectedMigrationCount) {
+      fail('existing ledger is beyond the requested local rehearsal prefix')
+    }
+    for (const entry of manifest.entries.slice(appliedEntries.length, expectedMigrationCount)) {
       if (entry.kind === 'PAYLOAD_NATIVE') fail('W01 Payload must be reconciled, never applied by the shared SQL executor')
       for (const dependency of entry.dependsOn ?? []) {
         if (!appliedEntries.some((item) => item.migrationId === dependency)) {
@@ -535,12 +559,14 @@ async function run() {
     await verifyLedgerSchema(client)
     const finalRows = await readLedgerRows(client)
     assertManifestPrefixRows(manifest.entries, checksums, finalRows)
-    if (finalRows.length !== manifest.entries.length) {
-      fail('shared D1-01 schema runner did not apply the full manifest')
+    if (finalRows.length !== expectedMigrationCount) {
+      fail('shared D1-01 schema runner ledger count does not match the requested manifest prefix')
     }
     const finalSchema = await verifyOwnerSchemaState(client, appliedEntries, sqlById)
     const ledgerEvidence = {
-      status: remoteNeon ? 'D1_01_SHARED_LEDGER_REMOTE_VERIFY_PASS' : 'D1_01_SHARED_LEDGER_LOCAL_VERIFY_PASS',
+      status: remoteNeon
+        ? 'D1_01_SHARED_LEDGER_REMOTE_VERIFY_PASS'
+        : stopAfter ? 'D1_01_SHARED_LEDGER_LOCAL_PREFIX_VERIFY_PASS' : 'D1_01_SHARED_LEDGER_LOCAL_VERIFY_PASS',
       domainId: 'D1-01',
       databaseName: 'luckread',
       runnerVersion,
@@ -569,7 +595,9 @@ async function run() {
     mkdirSync(dirname(ledgerReportPath), { recursive: true })
     writeFileSync(ledgerReportPath, JSON.stringify(ledgerEvidence, null, 2) + '\n')
     process.stdout.write(JSON.stringify({
-      status: remoteNeon ? 'D1_01_SHARED_REMOTE_SCHEMA_RUNNER_PASS' : 'D1_01_SHARED_LOCAL_SCHEMA_RUNNER_PASS',
+      status: remoteNeon
+        ? 'D1_01_SHARED_REMOTE_SCHEMA_RUNNER_PASS'
+        : stopAfter ? 'D1_01_SHARED_LOCAL_PREFIX_RUNNER_PASS' : 'D1_01_SHARED_LOCAL_SCHEMA_RUNNER_PASS',
       target: { database: targetDatabase, postgresMajor: major },
       migrationCount: finalRows.length,
       ownerWorkers: ['W01','W02','W07','W08'],
