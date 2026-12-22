@@ -317,12 +317,18 @@ const PRESERVED_EXISTING_BUSINESS_TABLES = new Set([
 
 export function assertPreservedExistingBusinessTableCounts(before, after) {
   for (const [table, beforeCount] of Object.entries(before ?? {})) {
+    const previous = Number(beforeCount)
+    if (!Number.isSafeInteger(previous) || previous < 0) {
+      fail('preserved existing business table preflight count is invalid: ' + table)
+    }
     if (!Object.prototype.hasOwnProperty.call(after ?? {}, table)) {
+      // A later migration may retire an empty legacy table in disposable full-manifest rehearsal.
+      // A table with any preflight rows must never disappear.
+      if (previous === 0) continue
       fail('preserved existing business table is missing from postflight: ' + table)
     }
-    const previous = Number(beforeCount)
     const current = Number(after[table])
-    if (!Number.isSafeInteger(previous) || !Number.isSafeInteger(current) || current < previous) {
+    if (!Number.isSafeInteger(current) || current < previous) {
       fail('preserved existing business table row count decreased: ' + table)
     }
   }
