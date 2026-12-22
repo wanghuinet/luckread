@@ -105,6 +105,7 @@ export async function POST(request: Request): Promise<Response> {
     // requested recipient (EMAIL_MISMATCH). Keep all other request headers.
     const upstreamHeaders = new Headers(request.headers)
     upstreamHeaders.delete('cookie')
+    upstreamHeaders.delete('x-luckread-internal-registration-token')
     const upstreamRequest = new Request(request.url, {
       method: request.method,
       headers: upstreamHeaders,
