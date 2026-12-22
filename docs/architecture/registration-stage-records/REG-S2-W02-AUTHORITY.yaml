@@ -266,3 +266,21 @@ exact_manifest_runner_full_pg18_rehearsal_2026_12_22:
     - "No Neon connection, remote DDL, production DML, Worker deployment, secret/config mutation or traffic cutover occurred."
     - "The run used PR #2714's exact source head; PR #2714 itself is not merged because the modified protected D1-01 source files invalidate the existing independent remote-runner review snapshot. Do not use this run as approval to refresh that review or enable remote apply."
   disposition: "Upgrade exact committed D1-01 artifact and full local runner rehearsal evidence only. Keep REG-S1/S2 IN_PROGRESS and remote apply blocked pending current 31-row production-prefix reconciliation, independent review, grants/rollback and runtime acceptance."
+production_manifest_prefix_reconciliation_2026_12_22:
+  status: "PASS_READ_ONLY_EXACT_CURRENT_MANIFEST_PREFIX"
+  evidence:
+    production_ledger_rows: 31
+    highest_order: 770
+    current_manifest_entries: 39
+    expected_prefix_count: 31
+    exact_artifact_checksum_matches: 31
+    exact_manifest_entry_checksum_matches: 31
+    exact_order_id_position_matches: 31
+    owner_kind_database_runner_metadata_matches: 31
+    missing_or_drifted_rows: 0
+    workflow_checksum_artifact_id: 17494990486
+    workflow_run_id: 50932785280
+  conclusion: "The production ledger is an exact current-manifest prefix through order 770. This removes ledger-prefix drift as a blocker, but does not authorize remote apply or establish grants/rollback/runtime readiness."
+  safety:
+    query_mode: "SELECT_ONLY"
+    production_ddl_dml_executed: false
