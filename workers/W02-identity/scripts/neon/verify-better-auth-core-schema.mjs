@@ -61,6 +61,7 @@ try {
   const additionalTables = actualTables.filter((table) => !expectedTables.includes(table))
 
   const actualColumns = {}
+  const observedRowCounts = {}
   for (const table of expectedTables) {
     const result = await pool.query(
       'SELECT column_name FROM information_schema.columns WHERE table_schema = $1 AND table_name = $2 ORDER BY column_name',
@@ -72,10 +73,14 @@ try {
     if (missing.length) {
       throw new Error('Required Better Auth columns missing from ' + table + ': ' + missing.join(', '))
     }
-    const count = await pool.query('SELECT COUNT(*)::int AS count FROM "' + table.replace(/"/g, '""') + '"')
-    if (count.rows[0].count !== 0) {
-      throw new Error('Schema-only verification found business rows in ' + table)
-    }
+
+    // This is a schema verifier, not an empty-database assertion. Existing
+    // production identities and accounts are valid data and must be preserved.
+    // Record counts for evidence without reading or modifying row contents.
+    const count = await pool.query(
+      'SELECT COUNT(*)::bigint AS count FROM "' + table.replace(/"/g, '""') + '"',
+    )
+    observedRowCounts[table] = count.rows[0].count
   }
 
   const report = {
@@ -87,8 +92,10 @@ try {
     catalogTables: actualTables,
     requiredColumns: expectedColumns,
     actualColumns,
-    businessRowsImported: false,
-    businessTableRows: Object.fromEntries(expectedTables.map((table) => [table, 0])),
+    observedRowCounts,
+    rowCountsAreObservationalOnly: true,
+    schemaMutated: false,
+    rowDataRead: false,
   }
   process.stdout.write(JSON.stringify(report, null, 2) + '\n')
 } catch (error) {

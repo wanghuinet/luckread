@@ -200,23 +200,16 @@ jobs:
           PAYLOAD_SCHEMA_REPORT: artifacts/neon/w01-payload-neon-postflight.json
         run: PAYLOAD_SCHEMA_DATABASE_URL="$NEON_DATABASE_URL_LUCKREAD_VERIFIED" pnpm run neon:schema:verify
 
-      - name: Deeply verify W02 PostgreSQL identity schemas (read-only)
+      - name: Verify W02 registration schema (strictly read-only)
         working-directory: workers/W02-identity
         run: |
           set -euo pipefail
           export W02_SCHEMA_DATABASE_URL="$NEON_DATABASE_URL_LUCKREAD_VERIFIED"
           export W02_SCHEMA_EXPECTED_DATABASE="luckread"
           mkdir -p artifacts/neon
+          # Only catalog/schema verifiers belong in this production schema-only gate.
+          # Runtime probes that INSERT/UPDATE/DELETE synthetic rows run on disposable PostgreSQL in CI.
           node scripts/neon/verify-better-auth-core-schema.mjs > artifacts/neon/w02-better-auth-core-postflight.json
-          npm run neon:role-assignment:verify > artifacts/neon/w02-role-assignment-postflight.json
-          npm run neon:auth003:verify > artifacts/neon/w02-auth003-postflight.json
-          npm run neon:auth013-journal:verify > artifacts/neon/w02-auth013-journal-postflight.json
-          npm run neon:auth015:verify > artifacts/neon/w02-auth015-postflight.json
-          npm run neon:auth010:verify > artifacts/neon/w02-auth010-postflight.json
-          npm run neon:auth007-mfa:verify > artifacts/neon/w02-auth007-mfa-postflight.json
-          npm run neon:username-change:verify > artifacts/neon/w02-username-change-postflight.json
-          npm run neon:auth007-mfa-journal:verify > artifacts/neon/w02-auth007-mfa-journal-postflight.json
-          npm run neon:auth007-mfa-receipts:verify > artifacts/neon/w02-auth007-mfa-receipts-postflight.json
           npm run neon:registration-operation:verify > artifacts/neon/w02-registration-operation-postflight.json
 
       - name: Upload sanitized D1-01 Neon migration evidence

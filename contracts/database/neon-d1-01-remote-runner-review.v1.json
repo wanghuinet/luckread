@@ -31,7 +31,7 @@
       },
       {
         "path": ".github/workflows/neon-d1-01-reviewed-remote-schema-apply.yml",
-        "gitBlobSha1": "68228cf690dd28653db949e424aa84653c6adf6c"
+        "gitBlobSha1": "e470a67f083e665c0649a99600a2104470b09c98"
       },
       {
         "path": ".github/workflows/neon-d1-01-w02-better-auth-schema.yml",
@@ -404,6 +404,10 @@
       {
         "path": "scripts/neon/d1-01-migration-manifest.test.mjs",
         "gitBlobSha1": "b7d2bf486f7124d03bf9159f4ae8634a528ce7fd"
+      },
+      {
+        "path": "workers/W02-identity/scripts/neon/verify-better-auth-core-schema.mjs",
+        "gitBlobSha1": "6bcba74520d9640dbd2e7065b92d590612e79b79"
       }
     ],
     "controlsChecked": [
@@ -800,5 +804,47 @@
       "role_authorization_versions"
     ],
     "preservationRule": "preflight/postflight counts are read-only; postflight count must not be lower; no DML or import"
+  },
+  "changeAdmission": {
+    "canonicalFeatureId": "REG-SCHEMA-POSTFLIGHT-W02-CORE-READONLY",
+    "governingContract": "docs/architecture/AUTH-REGISTRATION-DIRECT-TO-W02-CONTRACT.md",
+    "outcome": "NARROW_CORRECTIVE_CHANGE_ADMITTED",
+    "inspectedMainSha": "4b9b8f0b4267fc2f92cbb4e19e4b7ef4815dd31f",
+    "findings": [
+      "Better Auth core schema verifier must not require existing user/account rows to be empty.",
+      "Production schema-only postflight must not execute integration probes that perform DML."
+    ],
+    "reviewedPullRequests": [
+      2743,
+      2744,
+      2745,
+      2746
+    ],
+    "implementationOwner": [
+      "workers/W02-identity/scripts/neon/verify-better-auth-core-schema.mjs",
+      ".github/workflows/neon-d1-01-reviewed-remote-schema-apply.yml"
+    ],
+    "exactSourcePaths": [
+      "workers/W02-identity/scripts/neon/verify-better-auth-core-schema.mjs",
+      ".github/workflows/neon-d1-01-reviewed-remote-schema-apply.yml",
+      "contracts/database/neon-d1-01-remote-runner-review.v1.json"
+    ],
+    "testsAndValidators": [
+      "PostgreSQL 18 disposable schema rehearsal",
+      "Read-only Better Auth schema/catalog verifier",
+      "Remote runner guard validation without Neon credentials",
+      "Reviewed source-pin manifest verification"
+    ],
+    "safety": {
+      "productionSchemaApplyAgain": false,
+      "productionBusinessDataMutation": false,
+      "workerDeployment": false,
+      "productionCutoverAuthorized": false,
+      "excludedMigrationOrders": [
+        840,
+        850,
+        860
+      ]
+    }
   }
 }
