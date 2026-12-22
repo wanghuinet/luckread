@@ -618,3 +618,55 @@ supplemental_better_auth_native_transaction_and_postcommit_compensation_2026_12_
     - "Preserve the two existing IN_PROGRESS auth_registration_envelopes and all existing Better Auth/RBAC records. The exact request-to-envelope-to-user mapping remains a read-only investigation item; no cleanup is authorized."
     - "REG-S3 and REG-S4 environment/runtime acceptance and deployed caller inventory remain prerequisites for controlled deployment/cutover."
     - "Public registration remains closed pending the separately approved internal deployment and acceptance sequence."
+
+
+current_main_reconciliation_2026_12_23:
+  supersedes: "Earlier dated source and production snapshots in this record where they conflict; historical entries remain audit evidence only."
+  source:
+    latest_merged_pr: 2759
+    merge_commit: "1504d9f120b3e848bbae54a1f0566938fb27a58a"
+    pr_url: "https://github.com/wanghuinet/luckread/pull/2759"
+  source_retirement:
+    w02_legacy_http_routes_removed: true
+    w01_prepare_recovery_client_exports_removed: true
+    w01_registration_persistence_and_rehearsal_removed: true
+    canonical_path: "W01 bounded ingress -> W02_AUTH -> POST /internal/auth/registration/execute"
+    note: "W02 prepareRegistrationIdentity remains only as the internal Better Auth identity materializer invoked by the canonical /execute coordinator; it is not a legacy W01 client export or HTTP route."
+  neon_schema:
+    workflow_run: 51124198818
+    postflight_artifact_id: 17575406418
+    status: "PRODUCTION_SCHEMA_PREFIX_850_APPLIED_AND_VERIFIED"
+    ledger_rows: 38
+    prefix_rows_through_850: 38
+    max_applied_order: 850
+    order_860: "DEFERRED_NOT_APPLIED"
+    worker_deployed_by_schema_workflow: false
+    business_data_imported: false
+  deployment_attempt:
+    workflow_run: 51135913855
+    status: "STOPPED_BEFORE_WORKER_DEPLOYMENT_ON_STALE_STATIC_SCHEMA_AUDIT"
+    correction: "PR #2759 refreshed contracts/database/neon-five-database-current-target-audit.v1.json to the verified production prefix through order 850."
+    worker_deployed: false
+    public_traffic_changed: false
+  controlled_manual_test_release:
+    w01_registration_ingress_mode: "internal"
+    public_registration: "CLOSED_PENDING_INTERNAL_MANUAL_ACCEPTANCE"
+    required_w01_secret_name: "REGISTRATION_INTERNAL_TEST_TOKEN"
+    secret_value_in_repository_or_chat: false
+    acceptance_scope:
+      - "new account registration and pending-verification response"
+      - "real email delivery, one-time verification completion and activation policy"
+      - "resend cooldown and email-send budgets"
+      - "same-key replay, mismatched-payload rejection and concurrent duplicate handling"
+      - "Turnstile server-side verification, rate limits and global budgets"
+      - "W01/W02 outage, timeout/unknown-commit recovery and safe retry"
+    public_switch_allowed_only_after: "Internal manual acceptance evidence is complete and the controlled public-mode release is separately executed."
+  no_legacy_data_work:
+    import: false
+    migrate: false
+    replay: false
+    backfill: false
+    compatibility_layer: false
+    delete_historical_database_rows_or_tables: false
+    rewrite_immutable_migration_history: false
+  final_disposition: "Source retirement and schema prefix 850 are complete. Worker deployment, internal manual acceptance, REG-S7 exact-release acceptance and REG-S8 independent security release review remain open. Public registration stays closed."
