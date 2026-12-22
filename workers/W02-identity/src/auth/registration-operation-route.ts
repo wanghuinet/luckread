@@ -71,7 +71,7 @@ async function recoverPendingIdentityAfterSignupFailure(input: {
       typeof body.username !== 'string') return null
 
   const email = body.email.trim().toLowerCase()
-  let identity
+  let identity: RegistrationIdentity | null
   try {
     identity = await input.store.findIdentityByEmail(email)
   } catch {
