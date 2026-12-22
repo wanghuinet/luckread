@@ -6,6 +6,10 @@ on:
     paths:
       - '.github/workflows/**'
       - 'docs/engineering/CI-GOVERNANCE-CONTRACT-v1.0.md'
+      - 'scripts/auth/verify-registration-runtime-deploy-readiness.mjs'
+      - 'scripts/auth/verify-registration-runtime-deploy-readiness.test.mjs'
+      - 'workers/W01-payload/wrangler.neon.jsonc'
+      - 'workers/W02-identity/wrangler.neon.jsonc'
 
 permissions:
   contents: read
@@ -38,6 +42,9 @@ jobs:
           set -euo pipefail
           go install github.com/rhysd/actionlint/cmd/actionlint@v1.7.7
           echo "$(go env GOPATH)/bin" >> "$GITHUB_PATH"
+
+      - name: Test registration runtime deployment preflight
+        run: node --test scripts/auth/verify-registration-runtime-deploy-readiness.test.mjs
 
       - name: Lint only workflow definitions changed by this PR
         run: |
