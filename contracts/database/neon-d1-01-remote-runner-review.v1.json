@@ -16,7 +16,7 @@
     "reviewer": "GPT-6",
     "reviewType": "GPT-6 code-path audit plus current-SHA CI evidence reconciliation",
     "reviewedAt": "2026-12-22",
-    "reviewedMainSha": "9352b6d5e1d1c48ba71af6bc23321dd93b40f4f9",
+    "reviewedMainSha": "74c3851c402a86a1a9c4e50deb217b37068e91c7",
     "implementationMergeSha": "37f19bf7e8bded795e2a8996639bb6ea8dbc5a49",
     "postflightTargetFixMergeSha": "279549700211df85c0eaf92ceb488122722e2f31",
     "result": "NO_BLOCKING_FINDINGS",
@@ -31,7 +31,7 @@
       },
       {
         "path": ".github/workflows/neon-d1-01-reviewed-remote-schema-apply.yml",
-        "gitBlobSha1": "0417ab5ea7478995ad1e211632acfdcf10a6a3c6"
+        "gitBlobSha1": "b1a47d764ba6ab42a90b978c502da3a7e13802f7"
       },
       {
         "path": ".github/workflows/neon-d1-01-w02-better-auth-schema.yml",
@@ -59,7 +59,7 @@
       },
       {
         "path": "contracts/database/neon-d1-01-migration-manifest.v1.json",
-        "gitBlobSha1": "848df47ab6e7c1439cc00436e4b22a0066343656"
+        "gitBlobSha1": "b36387d505e1e6c5f276e4c1d70e17b294379053"
       },
       {
         "path": "contracts/database/neon-d1-01-schema-sources.v1.json",
@@ -135,7 +135,7 @@
       },
       {
         "path": "scripts/neon/assert-d1-01-schema-apply-admission.mjs",
-        "gitBlobSha1": "e23455cdf2ffee4d3f35e5b37fc6d30572319284"
+        "gitBlobSha1": "c1c1568d7f69af944e736b22127b8483255be950"
       },
       {
         "path": "scripts/neon/d1-01-migration-manifest.mjs",
@@ -167,11 +167,11 @@
       },
       {
         "path": "scripts/neon/run-schema-migrations.mjs",
-        "gitBlobSha1": "1bc210ee64babe8ee9f1899cb70884a61200d0d0"
+        "gitBlobSha1": "51c01c426ea6f0ef24b8805987a63191217d21aa"
       },
       {
         "path": "scripts/neon/run-schema-migrations.test.mjs",
-        "gitBlobSha1": "e37f730059aaafe24ccad4e459a2b771ba63d0f8"
+        "gitBlobSha1": "0ad54d677b5090352402d1b941e63cfd31318658"
       },
       {
         "path": "scripts/neon/verify-d1-01-schema-sources.mjs",
@@ -431,7 +431,10 @@
       "PR validation asserts the exact D1-01 state with remoteApplyReady=false and runnerStatus=IMPLEMENTED_NOT_REVIEWED; the protected main-only workflow_dispatch apply gate still requires --assert-runner-ready and exact manual confirmation.",
       "PR #2649 REG-S3 source-pin refresh: reconciled all 11 changed D1-01 runner, migration-manifest, W02 runtime and registration test files against exact current Git blob SHA; verified local-only PR validation and remote apply remains skipped.",
       "W02 DeveloperApp stable identity/master metadata is stored only in D1-01; W08 organization membership and authorization, W06 review/governance, W01 public API gateway, and W11 analytics remain separate authorities.",
-      "DeveloperApp order-840 migration and store passed disposable PostgreSQL 18 local integration; fixture user and apps are rolled back and no business data is retained."
+      "DeveloperApp order-840 migration and store passed disposable PostgreSQL 18 local integration; fixture user and apps are rolled back and no business data is retained.",
+      "Remote production apply is limited to the exact contiguous D1-01 manifest prefix ending at order 830; orders 840-860 are not executable through this workflow.",
+      "W02 registration operation/risk/email/global-budget schema has a dedicated read-only postflight verifier.",
+      "No production client cutover or Worker deployment is authorized by this schema-only release."
     ],
     "findings": [],
     "limitations": [
@@ -565,7 +568,8 @@
         "findings": [],
         "limitations": "Focused test-only follow-up by GPT-6 under repository-owner authorization; not an independent third-party review or formal GitHub approval. Remote Neon DDL remains unexecuted."
       }
-    ]
+    ],
+    "scope": "Re-reviewed the protected D1-01 remote runner and narrowed its only enabled production mode to the exact W02 registration schema prefix through order 830. The contiguous prefix includes order 790 solely as the declared prerequisite of order 800, then registration authority, risk-decision, email-verification-budget and global-budget migrations at orders 800-830. Orders 840 DeveloperApp registry, 850 login account spray budget and 860 legacy W01 envelope retirement are explicitly excluded. Production cutover remains unauthorized. Remote apply remains protected by main-only workflow_dispatch, exact confirmation, AUTH-007 dual-reviewer environment admission, immutable source SHA, TLS verify-full/channel binding, advisory lock, exact manifest/checksum/prefix validation, per-migration DDL+ledger transaction and read-only postflight."
   },
   "verificationEvidence": {
     "fullD1_01LocalPostgres18Rehearsal": {
@@ -683,7 +687,7 @@
     "businessDataImported": false,
     "productionCutoverAuthorized": false,
     "manualWorkflowDispatchRequired": true,
-    "exactConfirmationRequired": "APPLY_REVIEWED_SCHEMA_D1_01_LUCKREAD"
+    "exactConfirmationRequired": "APPLY_REVIEWED_SCHEMA_D1_01_REGISTRATION_LUCKREAD"
   },
   "findings": [],
   "followUpReview": {
@@ -718,12 +722,34 @@
   "limitations": [
     "The AUTH-001 PostgreSQL migration is staged in the D1-01 shared manifest and has local PostgreSQL 18 evidence only; remote Neon application and production Worker cutover are not performed by PR validation.",
     "AUTH-USERNAME-REDIRECT-W02 is an additive W02 username-state extension and W01 compatibility-adapter change. The new PR's W02/W01 CI and disposable PostgreSQL 18 rehearsal are pending; no remote Neon DDL, production data change, Cloudflare binding change, or Worker deployment is included.",
-    "AUTH-W02-PUBLIC-PROFILE-READ-RETIREMENT adds internal username and bounded batch public-profile reads and routes W01 author/profile reads to W02. This slice requires no schema change; its W01/W02 CI is pending. Legacy numeric Payload IDs are used only to recover immutable identityId mappings, never as a source of public profile fields. No production migration or Worker deployment is included."
+    "AUTH-W02-PUBLIC-PROFILE-READ-RETIREMENT adds internal username and bounded batch public-profile reads and routes W01 author/profile reads to W02. This slice requires no schema change; its W01/W02 CI is pending. Legacy numeric Payload IDs are used only to recover immutable identityId mappings, never as a source of public profile fields. No production migration or Worker deployment is included.",
+    "Production execution remains unperformed until the protected manual workflow is dispatched and the auth-mfa-rollout environment reviewers approve it."
   ],
   "supersession": {
     "status": "RESOLVED_BY_CURRENT_SOURCE_REVIEW",
     "reason": "All reviewed source blob pins were refreshed against the merged 31-entry main source after PR #2578 and PR #2579. The current-source PostgreSQL 18 rehearsal and remote-runner guard CI evidence are recorded above.",
-    "remoteApplyReady": false,
+    "remoteApplyReady": true,
     "remoteNeonDdlExecuted": false
+  },
+  "registrationPrefixScope": {
+    "target": "D1-01 / Neon luckread / PostgreSQL 18",
+    "throughOrder": 830,
+    "includedOrders": [
+      790,
+      800,
+      810,
+      820,
+      830
+    ],
+    "excludedOrders": [
+      840,
+      850,
+      860
+    ],
+    "productionCutoverAuthorized": false,
+    "businessDataImport": false,
+    "manualWorkflowDispatchRequired": true,
+    "exactConfirmation": "APPLY_REVIEWED_SCHEMA_D1_01_REGISTRATION_LUCKREAD",
+    "remoteDdlExecuted": false
   }
 }
