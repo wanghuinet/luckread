@@ -393,7 +393,7 @@ async function verifyOwnerSchemaState(client, prefixEntries, sqlById) {
   if (payload.rows.length !== 1 || payload.rows[0].name !== expectedPayloadName) {
     fail('W01 Payload migration ledger must contain exactly the committed baseline migration')
   }
-  return { tableCount: expected.length, businessTableRowCounts: rowCounts, identityTableRowCounts, preservedExistingBusinessTableRowCounts }
+  return { tableCount: expected.length, businessTableRowCounts: rowCounts, identityTableRowCounts: identityRowCounts, preservedExistingBusinessTableRowCounts }
 }
 
 async function verifyLedgerSchema(client) {
