@@ -52,7 +52,7 @@ test('allows an exact manifest-prefix stop only in local rehearsal mode', () => 
   )
   assert.throws(
     () => resolveLocalStopAfterOrder(['--stop-after-order=100', '--stop-after-order=200'], true, manifestEntries),
-    /only be supplied once/,
+    /only once/,
   )
   assert.throws(
     () => resolveLocalStopAfterOrder(['--stop-after-order=100'], false, manifestEntries),
