@@ -28,6 +28,7 @@ export type RegistrationOperationRouteRuntime = {
   pool: Parameters<typeof consumeGlobalRegistrationBudget>[0]
   registrationOperationStore: RegistrationOperationStore
   registrationRollbackStore: RegistrationRollbackStore
+  ensureBaseRole: (userId: string) => Promise<void>
   registrationConsentWriter: RegistrationConsentWriter
 }
 
@@ -327,6 +328,7 @@ export async function handleRegistrationOperationRequest(
           body: { email: body.identity, username: body.username, password: body.credential },
           authHandler,
           store: runtime.registrationRollbackStore,
+          ensureBaseRole: runtime.ensureBaseRole,
         })
         return {
           userId: identity.userId,
