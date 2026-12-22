@@ -175,15 +175,22 @@ function runChildProcess(mode: 'commit-ack-lost' | 'recover', env: NodeJS.Proces
  * a new process then claims the expired lease, reuses the journaled identity,
  * retries the same Consent ID idempotently and completes the operation.
  */
-export async function runRegistrationRecoveryProcessRehearsal(url: string): Promise<{
-  processRestarted: true
-  commitAckLostAfterCommit: true
-  identityReused: true
-  consentExactlyOnce: true
-  recoveredGeneration: number
-}> {
+export async function runRegistrationRecoveryProcessRehearsal(url: string): Promise<
+  | { status: 'PASS'; processRestarted: true; commitAckLostAfterCommit: true; identityReused: true; consentExactlyOnce: true; recoveredGeneration: number }
+  | { status: 'SKIPPED_W02_SCHEMA_ONLY'; reason: string }
+> {
   assertDisposableDatabase(url)
   const pool = new Pool({ connectionString: url, max: 4 })
+  const consentTable = await pool.query<{ table_name: string | null }>(
+    "SELECT to_regclass('public.consents')::text AS table_name",
+  )
+  if (!consentTable.rows[0]?.table_name) {
+    await pool.end()
+    return {
+      status: 'SKIPPED_W02_SCHEMA_ONLY',
+      reason: 'W02-only schema rehearsal does not apply the historical W01 order-760 consents table; the full D1-01 manifest rehearsal runs this scenario after order 760.',
+    }
+  }
   const userId = 'w02-process-recovery-' + randomUUID()
   const idempotencyKey = 'registration-process-recovery:' + randomUUID()
   const fingerprint = 'hmac-sha256:k1:' + 'a'.repeat(64)
@@ -267,6 +274,7 @@ export async function runRegistrationRecoveryProcessRehearsal(url: string): Prom
     assert(finalUser.rows[0]?.count === '1', 'recovery must not create a duplicate W02 identity')
 
     return {
+      status: 'PASS',
       processRestarted: true,
       commitAckLostAfterCommit: true,
       identityReused: true,
