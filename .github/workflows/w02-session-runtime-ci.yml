@@ -142,6 +142,7 @@ jobs:
           const expected = [
             ['AUTH_SESSION_READ_LIMITER', '2026100312', 300],
             ['AUTH_SESSION_WRITE_LIMITER', '2026100320', 60],
+            ['AUTH_REGISTRATION_LIMITER', '2026100305', 10],
           ]
           for (const [name, namespaceId, limit] of expected) {
             const binding = actual.get(name)
