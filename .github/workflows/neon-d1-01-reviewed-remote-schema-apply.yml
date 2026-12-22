@@ -99,7 +99,7 @@ jobs:
           node scripts/neon/assert-d1-01-migration-ledger-ready.mjs --expect-blocked
 
   apply:
-    if: ${{ github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main' && github.ref_protected == true && inputs.confirm_target == 'APPLY_REVIEWED_SCHEMA_D1_01_LUCKREAD' }}
+    if: ${{ github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main' && github.ref_protected == true && inputs.confirm_target == 'APPLY_REVIEWED_SCHEMA_D1_01_REGISTRATION_LUCKREAD' }}
     name: Apply reviewed registration schema prefix through order 830 to Neon D1-01 luckread
     runs-on: ubuntu-latest
     environment: auth-mfa-rollout
@@ -112,7 +112,7 @@ jobs:
         run: |
           set -euo pipefail
           test "${GITHUB_REF}" = "refs/heads/main"
-          test "${CONFIRM_TARGET}" = "APPLY_REVIEWED_SCHEMA_D1_01_LUCKREAD"
+          test "${CONFIRM_TARGET}" = "APPLY_REVIEWED_SCHEMA_D1_01_REGISTRATION_LUCKREAD"
 
       - name: Checkout reviewed main
         uses: actions/checkout@v4
@@ -187,7 +187,7 @@ jobs:
           PAYLOAD_SCHEMA_REPORT: artifacts/neon/w01-payload-neon-preflight.json
         run: PAYLOAD_SCHEMA_DATABASE_URL="$NEON_DATABASE_URL_LUCKREAD_VERIFIED" pnpm run neon:schema:verify
 
-      - name: Apply the exact D1-01 manifest through the shared remote runner
+      - name: Apply only the approved W02 registration prefix through order 830
         env:
           D1_01_REMOTE_APPLY_CONFIRMATION: ${{ inputs.confirm_target }}
         run: NEON_DATABASE_URL_LUCKREAD="$NEON_DATABASE_URL_LUCKREAD_VERIFIED" node scripts/neon/run-schema-migrations.mjs --remote-neon --stop-after-order=830
