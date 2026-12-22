@@ -81,10 +81,10 @@ consent_ownership_and_recovery_evidence:
     - path: "contracts/persistence/AUTH-W02-registration-runtime.v1.json"
       finding: "The W02 registration command currently models identity, consent and operation completion as a recoverable multi-step lifecycle; this does not itself prove one atomic transaction with Better Auth user creation."
   required_resolution:
-    - "Approve and document logical ownership and migration stewardship for public.consents; distinguish table owner from historical migration author."
-    - "Reconcile PRIV-002 same-transaction semantics with the W02 identity/consent recovery model, or provide executable atomicity evidence if the same transaction is intended."
-    - "Confirm exact schema, constraints, indexes and retention/withdrawal reader inventory for the existing consent table."
-    - "Keep W01 legacy consent/envelope code and historical rows intact until this reconciliation and S6 cutover gate are approved."
+    - "Logical authority and historical migration provenance are now cross-referenced in docs/architecture/AUTH-REGISTRATION-CONSENT-OWNERSHIP-DECISION.md: W02 is canonical logical writer; W01 remains historical order-760 author; W02 owns future registration-consent schema changes. Operational DB-principal isolation is not established."
+    - "The admitted durable recoverable state-machine fallback is now exercised across two processes on PostgreSQL 18; network-level COMMIT acknowledgement loss and production reconciliation remain unverified."
+    - "Production catalog confirms 16 columns and 14 indexes but no CHECK/FK/additional UNIQUE constraints, triggers or RLS; complete semantic enforcement and retention/withdrawal/erasure acceptance."
+    - "Keep W01 legacy consent/envelope code and historical rows intact until deployed/external readers and rollback obligations are reconciled."
   safety:
     - "No production DDL/DML, migration rewrite, table move, secret/configuration change or deployment performed."
 

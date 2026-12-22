@@ -172,3 +172,10 @@ Audited against main after PR #2694 and PR #2695 were merged. This is source-lev
 - This closes the disposable-PG18 process restart and post-server-COMMIT acknowledgement-loss test gap. It does not simulate network packet/socket loss and does not prove production runtime recovery or operational reconciliation.
 - The test runs only in the full manifest rehearsal after W01 order 760 has created `public.consents`; the W02-only schema workflow safely reports SKIPPED for this scenario because it intentionally omits W01 historical schema.
 - No Neon connection, production DDL/DML, Worker deployment, secret/config mutation or traffic cutover occurred.
+### REG-S1/S2/S6 — consent logical authority and migration provenance decision (2026-12-22)
+
+- Decision: `docs/architecture/AUTH-REGISTRATION-CONSENT-OWNERSHIP-DECISION.md` aligns the existing W02 registration contract with the historical database facts. W02 is the canonical logical writer for `ACCOUNT_REGISTRATION` consent; W01 remains the immutable author of historical migration order 760; future registration-consent schema changes are W02-owned append-only migrations.
+- This does not transfer PostgreSQL object ownership (`neondb_owner`) or change the shared `luckread_runtime` DML ACL. Per-Worker database-principal isolation is not established.
+- The old `AUTH-001-stale-reservation-recovery-contract.v1.json` is retained as historical compatibility evidence for the former W01 implementation and does not override the newer W02 registration contract.
+- The decision does not claim the wider PRIV-002 withdrawal/legal-hold/retention/erasure lifecycle is implemented. Deployed/external readers, rollback clients, semantic DB enforcement and production runtime acceptance remain open.
+- No historical migration rewrite, table move, grant, DDL/DML, secret/config change, deployment or traffic cutover occurred.
