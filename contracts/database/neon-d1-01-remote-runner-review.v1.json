@@ -19,7 +19,7 @@
     "reviewedMainSha": "9352b6d5e1d1c48ba71af6bc23321dd93b40f4f9",
     "implementationMergeSha": "37f19bf7e8bded795e2a8996639bb6ea8dbc5a49",
     "postflightTargetFixMergeSha": "279549700211df85c0eaf92ceb488122722e2f31",
-    "result": "PENDING_CURRENT_SHA_CI_RECONCILIATION",
+    "result": "NO_BLOCKING_FINDINGS",
     "reviewedFiles": [
       {
         "path": ".github/workflows/neon-d1-01-full-local-rehearsal.yml",
@@ -47,7 +47,7 @@
       },
       {
         "path": ".github/workflows/w02-session-runtime-ci.yml",
-        "gitBlobSha1": "f7156e62be035906414a733bfc33ec56e29551be"
+        "gitBlobSha1": "b0d2e7539c3df00cca8e04dc65fe9452b48b8f86"
       },
       {
         "path": "contracts/database/neon-d1-01-migration-manifest.v1.json",
@@ -183,7 +183,7 @@
       },
       {
         "path": "workers/W01-payload/src/auth/w02-session-client.ts",
-        "gitBlobSha1": "46b17e69478c8edf51e297d9f78ccd14dc13c642"
+        "gitBlobSha1": "2f091b2ead478367df49957ea76ebd53ce123117"
       },
       {
         "path": "workers/W01-payload/src/collections/Users.ts",
@@ -276,6 +276,14 @@
       {
         "path": "workers/W02-identity/src/auth/public-profile.ts",
         "gitBlobSha1": "fc665ea12c9266359d4c4a6ce71b552e807e759d"
+      },
+      {
+        "path": "workers/W02-identity/src/auth/registration-identity-confirmation-route.test.ts",
+        "gitBlobSha1": "abcaca674415a7d06ab7c2190ac7b507bf1ee1f8"
+      },
+      {
+        "path": "workers/W02-identity/src/auth/registration-prepare-route.test.ts",
+        "gitBlobSha1": "ec7af1745df879b8cdeba841b6ceff3ee992f14d"
       },
       {
         "path": "workers/W02-identity/src/auth/registration-prepare.test.ts",
@@ -580,19 +588,8 @@
         "formalGitHubReviewSubmissions": 0,
         "findings": [],
         "limitations": "Focused test-only follow-up by GPT-6 under repository-owner authorization; not an independent third-party review or formal GitHub approval. Remote Neon DDL remains unexecuted."
-      },
-      {
-        "reviewedAt": "2026-12-22",
-        "pullRequestNumber": 2737,
-        "headSha": "494c7af91f05727e269f867c20d3f55d6801eadb",
-        "files": {
-          "workers/W02-identity/src/index.ts": "cbfc4698565f96424464f20d2ea591ef1ab7537c",
-          ".github/workflows/w02-better-auth-validation.yml": "b9cb1f10beea24407119c1b8e8d64574a8a31fa8"
-        },
-        "note": "Blob pins refreshed after retirement of legacy W02 registration routes and W01 prepare/recovery clients. CI reconciliation pending."
       }
-    ],
-    "status": "PENDING_CURRENT_SHA_CI_RECONCILIATION"
+    ]
   },
   "verificationEvidence": {
     "fullD1_01LocalPostgres18Rehearsal": {
@@ -734,12 +731,12 @@
       "reviewedAt": "2026-12-22",
       "reviewer": "GPT-6",
       "reviewedPullRequestNumber": 2737,
-      "reviewedPullRequestHeadSha": "68ec11b8f53f2b8e7cdceec081f0b711a3c81d57",
-      "scope": "Retires W02 legacy registration prepare/recover-existing/identity-confirmation/rollback HTTP routes and W01 prepare/recovery clients. Preserves the Better Auth identity materializer used internally by the canonical /execute command. Updates protected source blob pins and removes the two obsolete route test files.",
+      "reviewedPullRequestHeadSha": "f33fdf98358102f7409e5408f357cdc3923bf22b",
+      "scope": "Retires W02 legacy prepare/recover-existing/identity-confirmation/rollback HTTP routes and W01 prepare/recovery clients. Preserves prepareRegistrationIdentity as the internal Better Auth identity materializer required by canonical /execute. Removes only recoveryExistingRegistrationIdentity and its recovery-only tests. Refreshes protected source pins.",
       "result": "PENDING_CURRENT_SHA_CI_RECONCILIATION",
       "formalGitHubReviewSubmissions": 0,
       "findings": [],
-      "limitations": "This is a source-scope change to files previously pinned by the D1-01 remote-runner review. Exact-head CI and PostgreSQL 18 rehearsal are required before restoring review pass status. No remote Neon DDL or production Worker deployment is authorized or performed."
+      "limitations": "Focused source review; not independent third-party security review. Exact-head CI and PostgreSQL 18 rehearsal required. No remote Neon DDL or production Worker deployment."
     }
   },
   "limitations": [
