@@ -9,7 +9,8 @@
   ],
   "vars": {
     "PAYLOAD_DATABASE_DRIVER": "neon",
-    "W11_ANALYTICS_INGEST_ENABLED": "false"
+    "W11_ANALYTICS_INGEST_ENABLED": "false",
+    "REGISTRATION_INGRESS_MODE": "internal"
   },
   "hyperdrive": [
     {
