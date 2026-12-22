@@ -1157,3 +1157,43 @@ legacy_route_retirement_2026_12_22:
   status: "SOURCE_REMOVED_PENDING_EXACT_HEAD_CI"
   canonical_w01_to_w02: "POST /internal/auth/registration/execute"
   note: "W01 legacy prepare/recovery client exports and all four W02 legacy registration HTTP routes removed in PR #2737. Production Workers remain old deployed versions; this is source evidence only."
+
+
+direct_cloudflare_worker_route_domain_api_evidence_2026_12_22:
+  status: "DIRECT_API_INVENTORY_RECORDED; CLIENT_AND_CALLER_IDENTITY_REMAINS_UNKNOWN"
+  source_pr:
+    number: 2735
+    merged: true
+    merge_sha: "1e2f3a11a83d38ab10ce985e8e12dad11efe71fd"
+    tested_head_sha: "58d8ca86031cab6cf601b39c51b60bdcf4eb2f45"
+    required_checks:
+      - "Lightweight admission and overlap check: SUCCESS"
+      - "Rehearse ordered W01-W02-W07-W08 schema on disposable PostgreSQL 18: SUCCESS"
+  cloudflare_read_only_api_findings:
+    zone_worker_routes:
+      result_count: 0
+      scope: "GET /zones/{zone_id}/workers/routes"
+    worker_custom_domains:
+      result_count: 7
+      enabled_hostnames:
+        - "luckread.com"
+        - "www.luckread.com"
+        - "api.luckread.com"
+        - "mp.luckread.com"
+        - "sso.luckread.com"
+        - "img.luckread.com"
+        - "video.luckread.com"
+      service_mapping: "All seven enabled custom domains map to luckread-w01-payload."
+      filtered_service_counts:
+        W01: 7
+        W02: 0
+        W08: 0
+  interpretation:
+    - "Zone Worker Routes and Worker Custom Domains are distinct Cloudflare resources; zero Worker Routes does not mean zero public Worker hostnames."
+    - "The seven domains establish configured public hostname mapping to W01, not DNS/proxy completeness, path-level routing, request traffic, or client identity."
+    - "This read-only API evidence does not resolve deployed App/H5/Web build versions or external W02 callers."
+  safety:
+    methods: "GET only"
+    changed: false
+    secret_values_read: false
+    database_or_worker_mutation: false
