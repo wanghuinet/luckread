@@ -212,7 +212,7 @@ async function main() {
     process.exitCode = 1
     return
   }
-  process.stdout.write('REGISTRATION_RUNTIME_DEPLOY_PREFLIGHT=PASS; secret_values_read=false; remote_settings_changed=false\n')
+  process.stdout.write(JSON.stringify({ status: 'REGISTRATION_RUNTIME_DEPLOY_PREFLIGHT_PASS', plannedBindings: result.plannedBindings, secretValuesRead: false, remoteSettingsChanged: false }) + '\n')
 }
 
 if (process.argv[1] && import.meta.url === new URL(`file://${path.resolve(process.argv[1])}`).href) {
