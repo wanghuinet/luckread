@@ -69,6 +69,8 @@ describe('registration ingress gate', () => {
       expect(source).toContain("request.headers.get('x-luckread-internal-registration-token')")
       expect(source).toContain('if (!ingress.allowed)')
     }
+    expect(resendRoute).toContain("upstreamHeaders.delete('x-luckread-internal-registration-token')")
+    expect(resendRoute.indexOf("upstreamHeaders.delete('x-luckread-internal-registration-token')")).toBeLessThan(resendRoute.indexOf('proxyBetterAuth('))
     expect(registrationRoute.indexOf('if (!ingress.allowed)')).toBeLessThan(registrationRoute.indexOf("enforceAuthRateLimit(request, 'AUTH_REGISTER_LIMITER'"))
     expect(resendRoute.indexOf('if (!ingress.allowed)')).toBeLessThan(resendRoute.indexOf("enforceAuthRateLimit(request, 'AUTH_REGISTER_LIMITER'"))
   })
