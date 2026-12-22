@@ -1,4 +1,5 @@
 import fs from 'node:fs'
+import { resolve } from 'node:path'
 import { describe, expect, it } from 'vitest'
 import { evaluateRegistrationIngressGate } from '../../src/auth/registration-ingress-gate'
 
@@ -62,8 +63,8 @@ describe('registration ingress gate', () => {
   })
 
   it('protects both registration creation and verification resend routes with the same ingress gate', () => {
-    const registrationRoute = fs.readFileSync(new URL('../../src/app/auth/register/route.ts', import.meta.url), 'utf8')
-    const resendRoute = fs.readFileSync(new URL('../../src/app/api/v1/auth/verification/send/route.ts', import.meta.url), 'utf8')
+    const registrationRoute = fs.readFileSync(resolve(process.cwd(), 'src/app/auth/register/route.ts'), 'utf8')
+    const resendRoute = fs.readFileSync(resolve(process.cwd(), 'src/app/api/v1/auth/verification/send/route.ts'), 'utf8')
     for (const source of [registrationRoute, resendRoute]) {
       expect(source).toContain('evaluateRegistrationIngressGate')
       expect(source).toContain("request.headers.get('x-luckread-internal-registration-token')")
@@ -76,7 +77,7 @@ describe('registration ingress gate', () => {
   })
 
   it('keeps the production W01 Wrangler config in internal-only registration mode', () => {
-    const config = JSON.parse(fs.readFileSync(new URL('../../wrangler.neon.jsonc', import.meta.url), 'utf8'))
+    const config = JSON.parse(fs.readFileSync(resolve(process.cwd(), 'wrangler.neon.jsonc'), 'utf8'))
     expect(config.vars.REGISTRATION_INGRESS_MODE).toBe('internal')
   })
 })
