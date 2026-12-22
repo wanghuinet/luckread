@@ -303,3 +303,22 @@ supplemental_w01_runtime_retirement_2026_12_22:
     worker_deployed: false
     secrets_or_bindings_changed: false
     traffic_changed: false
+
+zero_legacy_data_launch_decision_2026_12_22:
+  decision: "NO_LEGACY_BUSINESS_DATA_MIGRATION_OR_COMPATIBILITY"
+  supersedes:
+    - "Historical registration envelope replay/retention as a launch requirement"
+    - "W01 legacy persistence/rehearsal dependency as a retirement blocker"
+    - "Migration/import/backfill of old users, profiles, sessions, registration records, or outbox business payloads"
+  required_disposition:
+    - "No old account or business data is imported into the new registration system."
+    - "Registration tests use only freshly generated synthetic identities in disposable environments and remove their own rows."
+    - "W01 registration persistence, old envelope replay, and its historical rehearsal harness stay removed."
+    - "W02 accepts only versioned HMAC-SHA256 k1 registration fingerprints; unkeyed legacy SHA-256 matching is removed."
+    - "D1-01 order 860 is a schema cleanup migration for the obsolete envelope table/function, not a business-data migration."
+    - "Applied migration artifacts and append-only ledger remain immutable schema provenance."
+    - "Before order 860 production apply, perform read-only row-count/dependency checks; unexpected rows block cleanup and must not be migrated."
+    - "Consent schema and W02 writer remain; no old consent rows are imported. Existing rows require classification against legal hold/retention before any deletion."
+  acceptance_mode: "FRESH_EMPTY_SCHEMA_AND_NEW_SYNTHETIC_IDENTITIES_ONLY"
+  production_mutation_authorized: false
+  status: "DECISION_RECORDED_IMPLEMENTATION_AND_CLEAN_SYSTEM_ACCEPTANCE_PENDING"
