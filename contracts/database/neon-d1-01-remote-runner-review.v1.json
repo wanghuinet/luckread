@@ -27,7 +27,7 @@
       },
       {
         "path": ".github/workflows/neon-d1-01-migration-ledger.yml",
-        "gitBlobSha1": "2d217f095d1d452fe02e2ea0d10d0b15d8379ad9"
+        "gitBlobSha1": "32d3e49f0deaf8363604801c941b1d7ef5e2d09f"
       },
       {
         "path": ".github/workflows/neon-d1-01-reviewed-remote-schema-apply.yml",
