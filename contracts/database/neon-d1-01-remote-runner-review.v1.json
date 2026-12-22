@@ -23,7 +23,7 @@
     "reviewedFiles": [
       {
         "path": ".github/workflows/neon-d1-01-full-local-rehearsal.yml",
-        "gitBlobSha1": "d6e27f6615faea4a3ebe31ec6844ac7920cce64b"
+        "gitBlobSha1": "66e1bbbe8b8004d5b65e68e661237a56caa070b6"
       },
       {
         "path": ".github/workflows/neon-d1-01-migration-ledger.yml",
@@ -39,19 +39,27 @@
       },
       {
         "path": ".github/workflows/neon-w01-payload-postgres-runtime-rehearsal.yml",
-        "gitBlobSha1": "fdca289456414d6b3fbae3632c422bd0fa5c68a7"
+        "gitBlobSha1": "c73a7ff705834b3392775914ce7a3760686dd90c"
       },
       {
         "path": ".github/workflows/w01-auth-me-import-verification.yml",
         "gitBlobSha1": "e54207964ebaf1b9e2c528cf06be5dc46daa1788"
       },
       {
+        "path": ".github/workflows/w02-better-auth-validation.yml",
+        "gitBlobSha1": "b9cb1f10beea24407119c1b8e8d64574a8a31fa8"
+      },
+      {
         "path": ".github/workflows/w02-session-runtime-ci.yml",
         "gitBlobSha1": "f7156e62be035906414a733bfc33ec56e29551be"
       },
       {
+        "path": "contracts/capability/feature-entity-persistence-registry.v1.json",
+        "gitBlobSha1": "422f49dc5961777ea9547e55e5320b0084fee03d"
+      },
+      {
         "path": "contracts/database/neon-d1-01-migration-manifest.v1.json",
-        "gitBlobSha1": "23d0ea2a3d143178d2ab10aaa26f9df1a65c2450"
+        "gitBlobSha1": "848df47ab6e7c1439cc00436e4b22a0066343656"
       },
       {
         "path": "contracts/database/neon-d1-01-schema-sources.v1.json",
@@ -66,8 +74,28 @@
         "gitBlobSha1": "8e0ed38ab3d30fa9994a80cb0361f914bf51f5f0"
       },
       {
+        "path": "contracts/entity/DEVELOPER-APP-ENTITY-CONTRACT.v1.json",
+        "gitBlobSha1": "53e66644af6c37c255dc4b2787c9da923bf9f896"
+      },
+      {
+        "path": "contracts/entity/entity-catalog.v1.json",
+        "gitBlobSha1": "562a0d486d67952c7adea9dfa654f26b17531eb2"
+      },
+      {
+        "path": "contracts/entity/entity-field-contract.v1.json",
+        "gitBlobSha1": "a9ae8d3add5629a4e9789e2fccfe34b7bce2b5a7"
+      },
+      {
+        "path": "contracts/entity/entity-implementation-evidence.v1.json",
+        "gitBlobSha1": "e2486e60ad5610ba790c14a56c615c6a4aa2e873"
+      },
+      {
         "path": "contracts/persistence/AUTH-001-stale-reservation-recovery-contract.v1.json",
         "gitBlobSha1": "f29e595ef9f1ef7df78a528217edef5fc0f590d7"
+      },
+      {
+        "path": "contracts/persistence/DEVELOPER-APP-D1-01-persistence.v1.json",
+        "gitBlobSha1": "80d84073c022c693dc11ff0286c06b6112fd0838"
       },
       {
         "path": "contracts/security/username-reservation-policy.v1.json",
@@ -98,12 +126,20 @@
         "gitBlobSha1": "90a896ce68d6eef7094ff2b2e7fe9f0a582f88cc"
       },
       {
+        "path": "scripts/neon/assert-d1-01-runtime-schema-ready.mjs",
+        "gitBlobSha1": "67dc5bff18b10576ce5e86bbc39896424c45ca5a"
+      },
+      {
+        "path": "scripts/neon/assert-d1-01-runtime-schema-ready.test.mjs",
+        "gitBlobSha1": "b11b8181e373d2bd52088506423f2dad97e742ac"
+      },
+      {
         "path": "scripts/neon/assert-d1-01-schema-apply-admission.mjs",
         "gitBlobSha1": "e23455cdf2ffee4d3f35e5b37fc6d30572319284"
       },
       {
         "path": "scripts/neon/d1-01-migration-manifest.mjs",
-        "gitBlobSha1": "865b62aadf6ca7575fb52ec237a6e8ee6dd1d106"
+        "gitBlobSha1": "8b9341d67278647000e8dd6f48fdc948745ac388"
       },
       {
         "path": "scripts/neon/d1-01/0001_schema_migration_ledger.sql",
@@ -138,12 +174,12 @@
         "gitBlobSha1": "20cdb1827d4f653691f277ccff6da94e770fd21d"
       },
       {
-        "path": "scripts/w02-username-change-migration-static-audit.mjs",
-        "gitBlobSha1": "c1774820cc0db1ad08d04e61215dfbe4f7166462"
+        "path": "scripts/neon/verify-d1-01-schema-sources.mjs",
+        "gitBlobSha1": "fdad2ee61b342f94c98c2da68a35ca2087d90adf"
       },
       {
-        "path": "workers/W01-payload/scripts/neon/rehearse-auth001-registration-neon-postgres-runtime.mjs",
-        "gitBlobSha1": "687765c1f45c56e530a83cb2559c1f778119128c"
+        "path": "scripts/w02-username-change-migration-static-audit.mjs",
+        "gitBlobSha1": "c1774820cc0db1ad08d04e61215dfbe4f7166462"
       },
       {
         "path": "workers/W01-payload/src/app/(payload)/api/users/me/username/route.ts",
@@ -166,22 +202,6 @@
         "gitBlobSha1": "fdd925b2ec1a99757c519b782f7eba256ff00975"
       },
       {
-        "path": "workers/W01-payload/src/auth/registration-fingerprint-env.d.ts",
-        "gitBlobSha1": "f5a945823028672e5336c1deedc07ec9048dea76"
-      },
-      {
-        "path": "workers/W01-payload/src/auth/registration-fingerprint.test.ts",
-        "gitBlobSha1": "19d7392ed7e6b2e52846e56d5728985e99e69262"
-      },
-      {
-        "path": "workers/W01-payload/src/auth/registration-fingerprint.ts",
-        "gitBlobSha1": "0c6f1c73f757f0cc8516502bfca041a245670862"
-      },
-      {
-        "path": "workers/W01-payload/src/auth/registration-persistence.ts",
-        "gitBlobSha1": "98f611c64c4238b0b842330a22b3f8b88b6f3629"
-      },
-      {
         "path": "workers/W01-payload/src/auth/w02-session-client.ts",
         "gitBlobSha1": "46b17e69478c8edf51e297d9f78ccd14dc13c642"
       },
@@ -200,10 +220,6 @@
       {
         "path": "workers/W01-payload/src/neon-postgres-migrations-d1-01/0001_w01_auth001_registration_batch.sql",
         "gitBlobSha1": "849545097a33ccebcc28b6fdddc340cbbde9a0d2"
-      },
-      {
-        "path": "workers/W01-payload/src/neon-postgres-migrations-d1-01/0002_w01_auth001_stale_reservation_lease.sql",
-        "gitBlobSha1": "2571291da6734793e469c7e0bc9fac954852a928"
       },
       {
         "path": "workers/W01-payload/src/types/pg.d.ts",
@@ -252,6 +268,10 @@
       {
         "path": "workers/W02-identity/package.json",
         "gitBlobSha1": "59228551d4dc36949755464086138912dcae5d41"
+      },
+      {
+        "path": "workers/W02-identity/scripts/neon/developer-app-registry-postgres-runtime-rehearsal.ts",
+        "gitBlobSha1": "b473eb0bbdbe6d9cf344eff1d402fe4758739332"
       },
       {
         "path": "workers/W02-identity/scripts/neon/generate-username-change-state-postgres-migration.mjs",
@@ -326,6 +346,22 @@
         "gitBlobSha1": "3c9aa57d85392dfe680da633733052c01b02d584"
       },
       {
+        "path": "workers/W02-identity/src/neon-postgres-migrations/0016_developer_app_registry.sql",
+        "gitBlobSha1": "f4b14513a2a519d3fe673b78926641d745b75413"
+      },
+      {
+        "path": "workers/W02-identity/src/neon-postgres-migrations/0018_retire_legacy_w01_registration_envelopes.sql",
+        "gitBlobSha1": "b700d7be10af5e6f75063021107dc57d352e52bf"
+      },
+      {
+        "path": "workers/W02-identity/src/neon/developer-app-registry-postgres.test.ts",
+        "gitBlobSha1": "f5adf7f155b2c82d08db7bd9c84f0c3a47b8deb2"
+      },
+      {
+        "path": "workers/W02-identity/src/neon/developer-app-registry-postgres.ts",
+        "gitBlobSha1": "76d0b307fabdfdc74a9ae737457a7e9cfd00a3a9"
+      },
+      {
         "path": "workers/W02-identity/src/neon/registration-operation-postgres.ts",
         "gitBlobSha1": "1320b24201eb706c5374d4cc2c002b4a637236a9"
       },
@@ -342,6 +378,10 @@
         "gitBlobSha1": "b69389826cbc02a4722f83a8c97e42dbe966e86b"
       },
       {
+        "path": "workers/W07-subscription-commerce/scripts/neon/verify-d1-01-membership-postgres-schema.sql",
+        "gitBlobSha1": "fecfebcd1a530cb8a067395662b07b8fce564392"
+      },
+      {
         "path": "workers/W08-creator/README-neon-postgres-schema.md",
         "gitBlobSha1": "d8b334eced64a3b8435f5c8748bca19bcd1f7482"
       },
@@ -354,68 +394,12 @@
         "gitBlobSha1": "9a2d5d808e35169619f8e95a023e43bdc72e3179"
       },
       {
+        "path": "workers/W08-creator/scripts/neon/verify-d1-01-creator-postgres-schema.sql",
+        "gitBlobSha1": "06e94c840ae702ee971392487b0c8f6dc62d10a2"
+      },
+      {
         "path": "workers/W08-creator/src/neon-postgres-migrations/0001_w08_d1_01_creator_authorization.sql",
         "gitBlobSha1": "ef682b09266b70a6c4be6c53e03adbb888938581"
-      },
-      {
-        "path": "scripts/neon/verify-d1-01-schema-sources.mjs",
-        "gitBlobSha1": "fdad2ee61b342f94c98c2da68a35ca2087d90adf"
-      },
-      {
-        "path": "scripts/neon/assert-d1-01-runtime-schema-ready.test.mjs",
-        "gitBlobSha1": "60a686b45d365f13782efdde8c182580bf1311d0"
-      },
-      {
-        "path": "workers/W02-identity/src/neon/developer-app-registry-postgres.ts",
-        "gitBlobSha1": "76d0b307fabdfdc74a9ae737457a7e9cfd00a3a9"
-      },
-      {
-        "path": "workers/W02-identity/src/neon/developer-app-registry-postgres.test.ts",
-        "gitBlobSha1": "f5adf7f155b2c82d08db7bd9c84f0c3a47b8deb2"
-      },
-      {
-        "path": "workers/W02-identity/src/neon-postgres-migrations/0016_developer_app_registry.sql",
-        "gitBlobSha1": "f4b14513a2a519d3fe673b78926641d745b75413"
-      },
-      {
-        "path": "workers/W02-identity/scripts/neon/developer-app-registry-postgres-runtime-rehearsal.ts",
-        "gitBlobSha1": "b473eb0bbdbe6d9cf344eff1d402fe4758739332"
-      },
-      {
-        "path": "workers/W07-subscription-commerce/scripts/neon/verify-d1-01-membership-postgres-schema.sql",
-        "gitBlobSha1": "8a0b48c9e33ae80246a87527e3088efa017c7ef1"
-      },
-      {
-        "path": "workers/W08-creator/scripts/neon/verify-d1-01-creator-postgres-schema.sql",
-        "gitBlobSha1": "159ecd14c877e2a763262182db9729b20a877630"
-      },
-      {
-        "path": "contracts/entity/DEVELOPER-APP-ENTITY-CONTRACT.v1.json",
-        "gitBlobSha1": "53e66644af6c37c255dc4b2787c9da923bf9f896"
-      },
-      {
-        "path": "contracts/entity/entity-catalog.v1.json",
-        "gitBlobSha1": "562a0d486d67952c7adea9dfa654f26b17531eb2"
-      },
-      {
-        "path": "contracts/entity/entity-field-contract.v1.json",
-        "gitBlobSha1": "a9ae8d3add5629a4e9789e2fccfe34b7bce2b5a7"
-      },
-      {
-        "path": "contracts/persistence/DEVELOPER-APP-D1-01-persistence.v1.json",
-        "gitBlobSha1": "80d84073c022c693dc11ff0286c06b6112fd0838"
-      },
-      {
-        "path": "contracts/capability/feature-entity-persistence-registry.v1.json",
-        "gitBlobSha1": "422f49dc5961777ea9547e55e5320b0084fee03d"
-      },
-      {
-        "path": ".github/workflows/w02-better-auth-validation.yml",
-        "gitBlobSha1": "b9cb1f10beea24407119c1b8e8d64574a8a31fa8"
-      },
-      {
-        "path": "contracts/entity/entity-implementation-evidence.v1.json",
-        "gitBlobSha1": "e2486e60ad5610ba790c14a56c615c6a4aa2e873"
       }
     ],
     "controlsChecked": [
