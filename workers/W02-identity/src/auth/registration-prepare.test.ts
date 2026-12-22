@@ -215,3 +215,4 @@ describe('W02 single-RPC registration identity preparation', () => {
     })).rejects.toMatchObject({ code: 'CONFLICT' })
     expect(authHandler).toHaveBeenCalledTimes(2)
   })
+})
