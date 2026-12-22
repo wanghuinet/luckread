@@ -3,7 +3,7 @@ const PREFIX = 'hmac-sha256:k1:'
 
 export type RegistrationPayloadFingerprints = Readonly<{
   current: string
-  }>
+}>
 
 const toHex = (value: ArrayBuffer): string =>
   Array.from(new Uint8Array(value), (byte) => byte.toString(16).padStart(2, '0')).join('')
