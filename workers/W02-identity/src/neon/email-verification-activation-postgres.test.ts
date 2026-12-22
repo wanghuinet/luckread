@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from 'vitest'
-import type { Pool, PoolClient } from 'pg'
+import type { Pool } from 'pg'
 
 import { AccountStateTransitionError } from '../account/account-state-transition.js'
 import { activateEmailVerifiedAccountPostgres } from './email-verification-activation-postgres.js'
