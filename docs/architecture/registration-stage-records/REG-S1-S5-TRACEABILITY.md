@@ -164,3 +164,11 @@ Audited against main after PR #2694 and PR #2695 were merged. This is source-lev
 - Ownership is split across layers: W02 current logical registration writer; W01 historical migration author/manifest owner at order 760; `neondb_owner` physical PostgreSQL owner; `luckread_runtime` shared DML role. Shared ACL does not prove logical ownership or migration stewardship transfer. No transfer is approved by this evidence PR.
 - Next required work: reviewed ownership/lifecycle/rollback crosswalk; design and disposable PostgreSQL tests for DB-level consent semantic enforcement; retention/erasure workflow evidence; deployed/external reader inventory.
 - Safety: SELECT-only catalog/count queries. No consent values, grants, schema, secrets, Worker deployment or production data were changed.
+### REG-S2 — separate-process consent commit-acknowledgement recovery (2026-12-22)
+
+- PR #2718 merged as `2ca9c4fd7195e4cd03fb8df6766e7df437bda963`; exact tested head `9483f6fd852eb646955ef46bae7cc4661ed84e32`; full local PostgreSQL 18 workflow `50935154928` succeeded.
+- The first independent Node process created and journaled one synthetic W02 identity, then committed Consent in a real PostgreSQL transaction. The test client deliberately dropped the successful COMMIT acknowledgement after the server-side commit, and the process exited while the durable operation remained `IDENTITY_CREATED`.
+- A second independent Node process took over the expired lease as generation 2, reused the exact journaled identity ID, retried the same Consent record idempotently, and completed the operation. Assertions: one user, one consent, stable identity ID, final `COMPLETED`, generation 2.
+- This closes the disposable-PG18 process restart and post-server-COMMIT acknowledgement-loss test gap. It does not simulate network packet/socket loss and does not prove production runtime recovery or operational reconciliation.
+- The test runs only in the full manifest rehearsal after W01 order 760 has created `public.consents`; the W02-only schema workflow safely reports SKIPPED for this scenario because it intentionally omits W01 historical schema.
+- No Neon connection, production DDL/DML, Worker deployment, secret/config mutation or traffic cutover occurred.
