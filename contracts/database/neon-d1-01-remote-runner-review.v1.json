@@ -23,7 +23,7 @@
     "reviewedFiles": [
       {
         "path": ".github/workflows/neon-d1-01-full-local-rehearsal.yml",
-        "gitBlobSha1": "8bd1edacc3ad0c228eb69c5aacace751090904bb"
+        "gitBlobSha1": "c951127b45b5a0a3ac0a9d291a5e170e0d1d4191"
       },
       {
         "path": ".github/workflows/neon-d1-01-migration-ledger.yml",
@@ -111,7 +111,7 @@
       },
       {
         "path": "scripts/neon/d1-01/verify-combined-local-rehearsal.mjs",
-        "gitBlobSha1": "363621643b993ef60e5245831a454988a1a0a891"
+        "gitBlobSha1": "468bc60227c2cfed62d513d2ca2128607b9343ae"
       },
       {
         "path": "scripts/neon/plan-d1-01-schema-migrations.mjs",
@@ -552,6 +552,18 @@
         "formalGitHubReviewSubmissions": 0,
         "findings": [],
         "limitations": "Focused source-pin reconciliation for the two REG-S5 files only; not a third-party security review. Remote Neon DDL remains unexecuted; no production data, Worker deployment, or Cloudflare configuration was changed."
+      },
+      {
+        "reviewedAt": "2026-12-22",
+        "reviewer": "GPT-6",
+        "reviewedMainSha": "4f27cf955e26b243923f25db92a11825396e1831",
+        "reviewedPullRequestNumber": 2714,
+        "reviewedPullRequestHeadSha": "30df231a777a3d9bf1d111536eb76f24eabb10f0",
+        "scope": "Focused follow-up review of PR #2714. The workflow change adds only the LuckRead registration contract and REG-S1 through REG-S6 evidence files to the existing full disposable PostgreSQL 18 rehearsal path filters, so contract/stage evidence changes cannot pass with documentation-only checks. The verifier change replaces the stale literal 'thirty-eight' ledger-row diagnostic with manifest.entries.length; the manifest validator still enforces exactly 39 entries, and the verifier still compares every ordered ledger row, migration ID/order/owner/kind, artifact and manifest checksum, source SHA and runner version. Neither change alters migration SQL, target selection, credentials, remote runner behavior, database operations, production authorization, or Cloudflare deployment.",
+        "result": "NO_BLOCKING_FINDINGS_SOURCE_PINS_REFRESHED",
+        "formalGitHubReviewSubmissions": 0,
+        "findings": [],
+        "limitations": "Focused GPT-6 review under repository-owner authorization; not an independent third-party review or formal GitHub approval. The full local PostgreSQL 18 rehearsal passed on the prior exact PR implementation head 41476b7b6d73bf8e46dccf5dcb7dc1bd5faa447b. CI must rerun on the final source-pinned PR head. Remote Neon DDL remains separately protected and unexecuted."
       }
     ]
   },
