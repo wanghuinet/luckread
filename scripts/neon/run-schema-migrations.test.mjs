@@ -2,6 +2,7 @@ import assert from 'node:assert/strict'
 import test from 'node:test'
 import {
   assertManifestPrefixRows,
+  assertPreservedExistingBusinessTableCounts,
   classifyOwnerTables,
   enforceVerifiedNeonConnectionString,
   extractSqlEffects,
@@ -213,14 +214,55 @@ test('rejects ledger rows that are missing, reordered, unknown or checksum-drift
 })
 
 
-test('separates Better Auth identity tables from business tables during schema-only preflight', () => {
+test('separates identity, empty business and explicitly preserved existing business tables', () => {
   assert.deepEqual(
     classifyOwnerTables([
-      'account', 'payload_migrations', 'redirects', 'session', 'user', 'users', 'verification',
+      'account', 'auth_registration_envelopes', 'payload_migrations',
+      'redirects', 'role_assignments', 'role_authorization_versions',
+      'session', 'user', 'users', 'verification',
     ]),
     {
       identityTables: ['account', 'session', 'user', 'verification'],
+      preservedExistingBusinessTables: [
+        'auth_registration_envelopes', 'role_assignments', 'role_authorization_versions',
+      ],
       businessTables: ['redirects', 'users'],
     },
+  )
+})
+
+test('preserves existing business table row counts without importing or deleting rows', () => {
+  assert.equal(assertPreservedExistingBusinessTableCounts(
+    { auth_registration_envelopes: 2, role_assignments: 10, role_authorization_versions: 10 },
+    { auth_registration_envelopes: 2, role_assignments: 10, role_authorization_versions: 10 },
+  ), true)
+  assert.equal(assertPreservedExistingBusinessTableCounts(
+    { auth_registration_envelopes: 2, role_assignments: 10, role_authorization_versions: 10 },
+    { auth_registration_envelopes: 3, role_assignments: 11, role_authorization_versions: 10 },
+  ), true)
+  assert.throws(
+    () => assertPreservedExistingBusinessTableCounts(
+      { auth_registration_envelopes: 2, role_assignments: 10 },
+      { auth_registration_envelopes: 1, role_assignments: 10 },
+    ),
+    /row count decreased: auth_registration_envelopes/,
+  )
+  assert.throws(
+    () => assertPreservedExistingBusinessTableCounts(
+      { role_assignments: 10 },
+      {},
+    ),
+    /missing from postflight: role_assignments/,
+  )
+  assert.equal(assertPreservedExistingBusinessTableCounts(
+    { auth_registration_envelopes: 0 },
+    {},
+  ), true)
+  assert.throws(
+    () => assertPreservedExistingBusinessTableCounts(
+      { auth_registration_envelopes: 2 },
+      {},
+    ),
+    /missing from postflight: auth_registration_envelopes/,
   )
 })

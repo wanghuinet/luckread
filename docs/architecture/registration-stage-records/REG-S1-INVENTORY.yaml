@@ -1239,3 +1239,50 @@ live_evidence_reconciliation_2026_12_22_after_pr_2736:
     neon_ddl_or_dml: false
     worker_deployed: false
     traffic_changed: false
+production_data_readback_2026_12_22_after_pr_2743:
+  status: "READ_ONLY_COUNTS_CORRECTED; EXISTING_ROWS_PRESERVED; NO_DATA_MIGRATION"
+  source:
+    neon_project_id: "tiny-leaf-24641486"
+    branch_id: "br-weathered-bonus-azcmei70"
+    database: "luckread"
+    read_only_selects: true
+  exact_counts:
+    payload_users_plural: 0
+    better_auth_identity:
+      user: 10
+      account: 10
+      session: 0
+    existing_business_tables:
+      role_assignments: 10
+      role_authorization_versions: 10
+      auth_registration_envelopes: 2
+      consents: 0
+    migration_ledger:
+      rows: 31
+      max_order: 770
+    pending_registration_schema:
+      auth_registration_operations: "ABSENT"
+      auth_registration_risk_decisions: "ABSENT"
+      auth_email_verification_send_budgets: "ABSENT"
+      auth_registration_global_budgets: "ABSENT"
+  legacy_envelope_summary:
+    state: "IN_PROGRESS"
+    rows: 2
+    expired_rows: 0
+    committed_response_rows: 0
+    created_at_range:
+      oldest: "2026-12-22T10:55:05.347Z"
+      newest: "2026-12-22T10:55:46.078Z"
+  correction:
+    - "Earlier users=0 referred to Payload public.users and did not count Better Auth public.user."
+    - "Earlier auth_registration_envelopes=0 evidence is superseded by this later read-only query; two current IN_PROGRESS rows exist."
+    - "The 10 Better Auth users/accounts and 10 RBAC records are existing production rows, not registration migration fixtures."
+  disposition:
+    - "Do not import, replay, backfill, truncate, delete or rewrite any of these existing rows."
+    - "Do not apply order 860; its DROP of auth_registration_envelopes remains outside the authorization."
+    - "Schema-only orders 790-830 may add new tables only after the runner explicitly preserves these existing tables and proves their row counts do not decrease."
+  safety:
+    neon_ddl_or_dml: false
+    cloudflare_configuration_changed: false
+    worker_deployed: false
+    traffic_changed: false

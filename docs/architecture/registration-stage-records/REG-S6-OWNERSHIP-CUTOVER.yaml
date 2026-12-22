@@ -399,3 +399,51 @@ production_schema_authorization_2026_12_22:
     production_ledger_max_order: 770
     production_ledger_rows: 31
     note: "Authorization is recorded; no production mutation is claimed until the protected workflow reports success and postflight is independently read back."
+production_existing_data_preservation_readback_2026_12_22:
+  status: "EXISTING_ROWS_FOUND; PRESERVATION_GUARD_REQUIRED_BEFORE_REMOTE_DDL"
+  exact_counts:
+    payload_users_plural: 0
+    better_auth_user: 10
+    better_auth_account: 10
+    better_auth_session: 0
+    role_assignments: 10
+    role_authorization_versions: 10
+    auth_registration_envelopes: 2
+    consents: 0
+    neon_schema_migration_ledger: 31
+    max_applied_order: 770
+  auth_registration_envelopes:
+    state: "IN_PROGRESS"
+    rows: 2
+    expired_rows: 0
+    committed_response_rows: 0
+    created_at_oldest: "2026-12-22T10:55:05.347Z"
+    created_at_newest: "2026-12-22T10:55:46.078Z"
+    caller_identity: "UNKNOWN"
+    disposition: "PRESERVE_UNTOUCHED; DO NOT DELETE OR RETIRE TABLE"
+  preservation_guard:
+    source: "PR #2744"
+    allowlisted_existing_business_tables:
+      - "auth_registration_envelopes"
+      - "role_assignments"
+      - "role_authorization_versions"
+    behavior:
+      - "These tables are excluded from the zero-row business-table assertion."
+      - "Read-only preflight and postflight counts are recorded."
+      - "Postflight counts must not be lower than preflight counts."
+      - "All other business tables, including new W02 registration tables, must remain empty."
+    no_data_operations:
+      import: false
+      replay: false
+      backfill: false
+      delete: false
+      truncate: false
+      migration_ledger_rewrite: false
+  corrected_interpretation:
+    - "The previous zero-user count queried Payload public.users; Better Auth public.user contains 10 rows."
+    - "The previous zero-envelope count is superseded; two unexpired IN_PROGRESS rows were found."
+    - "Existing identity and RBAC rows are not imported into a new system; they remain in place and are not modified by the registration schema prefix."
+  remote_schema_apply:
+    status: "NOT_EXECUTED; PROTECTED_MANUAL_DISPATCH_AND_ENV_APPROVAL_REQUIRED"
+    remote_ddl_executed: false
+    production_cutover_authorized: false
