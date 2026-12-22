@@ -2,8 +2,13 @@ import { beforeEach, describe, expect, it, vi } from 'vitest'
 
 const mocks = vi.hoisted(() => ({
   proxyBetterAuth: vi.fn(),
+  getCloudflareContext: vi.fn(),
   enforceAuthRateLimit: vi.fn(),
   TrafficLimitError: class extends Error {},
+}))
+
+vi.mock('@opennextjs/cloudflare', () => ({
+  getCloudflareContext: mocks.getCloudflareContext,
 }))
 
 vi.mock('../../src/auth/w02-session-client.js', () => ({
@@ -23,6 +28,7 @@ const request = (body: unknown, extraHeaders: HeadersInit = {}) => new Request('
   headers: {
     'content-type': 'application/json',
     'cf-connecting-ip': '203.0.113.10',
+    'x-luckread-internal-registration-token': 'luckread-internal-registration-test-token-k1-2026',
     ...Object.fromEntries(new Headers(extraHeaders).entries()),
   },
   body: JSON.stringify(body),
@@ -31,6 +37,12 @@ const request = (body: unknown, extraHeaders: HeadersInit = {}) => new Request('
 describe('public email verification resend API', () => {
   beforeEach(() => {
     vi.clearAllMocks()
+    mocks.getCloudflareContext.mockResolvedValue({
+      env: {
+        REGISTRATION_INGRESS_MODE: 'internal',
+        REGISTRATION_INTERNAL_TEST_TOKEN: 'luckread-internal-registration-test-token-k1-2026',
+      },
+    })
     mocks.enforceAuthRateLimit.mockResolvedValue(undefined)
     mocks.proxyBetterAuth.mockResolvedValue(new Response(null, { status: 200 }))
   })
@@ -72,6 +84,23 @@ describe('public email verification resend API', () => {
     expect(proxiedRequest?.headers.has('cookie')).toBe(false)
     expect(proxiedRequest?.headers.get('origin')).toBe('https://luckread.com')
     expect(proxiedRequest?.headers.get('cf-connecting-ip')).toBe('203.0.113.10')
+  })
+
+  it('does not forward the internal operator token to W02', async () => {
+    const response = await POST(request({ identity: 'reader@example.com' }))
+    expect(response.status).toBe(202)
+    const proxiedRequest = mocks.proxyBetterAuth.mock.calls[0]?.[0] as Request | undefined
+    expect(proxiedRequest?.headers.has('x-luckread-internal-registration-token')).toBe(false)
+  })
+
+  it('rejects requests without the internal operator token before rate limiting or W02', async () => {
+    const response = await POST(request(
+      { identity: 'reader@example.com' },
+      { 'x-luckread-internal-registration-token': 'wrong-token' },
+    ))
+    expect(response.status).toBe(404)
+    expect(mocks.enforceAuthRateLimit).not.toHaveBeenCalled()
+    expect(mocks.proxyBetterAuth).not.toHaveBeenCalled()
   })
 
   it('does not reveal account existence for Better Auth validation outcomes', async () => {

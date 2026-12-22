@@ -1,5 +1,6 @@
 import { getCloudflareContext } from '@opennextjs/cloudflare'
 import { enforceAuthRateLimit, TrafficLimitError, rateLimitResponse } from '../../../auth/traffic-limit.js'
+import { evaluateRegistrationIngressGate } from '../../../auth/registration-ingress-gate.js'
 
 type W02RegistrationService = {
   fetch(input: RequestInfo | URL, init?: RequestInit): Promise<Response>
@@ -50,6 +51,26 @@ async function readBoundedBody(request: Request): Promise<Uint8Array | null> {
  * idempotency, risk decisions, identity materialization and durable state.
  */
 export async function POST(request: Request): Promise<Response> {
+  let context: Awaited<ReturnType<typeof getCloudflareContext>>
+  try {
+    context = await getCloudflareContext({ async: true })
+  } catch {
+    return jsonError(503, 'SERVICE_UNAVAILABLE', 'Registration service unavailable')
+  }
+  const env = context.env as unknown as {
+    W02_AUTH?: W02RegistrationService
+    REGISTRATION_INGRESS_MODE?: string
+    REGISTRATION_INTERNAL_TEST_TOKEN?: string
+  }
+  const ingress = evaluateRegistrationIngressGate({
+    mode: env.REGISTRATION_INGRESS_MODE,
+    expectedToken: env.REGISTRATION_INTERNAL_TEST_TOKEN,
+    suppliedToken: request.headers.get('x-luckread-internal-registration-token'),
+  })
+  if (ingress.allowed === false) {
+    return jsonError(ingress.status, ingress.code, 'Registration is not available')
+  }
+
   try {
     await enforceAuthRateLimit(request, 'AUTH_REGISTER_LIMITER', [
       'ip:' + (request.headers.get('cf-connecting-ip')?.trim() || 'unknown'),
@@ -79,13 +100,7 @@ export async function POST(request: Request): Promise<Response> {
   }
   if (!body) return jsonError(400, 'VALIDATION_FAILED', 'Invalid registration request')
 
-  let service: W02RegistrationService | undefined
-  try {
-    const context = await getCloudflareContext({ async: true })
-    service = (context.env as unknown as { W02_AUTH?: W02RegistrationService }).W02_AUTH
-  } catch {
-    return jsonError(503, 'SERVICE_UNAVAILABLE', 'Registration service unavailable')
-  }
+  const service = env.W02_AUTH
   if (!service) return jsonError(503, 'SERVICE_UNAVAILABLE', 'Registration service unavailable')
 
   // Forward only the inputs W02 needs. Never forward browser cookies,

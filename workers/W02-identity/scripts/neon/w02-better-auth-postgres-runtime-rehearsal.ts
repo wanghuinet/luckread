@@ -1273,9 +1273,9 @@ try {
       assert.deepEqual(mail.to, [workerEntryEmail])
       assert.equal(mail.from, 'LuckRead PostgreSQL Rehearsal <no-reply@example.test>')
       const match = (mail.text ?? '').match(
-        /https:\/\/luckread\.com\/api\/auth\/verify-email\?[^\s]+/,
+        /https:\/\/luckread\.com\/api\/v1\/auth\/verification\/complete\?token=[A-Za-z0-9._~-]+/,
       )
-      assert.ok(match?.[0], 'W02 must send a usable Better Auth verification URL')
+      assert.ok(match?.[0], 'W02 must send the versioned W01 email verification completion URL')
       capturedVerificationUrl = match[0]
       return new Response(JSON.stringify({ id: 're_w02_pg18_' + nonce }), {
         status: 200,
@@ -1309,9 +1309,16 @@ try {
   assert.ok(capturedVerificationUrl)
   workerEntryEmailDeliveryAccepted = true
 
+  const versionedVerificationLink = new URL(capturedVerificationUrl!)
+  assert.equal(versionedVerificationLink.pathname, '/api/v1/auth/verification/complete')
+  const verificationToken = versionedVerificationLink.searchParams.get('token')
+  assert.ok(verificationToken)
+  const w02VerificationUrl = new URL('/api/auth/verify-email', 'https://luckread-w02.internal')
+  w02VerificationUrl.searchParams.set('token', verificationToken)
+  w02VerificationUrl.searchParams.set('callbackURL', 'https://luckread.com/login?verified=1')
   const verificationResponse = await withTimeout('worker-entry-email-verification', () =>
     w02Worker.fetch(
-      new Request(capturedVerificationUrl!, {
+      new Request(w02VerificationUrl, {
         method: 'GET',
         headers: {
           origin: 'https://luckread.com',
@@ -1556,6 +1563,7 @@ try {
       'AUTHZ_ROLE_VERSION_ADVANCED_ON_REGISTRATION',
       'CREDENTIAL_ACCOUNT_PERSISTED',
       'EMAIL_VERIFICATION_REQUIRED',
+      'VERSIONED_EMAIL_VERIFICATION_COMPLETION_LINK',
       'EMAIL_VERIFICATION_ACTIVATION_PRECONDITION',
       'EMAIL_VERIFICATION_ACTIVATION',
       'VERIFIED_USER_L2_ROLE_PERSISTED',

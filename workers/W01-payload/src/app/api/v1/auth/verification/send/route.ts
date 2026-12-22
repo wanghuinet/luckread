@@ -1,9 +1,11 @@
+import { getCloudflareContext } from '@opennextjs/cloudflare'
 import {
   enforceAuthRateLimit,
   TrafficLimitError,
   rateLimitResponse,
 } from '../../../../../../auth/traffic-limit.js'
 import { proxyBetterAuth } from '../../../../../../auth/w02-session-client.js'
+import { evaluateRegistrationIngressGate } from '../../../../../../auth/registration-ingress-gate.js'
 
 const UPSTREAM_PRIVACY_NOOP_CODES = new Set([
   'USER_NOT_FOUND',
@@ -41,6 +43,25 @@ async function readUpstreamDiagnosticCode(response: Response): Promise<string | 
  * remains the only public resend path.
  */
 export async function POST(request: Request): Promise<Response> {
+  let context: Awaited<ReturnType<typeof getCloudflareContext>>
+  try {
+    context = await getCloudflareContext({ async: true })
+  } catch {
+    return errorResponse(503, 'SERVICE_UNAVAILABLE', '验证邮件服务暂时不可用，请稍后重试。')
+  }
+  const env = context.env as unknown as {
+    REGISTRATION_INGRESS_MODE?: string
+    REGISTRATION_INTERNAL_TEST_TOKEN?: string
+  }
+  const ingress = evaluateRegistrationIngressGate({
+    mode: env.REGISTRATION_INGRESS_MODE,
+    expectedToken: env.REGISTRATION_INTERNAL_TEST_TOKEN,
+    suppliedToken: request.headers.get('x-luckread-internal-registration-token'),
+  })
+  if (ingress.allowed === false) {
+    return errorResponse(ingress.status, ingress.code, '验证邮件服务暂时不可用，请稍后重试。')
+  }
+
   const clientIp = request.headers.get('cf-connecting-ip')?.trim() || 'unknown'
   const cfRay = request.headers.get('cf-ray') ?? null
   try {
@@ -84,6 +105,7 @@ export async function POST(request: Request): Promise<Response> {
     // requested recipient (EMAIL_MISMATCH). Keep all other request headers.
     const upstreamHeaders = new Headers(request.headers)
     upstreamHeaders.delete('cookie')
+    upstreamHeaders.delete('x-luckread-internal-registration-token')
     const upstreamRequest = new Request(request.url, {
       method: request.method,
       headers: upstreamHeaders,

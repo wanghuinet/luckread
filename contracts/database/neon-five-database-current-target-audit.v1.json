@@ -4,7 +4,7 @@
   "title": "LuckRead Current Neon Five-Database Target Audit",
   "version": "1.0.0",
   "status": "READ_ONLY_CURRENT_TARGET_AUDIT_BLOCKED_D1_01_TWO_UNAPPLIED_MANIFEST_MIGRATIONS",
-  "observedOn": "2026-12-18",
+  "observedOn": "2026-12-22",
   "method": {
     "scope": "All five current Neon projects and their default branches",
     "checks": [
@@ -43,7 +43,7 @@
       "postgresMajor": 18,
       "publicBaseTables": 64,
       "migrationLedgerPresent": true,
-      "migrationLedgerRows": 31,
+      "migrationLedgerRows": 36,
       "runtimeRole": "luckread_runtime",
       "runtimeRoleCanLogin": true,
       "runtimeRoleConnectionCheck": "PASS",
@@ -57,24 +57,35 @@
       "schemaStatus": "SCHEMA_PRESENT_LEDGER_VERIFIED",
       "neonHost": "ep-icy-breeze-azdp8x8q-pooler.c-3.ap-southeast-1.aws.neon.tech",
       "observedOn": "2026-12-18",
-      "migrationManifestEntries": 33,
+      "migrationManifestEntries": 39,
       "ownerMigrationRows": {
         "W01": 2,
-        "W02": 11,
+        "W02": 16,
         "W07": 14,
         "W08": 4
       },
       "missingManifestMigrations": [
-        "D1-01-W02-0011_AUTH_USERNAME_REDIRECT_ELIGIBILITY",
-        "D1-01-W01-AUTH-001-STALE-RESERVATION-LEASE-0002"
+        "D1-01-W02-0016_DEVELOPER_APP_REGISTRY",
+        "D1-01-W02-0017_AUTH_LOGIN_ACCOUNT_SPRAY_BUDGET",
+        "D1-01-W02-0018_RETIRE_LEGACY_W01_REGISTRATION_ENVELOPES"
       ],
       "w02RuntimeSchema": {
         "table": "public.auth_username_change_state",
-        "presentColumns": [],
-        "missingColumns": [
+        "presentColumns": [
+          "user_id",
+          "username_version",
+          "last_changed_at",
+          "previous_username",
+          "previous_username_normalized",
+          "previous_username_expires_at",
+          "idempotency_key_hash",
+          "request_fingerprint",
+          "idempotency_expires_at",
+          "changed_username",
           "redirect_eligible"
         ],
-        "evidence": "Read-only Neon describe_table_schema inspection on 2026-12-18."
+        "missingColumns": [],
+        "evidence": "Read-only Neon describe_table_schema inspection on 2026-12-22."
       },
       "w01RuntimeSchema": {
         "table": "public.auth_registration_envelopes",
@@ -86,10 +97,19 @@
         ],
         "evidence": "Read-only Neon describe_table_schema inspection on 2026-12-18."
       },
-      "maximumAppliedMigrationOrder": 770,
+      "maximumAppliedMigrationOrder": 830,
       "missingManifestMigrationOrders": {
-        "D1-01-W01-AUTH-001-STALE-RESERVATION-LEASE-0002": 780,
-        "D1-01-W02-0011_AUTH_USERNAME_REDIRECT_ELIGIBILITY": 790
+        "D1-01-W02-0016_DEVELOPER_APP_REGISTRY": 840,
+        "D1-01-W02-0017_AUTH_LOGIN_ACCOUNT_SPRAY_BUDGET": 850,
+        "D1-01-W02-0018_RETIRE_LEGACY_W01_REGISTRATION_ENVELOPES": 860
+      },
+      "registrationRuntimeSchema": {
+        "loginAccountSprayBudgetTablePresent": false,
+        "developerAppsTablePresent": false,
+        "legacyRegistrationEnvelopesTablePresent": true,
+        "legacyRegistrationEnvelopeRows": 2,
+        "betterAuthUserRows": 10,
+        "evidence": "Read-only Neon catalog/COUNT(*) inspection on 2026-12-22; no row contents, credentials, email addresses, or user identifiers read."
       }
     },
     "D1-02": {

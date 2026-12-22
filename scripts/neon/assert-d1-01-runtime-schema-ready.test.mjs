@@ -6,84 +6,134 @@ import { evaluateD101RuntimeReadiness } from './assert-d1-01-runtime-schema-read
 const manifest = JSON.parse(fs.readFileSync('contracts/database/neon-d1-01-migration-manifest.v1.json', 'utf8'))
 const currentAudit = JSON.parse(fs.readFileSync('contracts/database/neon-five-database-current-target-audit.v1.json', 'utf8'))
 
-function readyAudit() {
+function readyAudit(throughOrder = Math.max(...manifest.entries.map((entry) => entry.order))) {
+  const applied = manifest.entries.filter((entry) => entry.order <= throughOrder)
+  const deferred = manifest.entries.filter((entry) => entry.order > throughOrder)
   const expectedByOwner = Object.fromEntries(['W01', 'W02', 'W07', 'W08'].map((owner) => [
-    owner, manifest.entries.filter((entry) => entry.ownerWorker === owner).length,
+    owner, applied.filter((entry) => entry.ownerWorker === owner).length,
   ]))
-  const ids = manifest.entries.map((entry) => entry.migrationId)
   return {
     domains: {
       'D1-01': {
         databaseName: 'luckread',
         schemaStatus: 'SCHEMA_PRESENT_LEDGER_VERIFIED',
         migrationManifestEntries: manifest.entries.length,
-        migrationLedgerRows: manifest.entries.length,
-        maximumAppliedMigrationOrder: Math.max(...manifest.entries.map((entry) => entry.order)),
-        missingManifestMigrationOrders: {},
+        migrationLedgerRows: applied.length,
+        maximumAppliedMigrationOrder: Math.max(...applied.map((entry) => entry.order)),
+        missingManifestMigrationOrders: Object.fromEntries(deferred.map((entry) => [entry.migrationId, entry.order])),
         ownerMigrationRows: expectedByOwner,
-        missingManifestMigrations: [],
+        missingManifestMigrations: deferred.map((entry) => entry.migrationId),
         w02RuntimeSchema: {
           table: 'public.auth_username_change_state',
           presentColumns: ['redirect_eligible'],
           missingColumns: [],
+        },
+        registrationRuntimeSchema: {
+          developerAppsTablePresent: throughOrder >= 840,
+          loginAccountSprayBudgetTablePresent: throughOrder >= 850,
         },
       },
     },
   }
 }
 
-test('current production evidence fails closed while the DeveloperApp migration remains unapplied', () => {
-  const result = evaluateD101RuntimeReadiness({ manifest, audit: currentAudit, owners: ['W02'] })
+const order840 = manifest.entries.find((entry) => entry.order === 840)
+const order850 = manifest.entries.find((entry) => entry.order === 850)
+const order860 = manifest.entries.find((entry) => entry.order === 860)
+assert.ok(order840 && order850 && order860, 'the reviewed runtime prefix and deferred cleanup migration must remain in the manifest')
+
+test('current production evidence fails closed until the reviewed prefix through 850 is applied and audited', () => {
+  const result = evaluateD101RuntimeReadiness({ manifest, audit: currentAudit, owners: ['W02'], throughOrder: 850 })
   assert.equal(result.ready, false)
-  assert.ok(result.errors.some((error) => error.includes('expected 39, observed 31')))
-  assert.ok(result.errors.some((error) => error.includes('D1-01 production ledger still has unapplied manifest migrations')))
-  assert.ok(result.errors.some((error) => error.includes('W02 runtime schema is missing')))
-  assert.ok(result.errors.some((error) => error.includes('unapplied manifest migrations')))
+  assert.ok(result.errors.some((error) => error.includes('expected 38, observed 36')))
+  assert.ok(result.errors.some((error) => error.includes('required prefix migrations')))
 })
 
-test('rejects an unapplied migration ordered before the already-applied ledger maximum', () => {
-  const audit = structuredClone(currentAudit)
-  audit.domains['D1-01'].missingManifestMigrationOrders['D1-01-W02-0011_AUTH_USERNAME_REDIRECT_ELIGIBILITY'] = 615
-  const result = evaluateD101RuntimeReadiness({ manifest, audit, owners: ['W02'] })
+test('rejects an unapplied migration ordered before the applied ledger maximum', () => {
+  const audit = readyAudit(850)
+  audit.domains['D1-01'].missingManifestMigrations.push(order850.migrationId)
+  audit.domains['D1-01'].missingManifestMigrationOrders[order850.migrationId] = 615
+  const result = evaluateD101RuntimeReadiness({ manifest, audit, owners: ['W02'], throughOrder: 850 })
   assert.equal(result.ready, false)
-  assert.ok(result.errors.some((error) => error.includes('must append after applied ledger maximum 770')))
+  assert.ok(result.errors.some((error) => error.includes('required prefix migrations')))
+  assert.ok(result.errors.some((error) => error.includes('must append after applied ledger maximum 850')))
 })
 
-test('admits W02 only when the complete manifest and redirect eligibility column are verified', () => {
-  const result = evaluateD101RuntimeReadiness({ manifest, audit: readyAudit(), owners: ['W02'] })
+test('admits the exact reviewed prefix through 850 while preserving order 860 as deferred legacy cleanup', () => {
+  const result = evaluateD101RuntimeReadiness({ manifest, audit: readyAudit(850), owners: ['W02'], throughOrder: 850 })
+  assert.equal(result.ready, true, result.errors.join('; '))
+  assert.equal(result.expectedMigrationRows, 38)
+  assert.deepEqual(result.deferredMigrationIds, [order860.migrationId])
+})
+
+test('blocks runtime deployment while either order 840 or order 850 remains unapplied', () => {
+  const audit = readyAudit(830)
+  const result = evaluateD101RuntimeReadiness({ manifest, audit, owners: ['W02'], throughOrder: 850 })
+  assert.equal(result.ready, false)
+  assert.ok(result.errors.some((error) => error.includes('expected 38, observed 36')))
+  assert.ok(result.errors.some((error) => error.includes(order840.migrationId)))
+  assert.ok(result.errors.some((error) => error.includes(order850.migrationId)))
+})
+
+test('rejects a deployment audit if deferred destructive order 860 has already been applied', () => {
+  const result = evaluateD101RuntimeReadiness({ manifest, audit: readyAudit(860), owners: ['W02'], throughOrder: 850 })
+  assert.equal(result.ready, false)
+  assert.ok(result.errors.some((error) => error.includes('applied migration prefix must end at order 850')))
+  assert.ok(result.errors.some((error) => error.includes('deferred manifest suffix')))
+})
+
+test('default full-manifest mode still requires every migration including order 860', () => {
+  const result = evaluateD101RuntimeReadiness({ manifest, audit: readyAudit(850), owners: ['W02'] })
+  assert.equal(result.ready, false)
+  assert.ok(result.errors.some((error) => error.includes('expected 39, observed 38')))
+})
+
+test('admits coordinated W01/W02 deployment from the safe prefix without retiring legacy envelopes', () => {
+  const result = evaluateD101RuntimeReadiness({ manifest, audit: readyAudit(850), owners: ['W01', 'W02'], throughOrder: 850 })
   assert.equal(result.ready, true, result.errors.join('; '))
 })
 
-test('admits W01 from the shared manifest ledger without the retired envelope table', () => {
-  const result = evaluateD101RuntimeReadiness({ manifest, audit: readyAudit(), owners: ['W01'] })
-  assert.equal(result.ready, true, result.errors.join('; '))
+test('rejects W02 runtime readiness when order 840 is ledgered but developer_apps is absent', () => {
+  const audit = readyAudit(850)
+  audit.domains['D1-01'].registrationRuntimeSchema.developerAppsTablePresent = false
+  const result = evaluateD101RuntimeReadiness({ manifest, audit, owners: ['W02'], throughOrder: 850 })
+  assert.equal(result.ready, false)
+  assert.ok(result.errors.some((error) => error.includes('public.developer_apps')))
 })
 
-test('rejects W02 when the migration ledger is complete but redirect_eligible is absent', () => {
-  const audit = readyAudit()
+test('rejects W02 runtime readiness when order 850 is ledgered but login spray budget table is absent', () => {
+  const audit = readyAudit(850)
+  audit.domains['D1-01'].registrationRuntimeSchema.loginAccountSprayBudgetTablePresent = false
+  const result = evaluateD101RuntimeReadiness({ manifest, audit, owners: ['W02'], throughOrder: 850 })
+  assert.equal(result.ready, false)
+  assert.ok(result.errors.some((error) => error.includes('public.auth_login_account_spray_budgets')))
+})
+
+test('rejects W02 when the reviewed prefix is complete but redirect_eligible is absent', () => {
+  const audit = readyAudit(850)
   audit.domains['D1-01'].w02RuntimeSchema.presentColumns = []
   audit.domains['D1-01'].w02RuntimeSchema.missingColumns = ['redirect_eligible']
-  const result = evaluateD101RuntimeReadiness({ manifest, audit, owners: ['W02'] })
+  const result = evaluateD101RuntimeReadiness({ manifest, audit, owners: ['W02'], throughOrder: 850 })
   assert.equal(result.ready, false)
   assert.ok(result.errors.some((error) => error.includes('redirect_eligible')))
 })
 
 test('requires the canonical W02 runtime schema for coordinated W01/W02 deployment', () => {
-  const audit = readyAudit()
+  const audit = readyAudit(850)
   audit.domains['D1-01'].w02RuntimeSchema.presentColumns = []
   audit.domains['D1-01'].w02RuntimeSchema.missingColumns = ['redirect_eligible']
-  const result = evaluateD101RuntimeReadiness({ manifest, audit, owners: ['W01', 'W02'] })
+  const result = evaluateD101RuntimeReadiness({ manifest, audit, owners: ['W01', 'W02'], throughOrder: 850 })
   assert.equal(result.ready, false)
   assert.ok(result.errors.some((error) => error.includes('W02 runtime schema')))
 })
 
-test('all D1-01 production runtime deployment workflows execute the matching readiness gate', () => {
+test('all D1-01 production runtime deployment workflows require the reviewed prefix through 850', () => {
   const cases = [
-    ['.github/workflows/w02-deploy.yml', 'node scripts/neon/assert-d1-01-runtime-schema-ready.mjs W02'],
-    ['.github/workflows/w01-payload-app-deploy.yml', 'node scripts/neon/assert-d1-01-runtime-schema-ready.mjs W01'],
-    ['.github/workflows/w01-w02-binding-deploy.yml', 'node scripts/neon/assert-d1-01-runtime-schema-ready.mjs W01_W02'],
+    ['.github/workflows/w02-deploy.yml', 'node scripts/neon/assert-d1-01-runtime-schema-ready.mjs W02 850'],
+    ['.github/workflows/w01-payload-app-deploy.yml', 'node scripts/neon/assert-d1-01-runtime-schema-ready.mjs W01_W02 850'],
+    ['.github/workflows/w01-w02-binding-deploy.yml', 'node scripts/neon/assert-d1-01-runtime-schema-ready.mjs W01_W02 850'],
   ]
-  for (const [path, command] of cases) {
-    assert.ok(fs.readFileSync(path, 'utf8').includes(command), path + ' must execute ' + command)
+  for (const [workflowPath, command] of cases) {
+    assert.ok(fs.readFileSync(workflowPath, 'utf8').includes(command), workflowPath + ' must execute ' + command)
   }
 })

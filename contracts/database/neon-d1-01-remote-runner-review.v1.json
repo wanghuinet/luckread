@@ -16,7 +16,7 @@
     "reviewer": "GPT-6",
     "reviewType": "GPT-6 code-path audit plus current-SHA CI evidence reconciliation",
     "reviewedAt": "2026-12-22",
-    "reviewedMainSha": "7457c1c7e6a33be54dc23e2050a762ad9409c39e",
+    "reviewedMainSha": "3ff160dc3b3f84a9ddf9d65e9974d418e4a65e20",
     "implementationMergeSha": "37f19bf7e8bded795e2a8996639bb6ea8dbc5a49",
     "postflightTargetFixMergeSha": "279549700211df85c0eaf92ceb488122722e2f31",
     "result": "NO_BLOCKING_FINDINGS",
@@ -127,11 +127,11 @@
       },
       {
         "path": "scripts/neon/assert-d1-01-runtime-schema-ready.mjs",
-        "gitBlobSha1": "67dc5bff18b10576ce5e86bbc39896424c45ca5a"
+        "gitBlobSha1": "c4225091e8de6fbf619bb0cb1e12cd0038d7a4ff"
       },
       {
         "path": "scripts/neon/assert-d1-01-runtime-schema-ready.test.mjs",
-        "gitBlobSha1": "b11b8181e373d2bd52088506423f2dad97e742ac"
+        "gitBlobSha1": "913b1aa7fa63ec68e334dc227e5e52dbae8d8ef4"
       },
       {
         "path": "scripts/neon/assert-d1-01-schema-apply-admission.mjs",
@@ -199,7 +199,7 @@
       },
       {
         "path": "workers/W01-payload/src/app/auth/register/route.ts",
-        "gitBlobSha1": "fdd925b2ec1a99757c519b782f7eba256ff00975"
+        "gitBlobSha1": "9f8a46998fca1db50ed2c067efca6c8caa5dd5a8"
       },
       {
         "path": "workers/W01-payload/src/auth/w02-session-client.ts",
@@ -590,7 +590,9 @@
       "formalGitHubReviewSubmissions": 0,
       "findings": [],
       "limitations": "Focused GPT-6 code-path review, not independent third-party review or formal GitHub approval. Current-head PostgreSQL 18 rehearsal and CI must pass before any manual production dispatch."
-    }
+    },
+    "reviewedPullRequest": 2756,
+    "reviewedChangeSummary": "Reviewed the D1-01 runtime-readiness change: W01/W02 deployment gates now require the exact reviewed schema prefix through order 850, explicitly defer legacy-envelope retirement at order 860, and verify the W02 runtime columns/tables needed by the prefix. Confirmed the change does not modify migration artifacts, runner execution, database contents, or remote DDL behavior."
   },
   "verificationEvidence": {
     "fullD1_01LocalPostgres18Rehearsal": {
