@@ -204,7 +204,20 @@ active_w01_fencing_compatibility_and_rollback_bridge_2026_12_22:
         - "/internal/auth/registration/prepare"
         - "/internal/auth/registration/recover-existing"
       purpose: "Allows W01 legacy route to remain compatible while W02 canonical execute endpoint is deployed but not yet selected by W01."
-    state: "SOURCE_CANDIDATE_ONLY; NOT BUILT/DEPLOYED/PRODUCTION_VERIFIED"
+    exact_source_blobs:
+      w01_route: "85e9bd8bf3e17474a9d0871664509045edbe70d9"
+      w01_fencing_persistence: "98f611c64c4238b0b842330a22b3f8b88b6f3629"
+      w02_index: "4df678845402bb67ef916b26e013b386b91baf40"
+      identical_at_pr2649_head_and_merge_commit: true
+    component_ci:
+      w01_pr_2626_head: "1914a866594d6aa413a2efa805345cd9d0951166"
+      w01_pg18_runtime_run: 49986420870
+      w01_pg18_runtime_result: "SUCCESS"
+      w02_pr_2649_head: "16d9ed378dc5e791d0300e5e2d1d5126b41d7be6"
+      w02_full_pg18_run: 50621754381
+      w02_boundary_ci_run: 50621754184
+      both_results: "SUCCESS"
+    state: "SOURCE_AND_COMPONENT_CI_VERIFIED; NOT_BUILT_AS_CLOUDFLARE_ARTIFACT_OR_STAGED"
   candidate_rollout_sequence:
     - "Deploy W02 compatibility build first; preserve legacy prepare/recovery endpoints and do not route callers to execute before schema exists."
     - "Pause W01 public registration before order 780."
@@ -213,8 +226,8 @@ active_w01_fencing_compatibility_and_rollback_bridge_2026_12_22:
     - "Smoke the legacy route through W02 prepare; then deploy W01 thin ingress to W02 execute after W02 schema/config acceptance."
     - "If thin-ingress cutover fails, rollback only to the verified fencing-aware bridge, never W01 v152."
   blockers:
-    - "Build and exact-head CI/PG18 verification of the candidate bridge deployment artifact."
-    - "Staging W01 legacy-route plus W02 prepare/recovery E2E after migration 780."
+    - "Build the exact candidate source commit into a Cloudflare W01/W02 deployment artifact and verify bundle/source parity."
+    - "Run integrated staging W01 legacy-route plus W02 prepare/recovery E2E after migration 780; component CI is not cross-Worker staging E2E."
     - "Staging W01 thin-ingress plus W02 execute E2E after orders 800–830."
     - "W01 fingerprint secret, W02 Turnstile/Resend configuration, Hyperdrive target/capacity and protected production branch."
     - "External caller inventory and explicit maintenance/cutover/rollback approval."

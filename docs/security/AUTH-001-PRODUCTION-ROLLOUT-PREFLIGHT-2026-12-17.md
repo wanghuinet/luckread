@@ -101,11 +101,13 @@ The read-only Cloudflare active-version module scan establishes:
 
 A source-level compatibility bridge exists at PR #2649 merge commit `f1e8bc6737b57b88e0f2d4c6a50a453acc63020`, before W01 thin-ingress PR #2652:
 
-- W01 `src/app/auth/register/route.ts` at that commit still uses the legacy W01 registration route and W02 prepare/recovery client.
-- W01 `src/auth/registration-persistence.ts` at that commit contains fencing-aware writes, including the three lease columns and transaction-local fencing context.
-- W02 `src/index.ts` at that commit exposes both the new `/execute` route and legacy `/prepare`/`/recover-existing` routes.
+- W01 `src/app/auth/register/route.ts` at that commit still uses the legacy W01 registration route and W02 prepare/recovery client (blob `85e9bd8bf3e17474a9d0871664509045edbe70d9`).
+- W01 `src/auth/registration-persistence.ts` at that commit contains fencing-aware writes, including the three lease columns and transaction-local fencing context (blob `98f611c64c4238b0b842330a22b3f8b88b6f3629`).
+- W02 `src/index.ts` at that commit exposes both the new `/execute` route and legacy `/prepare`/`/recover-existing` routes (blob `4df678845402bb67ef916b26e013b386b91baf40`).
+- Those three exact file blobs are identical at PR #2649 head `16d9ed378dc5e791d0300e5e2d1d5126b41d7be6` and merge commit `f1e8bc6737b57b88e0f2d4c6a50a453acc63020`.
+- Component CI evidence: PR #2626 exact head `1914a866594d6aa413a2efa805345cd9d0951166` passed W01 Payload PostgreSQL 18 Runtime Rehearsal run `49986420870`; PR #2649 exact head `16d9ed378dc5e791d0300e5e2d1d5126b41d7be6` passed full D1-01 PostgreSQL 18 run `50621754381` and W02 Better Auth Boundary CI run `50621754184`.
 
-This is a candidate compatibility/rollback source commit, not a deployed or independently release-approved Worker artifact. Before production use, rebuild from the exact commit in an isolated environment, run the W01 PostgreSQL 18 lease/fencing and W02 legacy-route compatibility tests, deploy to staging, and record the exact Cloudflare version IDs. After order 780, never roll back to W01 v152; use only a verified fencing-aware bridge.
+The bridge is therefore source- and component-CI-verified, but it is not a built/staged/deployed Cloudflare Worker artifact and no integrated staging W01→W02 compatibility E2E has been proven. Before production use, build from the exact commit in an isolated environment, verify the bundle/source parity, run the W01 PostgreSQL 18 lease/fencing and W02 legacy-route compatibility tests together, deploy to staging, and record exact Cloudflare version IDs. After order 780, never roll back to W01 v152; use only a fully staged and verified fencing-aware bridge.
 
 The current production traffic sample includes 503 responses, but request-level logs/caller identity remain unavailable. The release remains BLOCKED. No Worker deployment, database mutation, secret/config change, traffic pause or route change was performed by this read-only reconciliation.
 

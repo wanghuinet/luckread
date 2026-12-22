@@ -219,3 +219,14 @@ Audited against main after PR #2694 and PR #2695 were merged. This is source-lev
 - W02 `RESEND_API_KEY` and `AUTH_EMAIL_FROM` are present, but the webhook signing secret is not. The public App/H5/Web Turnstile site keys are build-time client settings and are not established by a Worker settings query.
 - These are current source deployment prerequisites; because active W01 v152/W02 v61 bundles predate the new implementation, the missing settings are not asserted to be the root cause of historical 503 samples.
 - No secret values, request data or database credentials were read. No Worker setting, secret, deployment or production traffic was changed. REG-S3 remains BLOCKED and REG-S4 remains IN_PROGRESS.
+
+
+### REG-S4 — fencing-aware compatibility bridge source and component-CI verification (2026-12-22)
+
+- Candidate bridge source: PR #2649 merge commit `f1e8bc6737b57b88e0f2d4c6a50a453acc63020`; W01 legacy route and W02 legacy/new route coexist at this commit.
+- Exact critical blob comparison against PR #2649 head `16d9ed378dc5e791d0300e5e2d1d5126b41d7be6` passed: W01 route `85e9bd8bf3e17474a9d0871664509045edbe70d9`, W01 fenced persistence `98f611c64c4238b0b842330a22b3f8b88b6f3629`, W02 index `4df678845402bb67ef916b26e013b386b91baf40`.
+- W01 fencing component evidence: PR #2626 head `1914a866594d6aa413a2efa805345cd9d0951166`, W01 Payload PostgreSQL 18 Runtime Rehearsal run `49986420870` succeeded.
+- W02 compatibility/authority component evidence: PR #2649 head `16d9ed378dc5e791d0300e5e2d1d5126b41d7be6`, full D1-01 PostgreSQL 18 run `50621754381` and W02 Better Auth Boundary CI run `50621754184` succeeded.
+- This verifies source and component CI, not a built Cloudflare artifact or integrated staging W01→W02 E2E. The bridge remains un-deployed and must be built/staged with exact version IDs before it can be used as a production rollback target.
+- Do not roll back to active W01 v152 after order 780; it lacks fencing markers. REG-S4 remains IN_PROGRESS and no production deployment is authorized.
+
