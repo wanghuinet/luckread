@@ -112,9 +112,10 @@ consent_ownership_crosswalk:
     owner_worker: "W02"
     path: "workers/W02-identity/src/neon/registration-consent-postgres.ts"
     caller: "workers/W02-identity/src/auth/registration-operation-route.ts"
-  status: "OWNERSHIP_AND_MIGRATION_PROVENANCE_RECONCILIATION_REQUIRED"
-  finding: "W02 is the current logical registration consent writer, but public.consents was introduced by a W01-owned legacy AUTH-001 migration. The W02 registration consent writer uses that existing table. The stage record does not yet contain an approved ownership-transfer or migration-governance crosswalk."
-  safe_disposition: "Do not move/drop/recreate the table or edit applied migration history. Resolve logical table ownership, migration stewardship, deployment manifest ownership, and rollback/reader compatibility in a reviewed forward-only change."
+  status: "CONTRACT_ALIGNED; OPERATIONAL_EXCLUSIVITY_AND_LIFECYCLE_EVIDENCE_PENDING"
+  decision: "docs/architecture/AUTH-REGISTRATION-CONSENT-OWNERSHIP-DECISION.md"
+  finding: "W02 is the sole logical registration-consent authority/writer under the governing registration contract. W01 remains the immutable historical author of order 760; W02 owns future registration-consent schema changes. The physical owner remains neondb_owner and the shared luckread_runtime DML role does not enforce per-Worker isolation."
+  safe_disposition: "Keep order 760 and W01 legacy artifacts unchanged. Do not change physical ownership or grants. Complete database semantic enforcement, deployed/external reader, lifecycle/retention and rollback evidence before operational cutover."
   related:
     - "contracts/database/neon-d1-01-migration-manifest.v1.json"
     - "contracts/persistence/AUTH-W02-registration-runtime.v1.json"
