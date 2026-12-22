@@ -183,12 +183,27 @@ export default function RegisterForm({ policyVersion }: RegisterFormProps) {
           throw new Error('注册请求仍在处理中。请稍后再确认结果，不要连续重复提交。')
         }
         if (code === 'USERNAME_TAKEN' || code === 'USERNAME_ALREADY_EXISTS') {
-          throw new Error('该用户名已被使用，请换一个用户名。')
+          throw new Error('该用户名暂不可用，请更换用户名后重试。')
+        }
+        if (code === 'CONSENT_POLICY_VERSION_INVALID') {
+          throw new Error('注册协议版本暂未同步，请刷新页面后重试；若仍失败，请联系支持。')
+        }
+        if (code === 'CONSENT_CONFLICT') {
+          throw new Error('注册协议确认未能保存，请刷新页面后重新提交。')
+        }
+        if (code === 'INVALID_ORIGIN' || response.status === 403) {
+          throw new Error('当前页面来源未通过安全校验，请从 luckread.com 官方注册页面重新进入。')
+        }
+        if (code === 'IDEMPOTENCY_KEY_REUSE_CONFLICT' || code === 'REGISTRATION_OPERATION_CONFLICT') {
+          throw new Error('检测到注册请求状态冲突。请刷新页面，重新完成安全验证后再试。')
+        }
+        if (code === 'VALIDATION_FAILED') {
+          throw new Error('注册请求中的字段或协议数据未通过服务端校验。请检查邮箱格式、用户名规则、密码长度及协议勾选；若信息均正确，请联系支持并提供错误代码 VALIDATION_FAILED。')
         }
         const apiMessage = getApiErrorMessage(payload, '')
         throw new Error(/[\u3400-\u9fff]/.test(apiMessage)
           ? apiMessage
-          : '注册信息未通过校验，请检查邮箱、用户名和密码格式后重试。')
+          : '注册暂时无法完成（' + (code || 'UNKNOWN_ERROR') + '）。请稍后重试；若持续发生，请联系支持并提供此错误代码。')
       }
 
       if (
