@@ -6,6 +6,7 @@ import {
 } from '../../src/neon/registration-operation-postgres.js'
 import { consumeEmailVerificationSendBudget } from '../../src/neon/email-verification-send-budget-postgres.js'
 import { consumeGlobalRegistrationBudget } from '../../src/neon/registration-global-budget-postgres.js'
+import { runRegistrationRecoveryProcessRehearsal } from './registration-recovery-process-postgres-runtime-rehearsal.js'
 
 function assert(condition: unknown, message: string): asserts condition {
   if (!condition) throw new Error(message)
@@ -464,6 +465,8 @@ try {
   assert(Number(emailBudgetRows.rows[0]?.day_send_count) === 1, 'denied resend must not increment daily spend')
   assert(!JSON.stringify(emailBudgetRows.rows[0]).includes(syntheticEmail), 'email budget table must not persist the raw email')
 
+  const processRestartConsentRecovery = await runRegistrationRecoveryProcessRehearsal(databaseUrl)
+
   console.log(JSON.stringify({
     status: 'W02_REGISTRATION_RISK_DECISION_RUNTIME_REHEARSAL_PASS',
     operationId,
@@ -481,6 +484,7 @@ try {
     globalBudgetDenialRemainsFenced,
     providerUnavailableRemainsFenced,
     identityRecoveryReusedJournal,
+    processRestartConsentRecovery,
     identityRecoveryGeneration: identityRecoveryNext.kind === 'ACQUIRED' ? identityRecoveryNext.generation : null,
     staleIdentityOwnerFenced,
     rawSignalsPersisted: false,
