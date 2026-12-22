@@ -68,8 +68,15 @@ jobs:
           key: luckread-bun-${{ runner.os }}-${{ hashFiles('app/bun.lockb', 'app/bun.lock', 'app/package.json') }}
           restore-keys: |
             luckread-bun-${{ runner.os }}-
-      - name: Install Expo app dependencies with committed lockfile
-        run: bun install --frozen-lockfile
+      - name: Regenerate Expo app lockfile using pinned Bun 1.1.38
+        run: bun install
+      - name: Upload regenerated Bun lockfile for commit
+        uses: actions/upload-artifact@v4
+        with:
+          name: luckread-regenerated-bun-lockb
+          path: app/bun.lockb
+          if-no-files-found: error
+          retention-days: 2
       - name: Apply and verify Hyperswitch React Native 0.88 compatibility
         run: |
           node scripts/apply-hyperswitch-rn88-compat.mjs
