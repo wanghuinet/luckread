@@ -131,7 +131,7 @@
       },
       {
         "path": "scripts/neon/assert-d1-01-runtime-schema-ready.test.mjs",
-        "gitBlobSha1": "913b1aa7fa63ec68e334dc227e5e52dbae8d8ef4"
+        "gitBlobSha1": "7b427659431b2afaff7100ea972b56d79131d643"
       },
       {
         "path": "scripts/neon/assert-d1-01-schema-apply-admission.mjs",
@@ -802,6 +802,21 @@
           "remote runner guard validation"
         ]
       }
+    },
+    "currentRuntimeReadinessTestPinRefresh": {
+      "reviewedAt": "2026-12-23",
+      "reviewer": "GPT-6",
+      "scope": "Focused review of the order-850 runtime-readiness test update already merged in PR #2759. Confirmed the tests assert the verified 38-row prefix through order 850 and preserve order 860 as deferred; no migration SQL, production schema, database data, Worker runtime code, or legacy data compatibility was changed.",
+      "previousSourceBlobSha1": "913b1aa7fa63ec68e334dc227e5e52dbae8d8ef4",
+      "currentSourceBlobSha1": "7b427659431b2afaff7100ea972b56d79131d643",
+      "result": "TEST_EXPECTATIONS_RECONCILED_WITH_VERIFIED_PREFIX_850_SOURCE_PIN_REFRESHED",
+      "evidence": {
+        "schemaApplyRunId": 51124198818,
+        "schemaPostflightArtifactId": 17575406418,
+        "currentHeadRehearsalRunId": 51155787041,
+        "currentHeadRehearsalConclusion": "FAILED_BEFORE_REHEARSAL_ON_STALE_REVIEWED_SOURCE_PIN"
+      },
+      "limitations": "This is a focused source-pin refresh, not an independent third-party review or formal GitHub approval. Exact-head PostgreSQL 18 rehearsal and required CI must pass before merge."
     }
   },
   "limitations": [

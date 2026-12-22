@@ -267,3 +267,29 @@ The initial PR head exposed two CI issues: missing implementation-admission fiel
 - New acceptance uses only a fresh empty schema and newly generated synthetic identities. Each test owns and cleans up its rows. No production export or old fixture may be loaded.
 - D1-01 order 860 is a schema-only retirement migration for the obsolete empty W01 envelope table/function; it is not an old-business-data migration. Apply only after exact manifest/ledger and dependency preflight, through the approved workflow.
 - This readback was SELECT-only. No production data, schema, secrets, bindings, Workers, or traffic were changed.
+
+
+## Current-main superseding reconciliation — 2026-12-23
+
+This section supersedes earlier dated source/deployment snapshots above where they conflict. Earlier snapshots remain immutable audit history, not current-state instructions.
+
+- PR #2737 is merged: the W02 HTTP routes `/prepare`, `/recover-existing`, `/identity-confirmation`, and `/rollback` are removed from current source. The W01 prepare/recovery client exports are also removed. The remaining W02 `prepareRegistrationIdentity` symbol is the private Better Auth identity materializer called by the canonical W02 `/execute` coordinator; it is not a legacy W01 helper or HTTP endpoint.
+- W01 `registration-persistence.ts`, its isolated rehearsal, and W01-only fingerprint implementation were removed from current source. W01's active registration ingress is a bounded proxy to W02 `POST /internal/auth/registration/execute`; W01 stores/derives no registration identity or consent state.
+- PR #2759 is merged at `1504d9f120b3e848bbae54a1f0566938fb27a58a`. It refreshes the D1-01 current-target audit snapshot through order 850. The production Neon D1-01 prefix through order 850 has 38 ledger rows and 38 matching prefix rows; order 860 remains deferred. The protected schema apply for prefix 850 succeeded (workflow run `51124198818`; postflight artifact `17575406418`).
+- The later W02 deployment attempt (run `51135913855`) stopped before Worker deployment because a static schema-readiness snapshot was stale. PR #2759 corrected that snapshot; this was an evidence-file blocker, not missing production schema. No Worker deployment or public traffic switch occurred in either run.
+- Current release flow is controlled deployment and manual acceptance first. W01 remains `REGISTRATION_INGRESS_MODE=internal`; only after internal registration, email verification/resend, duplicate/idempotency, anti-abuse/rate-limit and failure-path tests pass may the separately controlled public-mode deployment proceed. Do not open public registration before that acceptance.
+- The W01 internal test secret `REGISTRATION_INTERNAL_TEST_TOKEN` is still an operator-side prerequisite. It must be provisioned as a Cloudflare secret and never committed, logged, or pasted into chat. The source deployment preflight must continue to fail closed until it is present.
+- Do not apply order 860 or delete historical Neon tables/rows as part of source cleanup. Do not import, replay, backfill, migrate, or build compatibility for old business data. Preserve immutable schema-ledger and migration provenance.
+
+**Current disposition:** source-level legacy registration implementation and obsolete HTTP routes are retired; historical docs remain as dated evidence. Deployment and manual runtime acceptance are NOT VERIFIED. Public registration remains closed.
+
+
+## Controlled W01/W02 production deployment readback — 2026-12-23
+
+- W02 deployment workflow: https://github.com/wanghuinet/luckread/actions/runs/51156951654 — success; deployed source SHA `1504d9f120b3e848bbae54a1f0566938fb27a58a`; active version `d4c1e2c5-096e-4915-b39c-fb133b2d1718`.
+- W01 deployment workflow: https://github.com/wanghuinet/luckread/actions/runs/51157355566 — success; same deployed source SHA; active version `7de65dbf-785a-4eb6-b2a9-249f8152de6e`.
+- Both deployment logs passed the exact D1-01 runtime schema prefix-850 gate (38 expected migration rows; order 860 explicitly deferred) and deployed the Workers successfully.
+- Read-only Cloudflare settings verification confirms W01 `REGISTRATION_INGRESS_MODE=internal`, W01→W02_AUTH Service Binding, matching W01/W02 registration limiter namespace and limits, and the required secret names. Secret values were not read or exposed.
+- W01 deployment output explicitly reports the registration ingress mode as `internal`. Public registration remains closed.
+- This is exact-source deployment/configuration evidence, not proof of a successful live registration or email delivery. REG-S7 manual runtime acceptance remains NOT VERIFIED; REG-S8 remains OPEN.
+- No production DDL/DML, historical business-data import/replay/backfill/migration, compatibility layer, order-860 application, or historical table deletion was performed.
