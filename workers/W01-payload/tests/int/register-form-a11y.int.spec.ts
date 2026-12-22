@@ -14,11 +14,21 @@ describe('Register form status accessibility', () => {
 
   it('aligns password validation with the W02 Better Auth policy', () => {
     const source = readFileSync(resolve(process.cwd(), 'src/app/(frontend)/register/RegisterForm.tsx'), 'utf8')
-    expect(source).toContain('const passwordLength = password.length')
+    expect(source).toContain('const passwordLength = Array.from(password).length')
     expect(source).toContain('passwordLength < 15 || passwordLength > 128')
     expect(source).toContain('minLength={15}')
-    expect(source).toContain('maxLength={128}')
+    expect(source).toContain('maxLength={256}')
+    expect(source.match(/maxLength=\{256\}/g)).toHaveLength(2)
     expect(source).toContain('密码长度必须为 15–128 个字符。')
+  })
+
+  it('counts password Unicode code points like W02 and allows 128 supplementary characters in the input', () => {
+    expect(Array.from('😀'.repeat(15)).length).toBe(15)
+    expect(Array.from('😀'.repeat(128)).length).toBe(128)
+    expect(Array.from('😀'.repeat(129)).length).toBe(129)
+    const source = readFileSync(resolve(process.cwd(), 'src/app/(frontend)/register/RegisterForm.tsx'), 'utf8')
+    expect(source).toContain('const passwordLength = Array.from(password).length')
+    expect(source).toContain('maxLength={256}')
   })
 
   it('validates email format before sending registration to W02', () => {
