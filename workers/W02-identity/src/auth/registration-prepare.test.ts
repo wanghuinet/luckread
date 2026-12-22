@@ -2,7 +2,6 @@ import { describe, expect, it, vi } from 'vitest'
 
 import {
   prepareRegistrationIdentity,
-  recoverExistingRegistrationIdentity,
   RegistrationPrepareError,
 } from './registration-prepare.js'
 import type {
@@ -215,69 +214,4 @@ describe('W02 single-RPC registration identity preparation', () => {
     })).rejects.toMatchObject({ code: 'CONFLICT' })
     expect(authHandler).toHaveBeenCalledTimes(2)
   })
-
-
-describe('W02 recovery-only pending identity proof', () => {
-  it('proves only an existing matching pending identity and never signs up or mutates identity state', async () => {
-    const existing = identity()
-    const store = storeFixture({ identityById: null, identityByEmail: existing })
-    store.findIdentityByEmail.mockResolvedValue(existing)
-    const authHandler = vi.fn(async (authRequest: Request) => {
-      expect(new URL(authRequest.url).pathname).toBe('/api/auth/sign-in/email')
-      return new Response(JSON.stringify({ error: { code: 'EMAIL_NOT_VERIFIED' } }), {
-        status: 403,
-        headers: { 'content-type': 'application/json' },
-      })
-    })
-
-    await expect(recoverExistingRegistrationIdentity({
-      request: request(),
-      body: input,
-      authHandler,
-      store,
-    })).resolves.toEqual({
-      userId: existing.id,
-      accountState: 'PENDING_VERIFICATION',
-      resumed: true,
-    })
-    expect(authHandler).toHaveBeenCalledTimes(1)
-    expect(store.findIdentityByEmail).toHaveBeenCalledWith(input.email)
-    expect(store.confirmIdentity).not.toHaveBeenCalled()
-    expect(store.rollback).not.toHaveBeenCalled()
-  })
-
-  it('fails closed when the identity is absent without calling sign-up or creating a replacement', async () => {
-    const store = storeFixture({ identityById: null, identityByEmail: null })
-    const authHandler = vi.fn(async () => Response.json({ user: { id: 'must-not-exist' } }))
-
-    await expect(recoverExistingRegistrationIdentity({
-      request: request(),
-      body: input,
-      authHandler,
-      store,
-    })).rejects.toMatchObject({ code: 'CONFLICT' })
-    expect(store.findIdentityByEmail).toHaveBeenCalledTimes(1)
-    expect(authHandler).not.toHaveBeenCalled()
-    expect(store.confirmIdentity).not.toHaveBeenCalled()
-    expect(store.rollback).not.toHaveBeenCalled()
-  })
-
-  it('rejects a verified identity before attempting password proof', async () => {
-    const verified = identity({ accountState: 'ACTIVE', emailVerified: true })
-    const store = storeFixture({ identityById: null, identityByEmail: verified })
-    store.findIdentityByEmail.mockResolvedValue(verified)
-    const authHandler = vi.fn(async () => Response.json({ user: { id: verified.id } }))
-
-    await expect(recoverExistingRegistrationIdentity({
-      request: request(),
-      body: input,
-      authHandler,
-      store,
-    })).rejects.toMatchObject({ code: 'CONFLICT' })
-    expect(authHandler).not.toHaveBeenCalled()
-    expect(store.confirmIdentity).not.toHaveBeenCalled()
-    expect(store.rollback).not.toHaveBeenCalled()
-  })
-})
-
 })

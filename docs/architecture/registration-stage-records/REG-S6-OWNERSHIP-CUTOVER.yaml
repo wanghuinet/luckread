@@ -62,6 +62,41 @@ verified_by: "UNRESOLVED"
 verified_at: "UNRESOLVED"
 
 
+supplemental_legacy_route_retirement_2026_12_22:
+  status: "SOURCE_REMOVED_PENDING_EXACT_HEAD_CI_AND_DEPLOYMENT"
+  pull_request: 2737
+  branch: "feat/reg-s6-retire-legacy-registration-routes"
+  head_sha_at_initial_change: "68ec11b8f53f2b8e7cdceec081f0b711a3c81d57"
+  removed:
+    w02_http_routes:
+      - "/internal/auth/registration/prepare"
+      - "/internal/auth/registration/recover-existing"
+      - "/internal/auth/registration/identity-confirmation"
+      - "/internal/auth/registration/rollback"
+    w01_client_exports:
+      - "prepareRegistrationIdentity"
+      - "recoverExistingRegistrationIdentity"
+    obsolete_route_tests:
+      - "workers/W02-identity/src/auth/registration-prepare-route.test.ts"
+      - "workers/W02-identity/src/auth/registration-identity-confirmation-route.test.ts"
+  retained:
+    - "W02 internal Better Auth identity materializer used by canonical /execute command."
+    - "W02 registration rollback store used by canonical coordinator recovery."
+    - "W01 registration-persistence.ts and its isolated PostgreSQL rehearsal/migration evidence references; this is non-request-path legacy code and remains until its D1-01 rehearsal/source-pin dependency is replaced."
+    - "Historical migration artifacts, registration envelopes and Consent data."
+  canonical_path:
+    w01: "workers/W01-payload/src/app/auth/register/route.ts"
+    w02: "POST /internal/auth/registration/execute"
+  validation:
+    admission: "INITIAL_HEAD_FAILED_MISSING_ADMISSION_FIELDS; PR body subsequently amended with all required fields."
+    d1_01_review: "INITIAL_HEAD_FAILED_STALE_SOURCE_BLOB_PINS; pins refreshed; current-head rerun pending."
+    exact_head_ci: "PENDING"
+  production:
+    worker_deployed: false
+    database_changed: false
+    secrets_or_bindings_changed: false
+    traffic_changed: false
+
 supplemental_inventory:
   canonical_w01_ingress:
     path: "workers/W01-payload/src/app/auth/register/route.ts"

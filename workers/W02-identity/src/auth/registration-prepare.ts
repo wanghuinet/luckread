@@ -146,47 +146,6 @@ async function provePendingIdentityPassword(input: {
 }
 
 
-/**
- * Recovery-only proof. Unlike prepareRegistrationIdentity, this path never
- * signs up, confirms, rolls back, or mutates an identity. A missing identity
- * is an unavailable recovery target, not permission to create a replacement.
- */
-export async function recoverExistingRegistrationIdentity(input: {
-  request: Request
-  body: RegistrationPrepareInput
-  authHandler: AuthHandler
-  store: RegistrationRollbackStore
-}): Promise<RegistrationPrepareResult> {
-  const email = input.body.email.trim().toLowerCase()
-  const usernameCandidate = normalizeUsernameCandidate(input.body.username)
-  const username = usernameCandidate?.normalized ?? ''
-  const password = input.body.password
-  if (
-    !email || email.length > 254 ||
-    !usernameCandidate || isReservedUsername(username) ||
-    typeof password !== 'string' || password.length < 15 || password.length > 256
-  ) {
-    throw new RegistrationPrepareError('INVALID_INPUT', 'invalid registration recovery request')
-  }
-
-  let existingIdentity: RegistrationIdentity | null
-  try {
-    existingIdentity = await input.store.findIdentityByEmail(email)
-  } catch {
-    throw new RegistrationPrepareError('SERVICE_UNAVAILABLE', 'registration identity lookup unavailable')
-  }
-  if (!existingIdentity) {
-    throw new RegistrationPrepareError('CONFLICT', 'registration identity is unavailable')
-  }
-
-  return provePendingIdentityPassword({
-    request: input.request,
-    identity: existingIdentity,
-    body: { email, username, password },
-    authHandler: input.authHandler,
-  })
-}
-
 export async function prepareRegistrationIdentity(input: {
   request: Request
   body: RegistrationPrepareInput
