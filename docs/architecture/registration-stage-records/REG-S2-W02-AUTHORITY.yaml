@@ -100,23 +100,23 @@ correction_2026_12_22_authority_decision_reconciliation:
     - "W02 coordinator tests cover consent failure recovery."
     - "The consent writer is a separate PostgreSQL transaction; shared SQL transaction atomicity is not claimed."
   remaining_gap:
-    - "Prove the durable recovery and reconciliation path satisfies the admitted fallback across restart, retry, lease expiry and lost acknowledgement."
-    - "Resolve public.consents logical owner versus W01 historical migration stewardship."
-    - "Complete schema, retention and deployed-reader inventory."
-  status: "RECOVERY_MODEL_ADMITTED; ACCEPTANCE_EVIDENCE_PARTIAL"
+    - "Network-level socket/transport COMMIT acknowledgement loss and production/staging reconciliation remain unverified; PR #2718 proves a separate-process restart with an injected post-server-COMMIT acknowledgement loss on disposable PostgreSQL 18."
+    - "Resolve public.consents logical owner versus W01 historical migration stewardship, lifecycle/withdrawal owner and rollback owner."
+    - "Complete deployed/external reader inventory and retention/erasure execution evidence; production W02 registration schema/runtime remains unapplied."
+  status: "RECOVERY_MODEL_ADMITTED; PROCESS_RESTART_AND_POST_COMMIT_ACK_LOSS_VERIFIED_ON_DISPOSABLE_PG18; PRODUCTION_ACCEPTANCE_PARTIAL"
 
 
 recovery_journal_ordering:
-  status: "IMPLEMENTED_PENDING_EXACT_HEAD_CI"
+  status: "VERIFIED_ON_MERGED_EXACT_HEAD"
   source: "workers/W02-identity/src/neon/registration-operation-command.ts"
   test: "workers/W02-identity/src/neon/registration-operation-command.test.ts"
   change: "Persist the immutable W02 identity ID under the current fencing lease immediately after identity materialization and before the separate consent transaction."
   failure_behavior: "A consent persistence failure leaves the operation in IDENTITY_CREATED with its identity ID journaled; it is not marked FAILED and a later fenced owner can resume against the reserved identity."
-  acceptance: "The consent-failure coordinator test asserts recordIdentityMaterialized occurs and fail is not called. Exact-head CI and PostgreSQL recovery rehearsal remain required."
+  acceptance: "The consent-failure coordinator test asserts recordIdentityMaterialized occurs and fail is not called; PR #2718 adds an exact-head two-process PostgreSQL 18 restart/acknowledgement-loss rehearsal."
 
 
 recovery_retry_acceptance:
-  status: "TEST_ADDED_PENDING_EXACT_HEAD_CI"
+  status: "VERIFIED_ON_MERGED_EXACT_HEAD; PROCESS_BOUNDARY_REHEARSED"
   test: "workers/W02-identity/src/neon/registration-operation-command.test.ts"
   scenario: "Consent write commits but its acknowledgement is lost; a later fenced owner resumes the same IDENTITY_CREATED operation."
   assertions:
@@ -124,7 +124,7 @@ recovery_retry_acceptance:
     - "Consent is retried with the same operation ID, identity ID and creation timestamp."
     - "The operation is completed only after the retry returns successfully."
     - "The first owner does not mark the materialized identity FAILED."
-  limitation: "This coordinator test models the lost acknowledgement boundary; PostgreSQL restart/lease-expiry behavior and production reconciliation remain separate acceptance evidence."
+  limitation: "Coordinator behavior and process restart/lease-expiry recovery are now exercised against disposable PostgreSQL 18. The acknowledgement loss is injected after the server-side COMMIT succeeds; network-level packet/socket loss and production reconciliation remain separate acceptance evidence."
 
 
 postgres_identity_recovery_rehearsal:
@@ -315,3 +315,36 @@ consent_production_schema_and_recovery_boundary_2026_12_22:
     query_mode: "SELECT_ONLY"
     consent_values_selected: false
     production_ddl_dml: false
+postgres_process_restart_and_consent_ack_loss_rehearsal:
+  status: "VERIFIED_ON_MERGED_EXACT_HEAD"
+  pull_request: 2718
+  tested_head_sha: "9483f6fd852eb646955ef46bae7cc4661ed84e32"
+  merge_commit_sha: "2ca9c4fd7195e4cd03fb8df6766e7df437bda963"
+  workflow_run_id: 50935154928
+  workflow: "Neon D1-01 Full Local PostgreSQL 18 Rehearsal"
+  script: "workers/W02-identity/scripts/neon/registration-recovery-process-postgres-runtime-rehearsal.ts"
+  invoked_by: "workers/W02-identity/scripts/neon/registration-risk-decision-postgres-runtime-rehearsal.ts"
+  environment: "Disposable PostgreSQL 18.6 only; strict localhost:5432/luckread_schema guard."
+  scenario:
+    - "A first independent Node process reserves the registration operation, creates one synthetic Better Auth user row, and commits IDENTITY_CREATED with the immutable identity ID under generation 1."
+    - "The W02 consent writer executes a real PostgreSQL INSERT transaction. A test client wrapper drops the successful COMMIT acknowledgement only after the PostgreSQL client reports the server-side COMMIT completed."
+    - "The first process observes UNAVAILABLE and exits with the operation durably left in IDENTITY_CREATED; the consent row is already committed."
+    - "The parent test expires only this synthetic operation lease using the disposable database clock."
+    - "A second independent Node process claims generation 2, receives the exact journaled identity ID, retries the same consent ID and immutable evidence, and completes the operation."
+  exact_result:
+    process_restarted: true
+    commit_ack_lost_after_server_commit: true
+    identity_reused: true
+    consent_exactly_once: true
+    final_operation_state: "COMPLETED"
+    final_lease_generation: 2
+    duplicate_identity_count: 0
+    duplicate_consent_count: 0
+    full_local_postgres18_workflow: "SUCCESS"
+  limitation:
+    - "This is a real process boundary and PostgreSQL transaction test, but the acknowledgement loss is injected at the client wrapper after a successful server commit; it is not a network packet/socket fault injection."
+    - "It does not establish production schema application, production Worker runtime, external caller inventory, or operational reconciliation."
+  safety:
+    synthetic_rows_cleaned_in_finally: true
+    production_ddl_dml: false
+    neon_connection_used: false
