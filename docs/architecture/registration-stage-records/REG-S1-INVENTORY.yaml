@@ -833,13 +833,15 @@ consent_runtime_schema_and_reader_inventory_2026_12_22:
       - "workers/W08-creator/scripts/neon/verify-d1-01-creator-postgres-schema.sql: table-presence verification only"
       - ".github/workflows/media-runtime-e2e.yml: synthetic test fixture cleanup only"
   ownership_crosswalk:
+    decision: "docs/architecture/AUTH-REGISTRATION-CONSENT-OWNERSHIP-DECISION.md"
     current_logical_registration_writer: "W02"
-    historical_migration_author_and_manifest_owner_at_order_760: "W01"
-    physical_postgres_table_owner: "neondb_owner"
-    shared_runtime_role: "luckread_runtime; existing ACL arwd"
-    approved_logical_ownership_transfer: false
-    approved_migration_stewardship_transfer: false
-    disposition: "Retain historical W01 migration and legacy helper. Treat W02 as current registration writer/authority in runtime source, but do not declare governance transfer until a reviewed decision assigns ongoing schema stewardship, lifecycle/withdrawal handling, retention/erasure responsibility and rollback compatibility."
+    historical_migration_author_and_manifest_owner_at_order_760: "W01; immutable history"
+    forward_registration_consent_migration_steward: "W02; append-only future entries"
+    physical_postgres_table_owner: "neondb_owner; unchanged"
+    shared_runtime_role: "luckread_runtime; existing ACL arwd; shared across Workers"
+    historical_migration_reassigned: false
+    database_principal_isolation: "NOT_ESTABLISHED"
+    disposition: "W02 logical authority and forward migration stewardship are contract-aligned; W01 remains historical order-760 author. No physical owner/grant change. Preserve W01 legacy helper and migration until deployed readers, lifecycle and rollback are reconciled."
   acceptance_impact:
     schema_and_index_presence: "OBSERVED"
     consent_semantic_db_enforcement: "NOT_ESTABLISHED"
@@ -853,3 +855,81 @@ consent_runtime_schema_and_reader_inventory_2026_12_22:
     production_ddl_dml: false
     grants_or_owner_changed: false
     secrets_read: false
+production_public_registration_traffic_2026_12_22:
+  status: "PUBLIC_REGISTRATION_PATH_ACTIVITY_AND_503_OBSERVED; CALLER_IDENTITY_UNKNOWN"
+  source:
+    provider: "Cloudflare GraphQL Analytics API"
+    dataset: "zone httpRequestsAdaptiveGroups"
+    zone: "luckread.com"
+    time_windows_utc:
+      primary: "2026-11-22T00:00:00Z through 2026-12-22T00:00:00Z"
+      recent: "2026-12-15T00:00:00Z through 2026-12-22T00:00:00Z"
+    sampling: "Adaptive; returned group counts are sample/weighted analytics, not a guaranteed exact unsampled request total."
+    selected_fields_only:
+      - "host"
+      - "path"
+      - "edge response status"
+      - "hour bucket for the targeted recent query"
+    not_read:
+      - "request bodies"
+      - "query strings"
+      - "cookies or authorization headers"
+      - "client IP addresses"
+      - "user-agent strings"
+      - "account or identity data"
+  observed_public_paths:
+    - host: "api.luckread.com"
+      path: "/v1/auth/register"
+      30_day_adaptive_group_counts:
+        status_204: 20
+        status_503: 10
+      7_day_adaptive_group_counts:
+        status_204: 6
+        status_503: 6
+      recent_hour_buckets: "Observed groups occurred on 2026-12-16 and 2026-12-17 UTC; no method dimension was available in this query."
+    - path: "/api/v1/auth/register"
+      7_day_status_405_adaptive_group_counts_by_host:
+        luckread.com: 13
+        api.luckread.com: 7
+        www.luckread.com: 5
+        mp.luckread.com: 4
+        sso.luckread.com: 2
+      interpretation: "Path/status activity only. Method and caller identity were not available; these may be probes or clients using a non-canonical path and must not be classified as legitimate callers from this evidence alone."
+  runtime_observability:
+    w01:
+      worker_version: 152
+      version_id: "f9ebe6e7-86a0-48e5-82e4-9ca7a7b35b00"
+      created_on: "2026-12-17T00:28:38.390732Z"
+      observability: null
+      logpush: false
+    w02:
+      worker_version: 61
+      version_id: "f8166b40-2838-423a-b078-8eca420ca116"
+      created_on: "2026-12-16T05:53:58.669125Z"
+      observability_enabled: true
+      persisted_logs_enabled: true
+      logpush: false
+    log_access:
+      account_log_explorer_datasets: 0
+      zone_log_explorer_entitlement: "MISSING_ENTITLEMENT"
+      raw_worker_logs_read: false
+    invocation_aggregate_2026_12_16_to_2026_12_18:
+      dataset: "workersInvocationsAdaptive"
+      adaptive_weighted_requests:
+        w02_script_threw_exception: 584
+        w01_script_threw_exception: 1990
+      caveat: "Worker-level aggregate only; it cannot attribute exceptions to the registration URL or a particular caller."
+  code_and_deployment_timeline:
+    - "W02 registration authority PR #2649 and W01 thin-ingress PR #2652 were merged 2026-12-20."
+    - "Observed active W01 version 152 and W02 version 61 were created 2026-12-17 and 2026-12-16 respectively; they predate those merged source changes."
+  conclusion: "Public requests are reaching registration-related paths and some /v1/auth/register responses are 503. The active deployed Worker versions predate the canonical W01-to-W02 ingress/W02 authority merges. Source code and configured bindings therefore cannot be treated as proof of deployed behavior. The 503 cause is unknown because W01 persisted observability is disabled and request-level logs were not read."
+  acceptance_impact:
+    deployed_caller_inventory: "PUBLIC_PATH_ACTIVITY_OBSERVED; CALLER_IDENTITY_UNKNOWN"
+    registration_runtime_health: "NOT_VERIFIED; 503 SAMPLE OBSERVED"
+    w01_to_w02_deployed_source_parity: "NOT_ESTABLISHED"
+    legacy_route_retirement: "PROHIBITED_PENDING_CALLER_AND_ROLLBACK_RECONCILIATION"
+  safety:
+    cloudflare_operations: "READ_ONLY"
+    production_configuration_changed: false
+    raw_logs_or_request_payloads_read: false
+    deployment_or_traffic_changed: false

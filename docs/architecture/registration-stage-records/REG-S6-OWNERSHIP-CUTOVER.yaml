@@ -101,14 +101,14 @@ supplemental_deployed_topology_and_acl_evidence_2026_12_22:
         - "W02_AUTH from luckread-w08-creator"
       w08_outgoing_service_binding: "W02_AUTH to luckread-w02"
       zone_route_patterns_for_luckread_com: []
-      limitation: "Architecture API shows configured topology, not invoked URL paths or actual traffic. The W08 service binding is not evidence of W08 calling a legacy registration route."
+      limitation: "Architecture API shows configured topology. Separate read-only Cloudflare HTTP analytics now prove sampled public path/status activity, including /v1/auth/register 204 and 503 responses; analytics do not identify the caller or prove an internal W02 service-binding path. The W08 service binding is not evidence of W08 calling a legacy registration route."
     repository_caller_search:
       legacy_w01_helpers:
         - "prepareRegistrationIdentity"
         - "recoverExistingRegistrationIdentity"
       result: "No current-main production callsite found for these helper exports."
       w08_legacy_registration_endpoint_calls: "No source search result found."
-      external_or_deployed_callers: "UNKNOWN"
+      external_or_deployed_callers: "PUBLIC_REGISTRATION_PATH_ACTIVITY_OBSERVED; CALLER_IDENTITY_AND_INTERNAL_SERVICE-BINDING_CALLERS_UNKNOWN"
     neon_acl:
       public_consents_owner: "neondb_owner"
       public_auth_registration_envelopes_owner: "neondb_owner"
@@ -156,3 +156,28 @@ consent_ownership_and_schema_boundary_reconciliation_2026_12_22:
     - "Consent semantic enforcement design covering immutable fields, valid state transitions, legal hold and retention/erasure, with disposable PostgreSQL tests."
     - "Deployed/external reader and rollback-client inventory; repository search alone is insufficient."
   disposition: "No migration-history rewrite, table move, grant change, DDL/DML, W01 code deletion or production cutover."
+production_public_registration_traffic_2026_12_22:
+  status: "PUBLIC_PATH_ACTIVITY_AND_503_OBSERVED; CALLER_IDENTITY_UNKNOWN"
+  source: "Cloudflare GraphQL httpRequestsAdaptiveGroups, read-only, adaptive sampled analytics"
+  period_utc: "2026-11-22 through 2026-12-22"
+  observed:
+    - "api.luckread.com /v1/auth/register: status 204 group count 20; status 503 group count 10."
+    - "api.luckread.com /v1/auth/principal: status 401 group count 8300; this is an adjacent auth path, not proof of registration callers."
+    - "/api/v1/auth/register status 405 group counts: luckread.com 13; api.luckread.com 7; www.luckread.com 5; mp.luckread.com 4; sso.luckread.com 2."
+  interpretation:
+    - "Counts are adaptive analytics group counts, not exact unsampled request totals."
+    - "HTTP method and caller identity are unavailable; 405 and 204 responses cannot be classified as legitimate clients or preflight requests from this evidence alone."
+    - "The 503 samples establish that the public registration path has returned service unavailable; they do not establish whether the rate limiter, W02 binding, upstream Worker or another branch caused the response."
+  deployment_parity:
+    w01_active_version: "152 / f9ebe6e7-86a0-48e5-82e4-9ca7a7b35b00; created 2026-12-17"
+    w02_active_version: "61 / f8166b40-2838-423a-b078-8eca420ca116; created 2026-12-16"
+    canonical_source_merges: "W02 PR #2649 and W01 ingress PR #2652 merged 2026-12-20; active versions predate these merges."
+  observability:
+    w01_logs: "observability null; logpush false"
+    w02_logs: "enabled and persisted"
+    log_explorer: "No account datasets; zone query unavailable due missing entitlement"
+    raw_logs_or_payloads_read: false
+  disposition:
+    - "Treat public registration ingress as active; do not retire W01 route, legacy compatibility paths or rollback helpers based on source search alone."
+    - "Resolve deployed caller identity and source parity through an approved staging/non-production exercise; do not enable production logging or deploy without explicit approval."
+    - "No production configuration, binding, secret, Worker, database or traffic change."
