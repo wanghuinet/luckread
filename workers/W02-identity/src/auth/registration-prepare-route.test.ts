@@ -63,6 +63,7 @@ const env = {
   REGISTRATION_GLOBAL_BUDGET_PER_HOUR: '1000',
   REGISTRATION_GLOBAL_BUDGET_PER_DAY: '5000',
   AUTH_SESSION_WRITE_LIMITER: { limit: vi.fn(async (_input: { key: string }) => ({ success: true })) },
+  AUTH_REGISTRATION_LIMITER: { limit: vi.fn(async (_input: { key: string }) => ({ success: true })) },
   HYPERDRIVE: {
     connectionString: 'postgresql://test:test@localhost:5432/luckread',
   },
