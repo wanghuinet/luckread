@@ -554,3 +554,67 @@ live_evidence_correction_2026_12_22_after_pr_2746_and_2747:
     binding_or_secret_mutation: false
     traffic_cutover: false
     order_860_applied: false
+
+supplemental_better_auth_native_transaction_and_postcommit_compensation_2026_12_22:
+  status: "IMPLEMENTED_MERGED_AND_DISPOSABLE_POSTGRESQL_VERIFIED; PRODUCTION_DEPLOYMENT_PENDING"
+  feature: "AUTH-001 registration identity creation and failure recovery"
+  merged_change:
+    pull_request: 2753
+    merged: true
+    merge_commit: "4ed9801526fe7df146b383372b9e6e91ee51eb68"
+    reviewed_head: "dbe11cf8e4f651d80f344eecb1ebb4bb187f9e8e"
+  implementation:
+    - "Retains Better Auth 1.7.30 native PostgreSQL/Kysely adapter and does not modify Better Auth Core."
+    - "Adds guarded compensation when the post-commit user.create.after L1 role materialization hook fails."
+    - "If signup response is lost or post-commit compensation cannot complete, W02 resolves only a pending unverified identity by normalized email, proves the submitted password through Better Auth, and retries deterministic L1 role materialization before registration can complete."
+    - "Reuses the existing PostgreSQL registration rollback Store, including exact user/email/username, pending-state and no-session preconditions."
+  disposable_postgresql_evidence:
+    workflow_run: 51085303669
+    conclusion: "success"
+    artifact_id: 17558681215
+    report: "artifacts/neon/w02-better-auth-postgres-runtime-rehearsal.json"
+    report_status: "W02_BETTER_AUTH_POSTGRES_RUNTIME_REHEARSAL_PASS"
+    better_auth_version: "1.7.30"
+    operations_verified:
+      - "NATIVE_ADAPTER_TRANSACTION_ACCOUNT_INSERT_FAILURE"
+      - "POST_COMMIT_ROLE_HOOK_COMPENSATION"
+    assertions:
+      - "Injected Better Auth Account insert failure left no User, Account, Session or Role residue."
+      - "Injected post-commit L1 role hook failure invoked guarded compensation and left no User, Account, Session or Role residue."
+      - "The full signup, credential, verification, session, role and W02 Worker entrypoint rehearsal passed."
+      - "Synthetic test users remaining: 0."
+      - "productionAuthorityChanged: false; neonConnectionAttempted: false; cloudflareD1Touched: false; workerBindingsChanged: false; businessDataImported: false."
+  exact_head_ci:
+    W02_package_validation:
+      run: 51085303123
+      conclusion: "success"
+    W02_better_auth_boundary_ci:
+      run: 51085303445
+      conclusion: "success"
+    W02_role_assignment_verification:
+      run: 51085303116
+      conclusion: "success"
+    W02_postgres_schema_and_runtime_rehearsal:
+      run: 51085303669
+      conclusion: "success"
+    D1_01_full_local_postgres_18_rehearsal:
+      run: 51085303076
+      conclusion: "success"
+    reviewed_remote_schema_apply_guard:
+      run: 51085303356
+      conclusion: "success"
+      remote_apply_job: "SKIPPED_AS_DESIGNED"
+    required_workflow_count: 15
+    failed_or_pending_workflows: 0
+  production_boundary:
+    worker_deployed: false
+    production_ddl_or_dml: false
+    secrets_or_bindings_changed: false
+    public_registration_traffic_opened: false
+    existing_workbuddy_test_records_deleted: false
+    order_860_applied: false
+  remaining:
+    - "The merged fix is not yet in the active production W02 bundle; do not describe production registration rollback behavior as fixed until controlled deployment and internal acceptance complete."
+    - "Preserve the two existing IN_PROGRESS auth_registration_envelopes and all existing Better Auth/RBAC records. The exact request-to-envelope-to-user mapping remains a read-only investigation item; no cleanup is authorized."
+    - "REG-S3 and REG-S4 environment/runtime acceptance and deployed caller inventory remain prerequisites for controlled deployment/cutover."
+    - "Public registration remains closed pending the separately approved internal deployment and acceptance sequence."
