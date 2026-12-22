@@ -2,6 +2,9 @@ import fs from 'node:fs'
 import path from 'node:path'
 
 const REQUIRED_SECRETS = {
+  'luckread-w01-payload': [
+    'REGISTRATION_INTERNAL_TEST_TOKEN',
+  ],
   'luckread-w02': [
     'REGISTRATION_FINGERPRINT_KEY_K1',
     'TURNSTILE_SECRET_KEY',
@@ -82,6 +85,9 @@ export function evaluateRegistrationDeployReadiness({ w01Config, w02Config, secr
   const plannedBindings = []
   if (w01Config?.name !== 'luckread-w01-payload') errors.push('W01 Worker identity mismatch')
   if (w02Config?.name !== 'luckread-w02') errors.push('W02 Worker identity mismatch')
+  if (w01Config?.vars?.REGISTRATION_INGRESS_MODE !== 'internal') {
+    errors.push('W01 production registration ingress must remain internal-only during controlled manual testing')
+  }
   const w01ConfiguredLimiter = (w01Config?.ratelimits || []).find((item) => item?.name === 'AUTH_REGISTER_LIMITER')
   const w02ConfiguredLimiter = (w02Config?.ratelimits || []).find((item) => item?.name === 'AUTH_REGISTRATION_LIMITER')
   if (!matchesConfiguredLimiter(w01ConfiguredLimiter, 'AUTH_REGISTER_LIMITER')) {
