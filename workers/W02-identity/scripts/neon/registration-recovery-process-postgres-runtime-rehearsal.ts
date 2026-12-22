@@ -70,8 +70,8 @@ async function runChild(mode: 'commit-ack-lost' | 'recover'): Promise<void> {
           connect: async () => {
             const client = await pool.connect()
             return {
-              query: async (sql: string, ...args: unknown[]) => {
-                const result = await client.query(sql, args as never)
+              query: async (sql: string, values?: unknown[]) => {
+                const result = values ? await client.query(sql, values as never) : await client.query(sql)
                 if (sql.trim().toUpperCase() === 'COMMIT' && !commitAckWasDropped) {
                   // The PostgreSQL server has committed. Simulate the client
                   // losing the successful COMMIT acknowledgement afterwards.
@@ -274,6 +274,13 @@ export async function runRegistrationRecoveryProcessRehearsal(url: string): Prom
       recoveredGeneration: Number(finalJournal.rows[0]!.lease_generation),
     }
   } finally {
+    if (!operationId) {
+      const existing = await pool.query<{ operation_id: string }>(
+        'SELECT operation_id FROM auth_registration_operations WHERE idempotency_scope = $1 AND endpoint = $2 AND idempotency_key = $3',
+        ['ACCOUNT_REGISTRATION', 'authRegister', idempotencyKey],
+      )
+      operationId = existing.rows[0]?.operation_id
+    }
     if (operationId) {
       await pool.query('DELETE FROM auth_registration_projection_outbox WHERE operation_id = $1', [operationId])
       await pool.query('DELETE FROM auth_registration_risk_decisions WHERE operation_id = $1', [operationId])
