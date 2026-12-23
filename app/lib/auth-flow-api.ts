@@ -2,6 +2,9 @@ import { apiRequest, createIdempotencyKey } from './api-client';
 import { AUTH_REGISTRATION_POLICY_VERSION } from './auth-registration-policy';
 
 export type AuthFlowApiError = {
+  code?: string;
+  detail?: string;
+  title?: string;
   error?: {
     code?: string;
     message?: string;
@@ -88,13 +91,15 @@ export function requestPasswordRecovery(identifier: string) {
 }
 
 export function readAuthApiErrorCode(value: unknown): string | undefined {
-  if (!value || typeof value !== 'object' || !('error' in value)) return undefined;
-  const error = (value as AuthFlowApiError).error;
-  return typeof error?.code === 'string' ? error.code.toUpperCase() : undefined;
+  if (!value || typeof value !== 'object' || Array.isArray(value)) return undefined;
+  const payload = value as AuthFlowApiError;
+  const code = payload.code ?? payload.error?.code;
+  return typeof code === 'string' && /^[A-Z0-9_.-]{1,80}$/i.test(code) ? code.toUpperCase() : undefined;
 }
 
 export function readAuthApiErrorMessage(value: unknown, fallback: string): string {
-  if (!value || typeof value !== 'object' || !('error' in value)) return fallback;
-  const message = (value as AuthFlowApiError).error?.message;
+  if (!value || typeof value !== 'object' || Array.isArray(value)) return fallback;
+  const payload = value as AuthFlowApiError;
+  const message = payload.detail ?? payload.error?.message;
   return typeof message === 'string' && message.trim() ? message : fallback;
 }

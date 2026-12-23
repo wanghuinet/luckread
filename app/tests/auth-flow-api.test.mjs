@@ -131,10 +131,15 @@ test('native registration policy stays synchronized with the canonical productio
   expect(AUTH_REGISTRATION_POLICY_VERSION).toBe(canonical.policyVersion);
 });
 
-test('extracts structured auth API errors without depending on transport internals', () => {
-  const payload = { error: { code: 'EMAIL_NOT_VERIFIED', message: '该邮箱尚未验证。' } };
-  expect(readAuthApiErrorCode(payload)).toBe('EMAIL_NOT_VERIFIED');
-  expect(readAuthApiErrorMessage(payload, 'fallback')).toBe('该邮箱尚未验证。');
+test('extracts legacy and RFC 9457 auth errors without depending on transport internals', () => {
+  const legacy = { error: { code: 'EMAIL_NOT_VERIFIED', message: '该邮箱尚未验证。' } };
+  expect(readAuthApiErrorCode(legacy)).toBe('EMAIL_NOT_VERIFIED');
+  expect(readAuthApiErrorMessage(legacy, 'fallback')).toBe('该邮箱尚未验证。');
+
+  const problem = { type: 'https://luckread.com/problems/registration-in-progress', title: 'Conflict', status: 409, code: 'REGISTRATION_IN_PROGRESS', detail: 'registration is still processing' };
+  expect(readAuthApiErrorCode(problem)).toBe('REGISTRATION_IN_PROGRESS');
+  expect(readAuthApiErrorMessage(problem, 'fallback')).toBe('registration is still processing');
+  expect(readAuthApiErrorCode({ code: 'invalid code' })).toBeUndefined();
   expect(readAuthApiErrorCode({ error: {} })).toBeUndefined();
   expect(readAuthApiErrorMessage(null, 'fallback')).toBe('fallback');
 });
