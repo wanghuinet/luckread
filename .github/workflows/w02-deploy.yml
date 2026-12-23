@@ -85,11 +85,12 @@ jobs:
           if (config.name !== 'luckread-w02' || config.main !== 'src/index.ts') throw new Error('W02 production Worker identity/entrypoint mismatch')
           if ((config.d1_databases || []).length !== 0) throw new Error('W02 production Neon config must not bind Cloudflare D1')
           if (config.vars?.W02_DATABASE_DRIVER !== 'neon') throw new Error('W02 production must select Neon')
+          if (config.vars?.CLOUDFLARE_ENV !== 'production') throw new Error('W02 production runtime must explicitly set CLOUDFLARE_ENV=production')
           if (!hyperdrive || hyperdrive.id !== 'f30f4ca1127042208ae7108722c1f531') throw new Error('W02 Neon Hyperdrive target mismatch')
           if (!(config.compatibility_flags || []).includes('nodejs_compat')) throw new Error('W02 PostgreSQL runtime requires nodejs_compat')
           if (!(config.queues?.producers || []).some((item) => item.binding === 'AUTH013_QUEUE' && item.queue === 'luckread-auth013-account-state')) throw new Error('W02 AUTH013_QUEUE producer mismatch')
           if (!(config.queues?.producers || []).some((item) => item.binding === 'AUTH013_PROJECTION_QUEUE' && item.queue === 'luckread-auth013-account-state-projection')) throw new Error('W02 AUTH013_PROJECTION_QUEUE producer mismatch')
-          console.log('W02_PRODUCTION_DATABASE=NEON_D1_01; PRODUCTION_D1_BINDINGS=NONE; HYPERDRIVE=VERIFIED')
+          console.log('W02_PRODUCTION_DATABASE=NEON_D1_01; PRODUCTION_D1_BINDINGS=NONE; CLOUDFLARE_ENV=production; HYPERDRIVE=VERIFIED')
           NODE
       - name: Verify RoleAssignment migration artifacts
         run: |
