@@ -56,10 +56,11 @@ export function createPostgresRegistrationOperationStore(pool: Pool) {
       let stage = 'connect'
       try {
         client = await pool.connect()
+        const db = client
         stage = 'begin'
-        await client.query('BEGIN')
+        await db.query('BEGIN')
         stage = 'set_timeout'
-        await client.query("SET LOCAL statement_timeout = '5000ms'")
+        await db.query("SET LOCAL statement_timeout = '5000ms'")
         type ExistingOperation = {
           operationId: string
           fingerprint: string
@@ -101,7 +102,7 @@ export function createPostgresRegistrationOperationStore(pool: Pool) {
 
         const selectExisting = () => {
           stage = 'select_existing'
-          return client!.query<ExistingOperation>(
+          return db.query<ExistingOperation>(
           'SELECT operation_id AS "operationId", request_fingerprint AS fingerprint, state, ' +
           'lease_generation::text AS generation, (lease_expires_at <= clock_timestamp()) AS "leaseExpired", ' +
           '(expires_at <= clock_timestamp()) AS "retentionExpired", identity_id AS "identityId", ' +
@@ -116,13 +117,12 @@ export function createPostgresRegistrationOperationStore(pool: Pool) {
         if (existing) {
           const result = await resolveExisting(existing)
           stage = 'commit_existing'
-          stage = 'commit_raced'
-          await client.query('COMMIT')
+          await db.query('COMMIT')
           return result
         }
         const leaseToken = randomUUID()
         stage = 'insert_operation'
-        const inserted = await client.query(
+        const inserted = await db.query(
           "INSERT INTO auth_registration_operations (operation_id, idempotency_scope, endpoint, idempotency_key, request_fingerprint, lease_token, lease_expires_at, expires_at) " +
           "VALUES ($1, $2, $3, $4, $5, $6::uuid, clock_timestamp() + ($7::text || ' seconds')::interval, " +
           "clock_timestamp() + ($8::text || ' hours')::interval) ON CONFLICT (idempotency_scope, endpoint, idempotency_key) DO NOTHING " +
@@ -137,17 +137,18 @@ export function createPostgresRegistrationOperationStore(pool: Pool) {
           const racedOperation = raced.rows[0]
           if (!racedOperation) throw new RegistrationOperationStoreError('UNAVAILABLE', 'registration reservation race could not be reconciled')
           const result = await resolveExisting(racedOperation)
-          await client.query('COMMIT')
+          stage = 'commit_raced'
+          await db.query('COMMIT')
           return result
         }
         stage = 'commit_insert'
-        await client.query('COMMIT')
+        await db.query('COMMIT')
         const insertedRow = inserted.rows[0] as { createdAt?: string } | undefined
         if (!insertedRow?.createdAt) throw new RegistrationOperationStoreError('UNAVAILABLE', 'registration reservation timestamp unavailable')
         return { kind: 'ACQUIRED', operationId: input.operationId, generation: 1, leaseToken, state: 'IN_PROGRESS', identityId: null, createdAt: insertedRow.createdAt }
       } catch (error) {
         if (client) {
-          try { await client.query('ROLLBACK') } catch { /* preserve original failure */ }
+          try { await db.query('ROLLBACK') } catch { /* preserve original failure */ }
         }
         if (error instanceof RegistrationOperationStoreError) throw error
         throw new RegistrationOperationStoreError('UNAVAILABLE', 'registration reservation unavailable', `DB_${stage.toUpperCase()}`)
