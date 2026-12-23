@@ -17,6 +17,9 @@ type RegistrationResponse = {
 }
 
 type ApiError = {
+  code?: string
+  detail?: string
+  title?: string
   error?: {
     code?: string
     message?: string
@@ -56,7 +59,7 @@ export default function RegisterForm({ policyVersion }: RegisterFormProps) {
         if (response.status >= 500) {
           throw new Error('账号已创建，但验证邮件服务暂时不可用。请稍后点击重试。')
         }
-        const apiMessage = getApiErrorMessage(payload, '')
+        const apiMessage = payload?.detail ?? payload?.error?.message ?? getApiErrorMessage(payload, '')
         throw new Error(/[\u3400-\u9fff]/.test(apiMessage) ? apiMessage : '验证邮件请求未能处理，请检查邮箱后重试。')
       }
 
@@ -160,8 +163,11 @@ export default function RegisterForm({ policyVersion }: RegisterFormProps) {
       })
 
       if (!response.ok) {
-        const apiError = payload && 'error' in payload ? payload.error : undefined
-        const code = typeof apiError?.code === 'string' ? apiError.code.toUpperCase() : ''
+        const apiError = payload && typeof payload === 'object' ? payload as ApiError : undefined
+        const candidateCode = apiError?.code ?? apiError?.error?.code
+        const code = typeof candidateCode === 'string' && /^[A-Z0-9_.-]{1,80}$/i.test(candidateCode)
+          ? candidateCode.toUpperCase()
+          : ''
         if (code === 'CHALLENGE_REQUIRED') {
           throw new Error('安全验证未通过或已过期。请重新完成验证后再试。')
         }
@@ -200,7 +206,7 @@ export default function RegisterForm({ policyVersion }: RegisterFormProps) {
         if (code === 'VALIDATION_FAILED') {
           throw new Error('注册请求中的字段或协议数据未通过服务端校验。请检查邮箱格式、用户名规则、密码长度及协议勾选；若信息均正确，请联系支持并提供错误代码 VALIDATION_FAILED。')
         }
-        const apiMessage = getApiErrorMessage(payload, '')
+        const apiMessage = apiError?.detail ?? apiError?.error?.message ?? getApiErrorMessage(payload, '')
         throw new Error(/[\u3400-\u9fff]/.test(apiMessage)
           ? apiMessage
           : '注册暂时无法完成（' + (code || 'UNKNOWN_ERROR') + '）。请稍后重试；若持续发生，请联系支持并提供此错误代码。')
