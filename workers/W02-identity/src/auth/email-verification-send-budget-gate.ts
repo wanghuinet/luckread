@@ -1,3 +1,4 @@
+import { createProblemResponse } from './problem-response.js'
 import type { EmailVerificationSendBudgetResult } from './email-verification-send-budget.js'
 
 /**
@@ -23,17 +24,11 @@ export async function handleEmailVerificationSendBudgetGate(
       })
     }
   } catch {
-    return new Response(JSON.stringify({
-      error: {
-        code: 'SERVICE_UNAVAILABLE',
-        message: 'verification email service unavailable',
-      },
-    }), {
+    return createProblemResponse({
+      code: 'SERVICE_UNAVAILABLE',
       status: 503,
-      headers: {
-        'content-type': 'application/json; charset=utf-8',
-        'cache-control': 'no-store',
-      },
+      detail: 'verification email service unavailable',
+      instance: '/api/v1/auth/verification/send',
     })
   }
 

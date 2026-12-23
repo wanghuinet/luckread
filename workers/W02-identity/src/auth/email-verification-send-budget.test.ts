@@ -180,11 +180,14 @@ describe('W02 Better Auth verification-email ingress gate', () => {
     )
 
     expect(response.status).toBe(503)
-    expect(await response.json()).toEqual({
-      error: {
-        code: 'SERVICE_UNAVAILABLE',
-        message: 'verification email service unavailable',
-      },
+    expect(response.headers.get('content-type')).toContain('application/problem+json')
+    expect(await response.json()).toMatchObject({
+      type: 'https://luckread.com/problems/service-unavailable',
+      title: 'Service temporarily unavailable',
+      status: 503,
+      code: 'SERVICE_UNAVAILABLE',
+      retryable: true,
+      instance: '/api/v1/auth/verification/send',
     })
     expect(forward).not.toHaveBeenCalled()
   })
