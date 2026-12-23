@@ -23,7 +23,7 @@
     "reviewedFiles": [
       {
         "path": ".github/workflows/neon-d1-01-full-local-rehearsal.yml",
-        "gitBlobSha1": "a3ec446a906b6131851367ab034ff2944eee265e"
+        "gitBlobSha1": "86280d4815a9ba771fe7db0ca0f897a64c7e54f2"
       },
       {
         "path": ".github/workflows/neon-d1-01-migration-ledger.yml",
@@ -147,7 +147,7 @@
       },
       {
         "path": "scripts/neon/d1-01/verify-combined-local-rehearsal.mjs",
-        "gitBlobSha1": "ac9537c36e2899eb031601314ba581c30688d830"
+        "gitBlobSha1": "2fc97715679dca052e1b80f5cc362dfe22b09b9b"
       },
       {
         "path": "scripts/neon/plan-d1-01-schema-migrations.mjs",
@@ -542,7 +542,7 @@
       "productionDdlExecutedDuringReview": false
     },
     "reviewedPrNumber": 2784,
-    "reviewedPrHeadSha": "8f6e248a6ddeeaf8849e9841abef2c698631cd59",
+    "reviewedPrHeadSha": "48b58fc1770fbd214bca9c97e1414773aacd3bec",
     "sourcePinRefreshes": [
       {
         "reviewedAt": "2026-12-20",
@@ -629,7 +629,7 @@
         "limitations": "Focused test-only follow-up by GPT-6 under repository-owner authorization; not an independent third-party review or formal GitHub approval. Remote Neon DDL remains unexecuted."
       }
     ],
-    "scope": "Re-reviewed the D1-01 protected remote runner and registration runtime privilege repair for PR #2784. The approved contiguous W02 registration prefix now ends at order 855, which adds only the least-privilege registration DML grants migration after order 850. Order 860 legacy W01 envelope retirement remains explicitly excluded because production inspection found two existing IN_PROGRESS rows in auth_registration_envelopes. The new grants migration is independent of order 860 and depends only on the already-applied order 850 migration. The remote runner accepts only stop-after-order=855 and rejects 850 as an incomplete target and 860 as a destructive deferred migration. Runtime readiness requires verified INSERT/UPDATE and row-lock privileges plus absence of registration DELETE privileges. Production cutover remains unauthorized; remote DDL remains manually dispatched behind main-only, exact confirmation, AUTH-007 environment approval, TLS verification, advisory lock, exact checksums and postflight. The registration email-verification send-budget table also receives INSERT/UPDATE and the narrowly scoped DELETE required by its existing 30-day keyed-pseudonym retention task; DELETE remains denied on operations, risk decisions, global budgets and projection outbox. The shared runner's SQL effect parser explicitly recognizes GRANT ... ON TABLE targets as affected schema objects, allowing a grants-only migration while retaining the existing target-table existence checks and exact transaction/ledger safeguards. The effect parser strips SQL line/block comments before recognizing CREATE/ALTER/DROP/GRANT statements, and a regression test proves comment-only GRANT text cannot satisfy the table-effect gate.",
+    "scope": "Re-reviewed the D1-01 protected remote runner and registration runtime privilege repair for PR #2784. The approved contiguous W02 registration prefix now ends at order 855, which adds only the least-privilege registration DML grants migration after order 850. Order 860 legacy W01 envelope retirement remains explicitly excluded because production inspection found two existing IN_PROGRESS rows in auth_registration_envelopes. The new grants migration is independent of order 860 and depends only on the already-applied order 850 migration. The remote runner accepts only stop-after-order=855 and rejects 850 as an incomplete target and 860 as a destructive deferred migration. Runtime readiness requires verified INSERT/UPDATE and row-lock privileges plus absence of registration DELETE privileges. Production cutover remains unauthorized; remote DDL remains manually dispatched behind main-only, exact confirmation, AUTH-007 environment approval, TLS verification, advisory lock, exact checksums and postflight. The registration email-verification send-budget table also receives INSERT/UPDATE and the narrowly scoped DELETE required by its existing 30-day keyed-pseudonym retention task; DELETE remains denied on operations, risk decisions, global budgets and projection outbox. The shared runner's SQL effect parser explicitly recognizes GRANT ... ON TABLE targets as affected schema objects, allowing a grants-only migration while retaining the existing target-table existence checks and exact transaction/ledger safeguards. The effect parser strips SQL line/block comments before recognizing CREATE/ALTER/DROP/GRANT statements, and a regression test proves comment-only GRANT text cannot satisfy the table-effect gate. The combined W01/W02/W07/W08 local PostgreSQL 18 rehearsal now validates the complete 40-entry manifest; the production-applied prefix remains 38 entries through order 850 until the reviewed order-855 grants migration is applied.",
     "preservationGuardFollowUp": {
       "reviewedAt": "2026-12-22",
       "reviewer": "GPT-6",
