@@ -167,7 +167,7 @@
       },
       {
         "path": "scripts/neon/run-schema-migrations.mjs",
-        "gitBlobSha1": "5555a6622479deaba6e9ef8aa80616d62993ca9b"
+        "gitBlobSha1": "30f0c2460e365d20989f1bf73e10a61eb789bc06"
       },
       {
         "path": "scripts/neon/run-schema-migrations.test.mjs",
@@ -640,7 +640,7 @@
       "limitations": "Focused GPT-6 code-path review, not independent third-party review or formal GitHub approval. Current-head PostgreSQL 18 rehearsal and CI must pass before any manual production dispatch."
     },
     "reviewedPullRequest": 2756,
-    "reviewedChangeSummary": "Reviewed PR #2784's additive order-855 registration runtime DML grants migration, manifest ordering, source inventory, current production audit, exact remote runner guard, PostgreSQL 18 rehearsals, W02 read-only privilege verifier, and W01/W02 deployment readiness gates. Confirmed order 860 is still excluded and its two existing IN_PROGRESS legacy envelope rows remain preserved. The runtime role receives only required INSERT/UPDATE privileges and no DELETE privileges. No Better Auth/Payload core, user rows, existing legacy rows, or production database state are changed by PR validation. The existing email verification send-budget retention path is preserved with DELETE scoped only to its 30-day pseudonym budget table.",
+    "reviewedChangeSummary": "Reviewed PR #2784's additive order-855 registration runtime DML grants migration, manifest ordering, source inventory, current production audit, exact remote runner guard, PostgreSQL 18 rehearsals, W02 read-only privilege verifier, and W01/W02 deployment readiness gates. Confirmed order 860 is still excluded and its two existing IN_PROGRESS legacy envelope rows remain preserved. The runtime role receives only required INSERT/UPDATE privileges and no DELETE privileges. No Better Auth/Payload core, user rows, existing legacy rows, or production database state are changed by PR validation. The existing email verification send-budget retention path is preserved with DELETE scoped only to its 30-day pseudonym budget table. The shared runner's schema-only manifest guard now validates all 40 entries while remote execution remains bounded to order 855.",
     "changeReviewAddendum": {
       "pullRequest": 2782,
       "headSha": "2465dd300871f396e608492dc970a63d793dba76",
