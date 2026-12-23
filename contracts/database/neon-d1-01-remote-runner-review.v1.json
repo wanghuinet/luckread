@@ -15,8 +15,8 @@
   "review": {
     "reviewer": "GPT-6",
     "reviewType": "GPT-6 code-path audit plus current-SHA CI evidence reconciliation",
-    "reviewedAt": "2026-12-22",
-    "reviewedMainSha": "3ff160dc3b3f84a9ddf9d65e9974d418e4a65e20",
+    "reviewedAt": "2026-12-23",
+    "reviewedMainSha": "bca16c9cad44efe8e8345078de9db9fcca77106e",
     "implementationMergeSha": "37f19bf7e8bded795e2a8996639bb6ea8dbc5a49",
     "postflightTargetFixMergeSha": "279549700211df85c0eaf92ceb488122722e2f31",
     "result": "NO_BLOCKING_FINDINGS",
@@ -299,11 +299,11 @@
       },
       {
         "path": "workers/W02-identity/src/auth/registration-prepare.test.ts",
-        "gitBlobSha1": "cfa1e4f38e43b32f3433dbe031620047dce0f1c2"
+        "gitBlobSha1": "74c2566dd70961a939694eed3db6bd793b3e9172"
       },
       {
         "path": "workers/W02-identity/src/auth/registration-prepare.ts",
-        "gitBlobSha1": "a14120393e2b34c253d3e3b869469a14a9769af3"
+        "gitBlobSha1": "f7738e617a523157589ae50fc37e11eabf38212a"
       },
       {
         "path": "workers/W02-identity/src/auth/registration-rollback-store.test.ts",
@@ -960,3 +960,4 @@
     }
   }
 }
+
