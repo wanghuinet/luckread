@@ -63,7 +63,7 @@ test('rejects an unapplied migration ordered before the applied ledger maximum',
 test('admits the reviewed registration grants prefix through 855 while preserving order 860 as deferred legacy cleanup', () => {
   const result = evaluateD101RuntimeReadiness({ manifest, audit: readyAudit(855), owners: ['W02'], throughOrder: 855 })
   assert.equal(result.ready, true, result.errors.join('; '))
-  assert.equal(result.expectedMigrationRows, 38)
+  assert.equal(result.expectedMigrationRows, 39)
   assert.deepEqual(result.deferredMigrationIds, [order860.migrationId])
 })
 
