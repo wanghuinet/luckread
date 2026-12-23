@@ -59,7 +59,7 @@
       },
       {
         "path": "contracts/database/neon-d1-01-migration-manifest.v1.json",
-        "gitBlobSha1": "62fe9c33551e43d8c43d83b36bb87207ee908550"
+        "gitBlobSha1": "e080201c1d2ed3856561111aedf59916ea432dc1"
       },
       {
         "path": "contracts/database/neon-d1-01-schema-sources.v1.json",
@@ -432,6 +432,14 @@
       {
         "path": "workers/W02-identity/scripts/neon/verify-registration-operation-postgres-schema.mjs",
         "gitBlobSha1": "6b58ba85746c043ec14f57f31ffd9269fd53135f"
+      },
+      {
+        "path": "workers/W02-identity/src/neon/email-verification-send-budget-postgres.ts",
+        "gitBlobSha1": "6de6ea033335adf38e5efcd2c89a6039053271d3"
+      },
+      {
+        "path": "workers/W02-identity/src/auth/email-verification-send-budget-retention.ts",
+        "gitBlobSha1": "7c2736f7c601e0df473581538f750004b1ac4743"
       }
     ],
     "controlsChecked": [
@@ -533,7 +541,7 @@
       "productionDdlExecutedDuringReview": false
     },
     "reviewedPrNumber": 2784,
-    "reviewedPrHeadSha": "557704a02aeb6dc0537346136c8a3dbf6913aa73",
+    "reviewedPrHeadSha": "f0b3e4a2c1471ab5269a278300732ded505ce6b4",
     "sourcePinRefreshes": [
       {
         "reviewedAt": "2026-12-20",
