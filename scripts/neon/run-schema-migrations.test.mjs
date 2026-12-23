@@ -61,15 +61,15 @@ test('allows local prefix rehearsal and only the reviewed remote registration pr
   )
   const registrationEntries = [
     { order: 770 }, { order: 790 }, { order: 800 }, { order: 810 }, { order: 820 }, { order: 830 },
-    { order: 840 }, { order: 850 }, { order: 860 },
+    { order: 840 }, { order: 850 }, { order: 855 }, { order: 860 },
   ]
   assert.deepEqual(
-    resolveLocalStopAfterOrder(['--remote-neon', '--stop-after-order=850'], false, registrationEntries, true),
-    { order: 850, count: 8 },
+    resolveLocalStopAfterOrder(['--remote-neon', '--stop-after-order=855'], false, registrationEntries, true),
+    { order: 855, count: 9 },
   )
   assert.throws(
-    () => resolveLocalStopAfterOrder(['--remote-neon', '--stop-after-order=840'], false, registrationEntries, true),
-    /restricted to the explicitly authorized registration schema prefix ending at order 850/,
+    () => resolveLocalStopAfterOrder(['--remote-neon', '--stop-after-order=850'], false, registrationEntries, true),
+    /restricted to the explicitly authorized registration schema prefix ending at order 855/,
   )
   assert.throws(
     () => resolveLocalStopAfterOrder(['--remote-neon', '--stop-after-order=860'], false, registrationEntries, true),
