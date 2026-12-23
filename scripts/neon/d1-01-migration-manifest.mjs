@@ -147,7 +147,7 @@ if (w02Package.dependencies?.['better-auth'] !== betterAuthVersionContract.targe
     w02Package.devDependencies?.pg !== betterAuthVersionContract.postgresDriver) {
   fail('W02 Better Auth runtime/CLI, independently-versioned utils, or PostgreSQL driver pins drifted')
 }
-if (manifest.entries.length !== 39) {
+if (manifest.entries.length !== 40) {
   fail('D1-01 must contain exactly 39 ordered migration entries including W02 login account spray budget')
 }
 const historicalAppliedPrefix = [
@@ -221,6 +221,7 @@ const requiredEntries = [
   [840, 'W02', 'D1-01-W02-0016_DEVELOPER_APP_REGISTRY', 'POSTGRESQL_SQL'],
   [850, 'W02', 'D1-01-W02-0017_AUTH_LOGIN_ACCOUNT_SPRAY_BUDGET', 'POSTGRESQL_SQL'],
   [860, 'W02', 'D1-01-W02-0018_RETIRE_LEGACY_W01_REGISTRATION_ENVELOPES', 'POSTGRESQL_SQL'],
+  [870, 'W02', 'D1-01-W02-0019_AUTH_REGISTRATION_RUNTIME_DML_GRANTS', 'POSTGRESQL_SQL'],
   [610, 'W08', 'D1-01-W08-GROUP-WORKSPACE-0002', 'POSTGRESQL_SQL'],
   [620, 'W08', 'D1-01-W08-GROUP-WORKSPACE-INVITATIONS-0003', 'POSTGRESQL_SQL'],
   [750, 'W08', 'D1-01-W08-CREATOR-MCN-REPRESENTATION-0004', 'POSTGRESQL_SQL'],
