@@ -1,3 +1,4 @@
+import { createProblemResponse } from './problem-response.js'
 import developmentPolicy from '../../../../artifacts/mapping-0/priv004-approved-policy-instance-2026-09-27.json'
 import productionPolicy from '../../../../artifacts/mapping-0/priv004-production-policy-instance-2026-09-27.json'
 import type { IdentityProviderEnv } from './identity-provider-contract.js'
@@ -163,8 +164,17 @@ function createRegistrationAuthHandler(input: {
   }
 }
 
-const json = (body: unknown, status = 200, headers: Record<string, string> = {}) =>
-  new Response(JSON.stringify(body), {
+const json = (body: unknown, status = 200, headers: Record<string, string> = {}) => {
+  if (isRecord(body) && isRecord(body.error) && typeof body.error.code === 'string') {
+    return createProblemResponse({
+      code: body.error.code,
+      status,
+      detail: typeof body.error.message === 'string' ? body.error.message : undefined,
+      instance: '/api/v1/auth/register',
+      headers,
+    })
+  }
+  return new Response(JSON.stringify(body), {
     status,
     headers: {
       'content-type': 'application/json; charset=utf-8',
@@ -172,6 +182,7 @@ const json = (body: unknown, status = 200, headers: Record<string, string> = {})
       ...headers,
     },
   })
+}
 
 const isRecord = (value: unknown): value is Record<string, unknown> =>
   !!value && typeof value === 'object' && !Array.isArray(value)
