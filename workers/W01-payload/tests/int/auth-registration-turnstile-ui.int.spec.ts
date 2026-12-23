@@ -50,6 +50,13 @@ describe('registration Turnstile UI boundary', () => {
     expect(form).not.toContain('注册信息未通过校验，请检查邮箱、用户名和密码格式后重试。')
   })
 
+  it('reads RFC 9457 root codes and detail while retaining legacy error envelopes', () => {
+    const form = read('src/app/(frontend)/register/RegisterForm.tsx')
+    expect(form).toContain('apiError?.code ?? apiError?.error?.code')
+    expect(form).toContain('apiError?.detail ?? apiError?.error?.message')
+    expect(form).toContain("candidateCode.toUpperCase()")
+  })
+
   it('keeps registration recovery messages non-enumerating and honors server backoff', () => {
     const form = read('src/app/(frontend)/register/RegisterForm.tsx')
     expect(form).toContain("code === 'CHALLENGE_REQUIRED'")
