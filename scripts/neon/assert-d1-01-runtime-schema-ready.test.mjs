@@ -31,6 +31,8 @@ function readyAudit(throughOrder = Math.max(...manifest.entries.map((entry) => e
         registrationRuntimeSchema: {
           developerAppsTablePresent: throughOrder >= 840,
           loginAccountSprayBudgetTablePresent: throughOrder >= 850,
+          registrationRuntimeDmlGrantsPresent: throughOrder >= 855,
+          registrationRuntimeDeleteDenied: throughOrder >= 855,
         },
       },
     },
@@ -108,6 +110,22 @@ test('rejects W02 runtime readiness when order 850 is ledgered but login spray b
   const result = evaluateD101RuntimeReadiness({ manifest, audit, owners: ['W02'], throughOrder: 850 })
   assert.equal(result.ready, false)
   assert.ok(result.errors.some((error) => error.includes('public.auth_login_account_spray_budgets')))
+})
+
+test('rejects W02 runtime readiness when order 855 is ledgered but registration DML grants are absent', () => {
+  const audit = readyAudit(855)
+  audit.domains['D1-01'].registrationRuntimeSchema.registrationRuntimeDmlGrantsPresent = false
+  const result = evaluateD101RuntimeReadiness({ manifest, audit, owners: ['W02'], throughOrder: 855 })
+  assert.equal(result.ready, false)
+  assert.ok(result.errors.some((error) => error.includes('registration runtime INSERT/UPDATE and row-lock privileges')))
+})
+
+test('rejects W02 runtime readiness when registration DELETE remains granted', () => {
+  const audit = readyAudit(855)
+  audit.domains['D1-01'].registrationRuntimeSchema.registrationRuntimeDeleteDenied = false
+  const result = evaluateD101RuntimeReadiness({ manifest, audit, owners: ['W02'], throughOrder: 855 })
+  assert.equal(result.ready, false)
+  assert.ok(result.errors.some((error) => error.includes('registration runtime DELETE denial')))
 })
 
 test('rejects W02 when the reviewed prefix is complete but redirect_eligible is absent', () => {
