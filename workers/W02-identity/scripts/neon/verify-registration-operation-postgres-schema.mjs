@@ -107,6 +107,31 @@ try {
   assert(checkCounts.get('auth_email_verification_send_budgets') === 4, 'email verification budget key/hour/day checks missing')
   assert(checkCounts.get('auth_registration_global_budgets') === 5, 'global registration budget name/window/counter checks missing')
 
+  const runtimePrivileges = await pool.query(`
+    SELECT
+      has_table_privilege('luckread_runtime', 'public.auth_registration_operations', 'INSERT') AS operations_insert,
+      has_table_privilege('luckread_runtime', 'public.auth_registration_operations', 'UPDATE') AS operations_update,
+      has_table_privilege('luckread_runtime', 'public.auth_registration_risk_decisions', 'INSERT') AS risk_decisions_insert,
+      has_column_privilege('luckread_runtime', 'public.auth_registration_risk_decisions', 'decision_id', 'UPDATE') AS risk_decisions_row_lock,
+      has_table_privilege('luckread_runtime', 'public.auth_registration_global_budgets', 'INSERT') AS global_budgets_insert,
+      has_table_privilege('luckread_runtime', 'public.auth_registration_global_budgets', 'UPDATE') AS global_budgets_update,
+      has_table_privilege('luckread_runtime', 'public.auth_registration_projection_outbox', 'INSERT') AS projection_outbox_insert,
+      has_table_privilege('luckread_runtime', 'public.auth_registration_projection_outbox', 'UPDATE') AS projection_outbox_update,
+      has_table_privilege('luckread_runtime', 'public.auth_registration_operations', 'DELETE') AS operations_delete,
+      has_table_privilege('luckread_runtime', 'public.auth_registration_risk_decisions', 'DELETE') AS risk_decisions_delete,
+      has_table_privilege('luckread_runtime', 'public.auth_registration_global_budgets', 'DELETE') AS global_budgets_delete,
+      has_table_privilege('luckread_runtime', 'public.auth_registration_projection_outbox', 'DELETE') AS projection_outbox_delete
+  `)
+  const grants = runtimePrivileges.rows[0]
+  for (const key of [
+    'operations_insert', 'operations_update', 'risk_decisions_insert',
+    'risk_decisions_row_lock', 'global_budgets_insert', 'global_budgets_update',
+    'projection_outbox_insert', 'projection_outbox_update',
+  ]) assert(grants[key] === true, 'luckread_runtime is missing required registration privilege: ' + key)
+  for (const key of [
+    'operations_delete', 'risk_decisions_delete', 'global_budgets_delete', 'projection_outbox_delete',
+  ]) assert(grants[key] === false, 'luckread_runtime must not have registration DELETE privilege: ' + key)
+
   report = {
     status: 'W02_REGISTRATION_OPERATION_SCHEMA_VERIFY_PASS',
     postgresMajor,
@@ -124,6 +149,8 @@ try {
       riskDecisionAppendOnlyJournal: true,
       emailVerificationSendBudget: true,
       globalRegistrationBudget: true,
+      registrationRuntimeDmlGrants: true,
+      registrationRuntimeDeleteDenied: true,
     },
     readOnly: true,
     productionRowsRead: false,
