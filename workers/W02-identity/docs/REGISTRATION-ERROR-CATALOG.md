@@ -154,3 +154,16 @@ This document is a source-backed initial catalog, not a claim that error handlin
 ## 10. Change record
 
 - 2026-12-23: Initial source-backed catalog created against main `5effd432d052383315a6d153039e7b6d06ceae6a`. The catalog deliberately distinguishes observed W02 codes, W01 ingress codes, and verification codes requiring further source tracing.
+
+
+## 11. Source-traced email resend behavior (2026-12-23)
+
+The W02 `handleEmailVerificationSendBudgetGate` currently has these observable outcomes:
+
+- If the resend budget is exhausted, it returns HTTP `202` with an empty body and `cache-control: no-store`. This is intentional non-enumerating behavior; it does **not** currently expose a distinct `RATE_LIMITED` code to the client.
+- If budget enforcement itself fails, it returns HTTP `503` with `{ error: { code: 'SERVICE_UNAVAILABLE' } }`.
+- If the budget allows the request, W02 forwards it to Better Auth.
+- The Resend adapter logs safe diagnostic codes such as `AUTH_EMAIL_DELIVERY_UNCONFIGURED`, `_TIMEOUT`, `_NETWORK_FAILURE`, `_REJECTED`, and `_ACCEPTED`, together with an opaque delivery attempt ID. These are **server-side diagnostic codes**, not confirmed public API response codes.
+- Provider acceptance (`_ACCEPTED`) does not prove inbox delivery. Provider rejection/network failures are thrown into Better Auth's callback path; the exact client-visible mapping must be verified with route-level tests before documenting a public code.
+
+Therefore support must not tell a user that a resend cooldown will necessarily show `RATE_LIMITED`; current behavior can deliberately return an empty `202`. The public API error contract for resend and token consumption remains a follow-up implementation/test task.
