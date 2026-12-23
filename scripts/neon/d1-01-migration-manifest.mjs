@@ -148,7 +148,7 @@ if (w02Package.dependencies?.['better-auth'] !== betterAuthVersionContract.targe
   fail('W02 Better Auth runtime/CLI, independently-versioned utils, or PostgreSQL driver pins drifted')
 }
 if (manifest.entries.length !== 40) {
-  fail('D1-01 must contain exactly 39 ordered migration entries including W02 login account spray budget')
+  fail('D1-01 must contain exactly 40 ordered migration entries including W02 login account spray budget')
 }
 const historicalAppliedPrefix = [
   [100, 'D1-01-W01-PAYLOAD-BASELINE-20261107'],
