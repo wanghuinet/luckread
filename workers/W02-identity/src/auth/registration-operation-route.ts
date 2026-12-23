@@ -309,7 +309,29 @@ function validateRegistrationBody(value: unknown): RegistrationRequest | null {
   }
 }
 
+function logRegistrationFailure(stage: string, code: string): void {
+  // Only stable internal reason codes are emitted. Never log request bodies,
+  // credentials, email addresses, CAPTCHA tokens, client IPs, or idempotency keys.
+  // Keep this event schema allowlisted; do not spread error objects or request metadata.
+  console.error(JSON.stringify({
+    event: 'auth.registration.failure',
+    stage,
+    code,
+  }))
+}
+
 function mapError(error: unknown): Response {
+  if (error instanceof RegistrationAbuseGuardError) {
+    logRegistrationFailure('abuse_guard', error.decision.reasonCodes.join(',') || 'REGISTRATION_RISK_DENIED')
+  } else if (error instanceof RegistrationPrepareError) {
+    logRegistrationFailure('identity_prepare', error.code)
+  } else if (error instanceof RegistrationOperationStoreError) {
+    logRegistrationFailure('operation_store', error.code)
+  } else if (error instanceof RegistrationConsentStoreError) {
+    logRegistrationFailure('consent_store', error.code)
+  } else {
+    logRegistrationFailure('registration_operation', 'UNCLASSIFIED_FAILURE')
+  }
   if (error instanceof RegistrationAbuseGuardError) {
     if (error.reason === 'limited') {
       const retryAfter = error.decision.reasonCodes.includes('GLOBAL_REGISTRATION_BUDGET_EXCEEDED') ? '90' : '60'
@@ -382,6 +404,7 @@ export async function handleRegistrationOperationRequest(
   try {
     policy = resolvePolicy(env, now)
   } catch {
+    logRegistrationFailure('policy', 'REGISTRATION_POLICY_UNAVAILABLE')
     return json({ error: { code: 'REGISTRATION_POLICY_UNAVAILABLE', message: 'registration policy unavailable' } }, 503)
   }
   if (body.consent.policyVersion !== policy.policyVersion) {
@@ -390,6 +413,7 @@ export async function handleRegistrationOperationRequest(
 
   const fingerprintKey = env.REGISTRATION_FINGERPRINT_KEY_K1
   if (typeof fingerprintKey !== 'string' || new TextEncoder().encode(fingerprintKey).byteLength < 32) {
+    logRegistrationFailure('fingerprint_key', 'REGISTRATION_FINGERPRINT_UNAVAILABLE')
     return json({ error: { code: 'REGISTRATION_FINGERPRINT_UNAVAILABLE', message: 'registration service unavailable' } }, 503)
   }
 
@@ -405,6 +429,7 @@ export async function handleRegistrationOperationRequest(
   try {
     fingerprint = (await createRegistrationPayloadFingerprints(body, fingerprintKey)).current
   } catch {
+    logRegistrationFailure('fingerprint_compute', 'REGISTRATION_FINGERPRINT_UNAVAILABLE')
     return json({ error: { code: 'REGISTRATION_FINGERPRINT_UNAVAILABLE', message: 'registration service unavailable' } }, 503)
   }
 
