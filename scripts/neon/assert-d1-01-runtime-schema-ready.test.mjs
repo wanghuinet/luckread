@@ -46,11 +46,11 @@ const order855 = manifest.entries.find((entry) => entry.order === 855)
 const order860 = manifest.entries.find((entry) => entry.order === 860)
 assert.ok(order840 && order850 && order855 && order860, 'the reviewed runtime prefix and deferred cleanup migration must remain in the manifest')
 
-test('current production evidence admits applied prefix through 850 and defers grants plus legacy cleanup', () => {
-  const result = evaluateD101RuntimeReadiness({ manifest, audit: currentAudit, owners: ['W02'], throughOrder: 850 })
+test('current production evidence admits applied prefix through 855 and defers legacy cleanup', () => {
+  const result = evaluateD101RuntimeReadiness({ manifest, audit: currentAudit, owners: ['W02'], throughOrder: 855 })
   assert.equal(result.ready, true, result.errors.join('; '))
-  assert.equal(result.expectedMigrationRows, 38)
-  assert.deepEqual(result.deferredMigrationIds, [manifest.entries.find((entry) => entry.order === 855).migrationId, order860.migrationId])
+  assert.equal(result.expectedMigrationRows, 39)
+  assert.deepEqual(result.deferredMigrationIds, [order860.migrationId])
 })
 
 test('rejects an unapplied migration ordered before the applied ledger maximum', () => {

@@ -3,8 +3,8 @@
   "$id": "contracts/database/neon-five-database-current-target-audit.v1.json",
   "title": "LuckRead Current Neon Five-Database Target Audit",
   "version": "1.0.0",
-  "status": "READ_ONLY_CURRENT_TARGET_AUDIT_PASS_D1_01_RUNTIME_PREFIX_850_ORDER_860_DEFERRED",
-  "observedOn": "2026-12-23",
+  "status": "READ_ONLY_CURRENT_TARGET_AUDIT_PASS_D1_01_RUNTIME_PREFIX_855_ORDER_860_DEFERRED",
+  "observedOn": "2026-12-24",
   "method": {
     "scope": "All five current Neon projects and their default branches",
     "checks": [
@@ -43,7 +43,7 @@
       "postgresMajor": 18,
       "publicBaseTables": 71,
       "migrationLedgerPresent": true,
-      "migrationLedgerRows": 38,
+      "migrationLedgerRows": 39,
       "runtimeRole": "luckread_runtime",
       "runtimeRoleCanLogin": true,
       "runtimeRoleConnectionCheck": "PASS",
@@ -60,12 +60,11 @@
       "migrationManifestEntries": 40,
       "ownerMigrationRows": {
         "W01": 2,
-        "W02": 18,
+        "W02": 19,
         "W07": 14,
         "W08": 4
       },
       "missingManifestMigrations": [
-        "D1-01-W02-0019_AUTH_REGISTRATION_RUNTIME_DML_GRANTS",
         "D1-01-W02-0018_RETIRE_LEGACY_W01_REGISTRATION_ENVELOPES"
       ],
       "w02RuntimeSchema": {
@@ -96,9 +95,8 @@
         ],
         "evidence": "No W01 runtime schema changes were inferred from this W02 deployment-gate refresh; the existing W01-specific schema observation remains separately scoped."
       },
-      "maximumAppliedMigrationOrder": 850,
+      "maximumAppliedMigrationOrder": 855,
       "missingManifestMigrationOrders": {
-        "D1-01-W02-0019_AUTH_REGISTRATION_RUNTIME_DML_GRANTS": 855,
         "D1-01-W02-0018_RETIRE_LEGACY_W01_REGISTRATION_ENVELOPES": 860
       },
       "registrationRuntimeSchema": {
@@ -106,10 +104,10 @@
         "developerAppsTablePresent": true,
         "legacyRegistrationEnvelopesTablePresent": true,
         "legacyRegistrationEnvelopeRows": 2,
-        "evidence": "Live read-only Neon PostgreSQL catalog and migration-ledger inspection on 2026-12-23. Prefix through order 850 has 38/38 manifest migrations applied; order 855 registration runtime grants and order 860 legacy cleanup remain intentionally deferred. The legacy registration envelope table still contains 2 rows and must not be dropped as part of the registration permissions fix. Registration runtime DML grants have not yet been applied; the current runtime role remains SELECT-only on these tables and has no DELETE privilege. Email verification send-budget INSERT/UPDATE and its bounded 30-day pseudonym-retention DELETE are also not yet granted to luckread_runtime.",
-        "registrationRuntimeDmlGrantsPresent": false,
+        "evidence": "Live read-only Neon production inspection on 2026-12-24. Migration prefix through order 855 is applied: 39/39 rows, W02 19 rows, maximum order 855. Runtime grants verified: INSERT/UPDATE on registration operations, global budgets and projection outbox; INSERT and UPDATE(decision_id) on risk decisions; INSERT/UPDATE/DELETE on email verification send budgets. DELETE denied on registration operations, risk decisions, global budgets and projection outbox. Order 860 legacy cleanup remains deferred; legacy envelope table still contains 2 rows and was not modified.",
+        "registrationRuntimeDmlGrantsPresent": true,
         "registrationRuntimeDeleteDenied": true,
-        "emailVerificationBudgetDmlAndRetentionPresent": false
+        "emailVerificationBudgetDmlAndRetentionPresent": true
       }
     },
     "D1-02": {
@@ -273,7 +271,7 @@
       }
     }
   },
-  "evidenceSourceMainSha": "0f4d6de6292036d47c3462049c78ffce6e27af77",
+  "evidenceSourceMainSha": "818d8c23888f2c089386320f35cd01193a59a179",
   "w05GovernanceEndpointRole": {
     "roleName": "luckread_w05_push_runtime",
     "projectId": "green-breeze-99154276",
@@ -295,19 +293,15 @@
     "observedOn": "2026-12-16"
   },
   "currentEvidence": {
-    "observedOn": "2026-12-23",
+    "observedOn": "2026-12-24",
     "source": "Live read-only Neon production target inspection",
     "projectId": "tiny-leaf-24641486",
     "branchId": "br-weathered-bonus-azcmei70",
     "databaseName": "luckread",
     "domainId": "D1-01",
-    "schemaPrefixThroughOrder": 850,
-    "appliedManifestEntries": 38,
+    "schemaPrefixThroughOrder": 855,
+    "appliedManifestEntries": 39,
     "deferredManifestSuffix": [
-      {
-        "order": 855,
-        "migrationId": "D1-01-W02-0019_AUTH_REGISTRATION_RUNTIME_DML_GRANTS"
-      },
       {
         "order": 860,
         "migrationId": "D1-01-W02-0018_RETIRE_LEGACY_W01_REGISTRATION_ENVELOPES"
