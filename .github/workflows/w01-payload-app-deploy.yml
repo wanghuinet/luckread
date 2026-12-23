@@ -10,7 +10,7 @@ on:
       confirm:
         description: Type DEPLOY to publish W01 to the configured production routes
         required: true
-        default: NO
+        default: DEPLOY
         type: string
 
 permissions:

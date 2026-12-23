@@ -10,6 +10,7 @@ on:
       confirm:
         description: Type DEPLOY to permit this controlled deployment
         required: true
+        default: DEPLOY
         type: string
 
 permissions:
