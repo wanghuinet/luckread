@@ -167,11 +167,11 @@
       },
       {
         "path": "scripts/neon/run-schema-migrations.mjs",
-        "gitBlobSha1": "30f0c2460e365d20989f1bf73e10a61eb789bc06"
+        "gitBlobSha1": "0c0e5229ece277d0dacde2742758d2b4266af442"
       },
       {
         "path": "scripts/neon/run-schema-migrations.test.mjs",
-        "gitBlobSha1": "432b0d15a27eda7f87b50aed0f8dc7260a080e26"
+        "gitBlobSha1": "3071df98f31b989435facdd63072ccad58496487"
       },
       {
         "path": "scripts/neon/verify-d1-01-schema-sources.mjs",
@@ -481,7 +481,8 @@
       "Order 855 registration DML grant migration is independent of destructive order 860 and follows already-applied order 850.",
       "Existing two auth_registration_envelopes rows remain preserved; order 860 DROP TABLE migration is excluded from remote apply.",
       "PostgreSQL 18 and production postflight verify runtime INSERT/UPDATE, risk-decision decision_id row-lock privilege, and absence of DELETE on all registration persistence tables.",
-      "Email verification budget INSERT/UPDATE and its existing 30-day pseudonym retention DELETE are granted only on auth_email_verification_send_budgets."
+      "Email verification budget INSERT/UPDATE and its existing 30-day pseudonym retention DELETE are granted only on auth_email_verification_send_budgets.",
+      "GRANT-only migration artifacts are accepted only when they explicitly target known public tables; target tables remain part of the runner's expected schema effect set."
     ],
     "findings": [],
     "limitations": [
@@ -541,7 +542,7 @@
       "productionDdlExecutedDuringReview": false
     },
     "reviewedPrNumber": 2784,
-    "reviewedPrHeadSha": "f0b3e4a2c1471ab5269a278300732ded505ce6b4",
+    "reviewedPrHeadSha": "41f2499a7d3b6b1cf7885f56b5994a56ad963d0b",
     "sourcePinRefreshes": [
       {
         "reviewedAt": "2026-12-20",
@@ -628,7 +629,7 @@
         "limitations": "Focused test-only follow-up by GPT-6 under repository-owner authorization; not an independent third-party review or formal GitHub approval. Remote Neon DDL remains unexecuted."
       }
     ],
-    "scope": "Re-reviewed the D1-01 protected remote runner and registration runtime privilege repair for PR #2784. The approved contiguous W02 registration prefix now ends at order 855, which adds only the least-privilege registration DML grants migration after order 850. Order 860 legacy W01 envelope retirement remains explicitly excluded because production inspection found two existing IN_PROGRESS rows in auth_registration_envelopes. The new grants migration is independent of order 860 and depends only on the already-applied order 850 migration. The remote runner accepts only stop-after-order=855 and rejects 850 as an incomplete target and 860 as a destructive deferred migration. Runtime readiness requires verified INSERT/UPDATE and row-lock privileges plus absence of registration DELETE privileges. Production cutover remains unauthorized; remote DDL remains manually dispatched behind main-only, exact confirmation, AUTH-007 environment approval, TLS verification, advisory lock, exact checksums and postflight. The registration email-verification send-budget table also receives INSERT/UPDATE and the narrowly scoped DELETE required by its existing 30-day keyed-pseudonym retention task; DELETE remains denied on operations, risk decisions, global budgets and projection outbox.",
+    "scope": "Re-reviewed the D1-01 protected remote runner and registration runtime privilege repair for PR #2784. The approved contiguous W02 registration prefix now ends at order 855, which adds only the least-privilege registration DML grants migration after order 850. Order 860 legacy W01 envelope retirement remains explicitly excluded because production inspection found two existing IN_PROGRESS rows in auth_registration_envelopes. The new grants migration is independent of order 860 and depends only on the already-applied order 850 migration. The remote runner accepts only stop-after-order=855 and rejects 850 as an incomplete target and 860 as a destructive deferred migration. Runtime readiness requires verified INSERT/UPDATE and row-lock privileges plus absence of registration DELETE privileges. Production cutover remains unauthorized; remote DDL remains manually dispatched behind main-only, exact confirmation, AUTH-007 environment approval, TLS verification, advisory lock, exact checksums and postflight. The registration email-verification send-budget table also receives INSERT/UPDATE and the narrowly scoped DELETE required by its existing 30-day keyed-pseudonym retention task; DELETE remains denied on operations, risk decisions, global budgets and projection outbox. The shared runner's SQL effect parser explicitly recognizes GRANT ... ON TABLE targets as affected schema objects, allowing a grants-only migration while retaining the existing target-table existence checks and exact transaction/ledger safeguards.",
     "preservationGuardFollowUp": {
       "reviewedAt": "2026-12-22",
       "reviewer": "GPT-6",
