@@ -125,7 +125,7 @@ export function stripOuterTransaction(sql, migrationId = 'unknown') {
 }
 
 export function extractSqlEffects(sql) {
-  const source = String(sql).replace(/--[^\\r\\n]*/g, '').replace(/\\/\\*[\\s\\S]*?\\*\\//g, '')
+  const source = String(sql).replace(/--[^\r\n]*/g, '').replace(/\/\*[\s\S]*?\*\//g, '')
   const tables = new Set()
   const droppedTables = new Set()
   const relation = '(?:(?:"public"|public)\\s*\\.\\s*)?"?([A-Za-z_][A-Za-z0-9_$]*)"?'
