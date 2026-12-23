@@ -125,6 +125,7 @@ export function stripOuterTransaction(sql, migrationId = 'unknown') {
 }
 
 export function extractSqlEffects(sql) {
+  const source = String(sql).replace(/--[^\\r\\n]*/g, '').replace(/\\/\\*[\\s\\S]*?\\*\\//g, '')
   const tables = new Set()
   const droppedTables = new Set()
   const relation = '(?:(?:"public"|public)\\s*\\.\\s*)?"?([A-Za-z_][A-Za-z0-9_$]*)"?'
@@ -135,13 +136,13 @@ export function extractSqlEffects(sql) {
   const dropPattern = new RegExp('\\bDROP\\s+TABLE\\s+(?:IF\\s+EXISTS\\s+)?' + relation, 'gi')
   const grantPattern = new RegExp('\\bGRANT\\b[^;]*?\\bON\\s+TABLE\\s+' + relation, 'gi')
   for (const pattern of patterns) {
-    for (const match of String(sql).matchAll(pattern)) tables.add(match[1])
+    for (const match of source.matchAll(pattern)) tables.add(match[1])
   }
-  for (const match of String(sql).matchAll(dropPattern)) droppedTables.add(match[1])
-  for (const match of String(sql).matchAll(grantPattern)) tables.add(match[1])
+  for (const match of source.matchAll(dropPattern)) droppedTables.add(match[1])
+  for (const match of source.matchAll(grantPattern)) tables.add(match[1])
   const extensions = new Set()
   const extensionPattern = /\bCREATE\s+EXTENSION\s+(?:IF\s+NOT\s+EXISTS\s+)?(?:"([^"]+)"|([A-Za-z_][A-Za-z0-9_]*))/gi
-  for (const match of String(sql).matchAll(extensionPattern)) extensions.add(match[1] || match[2])
+  for (const match of source.matchAll(extensionPattern)) extensions.add(match[1] || match[2])
   return { tables: [...tables].sort(), droppedTables: [...droppedTables].sort(), extensions: [...extensions].sort() }
 }
 
