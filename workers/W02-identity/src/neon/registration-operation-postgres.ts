@@ -1,4 +1,4 @@
-import type { Pool } from 'pg'
+import type { Pool, PoolClient } from 'pg'
 import { randomUUID } from 'node:crypto'
 
 export type RegistrationReservationInput = {
@@ -52,15 +52,17 @@ export function createPostgresRegistrationOperationStore(pool: Pool) {
   return {
     async reserve(input: RegistrationReservationInput): Promise<RegistrationReservation> {
       assertInput(input)
-      let client: Awaited<ReturnType<typeof pool.connect>> | null = null
-      let stage = 'connect'
+      let client: PoolClient
       try {
         client = await pool.connect()
-        const db = client
-        stage = 'begin'
-        await db.query('BEGIN')
+      } catch {
+        throw new RegistrationOperationStoreError('UNAVAILABLE', 'registration reservation unavailable', 'DB_CONNECT')
+      }
+      let stage = 'begin'
+      try {
+        await client.query('BEGIN')
         stage = 'set_timeout'
-        await db.query("SET LOCAL statement_timeout = '5000ms'")
+        await client.query("SET LOCAL statement_timeout = '5000ms'")
         type ExistingOperation = {
           operationId: string
           fingerprint: string
@@ -87,7 +89,7 @@ export function createPostgresRegistrationOperationStore(pool: Pool) {
 
           const leaseToken = randomUUID()
           stage = 'recover_existing'
-          const updated = await db.query<{ generation: string; state: 'IN_PROGRESS' | 'IDENTITY_CREATED'; identityId: string | null; createdAt: string }>(
+          const updated = await client.query<{ generation: string; state: 'IN_PROGRESS' | 'IDENTITY_CREATED'; identityId: string | null; createdAt: string }>(
             'UPDATE auth_registration_operations SET state = CASE WHEN state = \'FAILED\' THEN \'IN_PROGRESS\' ELSE state END, ' +
             'lease_generation = lease_generation + 1, lease_token = $2::uuid, ' +
             "lease_expires_at = clock_timestamp() + ($3::text || ' seconds')::interval, updated_at = clock_timestamp() " +
@@ -102,7 +104,7 @@ export function createPostgresRegistrationOperationStore(pool: Pool) {
 
         const selectExisting = () => {
           stage = 'select_existing'
-          return db.query<ExistingOperation>(
+          return client.query<ExistingOperation>(
           'SELECT operation_id AS "operationId", request_fingerprint AS fingerprint, state, ' +
           'lease_generation::text AS generation, (lease_expires_at <= clock_timestamp()) AS "leaseExpired", ' +
           '(expires_at <= clock_timestamp()) AS "retentionExpired", identity_id AS "identityId", ' +
@@ -117,12 +119,12 @@ export function createPostgresRegistrationOperationStore(pool: Pool) {
         if (existing) {
           const result = await resolveExisting(existing)
           stage = 'commit_existing'
-          await db.query('COMMIT')
+          await client.query('COMMIT')
           return result
         }
         const leaseToken = randomUUID()
         stage = 'insert_operation'
-        const inserted = await db.query(
+        const inserted = await client.query(
           "INSERT INTO auth_registration_operations (operation_id, idempotency_scope, endpoint, idempotency_key, request_fingerprint, lease_token, lease_expires_at, expires_at) " +
           "VALUES ($1, $2, $3, $4, $5, $6::uuid, clock_timestamp() + ($7::text || ' seconds')::interval, " +
           "clock_timestamp() + ($8::text || ' hours')::interval) ON CONFLICT (idempotency_scope, endpoint, idempotency_key) DO NOTHING " +
@@ -138,22 +140,20 @@ export function createPostgresRegistrationOperationStore(pool: Pool) {
           if (!racedOperation) throw new RegistrationOperationStoreError('UNAVAILABLE', 'registration reservation race could not be reconciled')
           const result = await resolveExisting(racedOperation)
           stage = 'commit_raced'
-          await db.query('COMMIT')
+          await client.query('COMMIT')
           return result
         }
         stage = 'commit_insert'
-        await db.query('COMMIT')
+        await client.query('COMMIT')
         const insertedRow = inserted.rows[0] as { createdAt?: string } | undefined
         if (!insertedRow?.createdAt) throw new RegistrationOperationStoreError('UNAVAILABLE', 'registration reservation timestamp unavailable')
         return { kind: 'ACQUIRED', operationId: input.operationId, generation: 1, leaseToken, state: 'IN_PROGRESS', identityId: null, createdAt: insertedRow.createdAt }
       } catch (error) {
-        if (client) {
-          try { await client.query('ROLLBACK') } catch { /* preserve original failure */ }
-        }
+        try { await client.query('ROLLBACK') } catch { /* preserve original failure */ }
         if (error instanceof RegistrationOperationStoreError) throw error
         throw new RegistrationOperationStoreError('UNAVAILABLE', 'registration reservation unavailable', `DB_${stage.toUpperCase()}`)
       } finally {
-        client?.release()
+        client.release()
       }
     },
 
