@@ -1,3 +1,4 @@
+import { readFileSync } from 'node:fs'
 import { describe, expect, it } from 'vitest'
 import {
   createLuckReadUsernamePlugin,
@@ -32,6 +33,11 @@ describe('official Better Auth username plugin configuration', () => {
       },
     }))
     expect(plugin.schema).toBeUndefined()
+  })
+
+  it('registers the LuckRead username plugin exactly once in the Better Auth configuration', () => {
+    const source = readFileSync(new URL('./better-auth.ts', import.meta.url), 'utf8')
+    expect(source.match(/createLuckReadUsernamePlugin\(username\)/g)).toHaveLength(1)
   })
 
   it('disables username enumeration and username login until login anti-abuse is admitted', () => {
