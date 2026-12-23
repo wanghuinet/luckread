@@ -167,3 +167,26 @@ The W02 `handleEmailVerificationSendBudgetGate` currently has these observable o
 - Provider acceptance (`_ACCEPTED`) does not prove inbox delivery. Provider rejection/network failures are thrown into Better Auth's callback path; the exact client-visible mapping must be verified with route-level tests before documenting a public code.
 
 Therefore support must not tell a user that a resend cooldown will necessarily show `RATE_LIMITED`; current behavior can deliberately return an empty `202`. The public API error contract for resend and token consumption remains a follow-up implementation/test task.
+
+
+## 12. Source-traced verification-link and delivery diagnostics (2026-12-23)
+
+### Verification-link construction
+
+- `buildEmailVerificationCompletionUrl` only accepts the canonical LuckRead origin and Better Auth `/api/auth/verify-email` path.
+- Malformed/untrusted source URLs throw internal sentinel errors `EMAIL_VERIFICATION_URL_INVALID`; malformed, duplicate, missing, too-short, too-long, or invalid-character tokens throw `EMAIL_VERIFICATION_TOKEN_INVALID`.
+- These are internal adapter exceptions during email-link construction, **not yet proven public HTTP error codes**. They must be normalized at the W02 API boundary if they can escape a request path. Never expose the token or generated verification URL in logs or error responses.
+- The user-facing completion route is `/api/v1/auth/verification/complete`; the raw Better Auth verification endpoint is not intended to be the public client entry point.
+
+### Resend provider diagnostic namespace
+
+The Resend adapter emits server-side diagnostics using one of these prefixes:
+
+- `AUTH_EMAIL_DELIVERY` for email verification;
+- `AUTH_PASSWORD_RESET_DELIVERY` for password reset.
+
+Suffixes currently emitted are `_UNCONFIGURED`, `_TIMEOUT`, `_NETWORK_FAILURE`, `_REJECTED`, and `_ACCEPTED`. Each event includes an opaque `deliveryAttemptId`; it does not log recipient, message body, verification URL, or credentials. These values are operator diagnostics only and must not be shown to the user as public error codes without a separately tested mapping.
+
+### Verification token consumption
+
+The current W02 route delegates token consumption to Better Auth through its identity-provider handler. This source review did not establish a LuckRead-owned stable public code/status mapping for invalid, expired, or already-consumed tokens. Until contract tests pin the actual Better Auth response and W01 forwarding behavior, clients must use a safe generic verification failure message and report the opaque request/correlation ID if available. Do not invent `TOKEN_EXPIRED`, `TOKEN_INVALID`, or `TOKEN_ALREADY_USED` as guaranteed public codes yet.
