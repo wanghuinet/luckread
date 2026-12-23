@@ -363,7 +363,7 @@
       },
       {
         "path": "workers/W02-identity/src/neon/registration-operation-postgres.ts",
-        "gitBlobSha1": "1320b24201eb706c5374d4cc2c002b4a637236a9"
+        "gitBlobSha1": "0ae722383db5f734b9b890229fb9c4ca6fa8450e"
       },
       {
         "path": "workers/W02-identity/src/neon/registration-rollback-postgres.ts",
@@ -602,7 +602,20 @@
       "limitations": "Focused GPT-6 code-path review, not independent third-party review or formal GitHub approval. Current-head PostgreSQL 18 rehearsal and CI must pass before any manual production dispatch."
     },
     "reviewedPullRequest": 2756,
-    "reviewedChangeSummary": "Reviewed the D1-01 runtime-readiness change: W01/W02 deployment gates now require the exact reviewed schema prefix through order 850, explicitly defer legacy-envelope retirement at order 860, and verify the W02 runtime columns/tables needed by the prefix. Confirmed the change does not modify migration artifacts, runner execution, database contents, or remote DDL behavior."
+    "reviewedChangeSummary": "Reviewed the D1-01 runtime-readiness change: W01/W02 deployment gates now require the exact reviewed schema prefix through order 850, explicitly defer legacy-envelope retirement at order 860, and verify the W02 runtime columns/tables needed by the prefix. Confirmed the change does not modify migration artifacts, runner execution, database contents, or remote DDL behavior.",
+    "changeReviewAddendum": {
+      "pullRequest": 2782,
+      "headSha": "2465dd300871f396e608492dc970a63d793dba76",
+      "reviewedAt": "2026-12-23",
+      "reviewer": "GPT-6",
+      "scope": "Diagnostic-only W02 registration operation reservation instrumentation; no SQL, schema, migration, remote runner, or production data behavior changes.",
+      "files": [
+        "workers/W02-identity/src/neon/registration-operation-postgres.ts",
+        "workers/W02-identity/src/auth/registration-operation-route.ts"
+      ],
+      "findings": [],
+      "validation": "Reviewed the diagnostic-only reservation instrumentation and corrected PoolClient typing by isolating pool.connect failure handling before the transaction try/catch. No SQL, schema, migration, remote runner, or production data behavior changes."
+    }
   },
   "verificationEvidence": {
     "fullD1_01LocalPostgres18Rehearsal": {
@@ -960,4 +973,3 @@
     }
   }
 }
-
