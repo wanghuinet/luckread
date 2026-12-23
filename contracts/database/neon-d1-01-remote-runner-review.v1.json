@@ -127,11 +127,11 @@
       },
       {
         "path": "scripts/neon/assert-d1-01-runtime-schema-ready.mjs",
-        "gitBlobSha1": "a77122d14d7acca7fc5b4d62ab0153d64f1825dc"
+        "gitBlobSha1": "44b6d75c61a03dac845fda15f88ca76f81703fd4"
       },
       {
         "path": "scripts/neon/assert-d1-01-runtime-schema-ready.test.mjs",
-        "gitBlobSha1": "a216d87a2446a7312c69c60f39dbea1ccd5007d7"
+        "gitBlobSha1": "81c61cd5451e6f431ee2296aa50d71ee6dc9c912"
       },
       {
         "path": "scripts/neon/assert-d1-01-schema-apply-admission.mjs",
@@ -423,15 +423,15 @@
       },
       {
         "path": "contracts/database/neon-five-database-current-target-audit.v1.json",
-        "gitBlobSha1": "e6eef46bf63939d7bd24446487c81dd33fcd4a85"
+        "gitBlobSha1": "c2b500b307c2e2c8f1a8c580cd18bb4d3353bf30"
       },
       {
         "path": "workers/W02-identity/src/neon-postgres-migrations/0019_auth_registration_runtime_dml_grants.sql",
-        "gitBlobSha1": "36e8b9826dd80fab44efbbbc8d853ea458093bce"
+        "gitBlobSha1": "b3452153b780dbaab1cc3ef3a53afe3fde80cebd"
       },
       {
         "path": "workers/W02-identity/scripts/neon/verify-registration-operation-postgres-schema.mjs",
-        "gitBlobSha1": "1131554121047ebb624cbc899decd2c9a9df49c0"
+        "gitBlobSha1": "6b58ba85746c043ec14f57f31ffd9269fd53135f"
       }
     ],
     "controlsChecked": [
@@ -472,7 +472,8 @@
       "New W02 registration tables remain required-empty after schema application; order 860 remains excluded.",
       "Order 855 registration DML grant migration is independent of destructive order 860 and follows already-applied order 850.",
       "Existing two auth_registration_envelopes rows remain preserved; order 860 DROP TABLE migration is excluded from remote apply.",
-      "PostgreSQL 18 and production postflight verify runtime INSERT/UPDATE, risk-decision decision_id row-lock privilege, and absence of DELETE on all registration persistence tables."
+      "PostgreSQL 18 and production postflight verify runtime INSERT/UPDATE, risk-decision decision_id row-lock privilege, and absence of DELETE on all registration persistence tables.",
+      "Email verification budget INSERT/UPDATE and its existing 30-day pseudonym retention DELETE are granted only on auth_email_verification_send_budgets."
     ],
     "findings": [],
     "limitations": [
@@ -494,7 +495,8 @@
       "PR #2669 adds the W02 DeveloperApp persistence foundation only. No public/internal registration route, W08 organization authorization orchestration, W06 review transition, MiniApp release/artifact pipeline, or host runtime launch is included.",
       "Entity-level persistence is verified locally; the complete B09-MINIAPP-002 feature remains unverified until W08 organization authorization and W01 public API integration are implemented.",
       "A production workflow attempt on 2026-12-22 stopped before executing the remote migration runner because the runner still allowed only order 830. The exact failure was a pre-connection argument guard; this amendment fixes the stale guard and preserves the order-860 exclusion. Current-head CI and PostgreSQL 18 rehearsal are required before retry.",
-      "PR #2784 current-head CI and disposable PostgreSQL 18 rehearsals must pass before merge; production migration remains unexecuted."
+      "PR #2784 current-head CI and disposable PostgreSQL 18 rehearsals must pass before merge; production migration remains unexecuted.",
+      "The production runtime role currently lacks email verification budget DML and retention privileges as well as registration operation-store DML; order 855 must be applied and all grants verified before registration retest."
     ],
     "formalGitHubReviewSubmissions": 0,
     "followUpReview": {
@@ -531,7 +533,7 @@
       "productionDdlExecutedDuringReview": false
     },
     "reviewedPrNumber": 2784,
-    "reviewedPrHeadSha": "a216d87a2446a7312c69c60f39dbea1ccd5007d7",
+    "reviewedPrHeadSha": "557704a02aeb6dc0537346136c8a3dbf6913aa73",
     "sourcePinRefreshes": [
       {
         "reviewedAt": "2026-12-20",
@@ -618,7 +620,7 @@
         "limitations": "Focused test-only follow-up by GPT-6 under repository-owner authorization; not an independent third-party review or formal GitHub approval. Remote Neon DDL remains unexecuted."
       }
     ],
-    "scope": "Re-reviewed the D1-01 protected remote runner and registration runtime privilege repair for PR #2784. The approved contiguous W02 registration prefix now ends at order 855, which adds only the least-privilege registration DML grants migration after order 850. Order 860 legacy W01 envelope retirement remains explicitly excluded because production inspection found two existing IN_PROGRESS rows in auth_registration_envelopes. The new grants migration is independent of order 860 and depends only on the already-applied order 850 migration. The remote runner accepts only stop-after-order=855 and rejects 850 as an incomplete target and 860 as a destructive deferred migration. Runtime readiness requires verified INSERT/UPDATE and row-lock privileges plus absence of registration DELETE privileges. Production cutover remains unauthorized; remote DDL remains manually dispatched behind main-only, exact confirmation, AUTH-007 environment approval, TLS verification, advisory lock, exact checksums and postflight.",
+    "scope": "Re-reviewed the D1-01 protected remote runner and registration runtime privilege repair for PR #2784. The approved contiguous W02 registration prefix now ends at order 855, which adds only the least-privilege registration DML grants migration after order 850. Order 860 legacy W01 envelope retirement remains explicitly excluded because production inspection found two existing IN_PROGRESS rows in auth_registration_envelopes. The new grants migration is independent of order 860 and depends only on the already-applied order 850 migration. The remote runner accepts only stop-after-order=855 and rejects 850 as an incomplete target and 860 as a destructive deferred migration. Runtime readiness requires verified INSERT/UPDATE and row-lock privileges plus absence of registration DELETE privileges. Production cutover remains unauthorized; remote DDL remains manually dispatched behind main-only, exact confirmation, AUTH-007 environment approval, TLS verification, advisory lock, exact checksums and postflight. The registration email-verification send-budget table also receives INSERT/UPDATE and the narrowly scoped DELETE required by its existing 30-day keyed-pseudonym retention task; DELETE remains denied on operations, risk decisions, global budgets and projection outbox.",
     "preservationGuardFollowUp": {
       "reviewedAt": "2026-12-22",
       "reviewer": "GPT-6",
@@ -630,7 +632,7 @@
       "limitations": "Focused GPT-6 code-path review, not independent third-party review or formal GitHub approval. Current-head PostgreSQL 18 rehearsal and CI must pass before any manual production dispatch."
     },
     "reviewedPullRequest": 2756,
-    "reviewedChangeSummary": "Reviewed PR #2784's additive order-855 registration runtime DML grants migration, manifest ordering, source inventory, current production audit, exact remote runner guard, PostgreSQL 18 rehearsals, W02 read-only privilege verifier, and W01/W02 deployment readiness gates. Confirmed order 860 is still excluded and its two existing IN_PROGRESS legacy envelope rows remain preserved. The runtime role receives only required INSERT/UPDATE privileges and no DELETE privileges. No Better Auth/Payload core, user rows, existing legacy rows, or production database state are changed by PR validation.",
+    "reviewedChangeSummary": "Reviewed PR #2784's additive order-855 registration runtime DML grants migration, manifest ordering, source inventory, current production audit, exact remote runner guard, PostgreSQL 18 rehearsals, W02 read-only privilege verifier, and W01/W02 deployment readiness gates. Confirmed order 860 is still excluded and its two existing IN_PROGRESS legacy envelope rows remain preserved. The runtime role receives only required INSERT/UPDATE privileges and no DELETE privileges. No Better Auth/Payload core, user rows, existing legacy rows, or production database state are changed by PR validation. The existing email verification send-budget retention path is preserved with DELETE scoped only to its 30-day pseudonym budget table.",
     "changeReviewAddendum": {
       "pullRequest": 2782,
       "headSha": "2465dd300871f396e608492dc970a63d793dba76",
