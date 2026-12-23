@@ -198,8 +198,8 @@ test('rejects a half-formed outer transaction wrapper', () => {
 
 test('extracts created/altered/dropped table effects and required extensions', () => {
   assert.deepEqual(
-    extractSqlEffects('CREATE EXTENSION IF NOT EXISTS btree_gist; CREATE TABLE "user" (id text); ALTER TABLE public."user" ADD COLUMN name text; DROP TABLE IF EXISTS public.old_user;'),
-    { tables: ['user'], droppedTables: ['old_user'], extensions: ['btree_gist'] },
+    extractSqlEffects('CREATE EXTENSION IF NOT EXISTS btree_gist; CREATE TABLE "user" (id text); ALTER TABLE public."user" ADD COLUMN name text; GRANT INSERT ON TABLE public.auth_registration_operations TO luckread_runtime; GRANT UPDATE (decision_id) ON TABLE public.auth_registration_risk_decisions TO luckread_runtime; DROP TABLE IF EXISTS public.old_user;'),
+    { tables: ['auth_registration_operations', 'auth_registration_risk_decisions', 'user'], droppedTables: ['old_user'], extensions: ['btree_gist'] },
   )
 })
 
