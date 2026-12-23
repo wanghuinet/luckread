@@ -326,7 +326,7 @@ function mapError(error: unknown): Response {
   } else if (error instanceof RegistrationPrepareError) {
     logRegistrationFailure('identity_prepare', error.code)
   } else if (error instanceof RegistrationOperationStoreError) {
-    logRegistrationFailure('operation_store', error.code)
+    logRegistrationFailure('operation_store', error.diagnosticCode ?? error.code)
   } else if (error instanceof RegistrationConsentStoreError) {
     logRegistrationFailure('consent_store', error.code)
   } else {
