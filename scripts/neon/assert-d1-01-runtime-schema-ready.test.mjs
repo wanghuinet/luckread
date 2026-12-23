@@ -46,7 +46,7 @@ test('current production evidence admits the applied prefix through 850 and pres
   const result = evaluateD101RuntimeReadiness({ manifest, audit: currentAudit, owners: ['W02'], throughOrder: 850 })
   assert.equal(result.ready, true, result.errors.join('; '))
   assert.equal(result.expectedMigrationRows, 38)
-  assert.deepEqual(result.deferredMigrationIds, [order860.migrationId])
+  assert.deepEqual(result.deferredMigrationIds, [manifest.entries.find((entry) => entry.order === 855).migrationId, order860.migrationId])
 })
 
 test('rejects an unapplied migration ordered before the applied ledger maximum', () => {
@@ -59,8 +59,8 @@ test('rejects an unapplied migration ordered before the applied ledger maximum',
   assert.ok(result.errors.some((error) => error.includes('must append after applied ledger maximum 850')))
 })
 
-test('admits the exact reviewed prefix through 850 while preserving order 860 as deferred legacy cleanup', () => {
-  const result = evaluateD101RuntimeReadiness({ manifest, audit: readyAudit(850), owners: ['W02'], throughOrder: 850 })
+test('admits the reviewed registration grants prefix through 855 while preserving order 860 as deferred legacy cleanup', () => {
+  const result = evaluateD101RuntimeReadiness({ manifest, audit: readyAudit(855), owners: ['W02'], throughOrder: 855 })
   assert.equal(result.ready, true, result.errors.join('; '))
   assert.equal(result.expectedMigrationRows, 38)
   assert.deepEqual(result.deferredMigrationIds, [order860.migrationId])
@@ -85,11 +85,11 @@ test('rejects a deployment audit if deferred destructive order 860 has already b
 test('default full-manifest mode still requires every migration including order 860', () => {
   const result = evaluateD101RuntimeReadiness({ manifest, audit: readyAudit(850), owners: ['W02'] })
   assert.equal(result.ready, false)
-  assert.ok(result.errors.some((error) => error.includes('expected 39, observed 38')))
+  assert.ok(result.errors.some((error) => error.includes('expected 40, observed 38')))
 })
 
-test('admits coordinated W01/W02 deployment from the safe prefix without retiring legacy envelopes', () => {
-  const result = evaluateD101RuntimeReadiness({ manifest, audit: readyAudit(850), owners: ['W01', 'W02'], throughOrder: 850 })
+test('admits coordinated W01/W02 deployment from the reviewed registration prefix without retiring legacy envelopes', () => {
+  const result = evaluateD101RuntimeReadiness({ manifest, audit: readyAudit(855), owners: ['W01', 'W02'], throughOrder: 855 })
   assert.equal(result.ready, true, result.errors.join('; '))
 })
 
@@ -129,9 +129,9 @@ test('requires the canonical W02 runtime schema for coordinated W01/W02 deployme
 
 test('all D1-01 production runtime deployment workflows require the reviewed prefix through 850', () => {
   const cases = [
-    ['.github/workflows/w02-deploy.yml', 'node scripts/neon/assert-d1-01-runtime-schema-ready.mjs W02 850'],
-    ['.github/workflows/w01-payload-app-deploy.yml', 'node scripts/neon/assert-d1-01-runtime-schema-ready.mjs W01_W02 850'],
-    ['.github/workflows/w01-w02-binding-deploy.yml', 'node scripts/neon/assert-d1-01-runtime-schema-ready.mjs W01_W02 850'],
+    ['.github/workflows/w02-deploy.yml', 'node scripts/neon/assert-d1-01-runtime-schema-ready.mjs W02 855'],
+    ['.github/workflows/w01-payload-app-deploy.yml', 'node scripts/neon/assert-d1-01-runtime-schema-ready.mjs W01_W02 855'],
+    ['.github/workflows/w01-w02-binding-deploy.yml', 'node scripts/neon/assert-d1-01-runtime-schema-ready.mjs W01_W02 855'],
   ]
   for (const [workflowPath, command] of cases) {
     assert.ok(fs.readFileSync(workflowPath, 'utf8').includes(command), workflowPath + ' must execute ' + command)
