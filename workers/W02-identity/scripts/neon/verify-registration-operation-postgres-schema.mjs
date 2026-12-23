@@ -109,6 +109,9 @@ try {
 
   const runtimePrivileges = await pool.query(`
     SELECT
+      has_table_privilege('luckread_runtime', 'public.auth_email_verification_send_budgets', 'INSERT') AS email_budgets_insert,
+      has_table_privilege('luckread_runtime', 'public.auth_email_verification_send_budgets', 'UPDATE') AS email_budgets_update,
+      has_table_privilege('luckread_runtime', 'public.auth_email_verification_send_budgets', 'DELETE') AS email_budgets_retention_delete,
       has_table_privilege('luckread_runtime', 'public.auth_registration_operations', 'INSERT') AS operations_insert,
       has_table_privilege('luckread_runtime', 'public.auth_registration_operations', 'UPDATE') AS operations_update,
       has_table_privilege('luckread_runtime', 'public.auth_registration_risk_decisions', 'INSERT') AS risk_decisions_insert,
@@ -124,6 +127,7 @@ try {
   `)
   const grants = runtimePrivileges.rows[0]
   for (const key of [
+    'email_budgets_insert', 'email_budgets_update', 'email_budgets_retention_delete',
     'operations_insert', 'operations_update', 'risk_decisions_insert',
     'risk_decisions_row_lock', 'global_budgets_insert', 'global_budgets_update',
     'projection_outbox_insert', 'projection_outbox_update',
@@ -151,6 +155,7 @@ try {
       globalRegistrationBudget: true,
       registrationRuntimeDmlGrants: true,
       registrationRuntimeDeleteDenied: true,
+      emailVerificationBudgetDmlAndRetention: true,
     },
     readOnly: true,
     productionRowsRead: false,
