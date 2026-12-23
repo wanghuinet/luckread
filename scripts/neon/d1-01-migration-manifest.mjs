@@ -221,7 +221,7 @@ const requiredEntries = [
   [840, 'W02', 'D1-01-W02-0016_DEVELOPER_APP_REGISTRY', 'POSTGRESQL_SQL'],
   [850, 'W02', 'D1-01-W02-0017_AUTH_LOGIN_ACCOUNT_SPRAY_BUDGET', 'POSTGRESQL_SQL'],
   [860, 'W02', 'D1-01-W02-0018_RETIRE_LEGACY_W01_REGISTRATION_ENVELOPES', 'POSTGRESQL_SQL'],
-  [870, 'W02', 'D1-01-W02-0019_AUTH_REGISTRATION_RUNTIME_DML_GRANTS', 'POSTGRESQL_SQL'],
+  [855, 'W02', 'D1-01-W02-0019_AUTH_REGISTRATION_RUNTIME_DML_GRANTS', 'POSTGRESQL_SQL'],
   [610, 'W08', 'D1-01-W08-GROUP-WORKSPACE-0002', 'POSTGRESQL_SQL'],
   [620, 'W08', 'D1-01-W08-GROUP-WORKSPACE-INVITATIONS-0003', 'POSTGRESQL_SQL'],
   [750, 'W08', 'D1-01-W08-CREATOR-MCN-REPRESENTATION-0004', 'POSTGRESQL_SQL'],
@@ -257,13 +257,14 @@ const expectedW02Files = [
   '0015_auth_registration_global_budgets.sql',
   '0016_developer_app_registry.sql',
   '0017_auth_login_account_spray_budget.sql',
+  '0019_auth_registration_runtime_dml_grants.sql',
   '0018_retire_legacy_w01_registration_envelopes.sql',
 ]
 const actualW02Files = manifest.entries
   .filter((entry) => entry.ownerWorker === 'W02' && entry.migrationId !== 'D1-01-W02-BETTER-AUTH-CORE-1.7.8')
   .map((entry) => entry.artifactPaths[0]?.split('/').pop())
 if (JSON.stringify(actualW02Files) !== JSON.stringify(expectedW02Files)) {
-  fail('W02 custom PostgreSQL migrations must remain in the verified 0001..0017 order')
+  fail('W02 custom PostgreSQL migrations must remain in the verified registration migrations with legacy cleanup deferred')
 }
 const seenIds = new Set()
 const seenOrders = new Set()
