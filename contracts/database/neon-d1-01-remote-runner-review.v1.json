@@ -363,7 +363,7 @@
       },
       {
         "path": "workers/W02-identity/src/neon/registration-operation-postgres.ts",
-        "gitBlobSha1": "eef02d6e852b749afb2fe85a54c763c00fafac74"
+        "gitBlobSha1": "0ae722383db5f734b9b890229fb9c4ca6fa8450e"
       },
       {
         "path": "workers/W02-identity/src/neon/registration-rollback-postgres.ts",
@@ -605,7 +605,7 @@
     "reviewedChangeSummary": "Reviewed the D1-01 runtime-readiness change: W01/W02 deployment gates now require the exact reviewed schema prefix through order 850, explicitly defer legacy-envelope retirement at order 860, and verify the W02 runtime columns/tables needed by the prefix. Confirmed the change does not modify migration artifacts, runner execution, database contents, or remote DDL behavior.",
     "changeReviewAddendum": {
       "pullRequest": 2782,
-      "headSha": "4ea55093f1a223e2ecc462079e886025512f814e",
+      "headSha": "2465dd300871f396e608492dc970a63d793dba76",
       "reviewedAt": "2026-12-23",
       "reviewer": "GPT-6",
       "scope": "Diagnostic-only W02 registration operation reservation instrumentation; no SQL, schema, migration, remote runner, or production data behavior changes.",
@@ -614,7 +614,7 @@
         "workers/W02-identity/src/auth/registration-operation-route.ts"
       ],
       "findings": [],
-      "validation": "The diagnostic-only source change was reviewed. The existing D1-01 source pin is refreshed to the exact reviewed blob so the schema-runner guard continues to reject any unreviewed source drift."
+      "validation": "Reviewed the diagnostic-only reservation instrumentation and corrected PoolClient typing by isolating pool.connect failure handling before the transaction try/catch. No SQL, schema, migration, remote runner, or production data behavior changes."
     }
   },
   "verificationEvidence": {
