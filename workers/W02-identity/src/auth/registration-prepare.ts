@@ -20,6 +20,7 @@ export class RegistrationPrepareError extends Error {
   constructor(
     readonly code: 'INVALID_INPUT' | 'INVALID_ORIGIN' | 'USERNAME_TAKEN' | 'CONFLICT' | 'SERVICE_UNAVAILABLE',
     message: string,
+    readonly diagnosticCode?: string,
   ) {
     super(message)
     this.name = 'RegistrationPrepareError'
@@ -116,7 +117,7 @@ async function provePendingIdentityPassword(input: {
     input.identity.accountState !== 'PENDING_VERIFICATION' ||
     input.identity.emailVerified
   ) {
-    throw new RegistrationPrepareError('CONFLICT', 'registration identity is unavailable')
+    throw new RegistrationPrepareError('CONFLICT', 'registration identity is unavailable', 'EXISTING_IDENTITY_NOT_ELIGIBLE')
   }
 
   let signInResponse: Response
@@ -135,7 +136,7 @@ async function provePendingIdentityPassword(input: {
     await revokeUnexpectedSuccessfulSignIn(input.request, input.authHandler, signInResponse)
   }
   if (signInResponse.status !== 403 || errorCode(signInPayload) !== 'EMAIL_NOT_VERIFIED') {
-    throw new RegistrationPrepareError('CONFLICT', 'registration identity is unavailable')
+    throw new RegistrationPrepareError('CONFLICT', 'registration identity is unavailable', 'EXISTING_IDENTITY_CREDENTIAL_NOT_PROVEN')
   }
 
   return {
@@ -203,7 +204,7 @@ export async function prepareRegistrationIdentity(input: {
     if (signUpErrorCode === 'USERNAME_IS_ALREADY_TAKEN') {
       throw new RegistrationPrepareError('USERNAME_TAKEN', 'registration username is unavailable')
     }
-    throw new RegistrationPrepareError('CONFLICT', 'registration identity is unavailable')
+    throw new RegistrationPrepareError('CONFLICT', 'registration identity is unavailable', 'IDENTITY_CONFIRMATION_MISMATCH')
   }
   const proposedUserId = userIdFrom(signUpPayload)
   if (!proposedUserId) {
@@ -244,5 +245,5 @@ export async function prepareRegistrationIdentity(input: {
       authHandler: input.authHandler,
     })
   }
-  throw new RegistrationPrepareError('CONFLICT', 'registration identity is unavailable')
+  throw new RegistrationPrepareError('CONFLICT', 'registration identity is unavailable', 'IDENTITY_CONFIRMATION_MISMATCH')
 }

@@ -113,7 +113,7 @@ describe('W02 single-RPC registration identity preparation', () => {
       body: input,
       authHandler,
       store,
-    })).rejects.toMatchObject({ code: 'CONFLICT' })
+    })).rejects.toMatchObject({ code: 'CONFLICT', diagnosticCode: 'EXISTING_IDENTITY_CREDENTIAL_NOT_PROVEN' })
     expect(store.rollback).not.toHaveBeenCalled()
   })
 
@@ -130,7 +130,7 @@ describe('W02 single-RPC registration identity preparation', () => {
       body: input,
       authHandler,
       store,
-    })).rejects.toMatchObject({ code: 'CONFLICT' })
+    })).rejects.toMatchObject({ code: 'CONFLICT', diagnosticCode: 'EXISTING_IDENTITY_NOT_ELIGIBLE' })
     expect(authHandler).not.toHaveBeenCalled()
   })
 

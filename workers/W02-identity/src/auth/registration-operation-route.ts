@@ -324,7 +324,7 @@ function mapError(error: unknown): Response {
   if (error instanceof RegistrationAbuseGuardError) {
     logRegistrationFailure('abuse_guard', error.decision.reasonCodes.join(',') || 'REGISTRATION_RISK_DENIED')
   } else if (error instanceof RegistrationPrepareError) {
-    logRegistrationFailure('identity_prepare', error.code)
+    logRegistrationFailure('identity_prepare', error.diagnosticCode ?? error.code)
   } else if (error instanceof RegistrationOperationStoreError) {
     logRegistrationFailure('operation_store', error.diagnosticCode ?? error.code)
   } else if (error instanceof RegistrationConsentStoreError) {
