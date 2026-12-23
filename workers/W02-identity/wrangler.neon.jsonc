@@ -10,6 +10,7 @@
   "vars": {
     "AUTH_EMAIL_FROM": "noreply@good.luckread.com",
     "W02_DATABASE_DRIVER": "neon",
+    "CLOUDFLARE_ENV": "production",
     "REGISTRATION_GLOBAL_BUDGET_POLICY_VERSION": "registration-global-budget.v1",
     "REGISTRATION_GLOBAL_BUDGET_PER_MINUTE": "100",
     "REGISTRATION_GLOBAL_BUDGET_PER_HOUR": "1000",
