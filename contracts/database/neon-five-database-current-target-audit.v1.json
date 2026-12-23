@@ -106,7 +106,9 @@
         "developerAppsTablePresent": true,
         "legacyRegistrationEnvelopesTablePresent": true,
         "legacyRegistrationEnvelopeRows": 2,
-        "evidence": "Live read-only Neon PostgreSQL catalog and migration-ledger inspection on 2026-12-23. Prefix through order 850 has 38/38 manifest migrations applied; order 855 registration runtime grants and order 860 legacy cleanup remain intentionally deferred. The legacy registration envelope table still contains 2 rows and must not be dropped as part of the registration permissions fix."
+        "evidence": "Live read-only Neon PostgreSQL catalog and migration-ledger inspection on 2026-12-23. Prefix through order 850 has 38/38 manifest migrations applied; order 855 registration runtime grants and order 860 legacy cleanup remain intentionally deferred. The legacy registration envelope table still contains 2 rows and must not be dropped as part of the registration permissions fix. Registration runtime DML grants have not yet been applied; the current runtime role remains SELECT-only on these tables and has no DELETE privilege.",
+        "registrationRuntimeDmlGrantsPresent": false,
+        "registrationRuntimeDeleteDenied": true
       }
     },
     "D1-02": {
