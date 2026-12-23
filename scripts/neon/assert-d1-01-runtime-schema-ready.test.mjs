@@ -71,11 +71,12 @@ test('admits the reviewed registration grants prefix through 855 while preservin
 
 test('blocks runtime deployment until order 840, 850 and registration grants order 855 are applied', () => {
   const audit = readyAudit(830)
-  const result = evaluateD101RuntimeReadiness({ manifest, audit, owners: ['W02'], throughOrder: 850 })
+  const result = evaluateD101RuntimeReadiness({ manifest, audit, owners: ['W02'], throughOrder: 855 })
   assert.equal(result.ready, false)
-  assert.ok(result.errors.some((error) => error.includes('expected 38, observed 36')))
+  assert.ok(result.errors.some((error) => error.includes('expected 39, observed 36')))
   assert.ok(result.errors.some((error) => error.includes(order840.migrationId)))
   assert.ok(result.errors.some((error) => error.includes(order850.migrationId)))
+  assert.ok(result.errors.some((error) => error.includes(order855.migrationId)))
 })
 
 test('rejects a deployment audit if deferred destructive order 860 has already been applied', () => {
