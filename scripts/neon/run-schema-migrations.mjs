@@ -49,8 +49,8 @@ export function resolveLocalStopAfterOrder(args, localOnly, entries, remoteNeon 
   if (!Number.isSafeInteger(order) || order <= 0) {
     fail('--stop-after-order requires an exact positive manifest order')
   }
-  if (remoteNeon && order !== 850) {
-    fail('remote D1-01 apply is restricted to the explicitly authorized registration schema prefix ending at order 850; order 860 is excluded')
+  if (remoteNeon && order !== 855) {
+    fail('remote D1-01 apply is restricted to the explicitly authorized registration schema prefix ending at order 855; order 860 is excluded')
   }
   const index = entries.findIndex((entry) => entry.order === order)
   if (index < 0) fail('--stop-after-order must match an exact D1-01 manifest order')
@@ -125,6 +125,7 @@ export function stripOuterTransaction(sql, migrationId = 'unknown') {
 }
 
 export function extractSqlEffects(sql) {
+  const source = String(sql).replace(/--[^\r\n]*/g, '').replace(/\/\*[\s\S]*?\*\//g, '')
   const tables = new Set()
   const droppedTables = new Set()
   const relation = '(?:(?:"public"|public)\\s*\\.\\s*)?"?([A-Za-z_][A-Za-z0-9_$]*)"?'
@@ -133,13 +134,15 @@ export function extractSqlEffects(sql) {
     new RegExp('\\bALTER\\s+TABLE\\s+(?:ONLY\\s+)?(?:IF\\s+EXISTS\\s+)?' + relation, 'gi'),
   ]
   const dropPattern = new RegExp('\\bDROP\\s+TABLE\\s+(?:IF\\s+EXISTS\\s+)?' + relation, 'gi')
+  const grantPattern = new RegExp('\\bGRANT\\b[^;]*?\\bON\\s+TABLE\\s+' + relation, 'gi')
   for (const pattern of patterns) {
-    for (const match of String(sql).matchAll(pattern)) tables.add(match[1])
+    for (const match of source.matchAll(pattern)) tables.add(match[1])
   }
-  for (const match of String(sql).matchAll(dropPattern)) droppedTables.add(match[1])
+  for (const match of source.matchAll(dropPattern)) droppedTables.add(match[1])
+  for (const match of source.matchAll(grantPattern)) tables.add(match[1])
   const extensions = new Set()
   const extensionPattern = /\bCREATE\s+EXTENSION\s+(?:IF\s+NOT\s+EXISTS\s+)?(?:"([^"]+)"|([A-Za-z_][A-Za-z0-9_]*))/gi
-  for (const match of String(sql).matchAll(extensionPattern)) extensions.add(match[1] || match[2])
+  for (const match of source.matchAll(extensionPattern)) extensions.add(match[1] || match[2])
   return { tables: [...tables].sort(), droppedTables: [...droppedTables].sort(), extensions: [...extensions].sort() }
 }
 
@@ -218,10 +221,10 @@ function validateManifest(checksums) {
        ledgerContract.execution?.runnerStatus === 'NOT_IMPLEMENTED'))
   const releaseEnabled = isRemoteApplyReleased(manifest, ledgerContract)
   if (manifest.domainId !== 'D1-01' || manifest.databaseName !== 'luckread' ||
-      manifest.postgresMajor !== 18 || manifest.entries?.length !== 39 ||
+      manifest.postgresMajor !== 18 || manifest.entries?.length !== 40 ||
       manifest.businessDataImport !== false || manifest.productionCutoverAuthorized !== false ||
       (!releaseBlocked && !releaseEnabled)) {
-    fail('D1-01 manifest must remain the 39-entry schema-only contract with a consistent remote release gate')
+    fail('D1-01 manifest must remain the 40-entry schema-only contract with a consistent remote release gate')
   }
   if (!Array.isArray(checksums) || checksums.length !== manifest.entries.length) {
     fail('canonical checksums must cover every manifest entry')
@@ -492,8 +495,8 @@ async function run() {
         !/^\d+$/.test(process.env.GITHUB_RUN_ATTEMPT || '')) {
       fail('remote execution requires the protected main-only manual workflow and exact D1-01 confirmation')
     }
-    if (stopAfter?.order !== 850) {
-      fail('remote D1-01 apply requires the exact registration-only manifest prefix through order 850; order 860 is excluded')
+    if (stopAfter?.order !== 855) {
+      fail('remote D1-01 apply requires the exact registration-only manifest prefix through order 855; order 860 is excluded')
     }
     if (!isRemoteApplyReleased(manifest, ledgerContract)) {
       fail('remote Neon execution remains disabled until the reviewed release gate is enabled')

@@ -12,7 +12,7 @@ for (const invariant of [
   'SOURCE_SHA: ${{ github.sha }}',
   'run: node scripts/verify-auth-007-rollout-admission.mjs',
   'node scripts/neon/assert-d1-01-migration-ledger-ready.mjs --assert-runner-ready',
-  'node scripts/neon/run-schema-migrations.mjs --remote-neon --stop-after-order=850',
+  'node scripts/neon/run-schema-migrations.mjs --remote-neon --stop-after-order=855',
   'npm run neon:registration-operation:verify',
 ]) {
   assert.ok(apply.includes(invariant), 'protected D1-01 schema apply is missing: ' + invariant)

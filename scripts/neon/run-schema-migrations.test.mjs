@@ -61,15 +61,15 @@ test('allows local prefix rehearsal and only the reviewed remote registration pr
   )
   const registrationEntries = [
     { order: 770 }, { order: 790 }, { order: 800 }, { order: 810 }, { order: 820 }, { order: 830 },
-    { order: 840 }, { order: 850 }, { order: 860 },
+    { order: 840 }, { order: 850 }, { order: 855 }, { order: 860 },
   ]
   assert.deepEqual(
-    resolveLocalStopAfterOrder(['--remote-neon', '--stop-after-order=850'], false, registrationEntries, true),
-    { order: 850, count: 8 },
+    resolveLocalStopAfterOrder(['--remote-neon', '--stop-after-order=855'], false, registrationEntries, true),
+    { order: 855, count: 9 },
   )
   assert.throws(
-    () => resolveLocalStopAfterOrder(['--remote-neon', '--stop-after-order=840'], false, registrationEntries, true),
-    /restricted to the explicitly authorized registration schema prefix ending at order 850/,
+    () => resolveLocalStopAfterOrder(['--remote-neon', '--stop-after-order=850'], false, registrationEntries, true),
+    /restricted to the explicitly authorized registration schema prefix ending at order 855/,
   )
   assert.throws(
     () => resolveLocalStopAfterOrder(['--remote-neon', '--stop-after-order=860'], false, registrationEntries, true),
@@ -198,8 +198,15 @@ test('rejects a half-formed outer transaction wrapper', () => {
 
 test('extracts created/altered/dropped table effects and required extensions', () => {
   assert.deepEqual(
-    extractSqlEffects('CREATE EXTENSION IF NOT EXISTS btree_gist; CREATE TABLE "user" (id text); ALTER TABLE public."user" ADD COLUMN name text; DROP TABLE IF EXISTS public.old_user;'),
-    { tables: ['user'], droppedTables: ['old_user'], extensions: ['btree_gist'] },
+    extractSqlEffects('CREATE EXTENSION IF NOT EXISTS btree_gist; CREATE TABLE "user" (id text); ALTER TABLE public."user" ADD COLUMN name text; GRANT INSERT ON TABLE public.auth_registration_operations TO luckread_runtime; GRANT UPDATE (decision_id) ON TABLE public.auth_registration_risk_decisions TO luckread_runtime; DROP TABLE IF EXISTS public.old_user;'),
+    { tables: ['auth_registration_operations', 'auth_registration_risk_decisions', 'user'], droppedTables: ['old_user'], extensions: ['btree_gist'] },
+  )
+})
+
+test('does not accept SQL comments as declared table effects', () => {
+  assert.deepEqual(
+    extractSqlEffects('-- GRANT INSERT ON TABLE public.fake_table TO luckread_runtime;'),
+    { tables: [], droppedTables: [], extensions: [] },
   )
 })
 

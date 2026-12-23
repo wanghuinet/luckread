@@ -57,7 +57,7 @@
       "schemaStatus": "SCHEMA_PRESENT_LEDGER_VERIFIED",
       "neonHost": "ep-icy-breeze-azdp8x8q-pooler.c-3.ap-southeast-1.aws.neon.tech",
       "observedOn": "2026-12-23",
-      "migrationManifestEntries": 39,
+      "migrationManifestEntries": 40,
       "ownerMigrationRows": {
         "W01": 2,
         "W02": 18,
@@ -65,6 +65,7 @@
         "W08": 4
       },
       "missingManifestMigrations": [
+        "D1-01-W02-0019_AUTH_REGISTRATION_RUNTIME_DML_GRANTS",
         "D1-01-W02-0018_RETIRE_LEGACY_W01_REGISTRATION_ENVELOPES"
       ],
       "w02RuntimeSchema": {
@@ -97,6 +98,7 @@
       },
       "maximumAppliedMigrationOrder": 850,
       "missingManifestMigrationOrders": {
+        "D1-01-W02-0019_AUTH_REGISTRATION_RUNTIME_DML_GRANTS": 855,
         "D1-01-W02-0018_RETIRE_LEGACY_W01_REGISTRATION_ENVELOPES": 860
       },
       "registrationRuntimeSchema": {
@@ -104,7 +106,10 @@
         "developerAppsTablePresent": true,
         "legacyRegistrationEnvelopesTablePresent": true,
         "legacyRegistrationEnvelopeRows": 2,
-        "evidence": "Live read-only Neon PostgreSQL catalog and migration-ledger inspection on 2026-12-23. Prefix through order 850 has 38/38 manifest migrations applied; order 860 remains intentionally deferred. No business row contents or identifiers were read."
+        "evidence": "Live read-only Neon PostgreSQL catalog and migration-ledger inspection on 2026-12-23. Prefix through order 850 has 38/38 manifest migrations applied; order 855 registration runtime grants and order 860 legacy cleanup remain intentionally deferred. The legacy registration envelope table still contains 2 rows and must not be dropped as part of the registration permissions fix. Registration runtime DML grants have not yet been applied; the current runtime role remains SELECT-only on these tables and has no DELETE privilege. Email verification send-budget INSERT/UPDATE and its bounded 30-day pseudonym-retention DELETE are also not yet granted to luckread_runtime.",
+        "registrationRuntimeDmlGrantsPresent": false,
+        "registrationRuntimeDeleteDenied": true,
+        "emailVerificationBudgetDmlAndRetentionPresent": false
       }
     },
     "D1-02": {
@@ -299,6 +304,10 @@
     "schemaPrefixThroughOrder": 850,
     "appliedManifestEntries": 38,
     "deferredManifestSuffix": [
+      {
+        "order": 855,
+        "migrationId": "D1-01-W02-0019_AUTH_REGISTRATION_RUNTIME_DML_GRANTS"
+      },
       {
         "order": 860,
         "migrationId": "D1-01-W02-0018_RETIRE_LEGACY_W01_REGISTRATION_ENVELOPES"

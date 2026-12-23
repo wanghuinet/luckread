@@ -6,6 +6,9 @@ const REQUIRED_W02_COLUMNS = ['redirect_eligible']
 const REQUIRED_W02_TABLES_BY_ORDER = [
   { throughOrder: 840, field: 'developerAppsTablePresent', table: 'public.developer_apps' },
   { throughOrder: 850, field: 'loginAccountSprayBudgetTablePresent', table: 'public.auth_login_account_spray_budgets' },
+  { throughOrder: 855, field: 'registrationRuntimeDmlGrantsPresent', table: 'W02 registration runtime INSERT/UPDATE and row-lock privileges' },
+  { throughOrder: 855, field: 'registrationRuntimeDeleteDenied', table: 'W02 registration runtime DELETE denial' },
+  { throughOrder: 855, field: 'emailVerificationBudgetDmlAndRetentionPresent', table: 'email verification budget INSERT/UPDATE and 30-day retention DELETE privileges' },
 ]
 
 export function evaluateD101RuntimeReadiness({

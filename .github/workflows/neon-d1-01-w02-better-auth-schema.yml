@@ -402,6 +402,19 @@ jobs:
             --dbname luckread_schema --set ON_ERROR_STOP=1 \
             --file src/neon-postgres-migrations/0015_auth_registration_global_budgets.sql
 
+      - name: Apply least-privilege W02 registration runtime grants migration
+        working-directory: workers/W02-identity
+        env:
+          PGPASSWORD: schema_generator_local_only
+        run: |
+          set -euo pipefail
+          psql --host 127.0.0.1 --port 5432 --username schema_generator \
+            --dbname luckread_schema --set ON_ERROR_STOP=1 \
+            --command "DO \$\$ BEGIN IF NOT EXISTS (SELECT 1 FROM pg_roles WHERE rolname = 'luckread_runtime') THEN CREATE ROLE luckread_runtime NOLOGIN; END IF; END \$\$;"
+          psql --host 127.0.0.1 --port 5432 --username schema_generator \
+            --dbname luckread_schema --set ON_ERROR_STOP=1 \
+            --file src/neon-postgres-migrations/0019_auth_registration_runtime_dml_grants.sql
+
       - name: Verify W02 registration operation, email and global budget schema
         working-directory: workers/W02-identity
         env:
