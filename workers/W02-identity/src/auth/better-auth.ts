@@ -754,7 +754,7 @@ export const buildLuckReadAuth = (
           },
         },
       },
-    }), createLuckReadUsernamePlugin(username)],
+    })],
     advanced: {
       ipAddress: {
         // W02 trusts only the address Cloudflare writes at the edge, never client-supplied X-Forwarded-For.
