@@ -312,6 +312,7 @@ function validateRegistrationBody(value: unknown): RegistrationRequest | null {
 function logRegistrationFailure(stage: string, code: string): void {
   // Only stable internal reason codes are emitted. Never log request bodies,
   // credentials, email addresses, CAPTCHA tokens, client IPs, or idempotency keys.
+  // Keep this event schema allowlisted; do not spread error objects or request metadata.
   console.error(JSON.stringify({
     event: 'auth.registration.failure',
     stage,
