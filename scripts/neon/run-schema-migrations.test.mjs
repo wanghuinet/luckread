@@ -203,6 +203,13 @@ test('extracts created/altered/dropped table effects and required extensions', (
   )
 })
 
+test('does not accept SQL comments as declared table effects', () => {
+  assert.deepEqual(
+    extractSqlEffects('-- GRANT INSERT ON TABLE public.fake_table TO luckread_runtime;'),
+    { tables: [], droppedTables: [], extensions: [] },
+  )
+})
+
 test('accepts an exact manifest prefix with artifact and manifest checksums', () => {
   assert.deepEqual(assertManifestPrefixRows(manifestEntries, checksums, rows), manifestEntries)
   assert.deepEqual(assertManifestPrefixRows(manifestEntries, checksums, rows.slice(0, 1)), manifestEntries.slice(0, 1))
