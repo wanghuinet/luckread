@@ -87,7 +87,7 @@ export function createPostgresRegistrationOperationStore(pool: Pool) {
 
           const leaseToken = randomUUID()
           stage = 'recover_existing'
-          const updated = await client.query<{ generation: string; state: 'IN_PROGRESS' | 'IDENTITY_CREATED'; identityId: string | null; createdAt: string }>(
+          const updated = await db.query<{ generation: string; state: 'IN_PROGRESS' | 'IDENTITY_CREATED'; identityId: string | null; createdAt: string }>(
             'UPDATE auth_registration_operations SET state = CASE WHEN state = \'FAILED\' THEN \'IN_PROGRESS\' ELSE state END, ' +
             'lease_generation = lease_generation + 1, lease_token = $2::uuid, ' +
             "lease_expires_at = clock_timestamp() + ($3::text || ' seconds')::interval, updated_at = clock_timestamp() " +
@@ -148,7 +148,7 @@ export function createPostgresRegistrationOperationStore(pool: Pool) {
         return { kind: 'ACQUIRED', operationId: input.operationId, generation: 1, leaseToken, state: 'IN_PROGRESS', identityId: null, createdAt: insertedRow.createdAt }
       } catch (error) {
         if (client) {
-          try { await db.query('ROLLBACK') } catch { /* preserve original failure */ }
+          try { await client.query('ROLLBACK') } catch { /* preserve original failure */ }
         }
         if (error instanceof RegistrationOperationStoreError) throw error
         throw new RegistrationOperationStoreError('UNAVAILABLE', 'registration reservation unavailable', `DB_${stage.toUpperCase()}`)
