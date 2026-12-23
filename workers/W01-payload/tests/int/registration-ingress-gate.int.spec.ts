@@ -76,8 +76,8 @@ describe('registration ingress gate', () => {
     expect(resendRoute.indexOf('if (ingress.allowed === false)')).toBeLessThan(resendRoute.indexOf("enforceAuthRateLimit(request, 'AUTH_REGISTER_LIMITER'"))
   })
 
-  it('keeps the production W01 Wrangler config in internal-only registration mode', () => {
+  it('keeps the production W01 Wrangler config in public registration mode', () => {
     const config = JSON.parse(fs.readFileSync(resolve(process.cwd(), 'wrangler.neon.jsonc'), 'utf8'))
-    expect(config.vars.REGISTRATION_INGRESS_MODE).toBe('internal')
+    expect(config.vars.REGISTRATION_INGRESS_MODE).toBe('public')
   })
 })
