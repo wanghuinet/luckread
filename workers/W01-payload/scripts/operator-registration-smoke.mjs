@@ -16,6 +16,7 @@
  *   cat registration-request.json | node scripts/operator-registration-smoke.mjs
  */
 import { randomUUID } from 'node:crypto'
+import { readRegistrationErrorCode } from './operator-registration-smoke-response.mjs'
 
 const origin = 'https://luckread.com'
 const token = process.env.LUCKREAD_REGISTRATION_INTERNAL_TEST_TOKEN
@@ -81,9 +82,7 @@ if (confirmation !== 'SEND') {
           if (!registered.ok) {
             let code = 'UNKNOWN'
             try {
-              const payload = await registered.clone().json()
-              const candidate = payload?.error?.code
-              if (typeof candidate === 'string' && /^[A-Z0-9_.-]{1,80}$/.test(candidate)) code = candidate
+              code = readRegistrationErrorCode(await registered.clone().json())
             } catch {}
             fail('Registration request failed: HTTP ' + registered.status + ' (' + code + '). No response body or identity data was printed.')
           } else {
@@ -101,13 +100,11 @@ if (confirmation !== 'SEND') {
             if (!verification.ok) {
               let code = 'UNKNOWN'
               try {
-                const payload = await verification.clone().json()
-                const candidate = payload?.error?.code
-                if (typeof candidate === 'string' && /^[A-Z0-9_.-]{1,80}$/.test(candidate)) code = candidate
+                code = readRegistrationErrorCode(await verification.clone().json())
               } catch {}
               fail('Verification-send request failed: HTTP ' + verification.status + ' (' + code + '). Registration may already exist; do not retry with a new identity blindly.')
             } else {
-              console.log('Verification-send request accepted: HTTP ' + verification.status + '. Provider acceptance and inbox delivery are not proven by this response.')
+              console.log('Verification-send endpoint returned HTTP ' + verification.status + '. A privacy-preserving HTTP 202 may be a no-op; provider acceptance and inbox delivery are not proven by this response.')
             }
           }
         } catch (error) {
