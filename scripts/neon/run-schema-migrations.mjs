@@ -49,8 +49,8 @@ export function resolveLocalStopAfterOrder(args, localOnly, entries, remoteNeon 
   if (!Number.isSafeInteger(order) || order <= 0) {
     fail('--stop-after-order requires an exact positive manifest order')
   }
-  if (remoteNeon && order !== 850) {
-    fail('remote D1-01 apply is restricted to the explicitly authorized registration schema prefix ending at order 850; order 860 is excluded')
+  if (remoteNeon && order !== 855) {
+    fail('remote D1-01 apply is restricted to the explicitly authorized registration schema prefix ending at order 855; order 860 is excluded')
   }
   const index = entries.findIndex((entry) => entry.order === order)
   if (index < 0) fail('--stop-after-order must match an exact D1-01 manifest order')
@@ -492,8 +492,8 @@ async function run() {
         !/^\d+$/.test(process.env.GITHUB_RUN_ATTEMPT || '')) {
       fail('remote execution requires the protected main-only manual workflow and exact D1-01 confirmation')
     }
-    if (stopAfter?.order !== 850) {
-      fail('remote D1-01 apply requires the exact registration-only manifest prefix through order 850; order 860 is excluded')
+    if (stopAfter?.order !== 855) {
+      fail('remote D1-01 apply requires the exact registration-only manifest prefix through order 855; order 860 is excluded')
     }
     if (!isRemoteApplyReleased(manifest, ledgerContract)) {
       fail('remote Neon execution remains disabled until the reviewed release gate is enabled')
