@@ -141,8 +141,9 @@ export async function POST(request: Request): Promise<Response> {
   if (upstream.status >= 400) {
     let upstreamCode = 'UNKNOWN'
     try {
-      const payload = await upstream.clone().json() as { error?: { code?: unknown } }
-      if (typeof payload?.error?.code === 'string' && /^[A-Z0-9_.-]{1,80}$/.test(payload.error.code)) upstreamCode = payload.error.code
+      const payload = await upstream.clone().json() as { code?: unknown; error?: { code?: unknown } }
+      const candidate = payload?.code ?? payload?.error?.code
+      if (typeof candidate === 'string' && /^[A-Z0-9_.-]{1,80}$/.test(candidate)) upstreamCode = candidate
     } catch { /* status-only diagnostic is sufficient */ }
     console.warn(JSON.stringify({
       event: 'auth.registration.w01_upstream_response',
