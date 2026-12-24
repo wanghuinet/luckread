@@ -379,7 +379,7 @@
       },
       {
         "path": "workers/W07-subscription-commerce/scripts/neon/verify-d1-01-membership-postgres-schema.sql",
-        "gitBlobSha1": "fecfebcd1a530cb8a067395662b07b8fce564392"
+        "gitBlobSha1": "1fe524a0279148709c51945303442313b44b3c94"
       },
       {
         "path": "workers/W08-creator/README-neon-postgres-schema.md",
