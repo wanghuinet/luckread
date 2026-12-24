@@ -108,7 +108,8 @@
         "registrationRuntimeDmlGrantsPresent": true,
         "registrationRuntimeDeleteDenied": true,
         "emailVerificationBudgetDmlAndRetentionPresent": true,
-        "lifecycleActionsTablePresent": false
+        "lifecycleActionsTablePresent": false,
+        "lifecycleActionsDeleteDenied": false
       }
     },
     "D1-02": {
