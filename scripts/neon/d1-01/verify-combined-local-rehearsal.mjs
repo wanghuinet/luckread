@@ -195,7 +195,7 @@ async function run() {
           row.artifact_sha256 !== checksum.artifactSha256 ||
           row.manifest_entry_sha256 !== checksum.manifestEntrySha256 ||
           row.source_commit_sha !== sourceCommitSha ||
-          row.runner_version !== 'd1-01-shared-runner/1.1.4') {
+          row.runner_version !== 'd1-01-shared-runner/1.1.5') {
         fail('shared runner ledger provenance row does not match manifest/checksums: ' + entry.migrationId)
       }
     }
