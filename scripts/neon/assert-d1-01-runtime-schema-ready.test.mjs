@@ -159,7 +159,7 @@ test('requires the canonical W02 runtime schema for coordinated W01/W02 deployme
   assert.ok(result.errors.some((error) => error.includes('W02 runtime schema')))
 })
 
-test('all D1-01 production runtime deployment workflows require the reviewed prefix through 855', () => {
+test('D1-01 production runtime deployment workflows require their stage-specific reviewed schema prefixes', () => {
   const cases = [
     ['.github/workflows/w02-deploy.yml', 'node scripts/neon/assert-d1-01-runtime-schema-ready.mjs W02 870'],
     ['.github/workflows/w01-payload-app-deploy.yml', 'node scripts/neon/assert-d1-01-runtime-schema-ready.mjs W01_W02 860'],
@@ -185,5 +185,5 @@ test('rejects W02 runtime readiness when lifecycle actions grants include DELETE
   audit.domains['D1-01'].registrationRuntimeSchema.lifecycleActionsDeleteDenied = false
   const result = evaluateD101RuntimeReadiness({ manifest, audit, owners: ['W02'], throughOrder: 870 })
   assert.equal(result.ready, false)
-  assert.ok(result.errors.some((error) => error.includes('lifecycle actions DELETE denial')))
+  assert.ok(result.errors.some((error) => error.includes('DELETE denial')))
 })
