@@ -47,7 +47,7 @@
       },
       {
         "path": ".github/workflows/w02-better-auth-validation.yml",
-        "gitBlobSha1": "f206b5832352d28f5f6de542a423fa7bebc0cfcf"
+        "gitBlobSha1": "efbde85682337bfa681299912abef7e534a4f65d"
       },
       {
         "path": ".github/workflows/w02-session-runtime-ci.yml",
