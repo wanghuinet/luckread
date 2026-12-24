@@ -104,7 +104,7 @@ export async function enforceScheduledEmailVerificationSendBudget(
 ): Promise<EmailVerificationSendBudgetResult> {
   const email = typeof emailInput === 'string' ? emailInput.trim().toLowerCase() : ''
   if (!email || email.length > 254 || !/^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$/.test(email)) {
-    throw new Error('EMAIL_VERIFICATION_RECIPIENT_INVALID')
+  if (!email || email.length > 254 || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
   }
 
   const secret = env.REGISTRATION_FINGERPRINT_KEY_K1
