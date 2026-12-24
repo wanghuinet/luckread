@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
 import { assertSameOwnerForeignKeys, extractTouchedTables } from './verify-combined-local-rehearsal.mjs'
+import { runnerVersion } from '../run-schema-migrations.mjs'
 
 test('extracts owner tables from committed CREATE TABLE statements', () => {
   const sql = `
@@ -42,4 +43,8 @@ test('rejects cross-Worker or unowned foreign keys', () => {
     ]),
     /foreign keys must remain within one Worker-owned schema slice/
   )
+})
+
+test('combined rehearsal verifier consumes the canonical shared runner version', () => {
+  assert.equal(runnerVersion, 'd1-01-shared-runner/1.1.7')
 })
