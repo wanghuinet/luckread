@@ -104,3 +104,18 @@ Rollout order:
 ## 9. Explicit prohibitions
 
 This contract does not authorize production data deletion, retroactive cleanup of existing pending accounts, production DDL/DML, secret/config changes, Worker deployment, public registration changes, or deletion of cross-domain business data. Each production mutation remains subject to the repository's existing explicit release and migration controls.
+
+
+## 10. Repository baseline and implementation sequencing
+
+The implementation MUST be based on the current deployed W02 composition, not on similarly named test-only helpers:
+
+- The deployed W02 entrypoint already has a one-minute Cron and invokes the existing email-budget retention cleanup before independently scheduled account-state, session-audit, and MFA-audit publication tasks.
+- The new lifecycle task MUST be added as an independently isolated scheduled task. Its failure MUST NOT prevent the existing retention or publication tasks from running. A database connection/bootstrap failure must be handled at the same isolation boundary and reported with a fixed, payload-free event.
+- The existing AUTH-015 PostgreSQL lifecycle adapter is explicitly test-only and is not imported by the deployed W02 Worker. It MUST NOT be reused as proof of a production deletion path or silently promoted into this feature.
+- The current repository records AUTH-015 production lifecycle gaps across domain consumers. This new registration cleanup MUST NOT call or imply completion of AUTH-015, and MUST NOT perform cross-domain deletion.
+- The current D1-01 migration ledger is through order 855; order 860 is an intentionally deferred W02 legacy-registration-envelope retirement. A new migration MUST use the next available W02 order after the reviewed manifest state, explicitly depend on the current prefix and MUST NOT reorder, rewrite, or bypass order 860. Before selecting the order, implementation MUST refresh the canonical manifest, current-target audit, and runtime readiness assertions on the feature branch.
+- The feature gate MUST default to disabled when the binding/configuration is absent, malformed, or unavailable. No migration may enable it implicitly. A dry-run mode may report bounded aggregate counts only; it MUST NOT emit email, alter identity rows, or expose account identifiers.
+- The first runtime implementation slice MUST establish durable schedule/operation tables, read-only due-candidate selection, feature-gate parsing, privacy-safe aggregate telemetry, and adversarial tests. Hard deletion and automatic reminder delivery are separate implementation slices that may be enabled only after their respective acceptance evidence passes.
+
+This sequencing prevents the new cleanup task from inheriting the known incomplete AUTH-015 workflow and prevents an unreviewed migration from bypassing the existing D1-01 ledger.
