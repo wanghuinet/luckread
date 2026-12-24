@@ -131,7 +131,7 @@
       },
       {
         "path": "scripts/neon/assert-d1-01-runtime-schema-ready.test.mjs",
-        "gitBlobSha1": "81c61cd5451e6f431ee2296aa50d71ee6dc9c912"
+        "gitBlobSha1": "89bbfcac162d3ba99ab0c86f0e57764df0fc9d1f"
       },
       {
         "path": "scripts/neon/assert-d1-01-schema-apply-admission.mjs",
@@ -299,11 +299,11 @@
       },
       {
         "path": "workers/W02-identity/src/auth/registration-prepare.test.ts",
-        "gitBlobSha1": "74c2566dd70961a939694eed3db6bd793b3e9172"
+        "gitBlobSha1": "a11da51207748c67e0069a28519e5ff628686a72"
       },
       {
         "path": "workers/W02-identity/src/auth/registration-prepare.ts",
-        "gitBlobSha1": "f7738e617a523157589ae50fc37e11eabf38212a"
+        "gitBlobSha1": "708a0b8f0f49fb20e2b7c7bf515f2758583b7df8"
       },
       {
         "path": "workers/W02-identity/src/auth/registration-rollback-store.test.ts",
@@ -335,7 +335,7 @@
       },
       {
         "path": "workers/W02-identity/src/index.ts",
-        "gitBlobSha1": "cbfc4698565f96424464f20d2ea591ef1ab7537c"
+        "gitBlobSha1": "03d63b865325c0af6fc89272e498514373f7e6fd"
       },
       {
         "path": "workers/W02-identity/src/neon-postgres-migrations/0011_auth_username_redirect_eligibility.sql",
@@ -423,7 +423,7 @@
       },
       {
         "path": "contracts/database/neon-five-database-current-target-audit.v1.json",
-        "gitBlobSha1": "c2b500b307c2e2c8f1a8c580cd18bb4d3353bf30"
+        "gitBlobSha1": "bebe82b71bf40e42c0d8e48535b95c26dd4f9111"
       },
       {
         "path": "workers/W02-identity/src/neon-postgres-migrations/0019_auth_registration_runtime_dml_grants.sql",
@@ -654,6 +654,18 @@
       ],
       "findings": [],
       "validation": "Reviewed the diagnostic-only reservation instrumentation and corrected PoolClient typing by isolating pool.connect failure handling before the transaction try/catch. No SQL, schema, migration, remote runner, or production data behavior changes."
+    },
+    "lifecycleDryRunSourcePinRefresh": {
+      "reviewedAt": "2026-12-24",
+      "reviewer": "GPT-6",
+      "reviewedPullRequestNumber": 2789,
+      "reviewedPullRequestHeadSha": "429c3790184b0b2a0333717b0dda2ad0c71737e4",
+      "scope": "Focused source-pin refresh required because the current D1-01 rehearsal validates reviewed source blobs. Reconciled the five reported drift paths against the current PR head. Four paths are unchanged baseline source carried from main; workers/W02-identity/src/index.ts contains only the opt-in read-only lifecycle dry-run scheduler hook, with the feature flag defaulting false. No migration SQL, migration manifest, schema ledger, production database, Neon credentials, or remote runner behavior was changed.",
+      "previousStatus": "STALE_REVIEWED_SOURCE_PINS",
+      "result": "FOCUSED_SOURCE_PINS_REFRESHED_FOR_EXACT_PR_HEAD",
+      "formalGitHubReviewSubmissions": 0,
+      "findings": [],
+      "limitations": "Focused source review and pin reconciliation only; not an independent third-party review or formal GitHub approval. Exact-head CI and PostgreSQL 18 rehearsal remain required. No remote Neon DDL or production mutation is authorized."
     }
   },
   "verificationEvidence": {

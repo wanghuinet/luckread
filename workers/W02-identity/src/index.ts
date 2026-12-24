@@ -14,6 +14,7 @@ import { handleRegistrationOperationRequest } from './auth/registration-operatio
 import { enforceEmailVerificationSendBudget } from './auth/email-verification-send-budget.js'
 import { handleEmailVerificationSendBudgetGate } from './auth/email-verification-send-budget-gate.js'
 import { runEmailVerificationSendBudgetRetentionCleanup } from './auth/email-verification-send-budget-retention.js'
+import { runUnverifiedRegistrationLifecycleDryRun } from './auth/unverified-registration-lifecycle-dry-run.js'
 import { handleResendWebhookRequest } from './auth/resend-webhook.js'
 import { resolveBetterAuthPrincipal } from './auth/principal.js'
 import { handleCurrentUserSessionList } from './auth/session-list.js'
@@ -38,6 +39,7 @@ interface Env extends IdentityProviderEnv {
   AUTH_REGISTRATION_LIMITER: RateLimitBinding
   AUTH013_QUEUE: Queue
   AUTH013_PROJECTION_QUEUE: Queue
+  W02_UNVERIFIED_REGISTRATION_LIFECYCLE_DRY_RUN?: string
 }
 
 const readJsonBody = async <T>(request: Request): Promise<T | null> => {
@@ -710,6 +712,30 @@ export default {
     })
     const postgres = getW02PostgresRuntime(env)
     await runEmailVerificationSendBudgetRetentionCleanup(postgres.pool)
+    // First lifecycle rollout slice is read-only and opt-in. Its failure is
+    // isolated from existing account/session/MFA scheduled publishers.
+    try {
+      const lifecycleDryRun = await runUnverifiedRegistrationLifecycleDryRun(
+        postgres.pool,
+        env.W02_UNVERIFIED_REGISTRATION_LIFECYCLE_DRY_RUN,
+      )
+      if (lifecycleDryRun.enabled) {
+        console.info(JSON.stringify({
+          event: 'auth.registration.lifecycle.dry_run',
+          scanned: lifecycleDryRun.scanned,
+          eligibleL0L1: lifecycleDryRun.eligibleL0L1,
+          excludedL2OrHigher: lifecycleDryRun.excludedL2OrHigher,
+          unresolvedLayer: lifecycleDryRun.unresolvedLayer,
+          hasMore: lifecycleDryRun.hasMore,
+          mutated: false,
+        }))
+      }
+    } catch {
+      console.error(JSON.stringify({
+        event: 'auth.registration.lifecycle.dry_run_failed',
+        code: 'REGISTRATION_LIFECYCLE_DRY_RUN_FAILED',
+      }))
+    }
     await runScheduledPublicationTicks([
       {
         name: 'account-state',
