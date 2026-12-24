@@ -710,7 +710,7 @@ controlled_deployment_readback_2026_12_23:
 
 
 supplemental_order_860_retirement_approval_2026_12_24:
-  status: "PRODUCT_OWNER_APPROVED_PENDING_CONTRACT_AND_RUNNER_GATES"
+  status: "MERGED_WAITING_PROTECTED_PRODUCTION_MANUAL_APPLY"
   authorization:
     contract: "AUTH-REGISTRATION-DIRECT-TO-W02-CONTRACT §11.3"
     explicit_production_ddl_exception: "This approval supersedes the prior no-production-DDL/DML restriction only for exact order 860 and the two qualifying legacy envelope rows."
@@ -737,6 +737,26 @@ supplemental_order_860_retirement_approval_2026_12_24:
     require_runner_owned_transaction: true
     require_read_only_postflight: true
   current_status:
-    contract_amendment_merged: false
-    runner_guard_updated_and_reviewed: false
+    contract_amendment_merged: true
+    runner_guard_updated_and_reviewed: true
     production_migration_applied: false
+  merge_evidence:
+    pull_request: 2795
+    merge_commit: "b4e9a6fd020bb835ce60e1e220358b51600a22fa"
+    implementation_head: "b1d47e64cf8d6d4c451f6010f96765355a285544"
+    exact_head_ci:
+      - run_id: 51505091954
+        workflow: "Neon D1-01 Full Local PostgreSQL 18 Rehearsal"
+        conclusion: "success"
+      - run_id: 51505091873
+        workflow: "Neon D1-01 Reviewed Remote Schema Apply"
+        conclusion: "success"
+        remote_apply_job: "skipped"
+      - run_id: 51505092067
+        workflow: "Contract Admission CI"
+        conclusion: "success"
+    production_apply:
+      workflow: ".github/workflows/neon-d1-01-reviewed-remote-schema-apply.yml"
+      confirmation: "APPLY_REVIEWED_SCHEMA_D1_01_ORDER_860_RETIREMENT_LUCKREAD"
+      status: "NOT_DISPATCHED"
+      production_ddl_executed: false
