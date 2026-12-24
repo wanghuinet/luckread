@@ -146,3 +146,6 @@ A read-only Cloudflare API check after the prior source reconciliation confirms 
 The W01 operator-token secret binding remains present, but it is not required by ordinary browser clients in public mode. Do not switch production to internal mode: the supported App/H5 browser callers do not send that token, so such a change would break registration and resend. The current W01 public ingress still forwards through W02 and does not bypass W02's anti-abuse, Turnstile, rate/global budget, idempotency, consent, or email-send controls.
 
 The three manual runtime test groups listed above remain user-confirmed PASS. This readback is configuration/deployment evidence, not a new live registration test. No production mutation or deployment was performed for this reconciliation.
+
+
+This 2026-12-24 ingress-policy reconciliation changes documentation and transport-contract metadata only; it does not modify application or Worker runtime source.
