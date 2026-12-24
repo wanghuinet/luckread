@@ -3,6 +3,7 @@ import test from 'node:test'
 import {
   assertManifestPrefixRows,
   assertRemoteApplyConfirmation,
+  assertRemoteApplyScope,
   assertLegacyEnvelopeRetirementPreflight,
   assertPreservedExistingBusinessTableCounts,
   classifyOwnerTables,
@@ -39,7 +40,7 @@ const rows = [
 ]
 
 
-test('allows local prefix rehearsal and only the reviewed remote registration prefix', () => {
+test('allows local prefix rehearsal and only the reviewed remote migration scopes', () => {
   assert.deepEqual(
     resolveLocalStopAfterOrder(['--local-only', '--stop-after-order=100'], true, manifestEntries),
     { order: 100, count: 1 },
@@ -82,6 +83,15 @@ test('allows local prefix rehearsal and only the reviewed remote registration pr
     { order: 870, count: 11 },
   )
 })
+test('remote apply runtime scope accepts only reviewed orders 855, 860 and 870', () => {
+  for (const order of [855, 860, 870]) {
+    assert.equal(assertRemoteApplyScope({ order }), true)
+  }
+  for (const order of [850, 865, 875, undefined]) {
+    assert.throws(() => assertRemoteApplyScope({ order }), /exact reviewed prefix through order 855/)
+  }
+})
+
 test('requires distinct exact confirmations for order 855, order 860 and lifecycle order 870', () => {
   assert.equal(assertRemoteApplyConfirmation({ order: 855 }, 'APPLY_REVIEWED_SCHEMA_D1_01_REGISTRATION_LUCKREAD'), true)
   assert.equal(assertRemoteApplyConfirmation({ order: 860 }, 'APPLY_REVIEWED_SCHEMA_D1_01_ORDER_860_RETIREMENT_LUCKREAD'), true)
