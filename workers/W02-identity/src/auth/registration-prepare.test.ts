@@ -92,6 +92,8 @@ describe('W02 single-RPC registration identity preparation', () => {
       accountState: 'PENDING_VERIFICATION',
       resumed: true,
     })
+    // Retrying with another username must not replace W02's canonical username.
+    expect(existing.username).toBe(input.username)
     expect(authHandler).toHaveBeenCalledTimes(1)
     expect(store.confirmIdentity).not.toHaveBeenCalled()
     expect(store.rollback).not.toHaveBeenCalled()
