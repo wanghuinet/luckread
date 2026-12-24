@@ -9,7 +9,7 @@ import {
 
 describe('W02 unverified registration lifecycle persistence', () => {
   it('schedules four idempotent actions from canonical created_at', async () => {
-    const query = vi.fn().mockResolvedValue({ rows: [{ eligible: 1, actionCount: 4 }], rowCount: 4 })
+    const query = vi.fn().mockResolvedValue({ rows: [{ identityCount: 1, eligible: 1, actionCount: 4 }], rowCount: 4 })
     const result = await scheduleUnverifiedRegistrationLifecycleActionsPostgres({ query } as never, 'user-1')
     expect(result).toBe(4)
     expect(query.mock.calls[0][0]).toContain('u.created_at + plan.delay')
@@ -17,8 +17,21 @@ describe('W02 unverified registration lifecycle persistence', () => {
     expect(query.mock.calls[0][1]).toEqual(['user-1'])
   })
 
-  it('fails closed when the pending identity or full schedule is absent', async () => {
-    const query = vi.fn().mockResolvedValue({ rows: [{ eligible: 0, actionCount: 0 }] })
+  it('fails closed when the newly created identity is absent', async () => {
+    const query = vi.fn().mockResolvedValue({ rows: [{ identityCount: 0, eligible: 0, actionCount: 0 }] })
+    await expect(scheduleUnverifiedRegistrationLifecycleActionsPostgres({ query } as never, 'user-1'))
+      .rejects.toMatchObject({ code: 'SCHEDULE_INCOMPLETE' })
+  })
+
+
+  it('does not fail or recreate expiry work when a duplicate hook sees an already-verified identity', async () => {
+    const query = vi.fn().mockResolvedValue({ rows: [{ identityCount: 1, eligible: 0, actionCount: 0 }] })
+    const result = await scheduleUnverifiedRegistrationLifecycleActionsPostgres({ query } as never, 'user-verified')
+    expect(result).toBe(0)
+  })
+
+  it('fails closed when an eligible pending identity has an incomplete action schedule', async () => {
+    const query = vi.fn().mockResolvedValue({ rows: [{ identityCount: 1, eligible: 1, actionCount: 3 }] })
     await expect(scheduleUnverifiedRegistrationLifecycleActionsPostgres({ query } as never, 'user-1'))
       .rejects.toMatchObject({ code: 'SCHEDULE_INCOMPLETE' })
   })
