@@ -51,6 +51,8 @@ describe('W02 unverified registration lifecycle persistence', () => {
     expect(result).toEqual([{ ...rows[0], claimGeneration: 1 }])
     expect(query.mock.calls[0][0]).toContain('FOR UPDATE SKIP LOCKED')
     expect(query.mock.calls[0][0]).toContain('claim_generation = a.claim_generation + 1')
+    expect(query.mock.calls[0][0]).toContain('attempt_count < 12')
+    expect(query.mock.calls[0][0]).toContain("status = 'DEAD'")
     expect(query.mock.calls[0][1]).toEqual([25, 300])
   })
 
@@ -69,6 +71,7 @@ describe('W02 unverified registration lifecycle persistence', () => {
       actionId: 'a1', claimToken: 'current-token', claimGeneration: 2, delaySeconds: 60, errorCode: 'PROVIDER_TEMPORARY',
     })
     expect(result).toBe(true)
+    expect(query.mock.calls[0][0]).toContain("CASE WHEN attempt_count >= 12 THEN 'DEAD'")
     await expect(retryClaimedUnverifiedRegistrationLifecycleActionPostgres({ query } as never, {
       actionId: 'a1', claimToken: 'current-token', claimGeneration: 2, delaySeconds: 0, errorCode: 'bad code',
     })).rejects.toMatchObject({ code: 'INVALID_INPUT' })
