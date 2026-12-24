@@ -147,7 +147,7 @@
       },
       {
         "path": "scripts/neon/d1-01/verify-combined-local-rehearsal.mjs",
-        "gitBlobSha1": "fab22fd10d56cb03e26919c6ade4b82fa97bcd02"
+        "gitBlobSha1": "ae2e49583168389e628c20afdf5ca29655036728"
       },
       {
         "path": "scripts/neon/plan-d1-01-schema-migrations.mjs",
@@ -167,11 +167,11 @@
       },
       {
         "path": "scripts/neon/run-schema-migrations.mjs",
-        "gitBlobSha1": "0a99cd2f72d7132f041f418f985b7202c85c18e8"
+        "gitBlobSha1": "6e5132c17ae5e8ce9b5517428f2f9c0ee48ddd37"
       },
       {
         "path": "scripts/neon/run-schema-migrations.test.mjs",
-        "gitBlobSha1": "962d2d3510b60fcbb1b79156f0661c524ffb2b82"
+        "gitBlobSha1": "807336b72b2627f5962a5ce1c5314e6ab1135e8b"
       },
       {
         "path": "scripts/neon/verify-d1-01-schema-sources.mjs",
@@ -1031,5 +1031,17 @@
         860
       ]
     }
+  },
+  "latestPreservationGuardFollowUp": {
+    "reviewedAt": "2026-12-24",
+    "workflowRunId": 51573353339,
+    "finding": "D1-01 shared schema runner: business table is not empty: consents",
+    "decision": "PRESERVE_ALL_EXISTING_ROWS",
+    "implementation": "Add public.consents to the explicit preserved-existing business table set; require the table to remain present and its postflight row count to be no lower than preflight; add classification and row-loss regression tests.",
+    "runnerVersion": "d1-01-shared-runner/1.1.6",
+    "productionMutation": false,
+    "workerDeployment": false,
+    "approvedOrder860ScopeUnchanged": true,
+    "note": "The runner rejected the non-empty consents table during read-only owner-schema preflight, before executing the order-860 migration transaction."
   }
 }
