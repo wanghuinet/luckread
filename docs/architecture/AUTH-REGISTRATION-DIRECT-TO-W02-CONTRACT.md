@@ -1145,7 +1145,7 @@ This section supersedes any earlier registration-specific requirement to preserv
 
 ### 11.3 Superseding order-860 retirement authorization — 2026-12-24
 
-This section supersedes only the order-860 exclusion and preservation requirement in §11.2 and any earlier order-860 retention statement. All unrelated production safety boundaries remain in force.
+This section supersedes the order-860 exclusion and preservation requirement in §11.2 and any earlier order-860 retention statement. **For this exact migration only, this is the separate explicit authorization for production DDL and deletion of the two qualifying legacy envelope rows**; it supersedes §11.2's general no-production-DDL/DML statement solely for order 860. All unrelated production safety boundaries remain in force.
 
 The product owner explicitly approved the W02-owned D1-01 order-860 retirement migration after read-only inspection found exactly two legacy `public.auth_registration_envelopes` rows, both in `IN_PROGRESS` state and expired by database time. The approved operation is narrowly limited to:
 
