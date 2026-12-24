@@ -18,7 +18,7 @@ describe('W02 email verification send budget', () => {
       {
         CLOUDFLARE_ENV: 'production',
         REGISTRATION_FINGERPRINT_KEY_K1: secret,
-        AUTH_SESSION_WRITE_LIMITER: limiter,
+        AUTH_REGISTRATION_LIMITER: limiter,
       } as never,
       pool as never,
     )
@@ -43,7 +43,7 @@ describe('W02 email verification send budget', () => {
       {
         CLOUDFLARE_ENV: 'production',
         REGISTRATION_FINGERPRINT_KEY_K1: secret,
-        AUTH_SESSION_WRITE_LIMITER: limiter,
+        AUTH_REGISTRATION_LIMITER: limiter,
       } as never,
       pool as never,
     )
@@ -63,7 +63,7 @@ describe('W02 email verification send budget', () => {
       {
         CLOUDFLARE_ENV: 'production',
         REGISTRATION_FINGERPRINT_KEY_K1: secret,
-        AUTH_SESSION_WRITE_LIMITER: limiter,
+        AUTH_REGISTRATION_LIMITER: limiter,
       } as never,
       pool as never,
     )
@@ -80,7 +80,7 @@ describe('W02 email verification send budget', () => {
       {
         CLOUDFLARE_ENV: 'production',
         REGISTRATION_FINGERPRINT_KEY_K1: secret,
-        AUTH_SESSION_WRITE_LIMITER: limiter,
+        AUTH_REGISTRATION_LIMITER: limiter,
       } as never,
       pool as never,
     )
@@ -100,7 +100,7 @@ describe('W02 email verification send budget', () => {
         {
           CLOUDFLARE_ENV: 'production',
           REGISTRATION_FINGERPRINT_KEY_K1: secret,
-          AUTH_SESSION_WRITE_LIMITER: limiter,
+          AUTH_REGISTRATION_LIMITER: limiter,
         } as never,
         pool as never,
       )).rejects.toThrow()
@@ -113,7 +113,7 @@ describe('W02 email verification send budget', () => {
     const limiter = { limit: vi.fn(async () => ({ success: true })) }
     await expect(enforceEmailVerificationSendBudget(
       request('person@example.test'),
-      { CLOUDFLARE_ENV: 'production', AUTH_SESSION_WRITE_LIMITER: limiter } as never,
+      { CLOUDFLARE_ENV: 'production', AUTH_REGISTRATION_LIMITER: limiter } as never,
       pool as never,
     )).rejects.toThrow('EMAIL_VERIFICATION_BUDGET_SECRET_UNAVAILABLE')
     await expect(enforceEmailVerificationSendBudget(
@@ -122,7 +122,7 @@ describe('W02 email verification send budget', () => {
         headers: { 'content-type': 'application/json' },
         body: JSON.stringify({ email: 'person@example.test' }),
       }),
-      { CLOUDFLARE_ENV: 'production', REGISTRATION_FINGERPRINT_KEY_K1: secret, AUTH_SESSION_WRITE_LIMITER: limiter } as never,
+      { CLOUDFLARE_ENV: 'production', REGISTRATION_FINGERPRINT_KEY_K1: secret, AUTH_REGISTRATION_LIMITER: limiter } as never,
       pool as never,
     )).rejects.toThrow('EMAIL_VERIFICATION_TRUSTED_CLIENT_IP_UNAVAILABLE')
     expect(pool.query).not.toHaveBeenCalled()
