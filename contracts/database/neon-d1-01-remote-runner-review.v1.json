@@ -1083,17 +1083,6 @@
       "formalGitHubReviewSubmissions": 0,
       "findings": [],
       "limitations": "Focused GPT-6 code-path review and source-pin refresh only; not an independent third-party review or formal GitHub APPROVE. Exact-head CI and PostgreSQL 18 rehearsal remain required. No remote Neon DDL or production mutation is authorized."
-    },
-    {
-      "reviewedAt": "2026-12-25",
-      "reviewer": "GPT-6",
-      "reviewedPullRequestNumber": 0,
-      "reviewedPullRequestHeadSha": "PENDING",
-      "scope": "The W02 order-870 lifecycle migration adds only column-level SELECT on Better Auth user.email so the scheduled reminder dispatcher can resolve the canonical recipient at send time. The D1-01 manifest sourcePaths now include the reminder dispatcher, shared recipient-budget adapter, Resend adapter, and W02 scheduled entrypoint. The lifecycle action table still stores opaque user IDs and action metadata only; no email, verification URL, or token is persisted. Production migration and reminder feature gate remain disabled.",
-      "result": "LIFECYCLE_REMINDER_RUNTIME_SOURCES_REGISTERED_PENDING_EXACT_HEAD_CI",
-      "formalGitHubReviewSubmissions": 0,
-      "findings": [],
-      "limitations": "Focused source-pin refresh, not an independent third-party review. Exact-head CI, migration rehearsal, and Worker runtime acceptance remain required. No production DDL, email delivery, or deployment performed."
     }
   ]
 }
