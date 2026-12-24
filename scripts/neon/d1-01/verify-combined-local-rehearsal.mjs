@@ -3,6 +3,7 @@ import { mkdirSync, readFileSync, writeFileSync } from 'node:fs'
 import { dirname, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { spawnSync } from 'node:child_process'
+import { runnerVersion } from '../run-schema-migrations.mjs'
 
 const repositoryRoot = resolve(dirname(fileURLToPath(import.meta.url)), '../../..')
 const requireFromW02 = createRequire(resolve(repositoryRoot, 'workers/W02-identity/package.json'))
@@ -207,7 +208,7 @@ async function run() {
           row.artifact_sha256 !== checksum.artifactSha256 ||
           row.manifest_entry_sha256 !== checksum.manifestEntrySha256 ||
           row.source_commit_sha !== sourceCommitSha ||
-          row.runner_version !== 'd1-01-shared-runner/1.1.6') {
+          row.runner_version !== runnerVersion) {
         fail('shared runner ledger provenance row does not match manifest/checksums: ' + entry.migrationId)
       }
     }
