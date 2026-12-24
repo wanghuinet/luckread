@@ -1,3 +1,8 @@
+/**
+ * Focused mocked Service Binding runtime coverage for the W01 -> W02 execute transport.
+ * Ingress-mode allow/deny behavior is covered by registration-ingress-gate.int.spec.ts;
+ * this file intentionally covers only the downstream binding and response boundary.
+ */
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 
 const mocks = vi.hoisted(() => ({
