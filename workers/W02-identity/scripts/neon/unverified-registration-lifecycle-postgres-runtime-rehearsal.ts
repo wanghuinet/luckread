@@ -182,10 +182,20 @@ async function run(): Promise<void> {
   }
 }
 
-run().catch(() => {
+run().catch((error: unknown) => {
+  const record = error && typeof error === 'object' ? error as Record<string, unknown> : {}
+  const message = error instanceof Error ? error.message : 'unknown failure'
+  const safeMessage = message
+    .replace(/[A-Z0-9._%+-]+@[A-Z0-9.-]+\\.[A-Z]{2,}/gi, '[redacted-email]')
+    .replace(/\\b[0-9a-f]{8}-[0-9a-f-]{27,}\\b/gi, '[redacted-id]')
+    .replace(/\\s+/g, ' ')
+    .slice(0, 180)
   console.error(JSON.stringify({
     event: 'w02.unverified_registration_lifecycle.postgres18_rehearsal_failed',
     code: 'UNVERIFIED_REGISTRATION_LIFECYCLE_POSTGRES18_REHEARSAL_FAILED',
+    errorName: error instanceof Error ? error.name : 'UnknownError',
+    databaseCode: typeof record.code === 'string' ? record.code : undefined,
+    message: safeMessage,
   }))
   process.exitCode = 1
 })
