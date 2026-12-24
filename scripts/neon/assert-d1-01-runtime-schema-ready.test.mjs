@@ -160,9 +160,9 @@ test('requires the canonical W02 runtime schema for coordinated W01/W02 deployme
 
 test('all D1-01 production runtime deployment workflows require the reviewed prefix through 855', () => {
   const cases = [
-    ['.github/workflows/w02-deploy.yml', 'node scripts/neon/assert-d1-01-runtime-schema-ready.mjs W02 855'],
-    ['.github/workflows/w01-payload-app-deploy.yml', 'node scripts/neon/assert-d1-01-runtime-schema-ready.mjs W01_W02 855'],
-    ['.github/workflows/w01-w02-binding-deploy.yml', 'node scripts/neon/assert-d1-01-runtime-schema-ready.mjs W01_W02 855'],
+    ['.github/workflows/w02-deploy.yml', 'node scripts/neon/assert-d1-01-runtime-schema-ready.mjs W02 870'],
+    ['.github/workflows/w01-payload-app-deploy.yml', 'node scripts/neon/assert-d1-01-runtime-schema-ready.mjs W01_W02 860'],
+    ['.github/workflows/w01-w02-binding-deploy.yml', 'node scripts/neon/assert-d1-01-runtime-schema-ready.mjs W01_W02 870'],
   ]
   for (const [workflowPath, command] of cases) {
     assert.ok(fs.readFileSync(workflowPath, 'utf8').includes(command), workflowPath + ' must execute ' + command)
