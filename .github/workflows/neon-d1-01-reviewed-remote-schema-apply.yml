@@ -59,11 +59,12 @@ on:
   workflow_dispatch:
     inputs:
       confirm_target:
-        description: Apply only the reviewed W02 registration schema prefix through order 855 to Neon luckread; order 860 remains excluded; no business data or public registration cutover.
+        description: Apply reviewed W02 schema prefix through order 855, or separately approved legacy-envelope retirement through order 860; no other data or public cutover.
         required: true
         type: choice
         options:
           - APPLY_REVIEWED_SCHEMA_D1_01_REGISTRATION_LUCKREAD
+          - APPLY_REVIEWED_SCHEMA_D1_01_ORDER_860_RETIREMENT_LUCKREAD
 
 permissions:
   actions: read
@@ -100,8 +101,8 @@ jobs:
           node scripts/neon/assert-d1-01-migration-ledger-ready.mjs --assert-runner-ready
 
   apply:
-    if: ${{ github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main' && github.ref_protected == true && inputs.confirm_target == 'APPLY_REVIEWED_SCHEMA_D1_01_REGISTRATION_LUCKREAD' }}
-    name: Apply reviewed registration schema prefix through order 855 to Neon D1-01 luckread
+    if: ${{ github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main' && github.ref_protected == true && (inputs.confirm_target == 'APPLY_REVIEWED_SCHEMA_D1_01_REGISTRATION_LUCKREAD' || inputs.confirm_target == 'APPLY_REVIEWED_SCHEMA_D1_01_ORDER_860_RETIREMENT_LUCKREAD') }}
+    name: Apply reviewed D1-01 schema prefix or separately approved order-860 retirement to Neon luckread
     runs-on: ubuntu-latest
     environment: auth-mfa-rollout
     timeout-minutes: 45
@@ -113,7 +114,10 @@ jobs:
         run: |
           set -euo pipefail
           test "${GITHUB_REF}" = "refs/heads/main"
-          test "${CONFIRM_TARGET}" = "APPLY_REVIEWED_SCHEMA_D1_01_REGISTRATION_LUCKREAD"
+          case "${CONFIRM_TARGET}" in
+            APPLY_REVIEWED_SCHEMA_D1_01_REGISTRATION_LUCKREAD|APPLY_REVIEWED_SCHEMA_D1_01_ORDER_860_RETIREMENT_LUCKREAD) ;;
+            *) echo "Invalid D1-01 target confirmation" >&2; exit 1 ;;
+          esac
 
       - name: Checkout reviewed main
         uses: actions/checkout@v4
@@ -188,10 +192,17 @@ jobs:
           PAYLOAD_SCHEMA_REPORT: artifacts/neon/w01-payload-neon-preflight.json
         run: PAYLOAD_SCHEMA_DATABASE_URL="$NEON_DATABASE_URL_LUCKREAD_VERIFIED" pnpm run neon:schema:verify
 
-      - name: Apply only the approved W02 registration prefix through order 855
+      - name: Apply only the explicitly confirmed D1-01 prefix
         env:
           D1_01_REMOTE_APPLY_CONFIRMATION: ${{ inputs.confirm_target }}
-        run: NEON_DATABASE_URL_LUCKREAD="$NEON_DATABASE_URL_LUCKREAD_VERIFIED" node scripts/neon/run-schema-migrations.mjs --remote-neon --stop-after-order=855
+        shell: bash
+        run: |
+          set -euo pipefail
+          if [[ "$D1_01_REMOTE_APPLY_CONFIRMATION" == "APPLY_REVIEWED_SCHEMA_D1_01_ORDER_860_RETIREMENT_LUCKREAD" ]]; then
+            NEON_DATABASE_URL_LUCKREAD="$NEON_DATABASE_URL_LUCKREAD_VERIFIED" node scripts/neon/run-schema-migrations.mjs --remote-neon --stop-after-order=860
+          else
+            NEON_DATABASE_URL_LUCKREAD="$NEON_DATABASE_URL_LUCKREAD_VERIFIED" node scripts/neon/run-schema-migrations.mjs --remote-neon --stop-after-order=855
+          fi
 
       - name: Re-verify W01 Payload schema and empty business tables (read-only)
         working-directory: workers/W01-payload

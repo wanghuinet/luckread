@@ -14,7 +14,7 @@ const readJson = (path) => JSON.parse(readFileSync(resolve(repositoryRoot, path)
 const manifest = readJson('contracts/database/neon-d1-01-migration-manifest.v1.json')
 const ledgerContract = readJson('contracts/database/neon-schema-migration-ledger.v1.json')
 const ledgerSqlPath = 'scripts/neon/d1-01/0001_schema_migration_ledger.sql'
-const runnerVersion = 'd1-01-shared-runner/1.0.0'
+const runnerVersion = 'd1-01-shared-runner/1.1.0'
 
 export function validateLocalTarget(connectionString) {
   if (typeof connectionString !== 'string' || connectionString.length === 0) {
@@ -35,6 +35,18 @@ export function validateLocalTarget(connectionString) {
   return { valid: true, parsed }
 }
 
+export function assertRemoteApplyConfirmation(stopAfter, confirmation) {
+  const expected = stopAfter?.order === 860
+    ? 'APPLY_REVIEWED_SCHEMA_D1_01_ORDER_860_RETIREMENT_LUCKREAD'
+    : stopAfter?.order === 855
+      ? 'APPLY_REVIEWED_SCHEMA_D1_01_REGISTRATION_LUCKREAD'
+      : null
+  if (!expected || confirmation !== expected) {
+    fail('remote D1-01 apply confirmation does not match the exact requested migration prefix')
+  }
+  return true
+}
+
 export function resolveLocalStopAfterOrder(args, localOnly, entries, remoteNeon = false) {
   const stopArgs = args.filter((arg) =>
     arg === '--stop-after-order' || arg.startsWith('--stop-after-order='))
@@ -49,8 +61,8 @@ export function resolveLocalStopAfterOrder(args, localOnly, entries, remoteNeon 
   if (!Number.isSafeInteger(order) || order <= 0) {
     fail('--stop-after-order requires an exact positive manifest order')
   }
-  if (remoteNeon && order !== 855) {
-    fail('remote D1-01 apply is restricted to the explicitly authorized registration schema prefix ending at order 855; order 860 is excluded')
+  if (remoteNeon && ![855, 860].includes(order)) {
+    fail('remote D1-01 apply is restricted to the reviewed registration prefix ending at 855 or the separately approved legacy retirement prefix ending at 860')
   }
   const index = entries.findIndex((entry) => entry.order === order)
   if (index < 0) fail('--stop-after-order must match an exact D1-01 manifest order')
@@ -318,7 +330,23 @@ const PRESERVED_EXISTING_BUSINESS_TABLES = new Set([
   'role_authorization_versions',
 ])
 
-export function assertPreservedExistingBusinessTableCounts(before, after) {
+export function assertLegacyEnvelopeRetirementPreflight(summary) {
+  const values = ['totalRows', 'inProgressRows', 'expiredRows', 'eligibleRows']
+  for (const key of values) {
+    if (!Number.isSafeInteger(summary?.[key]) || summary[key] < 0) {
+      fail('legacy envelope retirement preflight returned an invalid aggregate: ' + key)
+    }
+  }
+  if (summary.totalRows !== 2 || summary.inProgressRows !== 2 ||
+      summary.expiredRows !== 2 || summary.eligibleRows !== 2) {
+    fail('order 860 blocked: legacy envelope table must contain exactly two IN_PROGRESS rows and both must be expired by database NOW()')
+  }
+  return { status: 'EXACTLY_TWO_EXPIRED_IN_PROGRESS_ROWS', rowCount: 2 }
+}
+
+export function assertPreservedExistingBusinessTableCounts(before, after, approvedRetiredTables = []) {
+  const approvedRetirements = new Set(approvedRetiredTables);
+
   for (const [table, beforeCount] of Object.entries(before ?? {})) {
     const previous = Number(beforeCount)
     if (!Number.isSafeInteger(previous) || previous < 0) {
@@ -327,7 +355,7 @@ export function assertPreservedExistingBusinessTableCounts(before, after) {
     if (!Object.prototype.hasOwnProperty.call(after ?? {}, table)) {
       // A later migration may retire an empty legacy table in disposable full-manifest rehearsal.
       // A table with any preflight rows must never disappear.
-      if (previous === 0) continue
+      if (previous === 0 || approvedRetirements.has(table)) continue
       fail('preserved existing business table is missing from postflight: ' + table)
     }
     const current = Number(after[table])
@@ -490,14 +518,14 @@ async function run() {
     if (process.env.GITHUB_ACTIONS !== 'true' ||
         process.env.GITHUB_REF !== 'refs/heads/main' ||
         process.env.GITHUB_EVENT_NAME !== 'workflow_dispatch' ||
-        process.env.D1_01_REMOTE_APPLY_CONFIRMATION !== 'APPLY_REVIEWED_SCHEMA_D1_01_REGISTRATION_LUCKREAD' ||
         !/^\d+$/.test(process.env.GITHUB_RUN_ID || '') ||
         !/^\d+$/.test(process.env.GITHUB_RUN_ATTEMPT || '')) {
       fail('remote execution requires the protected main-only manual workflow and exact D1-01 confirmation')
     }
-    if (stopAfter?.order !== 855) {
-      fail('remote D1-01 apply requires the exact registration-only manifest prefix through order 855; order 860 is excluded')
+    if (![855, 860].includes(stopAfter?.order)) {
+      fail('remote D1-01 apply requires the exact reviewed prefix through order 855 or separately approved retirement prefix through order 860')
     }
+    assertRemoteApplyConfirmation(stopAfter, process.env.D1_01_REMOTE_APPLY_CONFIRMATION)
     if (!isRemoteApplyReleased(manifest, ledgerContract)) {
       fail('remote Neon execution remains disabled until the reviewed release gate is enabled')
     }
@@ -550,6 +578,7 @@ async function run() {
 
     let appliedEntries = []
     let preflightSchemaState
+    let legacyEnvelopeRetirementPreflight = null
     if (ledgerExists) {
       await verifyLedgerSchema(client)
       const rows = await readLedgerRows(client)
@@ -596,6 +625,24 @@ async function run() {
       if (!artifact) fail('SQL artifact is missing for ' + entry.migrationId)
       await client.query('BEGIN')
       try {
+        if (entry.order === 860 && remoteNeon) {
+          // Hold an ACCESS EXCLUSIVE lock through the retirement DDL and ledger commit so
+          // no writer can add/change rows between the aggregate preflight and DROP TABLE.
+          await client.query('LOCK TABLE public.auth_registration_envelopes IN ACCESS EXCLUSIVE MODE')
+          const aggregate = (await client.query(
+            "SELECT COUNT(*)::integer AS total_rows, " +
+            "COUNT(*) FILTER (WHERE state = 'IN_PROGRESS')::integer AS in_progress_rows, " +
+            "COUNT(*) FILTER (WHERE expires_at <= NOW())::integer AS expired_rows, " +
+            "COUNT(*) FILTER (WHERE state = 'IN_PROGRESS' AND expires_at <= NOW())::integer AS eligible_rows " +
+            'FROM public.auth_registration_envelopes',
+          )).rows[0]
+          legacyEnvelopeRetirementPreflight = assertLegacyEnvelopeRetirementPreflight({
+            totalRows: aggregate.total_rows,
+            inProgressRows: aggregate.in_progress_rows,
+            expiredRows: aggregate.expired_rows,
+            eligibleRows: aggregate.eligible_rows,
+          })
+        }
         await client.query(artifact.body)
         await insertLedgerRow(client, entry, artifact.checksum, sourceCommitSha, executionId)
         await client.query('COMMIT')
@@ -616,7 +663,14 @@ async function run() {
     assertPreservedExistingBusinessTableCounts(
       preflightSchemaState?.preservedExistingBusinessTableRowCounts,
       finalSchema.preservedExistingBusinessTableRowCounts,
+      legacyEnvelopeRetirementPreflight ? ['auth_registration_envelopes'] : [],
     )
+    if (stopAfter?.order === 860) {
+      const retiredFunction = (await client.query(
+        "SELECT to_regprocedure('public.auth001_guard_registration_envelope_fencing()') IS NULL AS absent",
+      )).rows[0]?.absent
+      if (retiredFunction !== true) fail('order 860 postflight failed: legacy envelope fencing function still exists')
+    }
     const ledgerEvidence = {
       status: remoteNeon
         ? 'D1_01_SHARED_LEDGER_REMOTE_VERIFY_PASS'
@@ -645,6 +699,7 @@ async function run() {
       businessDataImported: false,
       productionCutoverAuthorized: false,
       preservedExistingBusinessTableRowCounts: finalSchema.preservedExistingBusinessTableRowCounts,
+      legacyEnvelopeRetirementPreflight,
     }
     const ledgerReportPath = resolve(repositoryRoot, 'artifacts/neon/d1-01-ledger-postflight.json')
     mkdirSync(dirname(ledgerReportPath), { recursive: true })
@@ -661,6 +716,7 @@ async function run() {
       businessRows: finalSchema.businessTableRowCounts,
       identityRows: finalSchema.identityTableRowCounts,
       preservedExistingBusinessRows: finalSchema.preservedExistingBusinessTableRowCounts,
+      legacyEnvelopeRetirementPreflight,
       sourceCommitSha,
       executionId,
       remoteConnectionAttempted: remoteNeon,

@@ -707,3 +707,36 @@ controlled_deployment_readback_2026_12_23:
     historical_database_cleanup_or_order_860: false
     production_ddl_or_dml_in_deployment: false
   disposition: "Controlled W01/W02 deployment is verified. This evidence does not close REG-S7 runtime acceptance or REG-S8 independent security review."
+
+
+supplemental_order_860_retirement_approval_2026_12_24:
+  status: "PRODUCT_OWNER_APPROVED_PENDING_CONTRACT_AND_RUNNER_GATES"
+  authorization:
+    contract: "AUTH-REGISTRATION-DIRECT-TO-W02-CONTRACT §11.3"
+    explicit_production_ddl_exception: "This approval supersedes the prior no-production-DDL/DML restriction only for exact order 860 and the two qualifying legacy envelope rows."
+    approved_at: "2026-12-24"
+    exact_migration_order: 860
+    migration_id: "D1-01-W02-0018_RETIRE_LEGACY_W01_REGISTRATION_ENVELOPES"
+    allowed_effects:
+      - "Drop public.auth_registration_envelopes and its two already-inspected expired IN_PROGRESS rows."
+      - "Drop public.auth001_guard_registration_envelope_fencing()."
+    prohibited_effects:
+      - "Any Better Auth identity, account, session, verification, role, consent, registration operation, risk, budget, or outbox row deletion."
+      - "Any CASCADE, ad-hoc SQL, migration-ledger rewrite, Worker deployment, secret/binding change, DNS change, or public cutover."
+  preflight:
+    required_table_count: 2
+    required_state: "IN_PROGRESS"
+    required_expiry: "expires_at <= database NOW() for every row"
+    recheck_immediately_before_ddl: true
+    aggregate_only_evidence: true
+    fail_closed_on_any_mismatch: true
+  execution:
+    runner: "protected main-only D1-01 reviewed remote schema apply"
+    require_exact_contiguous_prefix_through_order: 860
+    require_full_tls_and_advisory_lock: true
+    require_runner_owned_transaction: true
+    require_read_only_postflight: true
+  current_status:
+    contract_amendment_merged: false
+    runner_guard_updated_and_reviewed: false
+    production_migration_applied: false

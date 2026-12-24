@@ -96,3 +96,12 @@ The Better Auth email callback now emits a versioned W01 verification link at `/
 
 Before any W01/W02 production deployment, the protected deployment preflight requires the W01 internal-test secret to exist and verifies that the checked-in production mode remains `internal`. The operator must configure the secret directly in Cloudflare; never place its value in source, a browser bundle, workflow output, or chat. Public registration requires a separate explicit user authorization and a deliberate mode change to `public`.
 
+
+
+## Superseding order-860 disposition — 2026-12-24
+
+The earlier order-860 preservation statements above are retained as historical evidence and are superseded for the narrowly approved retirement described in `AUTH-REGISTRATION-DIRECT-TO-W02-CONTRACT.md` §11.3. The product owner approved the W02-owned order-860 migration after a read-only production inspection reported exactly two `auth_registration_envelopes` rows, both `IN_PROGRESS` and expired. No row identifiers or payloads were read or disclosed.
+
+The approval is conditional: the protected D1-01 Runner must re-check immediately before DDL that the table still contains exactly two rows, every row is `IN_PROGRESS`, and every `expires_at` is no later than database `NOW()`. Any mismatch, dependency, stale evidence, or failed prerequisite stops execution. The migration may run only as the exact contiguous manifest prefix through order 860, using the existing reviewed Runner and protected manual workflow. No other production table or row is in scope; no user identity/account/session/verification or consent data may be deleted. No Worker deployment or public cutover is authorized.
+
+Current state: contract amendment committed on the feature branch; Runner preflight/guard changes, independent review, exact-head CI, and production migration execution remain pending.

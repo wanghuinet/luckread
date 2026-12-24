@@ -950,7 +950,7 @@
         "workers/W02-identity/src/neon/registration-operation-postgres.ts"
       ],
       "dependsOn": [
-        "D1-01-W02-0017_AUTH_LOGIN_ACCOUNT_SPRAY_BUDGET"
+        "D1-01-W02-0019_AUTH_REGISTRATION_RUNTIME_DML_GRANTS"
       ],
       "execution": {
         "executor": "POSTGRESQL_SQL_EXECUTOR",

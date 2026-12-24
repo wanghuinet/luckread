@@ -2,6 +2,8 @@ import assert from 'node:assert/strict'
 import test from 'node:test'
 import {
   assertManifestPrefixRows,
+  assertRemoteApplyConfirmation,
+  assertLegacyEnvelopeRetirementPreflight,
   assertPreservedExistingBusinessTableCounts,
   classifyOwnerTables,
   enforceVerifiedNeonConnectionString,
@@ -69,13 +71,52 @@ test('allows local prefix rehearsal and only the reviewed remote registration pr
   )
   assert.throws(
     () => resolveLocalStopAfterOrder(['--remote-neon', '--stop-after-order=850'], false, registrationEntries, true),
-    /restricted to the explicitly authorized registration schema prefix ending at order 855/,
+    /reviewed registration prefix ending at 855 or the separately approved legacy retirement prefix ending at 860/,
   )
-  assert.throws(
-    () => resolveLocalStopAfterOrder(['--remote-neon', '--stop-after-order=860'], false, registrationEntries, true),
-    /order 860 is excluded/,
+  assert.deepEqual(
+    resolveLocalStopAfterOrder(['--remote-neon', '--stop-after-order=860'], false, registrationEntries, true),
+    { order: 860, count: 10 },
   )
 })
+test('requires a distinct exact confirmation for order 855 and order 860', () => {
+  assert.equal(assertRemoteApplyConfirmation({ order: 855 }, 'APPLY_REVIEWED_SCHEMA_D1_01_REGISTRATION_LUCKREAD'), true)
+  assert.equal(assertRemoteApplyConfirmation({ order: 860 }, 'APPLY_REVIEWED_SCHEMA_D1_01_ORDER_860_RETIREMENT_LUCKREAD'), true)
+  assert.throws(() => assertRemoteApplyConfirmation({ order: 860 }, 'APPLY_REVIEWED_SCHEMA_D1_01_REGISTRATION_LUCKREAD'), /does not match/)
+  assert.throws(() => assertRemoteApplyConfirmation({ order: 855 }, 'APPLY_REVIEWED_SCHEMA_D1_01_ORDER_860_RETIREMENT_LUCKREAD'), /does not match/)
+  assert.throws(() => assertRemoteApplyConfirmation({ order: 850 }, 'anything'), /does not match/)
+})
+
+test('order 860 requires exactly two rows, all IN_PROGRESS and expired by database time', () => {
+  assert.deepEqual(assertLegacyEnvelopeRetirementPreflight({
+    totalRows: 2, inProgressRows: 2, expiredRows: 2, eligibleRows: 2,
+  }), { status: 'EXACTLY_TWO_EXPIRED_IN_PROGRESS_ROWS', rowCount: 2 })
+  for (const unsafe of [
+    { totalRows: 1, inProgressRows: 1, expiredRows: 1, eligibleRows: 1 },
+    { totalRows: 3, inProgressRows: 3, expiredRows: 3, eligibleRows: 3 },
+    { totalRows: 2, inProgressRows: 1, expiredRows: 2, eligibleRows: 1 },
+    { totalRows: 2, inProgressRows: 2, expiredRows: 1, eligibleRows: 1 },
+    { totalRows: 2, inProgressRows: 2, expiredRows: 2, eligibleRows: 1 },
+  ]) assert.throws(() => assertLegacyEnvelopeRetirementPreflight(unsafe), /exactly two IN_PROGRESS rows/)
+  assert.throws(() => assertLegacyEnvelopeRetirementPreflight({}), /invalid aggregate/)
+})
+
+test('allows only the explicit order-860 retirement table exception in preserved-row postflight', () => {
+  assert.equal(assertPreservedExistingBusinessTableCounts(
+    { auth_registration_envelopes: 2, role_assignments: 5 },
+    { role_assignments: 5 },
+    ['auth_registration_envelopes'],
+  ), true)
+  assert.throws(() => assertPreservedExistingBusinessTableCounts(
+    { auth_registration_envelopes: 2, role_assignments: 5 },
+    { role_assignments: 5 },
+  ), /missing from postflight/)
+  assert.throws(() => assertPreservedExistingBusinessTableCounts(
+    { auth_registration_envelopes: 2, role_assignments: 5 },
+    { role_assignments: 4 },
+    ['auth_registration_envelopes'],
+  ), /row count decreased: role_assignments/)
+})
+
 test('accepts only the disposable local PostgreSQL target', () => {
   assert.equal(validateLocalTarget('postgresql://local:secret@127.0.0.1:5432/luckread_schema').valid, true)
   assert.equal(validateLocalTarget('postgresql://local:secret@postgres:5432/luckread_schema').valid, true)
