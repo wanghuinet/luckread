@@ -102,7 +102,11 @@ export async function claimDueUnverifiedRegistrationLifecycleActionsPostgres(
       ' ) SELECT * FROM claimed ORDER BY "dueAt", "actionId"',
       [limit, leaseSeconds],
     )
-    return result.rows
+    const rows = result.rows.map((row) => ({ ...row, claimGeneration: Number(row.claimGeneration) }))
+    if (rows.some((row) => !Number.isSafeInteger(row.claimGeneration) || row.claimGeneration < 1)) {
+      throw new UnverifiedRegistrationLifecycleStoreError('PERSISTENCE_FAILED', 'lifecycle claim generation is outside the safe integer range')
+    }
+    return rows
   } catch {
     throw new UnverifiedRegistrationLifecycleStoreError('PERSISTENCE_FAILED', 'lifecycle action claim failed')
   }
