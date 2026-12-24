@@ -137,3 +137,12 @@ The workflow definitions were inspected:
 - `.github/workflows/w01-auth-me-import-verification.yml` runs W01 typecheck, auth-boundary integration tests and production build when its listed W01 source/test/API-contract paths change. A docs-only update does **not** match its `pull_request.paths`.
 
 Accordingly, the absence of W01/W02 check runs on this documentation-only PR is explained by the workflow path filters; it is not a passing test result and not evidence of a workflow failure. The implementation/regression PR must include the relevant source/test changes so these workflows actually run against that exact HEAD. Do not add unrelated source edits merely to force CI on a documentation-only change.
+
+
+## Production ingress readback — 2026-12-24
+
+A read-only Cloudflare API check after the prior source reconciliation confirms the deployed W01 setting is `REGISTRATION_INGRESS_MODE=public`. W01's `W02_AUTH` service binding targets `luckread-w02`. W01 is currently 100% on version `6676fb4f-c77b-4214-b855-a54086d94343` (deployment `8efe60ff-acf3-47e9-81ba-b01aaf86f8d6`, 2026-12-24T12:37:34Z); W02 is 100% on version `2a1e7cf7-67e9-453b-a942-7b629166701f` (deployment `e320a58e-e26c-4253-93a5-3ba788921f34`).
+
+The W01 operator-token secret binding remains present, but it is not required by ordinary browser clients in public mode. Do not switch production to internal mode: the supported App/H5 browser callers do not send that token, so such a change would break registration and resend. The current W01 public ingress still forwards through W02 and does not bypass W02's anti-abuse, Turnstile, rate/global budget, idempotency, consent, or email-send controls.
+
+The three manual runtime test groups listed above remain user-confirmed PASS. This readback is configuration/deployment evidence, not a new live registration test. No production mutation or deployment was performed for this reconciliation.
