@@ -141,7 +141,7 @@ Accordingly, the absence of W01/W02 check runs on this documentation-only PR is 
 
 ## Production ingress readback — 2026-12-24
 
-A read-only Cloudflare API check after the prior source reconciliation confirms the deployed W01 setting is `REGISTRATION_INGRESS_MODE=public`. W01's `W02_AUTH` service binding targets `luckread-w02`. W01 is currently 100% on version `6676fb4f-c77b-4214-b855-a54086d94343` (deployment `8efe60ff-acf3-47e9-81ba-b01aaf86f8d6`, 2026-12-24T12:37:34Z); W02 is 100% on version `2a1e7cf7-67e9-453b-a942-7b629166701f` (deployment `e320a58e-e26c-4253-93a5-3ba788921f34`).
+A read-only Cloudflare API check on 2026-12-24 confirms the deployed W01 setting is `REGISTRATION_INGRESS_MODE=public`. W01's `W02_AUTH` service binding targets `luckread-w02`. The earlier W02 version-77 observation below is historical and has been superseded by the current deployment provenance recorded in the next subsection.
 
 The W01 operator-token secret binding remains present, but it is not required by ordinary browser clients in public mode. Do not switch production to internal mode: the supported App/H5 browser callers do not send that token, so such a change would break registration and resend. The current W01 public ingress still forwards through W02 and does not bypass W02's anti-abuse, Turnstile, rate/global budget, idempotency, consent, or email-send controls.
 
@@ -149,3 +149,17 @@ The three manual runtime test groups listed above remain user-confirmed PASS. Th
 
 
 This 2026-12-24 ingress-policy reconciliation changes documentation and transport-contract metadata only; it does not modify application or Worker runtime source.
+
+
+### Exact production deployment provenance — 2026-12-24 14:53 UTC
+
+Cloudflare's read-only version and deployment APIs, cross-checked against successful GitHub deployment workflows, establish the current production mapping:
+
+| Worker | Active Cloudflare version | Deployment ID | 100% traffic since | GitHub deployment workflow | Exact source SHA |
+|---|---|---|---|---|---|
+| `luckread-w01-payload` | `6676fb4f-c77b-4214-b855-a54086d94343` (version 162) | `8efe60ff-acf3-47e9-81ba-b01aaf86f8d6` | 2026-12-24 12:37:34 UTC | [W01 Payload Application Deploy #51585944172](https://github.com/wanghuinet/luckread/actions/runs/51585944172) | `9077ddd8e654510e2403d72b3b7843c570bf63c2` |
+| `luckread-w02` | `c0d1b735-548c-4b17-8167-5ef64ba9551a` (version 78) | `b45d5ceb-aef9-4a13-97e2-cef1e72a7797` | 2026-12-24 14:03:08 UTC | [W02 Identity Authorization Deploy #51600302785](https://github.com/wanghuinet/luckread/actions/runs/51600302785) | `9284d723f4db61ae02c8645e3d50fb11cf3116bd` |
+
+Both deployment workflows checked out their exact source SHA from protected `main`; W01's 23 deployment job steps and W02's 16 deployment steps completed successfully. The W01 provenance artifact explicitly records `deploymentScope=W01_ONLY`, Neon runtime, no production D1 bindings, and no database mutation. The W02 workflow deployed W02 only. The current repository `main` is `18a2e3f9ff512990fc66dd55952d9e6f4db17e38`; commits after the two deployed source SHAs in this registration closeout batch are documentation and focused test changes, not production runtime code changes.
+
+The read-only Cloudflare Worker architecture readback confirms the W01 `W02_AUTH` outgoing Service Binding and corresponding W02 incoming binding are present. This establishes deployed configuration and source provenance; it does **not** establish request-level production smoke, successful request rates, or live fault-injection/recovery behavior. No production setting, traffic, secret, database, or Worker was changed by this evidence update.
