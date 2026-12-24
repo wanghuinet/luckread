@@ -3,7 +3,7 @@ import type { Pool } from 'pg'
 export type UnverifiedRegistrationActionKind = 'REMINDER_24H' | 'REMINDER_3D' | 'REMINDER_7D' | 'EXPIRE_30D'
 export type UnverifiedRegistrationAction = {
   actionId: string
-  userId: string
+  userId: string | null
   actionKind: UnverifiedRegistrationActionKind
   claimGeneration: number
   claimToken: string
