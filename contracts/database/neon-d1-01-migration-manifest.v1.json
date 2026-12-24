@@ -972,7 +972,11 @@
         "workers/W02-identity/src/neon/unverified-registration-lifecycle-postgres.ts",
         "workers/W02-identity/src/neon/unverified-registration-lifecycle-postgres.test.ts",
         "workers/W02-identity/src/auth/better-auth.ts",
-        "workers/W02-identity/scripts/neon/unverified-registration-lifecycle-postgres-runtime-rehearsal.ts"
+        "workers/W02-identity/scripts/neon/unverified-registration-lifecycle-postgres-runtime-rehearsal.ts",
+        "workers/W02-identity/src/auth/unverified-registration-lifecycle-reminders.ts",
+        "workers/W02-identity/src/auth/email-verification-send-budget.ts",
+        "workers/W02-identity/src/auth/resend-email.ts",
+        "workers/W02-identity/src/index.ts"
       ],
       "dependsOn": [
         "D1-01-W02-0018_RETIRE_LEGACY_W01_REGISTRATION_ENVELOPES"
