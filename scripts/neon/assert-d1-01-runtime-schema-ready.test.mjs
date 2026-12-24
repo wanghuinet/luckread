@@ -34,6 +34,7 @@ function readyAudit(throughOrder = Math.max(...manifest.entries.map((entry) => e
           registrationRuntimeDmlGrantsPresent: throughOrder >= 855,
           registrationRuntimeDeleteDenied: throughOrder >= 855,
           emailVerificationBudgetDmlAndRetentionPresent: throughOrder >= 855,
+          lifecycleActionsTablePresent: throughOrder >= 870,
         },
       },
     },
@@ -44,13 +45,14 @@ const order840 = manifest.entries.find((entry) => entry.order === 840)
 const order850 = manifest.entries.find((entry) => entry.order === 850)
 const order855 = manifest.entries.find((entry) => entry.order === 855)
 const order860 = manifest.entries.find((entry) => entry.order === 860)
-assert.ok(order840 && order850 && order855 && order860, 'the reviewed runtime prefix and deferred cleanup migration must remain in the manifest')
+const order870 = manifest.entries.find((entry) => entry.order === 870)
+assert.ok(order840 && order850 && order855 && order860 && order870, 'the applied prefix and deferred lifecycle migration must remain in the manifest')
 
-test('current production evidence admits applied prefix through 855 and defers legacy cleanup', () => {
-  const result = evaluateD101RuntimeReadiness({ manifest, audit: currentAudit, owners: ['W02'], throughOrder: 855 })
+test('current production evidence admits applied prefix through 860 and defers lifecycle persistence order 870', () => {
+  const result = evaluateD101RuntimeReadiness({ manifest, audit: currentAudit, owners: ['W02'], throughOrder: 860 })
   assert.equal(result.ready, true, result.errors.join('; '))
-  assert.equal(result.expectedMigrationRows, 39)
-  assert.deepEqual(result.deferredMigrationIds, [order860.migrationId])
+  assert.equal(result.expectedMigrationRows, 40)
+  assert.deepEqual(result.deferredMigrationIds, [order870.migrationId])
 })
 
 test('rejects an unapplied migration ordered before the applied ledger maximum', () => {
@@ -63,11 +65,11 @@ test('rejects an unapplied migration ordered before the applied ledger maximum',
   assert.ok(result.errors.some((error) => error.includes('must append after applied ledger maximum 850')))
 })
 
-test('admits the reviewed registration grants prefix through 855 while preserving order 860 as deferred legacy cleanup', () => {
-  const result = evaluateD101RuntimeReadiness({ manifest, audit: readyAudit(855), owners: ['W02'], throughOrder: 855 })
+test('admits the applied registration prefix through 860 while deferring lifecycle persistence order 870', () => {
+  const result = evaluateD101RuntimeReadiness({ manifest, audit: readyAudit(860), owners: ['W02'], throughOrder: 860 })
   assert.equal(result.ready, true, result.errors.join('; '))
-  assert.equal(result.expectedMigrationRows, 39)
-  assert.deepEqual(result.deferredMigrationIds, [order860.migrationId])
+  assert.equal(result.expectedMigrationRows, 40)
+  assert.deepEqual(result.deferredMigrationIds, [order870.migrationId])
 })
 
 test('blocks runtime deployment until order 840, 850 and registration grants order 855 are applied', () => {
@@ -80,21 +82,21 @@ test('blocks runtime deployment until order 840, 850 and registration grants ord
   assert.ok(result.errors.some((error) => error.includes(order855.migrationId)))
 })
 
-test('rejects a deployment audit if deferred destructive order 860 has already been applied', () => {
-  const result = evaluateD101RuntimeReadiness({ manifest, audit: readyAudit(860), owners: ['W02'], throughOrder: 850 })
+test('rejects a deployment audit if deferred lifecycle order 870 has already been applied', () => {
+  const result = evaluateD101RuntimeReadiness({ manifest, audit: readyAudit(870), owners: ['W02'], throughOrder: 860 })
   assert.equal(result.ready, false)
-  assert.ok(result.errors.some((error) => error.includes('applied migration prefix must end at order 850')))
+  assert.ok(result.errors.some((error) => error.includes('applied migration prefix must end at order 860')))
   assert.ok(result.errors.some((error) => error.includes('deferred manifest suffix')))
 })
 
-test('default full-manifest mode still requires all 40 migrations including order 860', () => {
+test('default full-manifest mode requires all 41 migrations including deferred order 870', () => {
   const result = evaluateD101RuntimeReadiness({ manifest, audit: readyAudit(850), owners: ['W02'] })
   assert.equal(result.ready, false)
-  assert.ok(result.errors.some((error) => error.includes('expected 40, observed 38')))
+  assert.ok(result.errors.some((error) => error.includes('expected 41, observed 38')))
 })
 
-test('admits coordinated W01/W02 deployment from the reviewed registration prefix without retiring legacy envelopes', () => {
-  const result = evaluateD101RuntimeReadiness({ manifest, audit: readyAudit(855), owners: ['W01', 'W02'], throughOrder: 855 })
+test('admits coordinated W01/W02 deployment from the applied registration prefix after order 860 retirement', () => {
+  const result = evaluateD101RuntimeReadiness({ manifest, audit: readyAudit(860), owners: ['W01', 'W02'], throughOrder: 860 })
   assert.equal(result.ready, true, result.errors.join('; '))
 })
 
@@ -165,4 +167,13 @@ test('all D1-01 production runtime deployment workflows require the reviewed pre
   for (const [workflowPath, command] of cases) {
     assert.ok(fs.readFileSync(workflowPath, 'utf8').includes(command), workflowPath + ' must execute ' + command)
   }
+})
+
+
+test('rejects W02 runtime readiness when order 870 is ledgered but lifecycle actions table is absent', () => {
+  const audit = readyAudit(870)
+  audit.domains['D1-01'].registrationRuntimeSchema.lifecycleActionsTablePresent = false
+  const result = evaluateD101RuntimeReadiness({ manifest, audit, owners: ['W02'], throughOrder: 870 })
+  assert.equal(result.ready, false)
+  assert.ok(result.errors.some((error) => error.includes('public.auth_unverified_registration_lifecycle_actions')))
 })
