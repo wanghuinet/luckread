@@ -67,9 +67,20 @@ function reminderCopy(kind: ReminderKind): { subject: string; text: string; html
   return { subject, text, html }
 }
 
-async function idempotencyKey(actionId: string, email: string): Promise<string> {
-  const bytes = new TextEncoder().encode(email.trim().toLowerCase())
-  const digest = new Uint8Array(await crypto.subtle.digest('SHA-256', bytes))
+async function idempotencyKey(actionId: string, email: string, secret: string): Promise<string> {
+  const key = await crypto.subtle.importKey(
+    'raw',
+    new TextEncoder().encode(secret),
+    { name: 'HMAC', hash: 'SHA-256' },
+    false,
+    ['sign'],
+  )
+  const normalizedEmail = email.trim().toLowerCase()
+  const digest = new Uint8Array(await crypto.subtle.sign(
+    'HMAC',
+    key,
+    new TextEncoder().encode('registration-reminder-idempotency:v1:' + normalizedEmail),
+  ))
   const emailFingerprint = Array.from(digest, (value) => value.toString(16).padStart(2, '0')).join('')
   return 'luckread-registration-reminder/' + actionId + '/' + emailFingerprint
 }
@@ -205,7 +216,8 @@ export async function runUnverifiedRegistrationReminderDispatch(
         continue
       }
 
-      const budget = await enforceScheduledEmailVerificationSendBudget(candidate.email, env, pool)
+      const recipient = candidate.email.trim().toLowerCase()
+      const budget = await enforceScheduledEmailVerificationSendBudget(recipient, env, pool)
       if (!budget.applicable || !budget.allowed) {
         await client.query('ROLLBACK')
         transactionOpen = false
@@ -220,9 +232,9 @@ export async function runUnverifiedRegistrationReminderDispatch(
       const copy = reminderCopy(action.actionKind as ReminderKind)
       await sendResendEmail(env, {
         purpose: 'registration_reminder',
-        to: candidate.email,
+        to: recipient,
         ...copy,
-        idempotencyKey: await idempotencyKey(action.actionId, candidate.email),
+        idempotencyKey: await idempotencyKey(action.actionId, recipient, env.REGISTRATION_FINGERPRINT_KEY_K1 ?? ''),
       })
       await client.query('COMMIT')
       transactionOpen = false
