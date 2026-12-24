@@ -188,3 +188,17 @@ The read-only Cloudflare Worker architecture readback confirms the W01 `W02_AUTH
 - Existing `registration-operation-route.test.ts` coverage includes rejection of non-W01 callers and non-internal hostnames, malformed DTOs, idempotent replay, Turnstile denial/unavailability, global-budget exhaustion/unavailability, and no identity materialization on rejected risk outcomes.
 - These source/unit-test findings do **not** establish post-deployment production request success, Worker-to-Worker transport health, production Neon availability, or end-to-end concurrency/fault-recovery acceptance. No production mutation or synthetic/real identity was created by this inspection.
 - **Next safe acceptance path:** use a separately approved, non-destructive W01→W02 diagnostic that exercises only an existing read-only capability, or a disposable isolated environment for full registration/fault-injection rehearsals. Do not expose the internal execute route or weaken its caller/hostname checks merely to create a public probe.
+
+
+## Phase 2 production privacy-control deployment evidence — 2026-12-24
+
+The W01 and W02 query-string redaction configuration changes are now deployed and verified in production. This closes the specific token-bearing URL log-redaction deployment follow-up; it does not close the independent security review or the remaining V1 release gates.
+
+| Worker | Source SHA | Active version ID | Traffic | Workflow | Readback |
+|---|---|---|---:|---|---|
+| `luckread-w01-payload` | `357a629dd31fa416aa4d861f99ba105b7ef261a6` | `a4e234e5-98d2-44db-922f-94bf7bda59f2` | 100% | [#51633762114](https://github.com/wanghuinet/luckread/actions/runs/51633762114) | `observability.enabled=true`, `logs.enabled=true`, `redact_query_string=true`, `traces.enabled=false` |
+| `luckread-w02` | `357a629dd31fa416aa4d861f99ba105b7ef261a6` | `370b7404-1884-4306-acca-5ba04ee6eb2c` | 100% | [#51634745300](https://github.com/wanghuinet/luckread/actions/runs/51634745300) | `observability.enabled=true`, `logs.enabled=true`, `redact_query_string=true`, `traces.enabled=false` |
+
+Both deployment workflows completed successfully on the same protected-main source SHA. W02 postflight emitted `W02_QUERY_STRING_REDACTION=VERIFIED; SECRET_VALUES_READ=false`; W01 postflight emitted `W01_QUERY_STRING_REDACTION=VERIFIED`. A separate read-only Cloudflare settings/deployment readback confirmed the active version IDs, 100% traffic, and the redaction settings for both Workers. No secret values were read. No database, secret, binding, DNS, WAF, or traffic configuration was changed by this evidence update.
+
+**Disposition:** token-bearing verification/reset query strings are covered by production Worker query-string redaction on both ingress and identity Workers. This is a configuration control, not proof that no historical token was ever logged, and not a substitute for application-level token-safe logging, retention review, request-level monitoring, or the independent V1 security review.
