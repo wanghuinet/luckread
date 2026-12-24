@@ -713,6 +713,7 @@ supplemental_order_860_retirement_approval_2026_12_24:
   status: "PRODUCT_OWNER_APPROVED_PENDING_CONTRACT_AND_RUNNER_GATES"
   authorization:
     contract: "AUTH-REGISTRATION-DIRECT-TO-W02-CONTRACT §11.3"
+    explicit_production_ddl_exception: "This approval supersedes the prior no-production-DDL/DML restriction only for exact order 860 and the two qualifying legacy envelope rows."
     approved_at: "2026-12-24"
     exact_migration_order: 860
     migration_id: "D1-01-W02-0018_RETIRE_LEGACY_W01_REGISTRATION_ENVELOPES"
