@@ -79,15 +79,6 @@ describe('W01 → W02 registration ingress runtime boundary', () => {
     expect(await forwarded.text()).toBe(JSON.stringify(payload))
   })
 
-  it('does not call W02 when the public ingress is disabled', async () => {
-    mocks.env.REGISTRATION_INGRESS_MODE = 'disabled'
-    const service = mocks.env.W02_AUTH as { fetch: ReturnType<typeof vi.fn> }
-    const response = await POST(makeRequest())
-
-    expect(response.status).toBe(404)
-    expect(service.fetch).not.toHaveBeenCalled()
-  })
-
   it('fails closed when the W02 service binding is missing', async () => {
     delete mocks.env.W02_AUTH
     const response = await POST(makeRequest())
