@@ -25,6 +25,7 @@ DECLARE
     'auth_registration_risk_decisions',
     'auth_email_verification_send_budgets',
     'auth_registration_global_budgets',
+    'auth_unverified_registration_lifecycle_actions',
     'consents',
     'user',
     'session',
