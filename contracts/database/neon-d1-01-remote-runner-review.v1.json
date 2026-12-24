@@ -335,7 +335,7 @@
       },
       {
         "path": "workers/W02-identity/src/index.ts",
-        "gitBlobSha1": "c83c255fa0407bc6f9406a2a7f264cd65164cbb9"
+        "gitBlobSha1": "23bd407dea4fbf87cf874ba04d716741ac185597"
       },
       {
         "path": "workers/W02-identity/src/neon-postgres-migrations/0011_auth_username_redirect_eligibility.sql",
