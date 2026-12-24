@@ -325,6 +325,7 @@ const BETTER_AUTH_IDENTITY_TABLES = new Set(['user', 'account', 'session', 'veri
 // These tables already contain production rows. Schema-only registration migrations
 // must preserve them; they are never imported, replayed, truncated or deleted.
 const PRESERVED_EXISTING_BUSINESS_TABLES = new Set([
+  'consents',
   'auth_registration_envelopes',
   'role_assignments',
   'role_authorization_versions',
