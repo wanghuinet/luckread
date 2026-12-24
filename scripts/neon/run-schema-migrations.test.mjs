@@ -332,3 +332,25 @@ test('preserves existing business table row counts without importing or deleting
     /missing from postflight: auth_registration_envelopes/,
   )
 })
+
+
+test('preserves W02 email verification send-budget rows and fails closed on loss', () => {
+  assert.equal(assertPreservedExistingBusinessTableCounts(
+    { auth_email_verification_send_budgets: 1 },
+    { auth_email_verification_send_budgets: 1 },
+  ), true)
+  assert.throws(
+    () => assertPreservedExistingBusinessTableCounts(
+      { auth_email_verification_send_budgets: 1 },
+      { auth_email_verification_send_budgets: 0 },
+    ),
+    /row count decreased: auth_email_verification_send_budgets/,
+  )
+  assert.throws(
+    () => assertPreservedExistingBusinessTableCounts(
+      { auth_email_verification_send_budgets: 1 },
+      {},
+    ),
+    /missing from postflight: auth_email_verification_send_budgets/,
+  )
+})
