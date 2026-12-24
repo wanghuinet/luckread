@@ -14,7 +14,7 @@
   },
   "review": {
     "reviewer": "GPT-6",
-    "reviewType": "GPT-6 code-path audit plus locked order-860 live preflight, exact confirmation, contiguous dependency, and postflight review",
+    "reviewType": "GPT-6 code-path audit plus current-SHA CI evidence reconciliation",
     "reviewedAt": "2026-12-24",
     "reviewedMainSha": "67a602f7771922dee86ef09845d85c0db0fc00b7",
     "implementationMergeSha": "37f19bf7e8bded795e2a8996639bb6ea8dbc5a49",
