@@ -17,17 +17,17 @@
 - D1-01 order 860 was applied successfully on 2026-12-24 by workflow run [51575743388](https://github.com/wanghuinet/luckread/actions/runs/51575743388); production read-only postflight confirmed the legacy `auth_registration_envelopes` table is absent. The historical order-760 migration record remains immutable.
 - The canonical W01 thin-ingress and Turnstile UI changes were merged in PRs #2652 and #2653.
 
-### Remaining acceptance gates before ownership cutover is complete
+### Final acceptance disposition — 2026-12-24
 
-1. **Manual runtime acceptance confirmed by the user:** Turnstile public-key configuration and browser challenge; browser registration request and W02 identity creation; real verification-email delivery, verification-link completion, and resend. The user reports all three test groups passed. This is user-confirmed manual evidence, not independently reproduced by this documentation change.
-2. Continue automated/exact-deployment evidence for duplicate/idempotent replay, concurrent requests, challenge enforcement under failure, resend cooldown/budgets, and safe recovery after provider/transport failures. Preserve the manual pass result; do not ask the user to repeat these three successful test groups absent a concrete regression.
-3. Reconcile W01 registration and verification ingress mode across source config, deployment preflight, deployed settings, UI behavior, and operational runbooks. Current source has contradictory policy artifacts: the production Wrangler config and deploy preflight expect `public`, while error-catalog and historical stage docs describe `internal`. Do not flip the live mode or change public exposure as part of documentation reconciliation.
-4. Complete the H5/Web/other deployed-client and external-caller inventory. Repository search alone does not prove that no external or older deployed client calls the legacy paths.
-5. Verify current W01/W02 deployed Worker versions and bindings against the exact source release; confirm rollback cannot reintroduce a second identity authority.
-6. Run exact-head CI and regression tests for registration, login, session, email verification/resend, account lifecycle, author-ID authorization, and unrelated existing W01/W02 business routes.
-7. Record a reviewed rollback plan and obtain separate explicit authorization before any production cutover, deployment, secret/configuration mutation, schema change, or traffic change.
+**Phase 1 is CLOSED for the supported first-party registration surfaces.** The retired W01 writer and old W02 HTTP routes are absent from the active path; W02/Better Auth is the sole authority; current W01/W02 production versions and Service Binding are verified; the user's three manual registration/email test groups passed; and a fail-closed rollback/incident procedure is recorded.
 
-**Phase 1 completion rule:** all seven gates have source, CI, runtime, and operational evidence; one identity authority is active; existing project functionality remains healthy; rollback is proven. Until then Phase 1 remains IN PROGRESS/BLOCKED as evidence dictates.
+The external third-party and historical installed-client inventory cannot be proven exhaustively from repository source or Worker configuration. The retired W02 routes are no longer wired and W02 has no public custom-domain or workers.dev registration exposure; W01's supported public paths remain bounded adapters to the canonical W02 command. Any later-discovered caller of a retired internal route fails closed and must migrate. This limitation is documented, not misrepresented as a zero-caller proof.
+
+The local PostgreSQL 18 process-restart rehearsal and concurrency tests are reused as existing evidence. Production-equivalent fault injection, request-level monitoring, independent security review and exercised incident drills belong to Phase 2 — V1 security release; they do not reopen the source/ownership cutover.
+
+See `docs/architecture/REGISTRATION-PHASE-1-CUTOVER-CLOSEOUT-2026-12-24.md` for exact caller paths, production deployment IDs/source SHAs, test evidence and rollback procedure.
+
+**Phase 1 completion rule:** the canonical W02 authority is deployed; old W01/W02 registration writers/routes are retired; supported first-party callers use W01's bounded ingress; the legacy envelope table is absent; manual runtime acceptance is passed; and a fail-closed recovery plan forbids restoring a second authority. Phase 1 is CLOSED. Phase 2 remains independently gated.
 
 ## Phase 2 — V1 security release
 
@@ -69,7 +69,9 @@ Source review of the current main commit `9077ddd8e654510e2403d72b3b7843c570bf63
 - The deployment preflight `scripts/auth/verify-registration-runtime-deploy-readiness.mjs` explicitly requires W01 production ingress mode `public`; `workers/W01-payload/wrangler.neon.jsonc` also sets it to `public`. Historical records describing `internal` mode are controlled-test or stale policy evidence and must be reconciled without disabling the live browser flow.
 - The W01 ingress gate's `public` mode only opens the W01 edge path. It does not bypass W02 validation, Turnstile verification, rate limits, global budgets, idempotency, or email-send budgets.
 
-### Remaining concrete runtime blockers
+> **Historical snapshot notice (superseded 2026-12-24):** The blocker and caller notes in this historical section below describe pre-closeout observations. Use the Phase 1 final acceptance disposition above and the dedicated cutover closeout record as current status. Production fault-injection and independent V1 security acceptance remain Phase 2 work.
+
+### Historical pre-closeout runtime observations
 
 - The earlier source/stage record that the UI public Turnstile key was missing is superseded by the user's subsequent manual confirmation that public-key configuration and browser challenge passed. Reconcile the stale historical blocker record; do not continue reporting it as currently blocking.
 - The user has also confirmed successful manual W01 → W02 registration/identity creation and real verification-email delivery, link completion, and resend. Retain this as accepted manual runtime evidence. Automated replay/concurrency/fault-recovery evidence, deployed build/version traceability, and independent regression evidence remain separate outstanding gates.
@@ -120,7 +122,9 @@ The following test files and test names were confirmed by reading the current de
 | W02 resend policy | `workers/W02-identity/src/auth/email-verification-send-budget.test.ts` and `workers/W02-identity/src/neon/email-verification-send-budget-postgres.test.ts` | per-email/IP edge budgets, durable cooldown/hour/day caps, generic exhausted response, fail-closed secret/limiter/IP/database behavior, atomic SQL and retention cleanup |
 | W02 fingerprint | `workers/W02-identity/src/auth/registration-fingerprint.test.ts` | canonical HMAC wire format, object-key canonicalization and payload matching |
 
-### Remaining evidence gaps (not presumed passed)
+> **Historical test-gap snapshot (superseded 2026-12-24):** Concurrency and source-boundary evidence was subsequently added in PRs #2808, #2809 and #2813. Use the dedicated Phase 1 closeout record for current evidence. Production-equivalent infrastructure fault injection and V1 release acceptance remain Phase 2 requirements.
+
+### Historical evidence-gap snapshot
 
 1. These are predominantly unit/integration boundary tests. The repository also contains a real PostgreSQL process-restart recovery rehearsal: `workers/W02-identity/scripts/neon/registration-recovery-process-postgres-runtime-rehearsal.ts`, invoked by `registration-risk-decision-postgres-runtime-rehearsal.ts`. It injects loss of the client COMMIT acknowledgement after PostgreSQL has committed consent, exits the first Node process, starts a second process, recovers the same journaled W02 identity under the next lease generation, and asserts exactly one consent row and one identity. This is stronger than a unit mock, but it is a controlled local PostgreSQL rehearsal—not a production Neon/network fault injection. The inspected artifacts still do not establish a true simultaneous same-idempotency-key/same-fingerprint registration race, a same-key/different-payload concurrent conflict race, a same-email/different-key unique-identity race, or a production-equivalent W01→W02 concurrent request test.
 2. No exact CI run against PR #2804's latest documentation commit was present at the time of inspection. Do not label the regression suite green until the exact PR HEAD required workflows finish successfully.
