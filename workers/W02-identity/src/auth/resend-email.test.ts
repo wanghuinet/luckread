@@ -75,7 +75,7 @@ describe('shared Resend delivery helper', () => {
     await expect(sendResendEmail(configuredEnv, {
       ...verificationInput,
       purpose: 'registration_reminder',
-      idempotencyKey: 'bad\\nkey',
+      idempotencyKey: 'bad\nkey',
     })).rejects.toThrow('AUTH_EMAIL_DELIVERY_IDEMPOTENCY_KEY_INVALID')
     expect(fetchMock).not.toHaveBeenCalled()
   })
