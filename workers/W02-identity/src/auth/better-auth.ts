@@ -797,6 +797,7 @@ export const createLuckReadAuth = (env: BetterAuthEnv) => {
         await scheduleUnverifiedRegistrationLifecycleActionsPostgres(runtime.pool, userId)
       },
       rollbackUserCreated: async ({ userId, email, username }) => {
+        await cancelUnverifiedRegistrationLifecycleActionsPostgres(runtime.pool, userId)
         await runtime.registrationRollbackStore.rollback({ userId, email, username })
       },
       afterEmailVerified: async (userId, now) => {
