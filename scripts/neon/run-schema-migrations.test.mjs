@@ -2,6 +2,7 @@ import assert from 'node:assert/strict'
 import test from 'node:test'
 import {
   assertManifestPrefixRows,
+  assertLegacyEnvelopeRetirementPreflight,
   assertPreservedExistingBusinessTableCounts,
   classifyOwnerTables,
   enforceVerifiedNeonConnectionString,
@@ -72,10 +73,41 @@ test('allows local prefix rehearsal and only the reviewed remote registration pr
     /restricted to the explicitly authorized registration schema prefix ending at order 855/,
   )
   assert.throws(
-    () => resolveLocalStopAfterOrder(['--remote-neon', '--stop-after-order=860'], false, registrationEntries, true),
-    /order 860 is excluded/,
+    resolveLocalStopAfterOrder(['--remote-neon', '--stop-after-order=860'], false, registrationEntries, true),
+    { order: 860, count: 10 },
   )
 })
+test('order 860 requires exactly two rows, all IN_PROGRESS and expired by database time', () => {
+  assert.deepEqual(assertLegacyEnvelopeRetirementPreflight({
+    totalRows: 2, inProgressRows: 2, expiredRows: 2, eligibleRows: 2,
+  }), { status: 'EXACTLY_TWO_EXPIRED_IN_PROGRESS_ROWS', rowCount: 2 })
+  for (const unsafe of [
+    { totalRows: 1, inProgressRows: 1, expiredRows: 1, eligibleRows: 1 },
+    { totalRows: 3, inProgressRows: 3, expiredRows: 3, eligibleRows: 3 },
+    { totalRows: 2, inProgressRows: 1, expiredRows: 2, eligibleRows: 1 },
+    { totalRows: 2, inProgressRows: 2, expiredRows: 1, eligibleRows: 1 },
+    { totalRows: 2, inProgressRows: 2, expiredRows: 2, eligibleRows: 1 },
+  ]) assert.throws(() => assertLegacyEnvelopeRetirementPreflight(unsafe), /exactly two IN_PROGRESS rows/)
+  assert.throws(() => assertLegacyEnvelopeRetirementPreflight({}), /invalid aggregate/)
+})
+
+test('allows only the explicit order-860 retirement table exception in preserved-row postflight', () => {
+  assert.equal(assertPreservedExistingBusinessTableCounts(
+    { auth_registration_envelopes: 2, role_assignments: 5 },
+    { role_assignments: 5 },
+    ['auth_registration_envelopes'],
+  ), true)
+  assert.throws(() => assertPreservedExistingBusinessTableCounts(
+    { auth_registration_envelopes: 2, role_assignments: 5 },
+    { role_assignments: 5 },
+  ), /missing from postflight/)
+  assert.throws(() => assertPreservedExistingBusinessTableCounts(
+    { auth_registration_envelopes: 2, role_assignments: 5 },
+    { role_assignments: 4 },
+    ['auth_registration_envelopes'],
+  ), /row count decreased: role_assignments/)
+})
+
 test('accepts only the disposable local PostgreSQL target', () => {
   assert.equal(validateLocalTarget('postgresql://local:secret@127.0.0.1:5432/luckread_schema').valid, true)
   assert.equal(validateLocalTarget('postgresql://local:secret@postgres:5432/luckread_schema').valid, true)
