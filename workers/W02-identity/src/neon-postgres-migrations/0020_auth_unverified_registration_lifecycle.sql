@@ -33,3 +33,4 @@ CREATE INDEX auth_unverified_registration_lifecycle_user_idx
 COMMENT ON TABLE public.auth_unverified_registration_lifecycle_actions IS
   'W02-owned durable reminder/expiry schedule and fenced claim state. Opaque user IDs only; dispatch and deletion remain separately gated.';
 GRANT SELECT, INSERT, UPDATE ON TABLE public.auth_unverified_registration_lifecycle_actions TO luckread_runtime;
+REVOKE DELETE ON TABLE public.auth_unverified_registration_lifecycle_actions FROM luckread_runtime;
