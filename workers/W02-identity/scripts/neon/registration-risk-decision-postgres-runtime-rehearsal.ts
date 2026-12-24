@@ -46,6 +46,7 @@ let emailBudgetKey: string | undefined
 try {
   const store = createPostgresRegistrationOperationStore(pool)
 
+  // The pool is sized to the 12-way fan-out so every contender can reach PostgreSQL concurrently.
   // Real PostgreSQL unique-index contention: twelve independent pool clients
   // reserve the same previously absent idempotency key with the same payload.
   // Exactly one request may own generation 1; all other callers must observe
