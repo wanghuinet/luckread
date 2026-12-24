@@ -32,10 +32,10 @@ describe('W02 unverified registration lifecycle persistence', () => {
   })
 
   it('claims due rows with SKIP LOCKED and increments fencing generation', async () => {
-    const rows = [{ actionId: 'a1', userId: 'user-1', actionKind: 'REMINDER_24H', claimGeneration: 1, claimToken: 'token', leaseExpiresAt: new Date(), attemptCount: 1, dueAt: new Date() }]
+    const rows = [{ actionId: 'a1', userId: 'user-1', actionKind: 'REMINDER_24H', claimGeneration: '1', claimToken: 'token', leaseExpiresAt: new Date(), attemptCount: 1, dueAt: new Date() }]
     const query = vi.fn().mockResolvedValue({ rows })
     const result = await claimDueUnverifiedRegistrationLifecycleActionsPostgres({ query } as never)
-    expect(result).toEqual(rows)
+    expect(result).toEqual([{ ...rows[0], claimGeneration: 1 }])
     expect(query.mock.calls[0][0]).toContain('FOR UPDATE SKIP LOCKED')
     expect(query.mock.calls[0][0]).toContain('claim_generation = a.claim_generation + 1')
     expect(query.mock.calls[0][1]).toEqual([25, 300])
