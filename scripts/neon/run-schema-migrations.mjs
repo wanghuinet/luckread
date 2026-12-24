@@ -36,11 +36,13 @@ export function validateLocalTarget(connectionString) {
 }
 
 export function assertRemoteApplyConfirmation(stopAfter, confirmation) {
-  const expected = stopAfter?.order === 860
-    ? 'APPLY_REVIEWED_SCHEMA_D1_01_ORDER_860_RETIREMENT_LUCKREAD'
-    : stopAfter?.order === 855
-      ? 'APPLY_REVIEWED_SCHEMA_D1_01_REGISTRATION_LUCKREAD'
-      : null
+  const expected = stopAfter?.order === 870
+    ? 'APPLY_REVIEWED_SCHEMA_D1_01_ORDER_870_REGISTRATION_LIFECYCLE_LUCKREAD'
+    : stopAfter?.order === 860
+      ? 'APPLY_REVIEWED_SCHEMA_D1_01_ORDER_860_RETIREMENT_LUCKREAD'
+      : stopAfter?.order === 855
+        ? 'APPLY_REVIEWED_SCHEMA_D1_01_REGISTRATION_LUCKREAD'
+        : null
   if (!expected || confirmation !== expected) {
     fail('remote D1-01 apply confirmation does not match the exact requested migration prefix')
   }
@@ -61,8 +63,8 @@ export function resolveLocalStopAfterOrder(args, localOnly, entries, remoteNeon 
   if (!Number.isSafeInteger(order) || order <= 0) {
     fail('--stop-after-order requires an exact positive manifest order')
   }
-  if (remoteNeon && ![855, 860].includes(order)) {
-    fail('remote D1-01 apply is restricted to the reviewed registration prefix ending at 855 or the separately approved legacy retirement prefix ending at 860')
+  if (remoteNeon && ![855, 860, 870].includes(order)) {
+    fail('remote D1-01 apply is restricted to the reviewed registration prefix at 855, separately approved legacy retirement at 860, or separately approved lifecycle persistence at 870')
   }
   const index = entries.findIndex((entry) => entry.order === order)
   if (index < 0) fail('--stop-after-order must match an exact D1-01 manifest order')
