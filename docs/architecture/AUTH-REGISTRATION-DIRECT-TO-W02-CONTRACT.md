@@ -2,7 +2,7 @@
 
 - Contract ID: AUTH-REGISTRATION-DIRECT-W02
 - Status: ACTIVE
-- Version: 2.0.0
+- Version: 2.0.1
 - Owner: W02 Identity
 - Consumers: App, H5, Web; W01 Payload content with stable W02 author-ID references
 - Related contracts: AUTH-PROVIDER-ADAPTER, AUTH-001, AUTH-013
@@ -11,28 +11,35 @@
 
 ## 1. Decision
 
-LuckRead registration should ultimately be submitted directly to W02 Identity. W02 is the only identity and credential authority. W01 must not remain a synchronous prerequisite for account creation.
+LuckRead registration is W02-owned. W02 is the only identity, credential, consent, idempotency, and account-lifecycle authority. W01 remains a thin public ingress/transport adapter for supported App/H5 browser clients; it does not create identities, persist registration state, or act as a synchronous identity authority.
 
-Target flow:
+Current supported request path:
 
 ```
-App / H5 / Web
+App / Expo Web / W01 H5
       |
       v
-W02 public registration boundary
-  - anti-abuse / rate limit
-  - request validation and policy checks
-  - idempotency and replay protection
-  - Better Auth sign-up (single identity authority)
-  - durable registration operation/idempotency state
+W01 public ingress (bounded adapter)
+  - public browser-compatible request gate
+  - edge IP/origin controls
+  - request bounds and safe forwarding
+      |
+      | W02_AUTH Service Binding
+      v
+W02 registration command
+  - Turnstile Siteverify / risk and abuse controls
+  - validation, consent and policy checks
+  - idempotency, replay and concurrency arbitration
+  - Better Auth identity materialization
+  - durable registration operation state
       |
       +----> email verification and account lifecycle (W02)
       |
-      +----> W01 content stores stable author_user_id only
+      +----> W01 content stores immutable author_user_id only
              (public profile reads remain W02-owned)
 ```
 
-The public registration API must be a LuckRead-owned, versioned W02 API. Clients must not call Better Auth internals directly or depend on upstream response/error shapes.
+The canonical registration operation is W02 `POST /internal/auth/registration/execute`, reached through the existing W01 `W02_AUTH` binding. The internal W02 route is not a public client endpoint. Clients use the LuckRead-owned W01 versioned ingress and stable DTOs; they must not call Better Auth internals or W02 internal routes directly. W01 must remain thin and must not become an identity/consent/idempotency authority.
 
 ## 2. Non-negotiable authority boundaries
 
@@ -205,11 +212,15 @@ CI must fail closed unless the following pass:
 
 ## 10. Current production blocker and disposition
 
-The current W01 production configuration was inspected and did not expose the required `REGISTRATION_FINGERPRINT_KEY_K1` secret. The current W01 registration route fails closed when this key is absent or shorter than 32 bytes.
+The earlier statement that W01's active registration route requires its own `REGISTRATION_FINGERPRINT_KEY_K1` is superseded. Current W01 source is a bounded ingress adapter that forwards registration to W02; W01 does not compute the authoritative registration fingerprint or persist registration identity/consent/idempotency state. W02 owns the canonical fingerprint and durable operation state.
 
-This is a confirmed blocker for the existing W01 registration path. It is not evidence that direct W02 registration is already implemented or safe to enable.
+Read-only runtime evidence on 2026-12-24 confirms:
+- W01 `REGISTRATION_INGRESS_MODE=public` and its `W02_AUTH` binding targets `luckread-w02`.
+- W01 is 100% on active version `6676fb4f-c77b-4214-b855-a54086d94343`; W02 is 100% on active version `2a1e7cf7-67e9-453b-a942-7b629166701f`.
+- The required W01 and W02 bindings are present; secret values were not read or exposed.
+- The user has confirmed successful browser Turnstile, W02 identity creation, real verification-email delivery, verification-link completion, and resend.
 
-Until Gate B is implemented and independently verified, do not bypass W01 and do not claim registration is production-ready. If the existing W01 path must be restored temporarily, provision its required secret through the approved secret-management procedure without exposing the value in chat, GitHub, logs, or source control.
+This removes the old W01 fingerprint-key blocker as a current registration-path diagnosis. It does not close remaining automated concurrency/fault, external/deployed-caller inventory, full regression, independent security review, or rollback-evidence gates. Do not bypass W01, change the public ingress mode, or make any production mutation as part of this source/documentation reconciliation.
 
 ## 11. Explicit exclusions
 
