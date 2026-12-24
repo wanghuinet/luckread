@@ -47,10 +47,11 @@ export async function runUnverifiedRegistrationLifecycleDryRun(
     'SELECT NOW() AS "databaseNow"',
   )
   const databaseNow = clock.rows[0]?.databaseNow
-  if (!databaseNow || !Number.isFinite(new Date(databaseNow).getTime())) {
+  const databaseNowMs = databaseNow instanceof Date ? databaseNow.getTime() : Date.parse(databaseNow ?? '')
+  if (!Number.isFinite(databaseNowMs)) {
     throw new Error('W02_REGISTRATION_LIFECYCLE_DATABASE_CLOCK_UNAVAILABLE')
   }
-  const now = new Date(databaseNow).toISOString()
+  const now = new Date(databaseNowMs).toISOString()
 
   const candidates = await pool.query<CandidateRow>(
     'SELECT id, account_state AS "accountState", email_verified AS "emailVerified" ' +
