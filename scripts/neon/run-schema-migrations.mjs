@@ -14,7 +14,7 @@ const readJson = (path) => JSON.parse(readFileSync(resolve(repositoryRoot, path)
 const manifest = readJson('contracts/database/neon-d1-01-migration-manifest.v1.json')
 const ledgerContract = readJson('contracts/database/neon-schema-migration-ledger.v1.json')
 const ledgerSqlPath = 'scripts/neon/d1-01/0001_schema_migration_ledger.sql'
-const runnerVersion = 'd1-01-shared-runner/1.1.5'
+const runnerVersion = 'd1-01-shared-runner/1.1.6'
 
 export function validateLocalTarget(connectionString) {
   if (typeof connectionString !== 'string' || connectionString.length === 0) {
@@ -325,6 +325,7 @@ const BETTER_AUTH_IDENTITY_TABLES = new Set(['user', 'account', 'session', 'veri
 // These tables already contain production rows. Schema-only registration migrations
 // must preserve them; they are never imported, replayed, truncated or deleted.
 const PRESERVED_EXISTING_BUSINESS_TABLES = new Set([
+  'consents',
   'auth_registration_envelopes',
   'role_assignments',
   'role_authorization_versions',
