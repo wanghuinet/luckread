@@ -443,7 +443,7 @@
       },
       {
         "path": "workers/W02-identity/src/neon-postgres-migrations/0020_auth_unverified_registration_lifecycle.sql",
-        "gitBlobSha1": "71fd28aba78579ed7cdcc5b556a3409ec22977eb"
+        "gitBlobSha1": "505454f30f1fc87c8eda62e32ac8a8b2f516764e"
       },
       {
         "path": "workers/W02-identity/scripts/neon/unverified-registration-lifecycle-postgres-runtime-rehearsal.ts",
