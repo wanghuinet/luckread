@@ -15,6 +15,7 @@ type RegistrationRow = {
   email: string
   username: string | null
   accountState: string
+  emailVerified: boolean
 }
 
 function normalizeIdentityConfirmation(
@@ -62,7 +63,7 @@ async function rollbackRegistration(
   command: RegistrationRollbackCommand,
 ): Promise<RegistrationRollbackResult> {
   const selected = await client.query<RegistrationRow>(
-    'SELECT id, email, username, account_state AS "accountState" ' +
+    'SELECT id, email, username, account_state AS "accountState", email_verified AS "emailVerified" ' +
       'FROM "user" WHERE id = $1 LIMIT 1 FOR UPDATE',
     [command.userId],
   )
@@ -72,7 +73,8 @@ async function rollbackRegistration(
   if (
     row.email !== command.email ||
     String(row.username ?? '') !== command.username ||
-    row.accountState !== 'PENDING_VERIFICATION'
+    row.accountState !== 'PENDING_VERIFICATION' ||
+    row.emailVerified !== false
   ) {
     throw new RegistrationRollbackStoreError(
       'PRECONDITION_FAILED',
