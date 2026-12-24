@@ -43,8 +43,8 @@ export async function scheduleUnverifiedRegistrationLifecycleActionsPostgres(poo
       ' (\'EXPIRE_30D\'::text, INTERVAL \'30 days\')' +
       ' ) AS plan(action_kind, delay) ON CONFLICT (user_id, action_kind) DO NOTHING RETURNING action_id' +
       ' ) SELECT (SELECT count(*)::int FROM identity) AS "identityCount", (SELECT count(*)::int FROM eligible_user) AS eligible,' +
-      ' (SELECT count(*)::int FROM public.auth_unverified_registration_lifecycle_actions' +
-      ' WHERE user_id = $1 AND action_kind IN (\'REMINDER_24H\',\'REMINDER_3D\',\'REMINDER_7D\',\'EXPIRE_30D\')) AS "actionCount"',
+      ' ((SELECT count(*)::int FROM inserted) + (SELECT count(*)::int FROM public.auth_unverified_registration_lifecycle_actions' +
+      ' WHERE user_id = $1 AND action_kind IN (\'REMINDER_24H\',\'REMINDER_3D\',\'REMINDER_7D\',\'EXPIRE_30D\'))) AS "actionCount"',
       [userId],
     )
     const row = result.rows[0]
