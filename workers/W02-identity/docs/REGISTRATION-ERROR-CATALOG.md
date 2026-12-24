@@ -101,7 +101,7 @@ These are edge/adapter outcomes and must be distinguished from W02 registration 
 | `RATE_LIMITED` | 429 | W01 ingress limiter rejected the request before W02 execution. |
 | `VALIDATION_FAILED` | 400/422 as implemented | W01 request adapter rejected malformed input before forwarding. |
 
-For the current production configuration, `REGISTRATION_INGRESS_MODE=internal` means an ordinary browser request to the W01 public route is expected to receive the concealed `NOT_FOUND` response. Do not change this to public merely to make manual browser testing work. Public cutover remains gated by REG-S7 and REG-S8.
+The current production W01 ingress readback (2026-12-24) reports `REGISTRATION_INGRESS_MODE=public`. Ordinary supported browser requests pass the W01 ingress gate and are forwarded to W02; they do not send the operator-only internal test token. In `internal` or `disabled` mode, an ordinary browser request without the operator token is intentionally concealed as `NOT_FOUND`. Do not switch the live browser-facing ingress to `internal` as a cleanup or test shortcut. The public W01 edge mode does not bypass W02's registration security controls or waive V1 release gates.
 
 ## 5. Email verification and resend
 
@@ -190,3 +190,8 @@ Suffixes currently emitted are `_UNCONFIGURED`, `_TIMEOUT`, `_NETWORK_FAILURE`, 
 ### Verification token consumption
 
 The current W02 route delegates token consumption to Better Auth through its identity-provider handler. This source review did not establish a LuckRead-owned stable public code/status mapping for invalid, expired, or already-consumed tokens. Until contract tests pin the actual Better Auth response and W01 forwarding behavior, clients must use a safe generic verification failure message and report the opaque request/correlation ID if available. Do not invent `TOKEN_EXPIRED`, `TOKEN_INVALID`, or `TOKEN_ALREADY_USED` as guaranteed public codes yet.
+
+
+## 13. Superseding ingress disposition — 2026-12-24
+
+The current deployed W01 ingress mode is `public` (read-only Cloudflare settings evidence). W01 forwards registration and resend through its existing `W02_AUTH` binding; W02 remains the identity, consent, idempotency, Turnstile and email-send authority. The W01 internal operator token is not part of normal browser requests. The user has confirmed the browser Turnstile, registration/identity creation, real email delivery, verification-link completion and resend tests passed. Automated failure-path and V1 security acceptance remain separate requirements.

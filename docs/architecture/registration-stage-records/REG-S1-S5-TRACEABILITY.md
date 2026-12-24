@@ -293,3 +293,19 @@ This section supersedes earlier dated source/deployment snapshots above where th
 - W01 deployment output explicitly reports the registration ingress mode as `internal`. Public registration remains closed.
 - This is exact-source deployment/configuration evidence, not proof of a successful live registration or email delivery. REG-S7 manual runtime acceptance remains NOT VERIFIED; REG-S8 remains OPEN.
 - No production DDL/DML, historical business-data import/replay/backfill/migration, compatibility layer, order-860 application, or historical table deletion was performed.
+
+
+## Superseding production registration ingress readback — 2026-12-24
+
+This section supersedes the 2026-12-23 controlled-deployment snapshot above wherever it states that the current W01 production ingress is `internal` or that public browser registration is closed solely because an internal operator token is required. The older deployment snapshot remains immutable historical evidence for the earlier deployment state.
+
+- Read-only Cloudflare runtime settings now report W01 `REGISTRATION_INGRESS_MODE=public`.
+- W01 is 100% on version `6676fb4f-c77b-4214-b855-a54086d94343`, deployment `8efe60ff-acf3-47e9-81ba-b01aaf86f8d6`, created 2026-12-24T12:37:34Z.
+- W01 `W02_AUTH` binding targets `luckread-w02`; the W01 operator-token secret binding remains present but is not required by normal browser clients in public mode.
+- W02 is 100% on version `2a1e7cf7-67e9-453b-a942-7b629166701f`, deployment `e320a58e-e26c-4253-93a5-3ba788921f34`.
+- The user confirmed PASS for Turnstile public-key/browser challenge, browser registration and W02 identity creation, and real verification-email delivery/link completion/resend. These are user-confirmed manual tests, not a substitute for automated failure-path and exact-release regression evidence.
+- The checked-in W01 production Wrangler configuration and deployment preflight both require `public` mode. Ordinary App/H5 browser clients do not carry the operator-only internal token; changing the deployed mode to `internal` would block those supported clients.
+- Public W01 ingress is only the edge admission mode. W02 remains authoritative for Turnstile Siteverify, rate/global budgets, idempotency, consent, email delivery and Better Auth lifecycle.
+- No production configuration, secret, Worker, deployment, traffic, DNS, or database mutation was performed as part of this readback.
+
+**Current disposition:** retain the deployed public browser ingress unchanged. Do not report the internal token as a prerequisite for ordinary browser registration. Continue the remaining external/deployed caller inventory, automated concurrency/fault evidence, full regression and rollback proof before declaring the old-mechanism ownership-cutover phase complete or authorizing the V1 security release.

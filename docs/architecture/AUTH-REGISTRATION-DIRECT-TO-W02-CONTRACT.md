@@ -2,7 +2,7 @@
 
 - Contract ID: AUTH-REGISTRATION-DIRECT-W02
 - Status: ACTIVE
-- Version: 2.0.0
+- Version: 2.0.1
 - Owner: W02 Identity
 - Consumers: App, H5, Web; W01 Payload content with stable W02 author-ID references
 - Related contracts: AUTH-PROVIDER-ADAPTER, AUTH-001, AUTH-013
@@ -11,28 +11,35 @@
 
 ## 1. Decision
 
-LuckRead registration should ultimately be submitted directly to W02 Identity. W02 is the only identity and credential authority. W01 must not remain a synchronous prerequisite for account creation.
+LuckRead registration is W02-owned. W02 is the only identity, credential, consent, idempotency, and account-lifecycle authority. W01 remains a thin public ingress/transport adapter for supported App/H5 browser clients; it does not create identities, persist registration state, or act as a synchronous identity authority.
 
-Target flow:
+Current supported request path:
 
 ```
-App / H5 / Web
+App / Expo Web / W01 H5
       |
       v
-W02 public registration boundary
-  - anti-abuse / rate limit
-  - request validation and policy checks
-  - idempotency and replay protection
-  - Better Auth sign-up (single identity authority)
-  - durable registration operation/idempotency state
+W01 public ingress (bounded adapter)
+  - public browser-compatible request gate
+  - edge IP/origin controls
+  - request bounds and safe forwarding
+      |
+      | W02_AUTH Service Binding
+      v
+W02 registration command
+  - Turnstile Siteverify / risk and abuse controls
+  - validation, consent and policy checks
+  - idempotency, replay and concurrency arbitration
+  - Better Auth identity materialization
+  - durable registration operation state
       |
       +----> email verification and account lifecycle (W02)
       |
-      +----> W01 content stores stable author_user_id only
+      +----> W01 content stores immutable author_user_id only
              (public profile reads remain W02-owned)
 ```
 
-The public registration API must be a LuckRead-owned, versioned W02 API. Clients must not call Better Auth internals directly or depend on upstream response/error shapes.
+The canonical registration operation is W02 `POST /internal/auth/registration/execute`, reached through the existing W01 `W02_AUTH` binding. The internal W02 route is not a public client endpoint. Clients use the LuckRead-owned W01 versioned ingress and stable DTOs; they must not call Better Auth internals or W02 internal routes directly. W01 must remain thin and must not become an identity/consent/idempotency authority.
 
 ## 2. Non-negotiable authority boundaries
 
@@ -90,14 +97,16 @@ The route must be versioned and documented independently of Better Auth's `/sign
 
 The current W01 API's exact validation and consent requirements must be inventoried and carried forward. No rule may be silently dropped during the move.
 
-### 4.1 Versioned email verification completion and controlled manual testing
+### 4.1 Versioned email verification completion and ingress compatibility
 
 - Better Auth's raw `/api/auth/verify-email` endpoint is internal to W02 and MUST NOT be exposed through W01's generic Better Auth proxy.
 - W02 MUST rewrite the generated one-time verification URL to `GET /api/v1/auth/verification/complete?token=...`. W01 validates one token, applies its registration IP limiter, and forwards only that token to W02 through the existing `W02_AUTH` Service Binding.
 - The completion route MUST use a fixed LuckRead callback URL, reject external redirect origins, omit browser cookies/Authorization, and never log or persist the verification token. W02 remains the sole authority for token expiry, single-use consumption, email verification and AUTH-013 activation.
-- During controlled production manual testing, W01 MUST run with `REGISTRATION_INGRESS_MODE=internal`. Registration creation and verification resend require the separate W01 secret `REGISTRATION_INTERNAL_TEST_TOKEN` in the `X-LuckRead-Internal-Registration-Token` header. W01 consumes this header locally and MUST strip it before any W02 proxy request.
-- Missing/invalid ingress mode or missing/weak internal test secret MUST fail closed. The default mode is `disabled`; `public` mode is a separate release decision and MUST NOT be enabled without explicit user authorization after internal acceptance.
-- Deployment preflight MUST verify the W01 internal-test secret name and internal mode. Manual API testing may use the token through an approved operator test client; the token MUST NOT be placed in browser bundles, source files, workflow logs or this contract.
+- The supported App, Expo Web, and W01 H5 browser registration/resend flows MUST use `REGISTRATION_INGRESS_MODE=public`. These clients do not possess and MUST NOT receive the operator-only `REGISTRATION_INTERNAL_TEST_TOKEN`.
+- `internal` mode is reserved for a separately controlled operator test client that can securely supply `X-LuckRead-Internal-Registration-Token`. It is not a compatible setting for the ordinary browser registration or resend surfaces. Switching a live browser-facing W01 ingress to `internal` without a separately reviewed client transition will return the concealed `NOT_FOUND` response and break registration/resend.
+- Missing or invalid ingress mode MUST fail closed. The internal token remains an optional operator-only binding for a deliberately isolated internal test path; its presence MUST NOT be a production deploy prerequisite for the public browser flow, and its value MUST never appear in browser bundles, source files, workflow logs, or this contract.
+- The W01 `public` ingress gate only permits the supported browser request to reach the bounded W02 registration command. It MUST NOT bypass W02 Turnstile Siteverify, registration/rate/global budgets, idempotency, consent validation, email-send budgets, or Better Auth lifecycle checks.
+- Deployment preflight MUST assert that the checked-in production configuration uses `public` mode for the supported browser flow and that the W01→W02 service binding and required W02 security controls are present. Secret checks are presence-only; secret values MUST NOT be read or emitted.
 
 ## 5. Anti-abuse and idempotency requirements
 
@@ -203,11 +212,15 @@ CI must fail closed unless the following pass:
 
 ## 10. Current production blocker and disposition
 
-The current W01 production configuration was inspected and did not expose the required `REGISTRATION_FINGERPRINT_KEY_K1` secret. The current W01 registration route fails closed when this key is absent or shorter than 32 bytes.
+The earlier statement that W01's active registration route requires its own `REGISTRATION_FINGERPRINT_KEY_K1` is superseded. Current W01 source is a bounded ingress adapter that forwards registration to W02; W01 does not compute the authoritative registration fingerprint or persist registration identity/consent/idempotency state. W02 owns the canonical fingerprint and durable operation state.
 
-This is a confirmed blocker for the existing W01 registration path. It is not evidence that direct W02 registration is already implemented or safe to enable.
+Read-only runtime evidence on 2026-12-24 confirms:
+- W01 `REGISTRATION_INGRESS_MODE=public` and its `W02_AUTH` binding targets `luckread-w02`.
+- W01 is 100% on active version `6676fb4f-c77b-4214-b855-a54086d94343`; W02 is 100% on active version `2a1e7cf7-67e9-453b-a942-7b629166701f`.
+- The required W01 and W02 bindings are present; secret values were not read or exposed.
+- The user has confirmed successful browser Turnstile, W02 identity creation, real verification-email delivery, verification-link completion, and resend.
 
-Until Gate B is implemented and independently verified, do not bypass W01 and do not claim registration is production-ready. If the existing W01 path must be restored temporarily, provision its required secret through the approved secret-management procedure without exposing the value in chat, GitHub, logs, or source control.
+This removes the old W01 fingerprint-key blocker as a current registration-path diagnosis. It does not close remaining automated concurrency/fault, external/deployed-caller inventory, full regression, independent security review, or rollback-evidence gates. Do not bypass W01, change the public ingress mode, or make any production mutation as part of this source/documentation reconciliation.
 
 ## 11. Explicit exclusions
 
@@ -1162,3 +1175,14 @@ Mandatory pre-apply conditions:
 5. Better Auth `user`, `account`, `session`, `verification`, role-assignment, consent, registration-operation, risk-decision, budget, outbox, and all other tables/rows remain outside this authorization and must be preserved.
 
 This approval does not authorize Worker deployment, secret/binding changes, DNS changes, public-registration cutover, user/account deletion, any other table cleanup, migration-ledger rewriting, or execution of any migration other than the exact contiguous prefix ending at order 860. If any Runner guard cannot prove the conditions above, stop and return the evidence; do not bypass the guard.
+
+
+## 16.22 Superseding W01 browser-ingress policy and runtime readback — 2026-12-24
+
+This section supersedes the conflicting internal-mode instructions in §4.1 and any earlier controlled-test wording that would require an ordinary App/H5 browser request to carry an operator token.
+
+- Current production W01 runtime readback on 2026-12-24 reports `REGISTRATION_INGRESS_MODE=public`, with the W01 `W02_AUTH` Service Binding targeting `luckread-w02`. The active W01 deployment is 100% on version `6676fb4f-c77b-4214-b855-a54086d94343` (deployment `8efe60ff-acf3-47e9-81ba-b01aaf86f8d6`, created 2026-12-24T12:37:34Z). The current W02 deployment is 100% on version `2a1e7cf7-67e9-453b-a942-7b629166701f` (deployment `e320a58e-e26c-4253-93a5-3ba788921f34`).
+- The W01 runtime retains an operator-token secret binding, but its presence is not a requirement for normal public browser requests. Do not expose, rotate, delete, or otherwise mutate it as part of this reconciliation.
+- The user has manually confirmed PASS for (1) Turnstile public-key configuration and browser challenge, (2) browser registration request and W02 identity creation, and (3) real verification-email delivery, verification-link completion, and resend. Preserve these as user-confirmed manual runtime evidence; do not ask the user to repeat them.
+- These observations establish the current ingress mode and the three reported manual test outcomes. They do not independently prove every anti-abuse failure mode, all deployed client versions, or external caller inventory; those remain separate V1 evidence gates.
+- The term `public` here describes the W01 edge ingress mode required by supported browser clients. It is not, by itself, a waiver of V1 security gates or a separate product-launch/traffic-expansion authorization. No production setting, secret, Worker, route, traffic allocation, database, or DNS change is authorized by this documentation amendment.
