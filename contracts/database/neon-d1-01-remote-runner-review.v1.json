@@ -16,7 +16,7 @@
     "reviewer": "GPT-6",
     "reviewType": "GPT-6 code-path audit plus current-SHA CI evidence reconciliation",
     "reviewedAt": "2026-12-24",
-    "reviewedMainSha": "67a602f7771922dee86ef09845d85c0db0fc00b7",
+    "reviewedMainSha": "b4e9a6fd020bb835ce60e1e220358b51600a22fa",
     "implementationMergeSha": "37f19bf7e8bded795e2a8996639bb6ea8dbc5a49",
     "postflightTargetFixMergeSha": "279549700211df85c0eaf92ceb488122722e2f31",
     "result": "NO_BLOCKING_FINDINGS",
@@ -147,7 +147,7 @@
       },
       {
         "path": "scripts/neon/d1-01/verify-combined-local-rehearsal.mjs",
-        "gitBlobSha1": "e179e1983fbbc98354f333b8a899bb2a1fd392e6"
+        "gitBlobSha1": "15c64109b47e6e0b0b7afbe6f0b420f192834489"
       },
       {
         "path": "scripts/neon/plan-d1-01-schema-migrations.mjs",
@@ -167,11 +167,11 @@
       },
       {
         "path": "scripts/neon/run-schema-migrations.mjs",
-        "gitBlobSha1": "4bc8ce06c85ab94d5fbaac568a35b656c5fc88b2"
+        "gitBlobSha1": "f7764272059eeca010e74b27565ef820512e48fd"
       },
       {
         "path": "scripts/neon/run-schema-migrations.test.mjs",
-        "gitBlobSha1": "862c1e2137d06cfd821ac1eb19aae9bb72d8a44d"
+        "gitBlobSha1": "2304079c393caddc1ae0c556a98cd5fcc218ba62"
       },
       {
         "path": "scripts/neon/verify-d1-01-schema-sources.mjs",
@@ -666,7 +666,8 @@
       "formalGitHubReviewSubmissions": 0,
       "findings": [],
       "limitations": "Focused source review and pin reconciliation only; not an independent third-party review or formal GitHub approval. Exact-head CI and PostgreSQL 18 rehearsal remain required. No remote Neon DDL or production mutation is authorized."
-    }
+    },
+    "scopeNote": "Reviewed the D1-01 runner preservation classification regression: W02 auth_013_publication_journal is treated as an existing production-owned append-only event journal, included in pre/post row-count preservation evidence, and never treated as an empty disposable business table. Runner version advanced to 1.1.1; no production DDL was executed during this review."
   },
   "verificationEvidence": {
     "fullD1_01LocalPostgres18Rehearsal": {
