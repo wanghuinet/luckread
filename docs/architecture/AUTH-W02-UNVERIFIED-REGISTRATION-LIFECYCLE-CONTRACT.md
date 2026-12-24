@@ -70,6 +70,19 @@ This cleanup does not include cross-domain content deletion. Eligible L0/L1 pend
 - Emit privacy-safe counters and structured error codes for due, sent, suppressed, deleted, blocked, retried, and failed actions. Do not log raw identifiers or row payloads.
 - Scheduled execution MUST have a bounded per-tick work budget and backoff for transient Neon/provider failures.
 
+## 5.1 First runtime slice: read-only dry run
+
+The first runtime implementation slice is intentionally non-destructive and does not require a schema migration:
+
+- A missing, malformed, or non-`true` `W02_UNVERIFIED_REGISTRATION_LIFECYCLE_DRY_RUN` flag disables the scan. The committed Wrangler default is `false`.
+- When explicitly enabled, the existing minute-level W02 Cron reads at most 50 pending, unverified identities older than 30 days using PostgreSQL `NOW()`.
+- Each candidate's effective global layer is resolved from current PostgreSQL role assignments using the canonical W02 role-layer resolver. Only L0/L1 are counted as eligible; L2+ are counted as excluded; DENY, missing, malformed, or failed resolution is counted as unresolved and never treated as eligible.
+- The scan emits aggregate counts only. It MUST NOT log candidate IDs, email addresses, usernames, tokens, or row contents.
+- This slice performs no claims, writes, reminders, sends, identity changes, or deletion. It does not require or imply that the future durable reminder/cleanup tables exist.
+- A scan failure is caught and logged with a fixed error code and MUST NOT prevent account-state, session-audit, or MFA-audit scheduled tasks from running.
+
+Persistent reminder scheduling, fenced cleanup claims, and deletion remain separate subsequent implementation slices requiring their own reviewed migration, tests, and exact-head acceptance. The dry-run flag MUST remain false until explicitly enabled for read-only observation.
+
 ## 6. Compatibility and authority
 
 - W02/Better Auth remains the sole authority for identity, credentials, email verification, account state, and identity deletion.
