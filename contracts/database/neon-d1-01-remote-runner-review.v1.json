@@ -127,11 +127,11 @@
       },
       {
         "path": "scripts/neon/assert-d1-01-runtime-schema-ready.mjs",
-        "gitBlobSha1": "e0201ee1f7b0ef0ea6ec0621a835afaacd105bb7"
+        "gitBlobSha1": "fac49d8072ef38c3fcbfadce701589ebeed01bb6"
       },
       {
         "path": "scripts/neon/assert-d1-01-runtime-schema-ready.test.mjs",
-        "gitBlobSha1": "ee04d5d676681f2514251f0137e08d999726921f"
+        "gitBlobSha1": "f8a657c0c7705e1a08cb81b6ad87671cdf914dcc"
       },
       {
         "path": "scripts/neon/assert-d1-01-schema-apply-admission.mjs",
@@ -147,7 +147,7 @@
       },
       {
         "path": "scripts/neon/d1-01/verify-combined-local-rehearsal.mjs",
-        "gitBlobSha1": "bf57539f0d731a2c6a622bf009751d55e1cd5e42"
+        "gitBlobSha1": "b34d2a7dc4f90ad19fc95b49b8909ad3888ab85c"
       },
       {
         "path": "scripts/neon/plan-d1-01-schema-migrations.mjs",
@@ -423,7 +423,7 @@
       },
       {
         "path": "contracts/database/neon-five-database-current-target-audit.v1.json",
-        "gitBlobSha1": "07c4fbe0509214d70ddd04196364865c5ea44df9"
+        "gitBlobSha1": "1c973012fde26baed532c9341a566e56b27f8275"
       },
       {
         "path": "workers/W02-identity/src/neon-postgres-migrations/0019_auth_registration_runtime_dml_grants.sql",
@@ -443,7 +443,7 @@
       },
       {
         "path": "workers/W02-identity/src/neon-postgres-migrations/0020_auth_unverified_registration_lifecycle.sql",
-        "gitBlobSha1": "5e7e500a78ad3561bd0cf7e3960abdc0d6de6fea"
+        "gitBlobSha1": "71fd28aba78579ed7cdcc5b556a3409ec22977eb"
       }
     ],
     "controlsChecked": [
