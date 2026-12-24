@@ -96,7 +96,7 @@ jobs:
 
       - name: Bundle W02 Worker with registration route
         working-directory: workers/W02-identity
-        run: npx --yes wrangler@4.116.0 deploy --dry-run --config wrangler.neon.jsonc
+        run: npx --yes wrangler@4.128.0 deploy --dry-run --config wrangler.neon.jsonc
 
 
       - name: Verify native app API transport boundary
