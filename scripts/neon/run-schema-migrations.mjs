@@ -14,7 +14,7 @@ const readJson = (path) => JSON.parse(readFileSync(resolve(repositoryRoot, path)
 const manifest = readJson('contracts/database/neon-d1-01-migration-manifest.v1.json')
 const ledgerContract = readJson('contracts/database/neon-schema-migration-ledger.v1.json')
 const ledgerSqlPath = 'scripts/neon/d1-01/0001_schema_migration_ledger.sql'
-const runnerVersion = 'd1-01-shared-runner/1.1.3'
+const runnerVersion = 'd1-01-shared-runner/1.1.4'
 
 export function validateLocalTarget(connectionString) {
   if (typeof connectionString !== 'string' || connectionString.length === 0) {
@@ -331,6 +331,7 @@ const PRESERVED_EXISTING_BUSINESS_TABLES = new Set([
   'auth_013_publication_journal',
   'auth_email_verification_send_budgets',
   'auth_registration_global_budgets',
+  'auth_registration_operations',
 ])
 
 export function assertLegacyEnvelopeRetirementPreflight(summary) {
