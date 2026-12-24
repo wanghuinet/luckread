@@ -34,3 +34,9 @@ COMMENT ON TABLE public.auth_unverified_registration_lifecycle_actions IS
   'W02-owned durable reminder/expiry schedule and fenced claim state. Opaque user IDs only; dispatch and deletion remain separately gated.';
 GRANT SELECT, INSERT, UPDATE ON TABLE public.auth_unverified_registration_lifecycle_actions TO luckread_runtime;
 REVOKE DELETE ON TABLE public.auth_unverified_registration_lifecycle_actions FROM luckread_runtime;
+
+-- Lifecycle scheduling may inspect only the canonical identity fields needed to
+-- establish pending/unverified eligibility and derive due_at from immutable created_at.
+-- Do not grant table-wide SELECT on Better Auth's user table.
+GRANT SELECT (id, created_at, account_state, email_verified)
+  ON TABLE public."user" TO luckread_runtime;
