@@ -113,7 +113,7 @@ describe('W01 Better Auth boundary', () => {
     expect(authConfig).toContain('requireEmailVerification: true')
     expect(authConfig).toContain('sendVerificationEmail: async ({ user, url })')
     expect(authConfig).toContain('afterEmailVerification: async (user)')
-    expect(authConfig).toContain('afterEmailVerified: (userId, now) =>')
+    expect(authConfig).toContain('afterEmailVerified: async (userId, now) =>')
     expect(authConfig).toContain('activateEmailVerifiedAccountPostgres(runtime.pool, userId, now)')
     expect(authConfig).toContain('ensureBaseUserRolePostgres(runtime.pool, userId, new Date().toISOString())')
     const w02Index = readFileSync(
