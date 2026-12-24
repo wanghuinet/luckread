@@ -64,7 +64,7 @@ jobs:
         run: node scripts/neon/assert-production-cutover-authorized.mjs D1-01
 
       - name: Require exact D1-01 schema prefix through order 850; preserve order 860 legacy cleanup
-        run: node scripts/neon/assert-d1-01-runtime-schema-ready.mjs W02 855
+        run: node scripts/neon/assert-d1-01-runtime-schema-ready.mjs W02 860
 
       - name: Verify Better Auth runtime, CLI, utils and imports
         run: node scripts/verify-better-auth-version.mjs
