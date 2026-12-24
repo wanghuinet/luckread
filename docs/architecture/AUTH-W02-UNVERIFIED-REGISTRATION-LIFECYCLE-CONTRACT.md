@@ -133,3 +133,8 @@ The implementation MUST be based on the current deployed W02 composition, not on
 - The first runtime implementation slice is the read-only dry run defined in Section 5.1: bounded candidate selection, authoritative layer resolution, feature-gate parsing, privacy-safe aggregate telemetry, and adversarial tests. It MUST NOT create durable schedule/operation tables or perform writes. A subsequent persistence slice MUST add reviewed append-only tables and fenced claims before any reminder delivery or identity deletion. Hard deletion and automatic reminder delivery remain separate implementation slices and require their own acceptance evidence.
 
 This sequencing prevents the new cleanup task from inheriting the known incomplete AUTH-015 workflow and prevents an unreviewed migration from bypassing the existing D1-01 ledger.
+
+
+## 10.1 Order-860 dependency disposition — 2026-12-24
+
+The product owner has separately approved resolution of the intentionally deferred D1-01 W02 order-860 legacy envelope retirement under §11.3 of `AUTH-REGISTRATION-DIRECT-TO-W02-CONTRACT.md`. This resolves the sequencing dependency only; it does not authorize any lifecycle reminder persistence, reminder delivery, identity deletion, dry-run enablement, or Worker deployment. The lifecycle dry-run remains read-only and disabled by default. No new lifecycle migration may bypass or reorder order 860.
