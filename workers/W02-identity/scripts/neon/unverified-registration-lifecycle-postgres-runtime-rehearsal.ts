@@ -54,6 +54,11 @@ async function run(): Promise<void> {
 
     const createdAt = new Date(Date.now() - 31 * 24 * 60 * 60 * 1000)
     const userId = await createPendingUser(createdAt)
+    const recipientRead = await runtimeClient.query<{ email: string }>(
+      'SELECT email FROM public."user" WHERE id = $1',
+      [userId],
+    )
+    assert.equal(recipientRead.rows[0]?.email?.endsWith('@example.invalid'), true, 'runtime may resolve only the canonical recipient address at send time')
     assert.equal(await scheduleUnverifiedRegistrationLifecycleActionsPostgres(runtimeStore, userId), 4)
     assert.equal(await scheduleUnverifiedRegistrationLifecycleActionsPostgres(runtimeStore, userId), 4, 'schedule must be idempotent')
 
