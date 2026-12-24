@@ -90,14 +90,16 @@ The route must be versioned and documented independently of Better Auth's `/sign
 
 The current W01 API's exact validation and consent requirements must be inventoried and carried forward. No rule may be silently dropped during the move.
 
-### 4.1 Versioned email verification completion and controlled manual testing
+### 4.1 Versioned email verification completion and ingress compatibility
 
 - Better Auth's raw `/api/auth/verify-email` endpoint is internal to W02 and MUST NOT be exposed through W01's generic Better Auth proxy.
 - W02 MUST rewrite the generated one-time verification URL to `GET /api/v1/auth/verification/complete?token=...`. W01 validates one token, applies its registration IP limiter, and forwards only that token to W02 through the existing `W02_AUTH` Service Binding.
 - The completion route MUST use a fixed LuckRead callback URL, reject external redirect origins, omit browser cookies/Authorization, and never log or persist the verification token. W02 remains the sole authority for token expiry, single-use consumption, email verification and AUTH-013 activation.
-- During controlled production manual testing, W01 MUST run with `REGISTRATION_INGRESS_MODE=internal`. Registration creation and verification resend require the separate W01 secret `REGISTRATION_INTERNAL_TEST_TOKEN` in the `X-LuckRead-Internal-Registration-Token` header. W01 consumes this header locally and MUST strip it before any W02 proxy request.
-- Missing/invalid ingress mode or missing/weak internal test secret MUST fail closed. The default mode is `disabled`; `public` mode is a separate release decision and MUST NOT be enabled without explicit user authorization after internal acceptance.
-- Deployment preflight MUST verify the W01 internal-test secret name and internal mode. Manual API testing may use the token through an approved operator test client; the token MUST NOT be placed in browser bundles, source files, workflow logs or this contract.
+- The supported App, Expo Web, and W01 H5 browser registration/resend flows MUST use `REGISTRATION_INGRESS_MODE=public`. These clients do not possess and MUST NOT receive the operator-only `REGISTRATION_INTERNAL_TEST_TOKEN`.
+- `internal` mode is reserved for a separately controlled operator test client that can securely supply `X-LuckRead-Internal-Registration-Token`. It is not a compatible setting for the ordinary browser registration or resend surfaces. Switching a live browser-facing W01 ingress to `internal` without a separately reviewed client transition will return the concealed `NOT_FOUND` response and break registration/resend.
+- Missing or invalid ingress mode MUST fail closed. The internal token remains an optional operator-only binding for a deliberately isolated internal test path; its presence MUST NOT be a production deploy prerequisite for the public browser flow, and its value MUST never appear in browser bundles, source files, workflow logs, or this contract.
+- The W01 `public` ingress gate only permits the supported browser request to reach the bounded W02 registration command. It MUST NOT bypass W02 Turnstile Siteverify, registration/rate/global budgets, idempotency, consent validation, email-send budgets, or Better Auth lifecycle checks.
+- Deployment preflight MUST assert that the checked-in production configuration uses `public` mode for the supported browser flow and that the W01→W02 service binding and required W02 security controls are present. Secret checks are presence-only; secret values MUST NOT be read or emitted.
 
 ## 5. Anti-abuse and idempotency requirements
 
@@ -1162,3 +1164,14 @@ Mandatory pre-apply conditions:
 5. Better Auth `user`, `account`, `session`, `verification`, role-assignment, consent, registration-operation, risk-decision, budget, outbox, and all other tables/rows remain outside this authorization and must be preserved.
 
 This approval does not authorize Worker deployment, secret/binding changes, DNS changes, public-registration cutover, user/account deletion, any other table cleanup, migration-ledger rewriting, or execution of any migration other than the exact contiguous prefix ending at order 860. If any Runner guard cannot prove the conditions above, stop and return the evidence; do not bypass the guard.
+
+
+## 16.22 Superseding W01 browser-ingress policy and runtime readback — 2026-12-24
+
+This section supersedes the conflicting internal-mode instructions in §4.1 and any earlier controlled-test wording that would require an ordinary App/H5 browser request to carry an operator token.
+
+- Current production W01 runtime readback on 2026-12-24 reports `REGISTRATION_INGRESS_MODE=public`, with the W01 `W02_AUTH` Service Binding targeting `luckread-w02`. The active W01 deployment is 100% on version `6676fb4f-c77b-4214-b855-a54086d94343` (deployment `8efe60ff-acf3-47e9-81ba-b01aaf86f8d6`, created 2026-12-24T12:37:34Z). The current W02 deployment is 100% on version `2a1e7cf7-67e9-453b-a942-7b629166701f` (deployment `e320a58e-e26c-4253-93a5-3ba788921f34`).
+- The W01 runtime retains an operator-token secret binding, but its presence is not a requirement for normal public browser requests. Do not expose, rotate, delete, or otherwise mutate it as part of this reconciliation.
+- The user has manually confirmed PASS for (1) Turnstile public-key configuration and browser challenge, (2) browser registration request and W02 identity creation, and (3) real verification-email delivery, verification-link completion, and resend. Preserve these as user-confirmed manual runtime evidence; do not ask the user to repeat them.
+- These observations establish the current ingress mode and the three reported manual test outcomes. They do not independently prove every anti-abuse failure mode, all deployed client versions, or external caller inventory; those remain separate V1 evidence gates.
+- The term `public` here describes the W01 edge ingress mode required by supported browser clients. It is not, by itself, a waiver of V1 security gates or a separate product-launch/traffic-expansion authorization. No production setting, secret, Worker, route, traffic allocation, database, or DNS change is authorized by this documentation amendment.
