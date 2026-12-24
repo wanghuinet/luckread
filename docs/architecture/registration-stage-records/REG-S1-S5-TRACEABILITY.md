@@ -346,3 +346,23 @@ Audited against exact default-branch commit `14543226ba9c5c0d8bef8b2f90f8f387752
 - REG-S1/S2 ownership and recovery evidence is **partially verified**, not globally complete: the consent ownership decision exists, but deployed/external readers and database-principal isolation remain open, and the listed concurrency/fault gaps remain.
 - This source reconciliation does not prove the currently active Worker versions correspond to this exact source SHA. The prior deployment snapshot in the two-phase execution record is dated 2026-12-24 and must not be treated as current deployment evidence without a fresh read-only version/source-parity check.
 - No production config, secret, binding, database, Worker, deployment, DNS, or traffic mutation is authorized or performed by this reconciliation.
+
+
+## Read-only Cloudflare deployment parity audit — 2026-12-24
+
+The active production Worker versions and the source commits recorded by their successful deployment workflows were checked read-only. No deployment or binding/secret mutation was performed.
+
+| Worker | Active version | Active traffic | Version created (UTC) | Successful deployment workflow source SHA |
+|---|---:|---:|---|---|
+| `luckread-w01-payload` | `162` / `6676fb4f-c77b-4214-b855-a54086d94343` | 100% | 2026-12-24 12:37:34 | `9077ddd8e654510e2403d72b3b7843c570bf63c2` (run `51585944172`) |
+| `luckread-w02` | `77` / `2a1e7cf7-67e9-453b-a942-7b629166701f` | 100% | 2026-12-24 02:18:16 | `54a280cd9a863a2f5d61e3d69966342b5a471d38` (run `51490039020`) |
+
+### Parity disposition
+
+- W02's deployed source SHA is 16 commits behind the current main source lineage audited at `354d62631eb84cc3760d81e862b3e53372b12f9f`. The intervening commits include W02 registration rollback ownership hardening (#2808) and other W02 source changes. Therefore the active W02 Worker is **not at current-main source parity**.
+- W01's deployed source SHA is also an earlier main ancestor. The intervening commit range contains no W01 Worker source-file changes in the GitHub compare result, so no W01 runtime-code drift was identified in that range. This does not independently prove byte-for-byte bundle parity.
+- The active W01 version still exposes legacy secret binding names `REGISTRATION_FINGERPRINT_KEY_K1` and `REGISTRATION_INTERNAL_TEST_TOKEN` in its binding inventory. Secret values were not read. Their presence is not proof they are used by the current W01 registration route; do not remove or rotate them without separate authorization.
+- W01 active version reports `REGISTRATION_INGRESS_MODE=public`; W02 active version reports its required registration limiter, fingerprint key, Turnstile secret, email provider secret, Neon Hyperdrive binding and global registration budget variables as present. Secret values were not read.
+- The successful W02 deployment run #51490039020 checked out exact source SHA `54a280cd9a863a2f5d61e3d69966342b5a471d38` and recorded deployed version `2a1e7cf7-67e9-453b-a942-7b629166701f`; the successful W01 deployment run #51585944172 checked out exact source SHA `9077ddd8e654510e2403d72b3b7843c570bf63c2` and recorded deployed version `6676fb4f-c77b-4214-b855-a54086d94343`.
+- This is a **deployment parity blocker**, not authorization to deploy. The owner must separately authorize the W02 production deployment and any later legacy-secret cleanup/rotation. Until then, do not claim the latest registration compensation protections are live in production.
+
