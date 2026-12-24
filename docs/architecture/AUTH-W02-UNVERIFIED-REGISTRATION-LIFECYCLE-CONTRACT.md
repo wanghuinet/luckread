@@ -23,11 +23,11 @@ An identity is eligible only when all of the following are true at the time of e
 4. The database-authoritative created_at is at least 30 * 24 hours before the W02 database clock at execution.
 5. The identity has not been verified, activated, or otherwise transitioned since the candidate was selected.
 6. No legal hold, security-investigation hold, or explicit retention hold applies.
-7. The account has no protected business ownership, financial, compliance, or other dependency that makes hard deletion impermissible. Any such dependency must block deletion and create an observable exception for review.
+7. The authoritative effective global permission layer is L0 or L1 (strictly below L2), resolved from current active global role assignments at execution time. The canonical layer contract defines L1 as RegisteredUnverified and L2 as VerifiedUser. Never infer the layer from cache, projection, client input, or stale data. If resolution is unavailable, ambiguous, or returns L2 or above, fail closed and leave the identity untouched.
 
 The 30-day clock starts at the original identity created_at; retries, resend attempts, reminder sends, username changes, and updated_at changes MUST NOT extend it. Use database time (UTC) for eligibility, not a client or Worker wall clock.
 
-The scheduled worker MUST re-check every predicate while holding a row lock (or equivalent concurrency-safe claim) immediately before deletion, including a fresh effective-layer resolution against authoritative role assignments. A concurrent verification, activation, or grant that raises the effective layer to L2 or above wins: the cleanup MUST abort without deleting that identity.
+The scheduled worker MUST re-check every predicate while holding a row lock (or equivalent concurrency-safe claim) immediately before deletion, including a fresh effective-layer resolution against authoritative active global role assignments. A concurrent verification, activation, or grant that raises the effective layer to L2 or above wins: the cleanup MUST abort without deleting that identity.
 
 ## 3. Reminder schedule
 
@@ -58,7 +58,7 @@ This lifecycle is limited to effective L0/L1 identities that have never activate
 
 Do not delete or rewrite immutable security/audit evidence that must be retained by policy or law. Retained evidence MUST be minimized and pseudonymized; it MUST NOT retain raw passwords, verification tokens, session tokens, or unnecessary personal data.
 
-Do not delete content, creator, social, financial, subscription, moderation, or other cross-domain business records as a side effect of this registration cleanup. If any such dependency exists, block automatic hard deletion and route it to an explicit retention/disposition review. W01 remains a content system and is not an identity lifecycle authority.
+This cleanup does not include cross-domain content deletion. Eligible L0/L1 pending identities have no W03/W05 business-content write permissions; therefore W03/W05 posts, comments, messages, creator assets, social records, and other user-generated business data are not expected to exist for eligible candidates. Do not add W03/W05 deletion adapters, cascades, or cross-domain mutation to this feature. If authorization/schema changes ever permit such writes for L0/L1 pending identities, treat that as a separate authorization invariant violation and block the candidate. W01 remains a content system and is not an identity lifecycle authority.
 
 ## 5. Durable execution and concurrency
 
