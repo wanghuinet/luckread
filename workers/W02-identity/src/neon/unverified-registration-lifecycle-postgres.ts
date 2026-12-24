@@ -29,9 +29,10 @@ function assertUserId(userId: string): void {
 export async function scheduleUnverifiedRegistrationLifecycleActionsPostgres(pool: Pool, userId: string): Promise<number> {
   assertUserId(userId)
   try {
-    const result = await pool.query<{ eligible: number; actionCount: number }>(
-      'WITH eligible_user AS (' +
-      ' SELECT id, created_at FROM public."user" WHERE id = $1 AND account_state = \'PENDING_VERIFICATION\' AND email_verified = FALSE' +
+    const result = await pool.query<{ identityCount: number; eligible: number; actionCount: number }>(
+      'WITH identity AS (SELECT id, created_at, account_state, email_verified FROM public."user" WHERE id = $1),' +
+      ' eligible_user AS (' +
+      ' SELECT id, created_at FROM identity WHERE account_state = \'PENDING_VERIFICATION\' AND email_verified = FALSE' +
       ' ), inserted AS (' +
       ' INSERT INTO public.auth_unverified_registration_lifecycle_actions (user_id, action_kind, due_at, next_attempt_at)' +
       ' SELECT u.id, plan.action_kind, u.created_at + plan.delay, u.created_at + plan.delay' +
@@ -41,13 +42,17 @@ export async function scheduleUnverifiedRegistrationLifecycleActionsPostgres(poo
       ' (\'REMINDER_7D\'::text, INTERVAL \'7 days\'),' +
       ' (\'EXPIRE_30D\'::text, INTERVAL \'30 days\')' +
       ' ) AS plan(action_kind, delay) ON CONFLICT (user_id, action_kind) DO NOTHING RETURNING action_id' +
-      ' ) SELECT (SELECT count(*)::int FROM eligible_user) AS eligible,' +
+      ' ) SELECT (SELECT count(*)::int FROM identity) AS "identityCount", (SELECT count(*)::int FROM eligible_user) AS eligible,' +
       ' (SELECT count(*)::int FROM public.auth_unverified_registration_lifecycle_actions' +
       ' WHERE user_id = $1 AND action_kind IN (\'REMINDER_24H\',\'REMINDER_3D\',\'REMINDER_7D\',\'EXPIRE_30D\')) AS "actionCount"',
       [userId],
     )
     const row = result.rows[0]
-    if (!row || Number(row.eligible) !== 1 || Number(row.actionCount) !== 4) {
+    if (!row || Number(row.identityCount) !== 1) {
+      throw new UnverifiedRegistrationLifecycleStoreError('SCHEDULE_INCOMPLETE', 'created identity was not found for lifecycle scheduling')
+    }
+    if (Number(row.eligible) === 0) return 0
+    if (Number(row.eligible) !== 1 || Number(row.actionCount) !== 4) {
       throw new UnverifiedRegistrationLifecycleStoreError('SCHEDULE_INCOMPLETE', 'pending identity lifecycle schedule is incomplete')
     }
     return Number(row.actionCount)
