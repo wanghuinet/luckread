@@ -202,3 +202,22 @@ The W01 and W02 query-string redaction configuration changes are now deployed an
 Both deployment workflows completed successfully on the same protected-main source SHA. W02 postflight emitted `W02_QUERY_STRING_REDACTION=VERIFIED; SECRET_VALUES_READ=false`; W01 postflight emitted `W01_QUERY_STRING_REDACTION=VERIFIED`. A separate read-only Cloudflare settings/deployment readback confirmed the active version IDs, 100% traffic, and the redaction settings for both Workers. No secret values were read. No database, secret, binding, DNS, WAF, or traffic configuration was changed by this evidence update.
 
 **Disposition:** token-bearing verification/reset query strings are covered by production Worker query-string redaction on both ingress and identity Workers. This is a configuration control, not proof that no historical token was ever logged, and not a substitute for application-level token-safe logging, retention review, request-level monitoring, or the independent V1 security review.
+
+## V1 security release — Cloudflare edge posture audit (2026-12-25)
+
+Read-only production audit of the active `luckread.com` zone (Cloudflare zone `cb75f1af0ea241b60c44f69827e2b3a9`; Free Website plan):
+
+- Zone status is active and the configured security level is `medium`.
+- The Cloudflare Managed Free Ruleset is present at version `95`, and the managed L7 DDoS ruleset is present at version `3600`. Cloudflare's baseline DDoS protection and managed Free rules must not be described as globally disabled.
+- No zone entrypoint ruleset was returned for `http_request_firewall_custom` or `http_ratelimit`; the rulesets inventory also contains no zone custom ruleset. Therefore no custom WAF rule or zone rate-limiting rule was observed at audit time.
+- Bot Fight Mode is `false`; AI bot protection is disabled. This is a recorded configuration fact, not a recommendation to enable a blanket bot challenge.
+- The absence of custom/rate-limit entrypoints does not mean the managed Free ruleset or Cloudflare DDoS protections are off. The W02 registration command and W01/W02 rate-limit bindings remain the primary application-specific controls.
+
+Cloudflare plan capabilities were checked against the current official documentation: Free supports up to five custom rules and one rate-limiting rule; Free rate limiting counts by IP and has fewer expression fields than paid plans. Any future rule must be narrowly scoped to registration paths and evaluated for shared-NAT false positives before mitigation. Do not apply a site-wide challenge or IP block as a substitute for W02 Turnstile, distributed budgets, and durable email controls.
+
+Evidence sources:
+- Cloudflare WAF plan/features: https://developers.cloudflare.com/waf/
+- Cloudflare custom-rule limits: https://developers.cloudflare.com/waf/custom-rules/
+- Cloudflare rate-limit characteristics and Free-plan limits: https://developers.cloudflare.com/waf/rate-limiting-rules/
+
+This audit is read-only. It did not create rules, change Bot Fight Mode, alter DNS, or change production traffic. The edge-rule implementation decision remains open under Phase 2.
