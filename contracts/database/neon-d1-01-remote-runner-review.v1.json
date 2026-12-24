@@ -23,7 +23,7 @@
     "reviewedFiles": [
       {
         "path": ".github/workflows/neon-d1-01-full-local-rehearsal.yml",
-        "gitBlobSha1": "0e14e4d2d9d72d7bb7cb7d70d989b820f02145d7"
+        "gitBlobSha1": "eb6cc12966c50a95e27ca303d2618253155a589e"
       },
       {
         "path": ".github/workflows/neon-d1-01-migration-ledger.yml",
@@ -59,7 +59,7 @@
       },
       {
         "path": "contracts/database/neon-d1-01-migration-manifest.v1.json",
-        "gitBlobSha1": "041c499f30f7a3641391795da1fae4407871fc1a"
+        "gitBlobSha1": "0f8761f6dec98b2f0a8cdaf3aca247018437884e"
       },
       {
         "path": "contracts/database/neon-d1-01-schema-sources.v1.json",
@@ -267,7 +267,7 @@
       },
       {
         "path": "workers/W02-identity/package.json",
-        "gitBlobSha1": "59228551d4dc36949755464086138912dcae5d41"
+        "gitBlobSha1": "738a03e0373770f532646b2b1d5959777302483d"
       },
       {
         "path": "workers/W02-identity/scripts/neon/developer-app-registry-postgres-runtime-rehearsal.ts",
@@ -444,6 +444,10 @@
       {
         "path": "workers/W02-identity/src/neon-postgres-migrations/0020_auth_unverified_registration_lifecycle.sql",
         "gitBlobSha1": "71fd28aba78579ed7cdcc5b556a3409ec22977eb"
+      },
+      {
+        "path": "workers/W02-identity/scripts/neon/unverified-registration-lifecycle-postgres-runtime-rehearsal.ts",
+        "gitBlobSha1": "ae5c1492cd84bcd2ae04f5aafb98b13e2be20ff3"
       }
     ],
     "controlsChecked": [
@@ -512,7 +516,8 @@
       "The production runtime role currently lacks email verification budget DML and retention privileges as well as registration operation-store DML; order 855 must be applied and all grants verified before registration retest.",
       "PR #2818 source refresh reviewed the W01 deploy preflight/post-deploy readback and the W02 deploy/validation Wrangler 4.128.0 pins; D1-01 schema runner, manifest, remote-apply authorization and database artifacts are unchanged.",
       "This source-pin refresh performs no production Worker deployment and no remote Neon DDL; those remain separately authorized operations.",
-      "The lifecycle order-870 migration is reviewed as append-only after the live-verified order-860 prefix; the temporary Neon branch rehearsal was discarded and production DDL remains unapplied."
+      "The lifecycle order-870 migration is reviewed as append-only after the live-verified order-860 prefix; the temporary Neon branch rehearsal was discarded and production DDL remains unapplied.",
+      "The order-870 PostgreSQL 18 runtime rehearsal uses synthetic identities on a disposable local database and is not evidence of production request handling or production account cleanup."
     ],
     "formalGitHubReviewSubmissions": 0,
     "followUpReview": {
