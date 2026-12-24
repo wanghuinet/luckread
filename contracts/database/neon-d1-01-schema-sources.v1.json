@@ -112,7 +112,8 @@
         "0016_developer_app_registry.sql",
         "0017_auth_login_account_spray_budget.sql",
         "0018_retire_legacy_w01_registration_envelopes.sql",
-        "0019_auth_registration_runtime_dml_grants.sql"
+        "0019_auth_registration_runtime_dml_grants.sql",
+        "0020_auth_unverified_registration_lifecycle.sql"
       ]
     },
     {
