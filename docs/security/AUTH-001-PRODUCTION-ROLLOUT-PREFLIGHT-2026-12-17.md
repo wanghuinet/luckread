@@ -1,3 +1,8 @@
+> **历史快照 / 不再是当前发布操作指令（2026-12-24 校正）**  
+> 本文记录的是 2026-12-17 的旧 W01 持久化 + W02 prepare/recovery 架构及当日生产状态。其 W01 指纹密钥要求、W01 registration persistence、order 780–850 的旧切换顺序、旧 W02 prepare/recover 路由及回滚桥说明均已被后续架构切换取代。当前注册路径是 W01 bounded ingress → W02 `POST /internal/auth/registration/execute`；W02 是唯一注册/身份 authority，指纹密钥仅属于 W02。当前部署和数据库状态应以最新的 `REGISTRATION-TWO-PHASE-EXECUTION.md`、精确部署证据及当前生产只读核验为准。**不得将本文旧步骤作为当前部署、迁移或 secret 修改授权。** 本文仅保留历史审计证据，不删除、不改写历史结果。
+
+---
+
 # AUTH-001 生产发布前只读核验（2026-12-17）
 
 **状态：BLOCKED — 不得开始生产切换。**  
