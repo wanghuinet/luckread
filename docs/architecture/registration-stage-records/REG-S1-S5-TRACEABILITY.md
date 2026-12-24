@@ -386,6 +386,7 @@ This addendum supersedes earlier REG-S3/REG-S4 blocker statements and the immedi
 - The W02 deployment did not change W01, DNS, WAF, secrets, bindings, or other Worker traffic.
 - Cloudflare Workers Observability issue-summary read returned `activeIssues=0` and `activeOccurrences=0`. This is only an issue-summary signal; it is not proof of zero request errors or successful request-level smoke/fault tests.
 - Do not claim that real-account rollback, deployed provider/Turnstile/network fault injection, or full W01→W02 ingress concurrency has been verified.
+- A current-main read of `workers/W02-identity/src/index.ts` found the canonical `POST /internal/auth/registration/execute` Service-Binding route but no dedicated public health/readiness route. Do not probe the internal execute route directly over the public network or invent a `/health` URL as a smoke test; request-level production acceptance requires an approved, non-destructive probe through the supported W01 ingress or an explicitly designed internal test harness.
 
 ### Updated stage disposition
 - REG-S3: user-confirmed manual challenge and email lifecycle acceptance is PASS. Stage remains IN_PROGRESS pending automated deployed-boundary replay/concurrency/fault evidence, named support/recovery ownership and exercise, independent security review, independent D1-01 remote-runner review, and applicable provider-webhook operational evidence.
