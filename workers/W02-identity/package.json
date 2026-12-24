@@ -57,6 +57,7 @@
     "neon:username-redirect:generate": "node scripts/neon/generate-username-redirect-eligibility-postgres-migration.mjs",
     "neon:registration-operation:verify": "node scripts/neon/verify-registration-operation-postgres-schema.mjs",
     "neon:registration-operation:runtime": "tsx scripts/neon/registration-risk-decision-postgres-runtime-rehearsal.ts",
-    "neon:developer-app:runtime": "tsx scripts/neon/developer-app-registry-postgres-runtime-rehearsal.ts"
+    "neon:developer-app:runtime": "tsx scripts/neon/developer-app-registry-postgres-runtime-rehearsal.ts",
+    "neon:registration-lifecycle:runtime": "tsx scripts/neon/unverified-registration-lifecycle-postgres-runtime-rehearsal.ts"
   }
 }
