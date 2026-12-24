@@ -335,7 +335,7 @@
       },
       {
         "path": "workers/W02-identity/src/index.ts",
-        "gitBlobSha1": "03d63b865325c0af6fc89272e498514373f7e6fd"
+        "gitBlobSha1": "c83c255fa0407bc6f9406a2a7f264cd65164cbb9"
       },
       {
         "path": "workers/W02-identity/src/neon-postgres-migrations/0011_auth_username_redirect_eligibility.sql",
@@ -451,7 +451,7 @@
       },
       {
         "path": "workers/W02-identity/src/neon/unverified-registration-lifecycle-postgres.ts",
-        "gitBlobSha1": "e08e63621d6ece2bd4441edab2c37fa18f3aaddb"
+        "gitBlobSha1": "b71d06c70c093842eb8ffa9f0d28d40663f42ec7"
       }
     ],
     "controlsChecked": [
