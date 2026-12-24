@@ -299,7 +299,7 @@
       },
       {
         "path": "workers/W02-identity/src/auth/registration-prepare.test.ts",
-        "gitBlobSha1": "a11da51207748c67e0069a28519e5ff628686a72"
+        "gitBlobSha1": "25c07158813dc4055ab9af6ed5eca38b00b955be"
       },
       {
         "path": "workers/W02-identity/src/auth/registration-prepare.ts",
@@ -1058,4 +1058,3 @@
     }
   ]
 }
-
