@@ -93,7 +93,7 @@ export async function claimDueUnverifiedRegistrationLifecycleActionsPostgres(
       'WITH exhausted AS (' +
       ' UPDATE public.auth_unverified_registration_lifecycle_actions SET status = \'DEAD\', dead_at = clock_timestamp(),' +
       ' updated_at = clock_timestamp(), claim_token = NULL, lease_expires_at = NULL' +
-      ' WHERE user_id IS NULL OR (status = \'CLAIMED\' AND lease_expires_at <= clock_timestamp() AND attempt_count >= 12) RETURNING action_id' +
+      ' WHERE (user_id IS NULL AND status IN (\'SCHEDULED\', \'CLAIMED\')) OR (status = \'CLAIMED\' AND lease_expires_at <= clock_timestamp() AND attempt_count >= 12) RETURNING action_id' +
       ' ), candidates AS (' +
       ' SELECT action_id FROM public.auth_unverified_registration_lifecycle_actions' +
       ' WHERE user_id IS NOT NULL AND ((status = \'SCHEDULED\' AND due_at <= clock_timestamp() AND next_attempt_at <= clock_timestamp() AND attempt_count < 12)' +
