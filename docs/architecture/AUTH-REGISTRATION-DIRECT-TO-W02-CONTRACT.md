@@ -1141,3 +1141,24 @@ This section supersedes any earlier registration-specific requirement to preserv
 6. **Consent/legal evidence:** retain the current consent schema and approved W02 writer. Do not import old consent rows. Any existing production consent rows must be counted and classified read-only first; delete only records proven to be synthetic test data and not subject to legal hold or retention duties, through a separately reviewed and authorized cleanup.
 7. **Clean-system test gate:** prove the new system from a fresh database/schema build with no imported business rows: schema apply, W02 Better Auth identity creation, email verification, Turnstile Siteverify, W01-to-W02 author-ID association, rate limits/global budgets, idempotency, retry/recovery, consent creation, webhook verification, and Web/H5/iOS/Android E2E. Tests must use new random test identities and verify no duplicate identity/consent/operation rows.
 8. **Production gate remains:** this decision does not authorize production DDL/DML, secret/config changes, Worker deployment, or traffic cutover. REG-S3/S4 acceptance and all stage gates remain mandatory. Neon native branch protection remains deferred per the recorded platform decision.
+
+
+### 11.3 Superseding order-860 retirement authorization — 2026-12-24
+
+This section supersedes only the order-860 exclusion and preservation requirement in §11.2 and any earlier order-860 retention statement. All unrelated production safety boundaries remain in force.
+
+The product owner explicitly approved the W02-owned D1-01 order-860 retirement migration after read-only inspection found exactly two legacy `public.auth_registration_envelopes` rows, both in `IN_PROGRESS` state and expired by database time. The approved operation is narrowly limited to:
+
+- the exact D1-01 manifest migration `D1-01-W02-0018_RETIRE_LEGACY_W01_REGISTRATION_ENVELOPES` at order 860;
+- retiring `public.auth_registration_envelopes` and `public.auth001_guard_registration_envelope_fencing()` using the committed migration artifact;
+- removal of the two inspected expired envelope rows solely as the consequence of dropping that obsolete table.
+
+Mandatory pre-apply conditions:
+
+1. The protected D1-01 Runner must re-check the production target, PostgreSQL 18, exact contiguous manifest prefix through order 855, and the exact order-860 artifact/checksums.
+2. Immediately before applying order 860, a read-only database-time preflight must prove the envelope table exists and contains exactly two rows, every row has `state='IN_PROGRESS'`, and every row has `expires_at <= NOW()`. It must emit aggregate evidence only, never row identifiers or payloads.
+3. Any count other than two, any non-IN_PROGRESS state, any unexpired row, missing required column, unresolved dependency, stale target evidence, or failed prerequisite MUST stop the run before DDL. Do not use CASCADE or ad-hoc SQL.
+4. The migration must execute only through the protected main-only manual D1-01 workflow and shared Runner, with independent reviewer admission, full TLS verification, advisory lock, runner-owned DDL+ledger transaction, and read-only postflight proving order 860 is recorded and the retired table/function are absent.
+5. Better Auth `user`, `account`, `session`, `verification`, role-assignment, consent, registration-operation, risk-decision, budget, outbox, and all other tables/rows remain outside this authorization and must be preserved.
+
+This approval does not authorize Worker deployment, secret/binding changes, DNS changes, public-registration cutover, user/account deletion, any other table cleanup, migration-ledger rewriting, or execution of any migration other than the exact contiguous prefix ending at order 860. If any Runner guard cannot prove the conditions above, stop and return the evidence; do not bypass the guard.
