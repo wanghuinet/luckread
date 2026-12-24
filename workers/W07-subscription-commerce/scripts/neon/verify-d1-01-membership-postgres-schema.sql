@@ -41,6 +41,7 @@ DECLARE
     'auth_username_change_state',
     'developer_apps',
     'auth_login_account_spray_budgets',
+    'auth_unverified_registration_lifecycle_actions',
     'auth_007_mfa_publication_journal',
     'auth_007_mfa_operation_receipts',
     'membership_plan_versions',
