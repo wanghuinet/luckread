@@ -2,6 +2,7 @@ import { getW02PostgresRuntime } from '../neon/runtime.js'
 import { runPostCommitUserCreateLifecycle, type BetterAuthPostgresLifecycleAdapters } from './post-commit-user-create-lifecycle.js'
 export type { BetterAuthPostgresLifecycleAdapters } from './post-commit-user-create-lifecycle.js'
 import { activateEmailVerifiedAccountPostgres } from '../neon/email-verification-activation-postgres.js'
+import { scheduleUnverifiedRegistrationLifecycleActionsPostgres, cancelUnverifiedRegistrationLifecycleActionsPostgres } from '../neon/unverified-registration-lifecycle-postgres.js'
 import { ensureBaseUserRolePostgres } from '../neon/role-assignment-postgres.js'
 import { APIError, createAuthMiddleware } from 'better-auth/api'
 import { symmetricDecrypt } from 'better-auth/crypto'
@@ -791,13 +792,29 @@ export const createLuckReadAuth = (env: BetterAuthEnv) => {
     runtime.mfaFactorStateStore,
     {
       // Lifecycle callbacks deliberately expose completion, not Store result payloads.
-      afterUserCreated: (userId) =>
-        ensureBaseUserRolePostgres(runtime.pool, userId, new Date().toISOString()),
+      afterUserCreated: async (userId) => {
+        await ensureBaseUserRolePostgres(runtime.pool, userId, new Date().toISOString())
+        await scheduleUnverifiedRegistrationLifecycleActionsPostgres(runtime.pool, userId)
+      },
       rollbackUserCreated: async ({ userId, email, username }) => {
+        try {
+          await cancelUnverifiedRegistrationLifecycleActionsPostgres(runtime.pool, userId)
+        } catch {
+          // The same-owner ON DELETE SET NULL FK prevents a rolled-back identity ID from remaining on an action.
+          console.error(JSON.stringify({ event: 'auth.registration.lifecycle.cancel_before_rollback_failed', code: 'REGISTRATION_LIFECYCLE_CANCEL_FAILED' }))
+        }
         await runtime.registrationRollbackStore.rollback({ userId, email, username })
       },
-      afterEmailVerified: (userId, now) =>
-        activateEmailVerifiedAccountPostgres(runtime.pool, userId, now),
+      afterEmailVerified: async (userId, now) => {
+        const result = await activateEmailVerifiedAccountPostgres(runtime.pool, userId, now)
+        try {
+          await cancelUnverifiedRegistrationLifecycleActionsPostgres(runtime.pool, userId)
+        } catch {
+          // The eventual dispatcher must re-check canonical verification/state before any side effect.
+          console.error(JSON.stringify({ event: 'auth.registration.lifecycle.cancel_after_verification_failed', code: 'REGISTRATION_LIFECYCLE_CANCEL_FAILED' }))
+        }
+        return result
+      },
     },
     runtime.mfaAuditOperationReceiptStore,
   )

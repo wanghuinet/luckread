@@ -102,8 +102,8 @@ function assertManifestAndChecksums(checksums) {
   if (manifest.domainId !== 'D1-01' || manifest.databaseName !== 'luckread' ||
       manifest.postgresMajor !== 18 || manifest.businessDataImport !== false ||
       manifest.productionCutoverAuthorized !== false ||
-      manifest.entries.length !== 40) {
-    fail('manifest target, schema-only authorization or 40-entry contract drifted')
+      manifest.entries.length !== 41) {
+    fail('manifest target, schema-only authorization or 41-entry contract drifted')
   }
   if (!Array.isArray(checksums) || checksums.length !== manifest.entries.length) {
     fail('exactly one verified artifact/manifest checksum is required per entry')
@@ -156,6 +156,18 @@ async function run() {
     if (missingTables.length || unexpectedTables.length) {
       fail('combined schema table union drifted; missing=[' + missingTables.join(',') +
         '] unexpected=[' + unexpectedTables.join(',') + ']')
+    }
+
+    const lifecyclePrivilegeResult = await pool.query(
+      "SELECT has_table_privilege('luckread_runtime', 'public.auth_unverified_registration_lifecycle_actions', 'SELECT') AS can_select, " +
+      "has_table_privilege('luckread_runtime', 'public.auth_unverified_registration_lifecycle_actions', 'INSERT') AS can_insert, " +
+      "has_table_privilege('luckread_runtime', 'public.auth_unverified_registration_lifecycle_actions', 'UPDATE') AS can_update, " +
+      "has_table_privilege('luckread_runtime', 'public.auth_unverified_registration_lifecycle_actions', 'DELETE') AS can_delete",
+    )
+    const lifecyclePrivileges = lifecyclePrivilegeResult.rows[0]
+    if (!lifecyclePrivileges?.can_select || !lifecyclePrivileges?.can_insert ||
+        !lifecyclePrivileges?.can_update || lifecyclePrivileges?.can_delete) {
+      fail('lifecycle action runtime role must have SELECT/INSERT/UPDATE and must not have DELETE')
     }
 
     const foreignKeyResult = await pool.query(
@@ -229,6 +241,7 @@ async function run() {
         ]),
       ),
       foreignKeyCount: foreignKeys.length,
+      lifecycleActionRuntimePrivileges: { select: true, insert: true, update: true, delete: false },
       crossOwnerForeignKeys: 0,
       ledgerRows: ledgerResult.rows.length,
       payloadMigrationRows: Number(payloadMigrationCount.rows[0].count),

@@ -15,23 +15,23 @@
   "review": {
     "reviewer": "GPT-6",
     "reviewType": "GPT-6 code-path audit plus current-SHA CI evidence reconciliation",
-    "reviewedAt": "2026-12-24",
-    "reviewedMainSha": "7408e0bc1d12d3fcf9943a7dc168b9169785f617",
+    "reviewedAt": "2026-12-25",
+    "reviewedMainSha": "c5c15ccc9dfbf2ba6dd030e0b011e27dbdb1f8f1",
     "implementationMergeSha": "37f19bf7e8bded795e2a8996639bb6ea8dbc5a49",
     "postflightTargetFixMergeSha": "279549700211df85c0eaf92ceb488122722e2f31",
     "result": "NO_BLOCKING_FINDINGS",
     "reviewedFiles": [
       {
         "path": ".github/workflows/neon-d1-01-full-local-rehearsal.yml",
-        "gitBlobSha1": "86280d4815a9ba771fe7db0ca0f897a64c7e54f2"
+        "gitBlobSha1": "eb6cc12966c50a95e27ca303d2618253155a589e"
       },
       {
         "path": ".github/workflows/neon-d1-01-migration-ledger.yml",
-        "gitBlobSha1": "1b63505cd6c27c2a8ca807269d7b7d925fc27ce1"
+        "gitBlobSha1": "7e723743d65585570506b768b86341d942f3652d"
       },
       {
         "path": ".github/workflows/neon-d1-01-reviewed-remote-schema-apply.yml",
-        "gitBlobSha1": "773eecd4f19809a377d3287001ffeeb501131513"
+        "gitBlobSha1": "db817abaa731f2cd1667909136b16cadcdb09be1"
       },
       {
         "path": ".github/workflows/neon-d1-01-w02-better-auth-schema.yml",
@@ -47,7 +47,7 @@
       },
       {
         "path": ".github/workflows/w02-better-auth-validation.yml",
-        "gitBlobSha1": "f206b5832352d28f5f6de542a423fa7bebc0cfcf"
+        "gitBlobSha1": "efbde85682337bfa681299912abef7e534a4f65d"
       },
       {
         "path": ".github/workflows/w02-session-runtime-ci.yml",
@@ -59,11 +59,11 @@
       },
       {
         "path": "contracts/database/neon-d1-01-migration-manifest.v1.json",
-        "gitBlobSha1": "152b210a4e190c030894a064afcefb45221681b4"
+        "gitBlobSha1": "0f8761f6dec98b2f0a8cdaf3aca247018437884e"
       },
       {
         "path": "contracts/database/neon-d1-01-schema-sources.v1.json",
-        "gitBlobSha1": "b5a0bf40abf0da8b7c0edca6d6bbb487641ee5df"
+        "gitBlobSha1": "e3fe4c212502663368aaec804b4eab9233a29407"
       },
       {
         "path": "contracts/database/neon-d1-01-w02-identity-schema.v1.json",
@@ -127,11 +127,11 @@
       },
       {
         "path": "scripts/neon/assert-d1-01-runtime-schema-ready.mjs",
-        "gitBlobSha1": "44b6d75c61a03dac845fda15f88ca76f81703fd4"
+        "gitBlobSha1": "fac49d8072ef38c3fcbfadce701589ebeed01bb6"
       },
       {
         "path": "scripts/neon/assert-d1-01-runtime-schema-ready.test.mjs",
-        "gitBlobSha1": "89bbfcac162d3ba99ab0c86f0e57764df0fc9d1f"
+        "gitBlobSha1": "b0e66a2c56083a63defb2cce9de95be5f971cfd9"
       },
       {
         "path": "scripts/neon/assert-d1-01-schema-apply-admission.mjs",
@@ -139,7 +139,7 @@
       },
       {
         "path": "scripts/neon/d1-01-migration-manifest.mjs",
-        "gitBlobSha1": "ac438136eb32af60b9859e825cd3ce900706be9f"
+        "gitBlobSha1": "701b0c0c2bbcb7bf92bc998ecef4106c4b349b30"
       },
       {
         "path": "scripts/neon/d1-01/0001_schema_migration_ledger.sql",
@@ -147,7 +147,7 @@
       },
       {
         "path": "scripts/neon/d1-01/verify-combined-local-rehearsal.mjs",
-        "gitBlobSha1": "ae2e49583168389e628c20afdf5ca29655036728"
+        "gitBlobSha1": "b34d2a7dc4f90ad19fc95b49b8909ad3888ab85c"
       },
       {
         "path": "scripts/neon/plan-d1-01-schema-migrations.mjs",
@@ -167,11 +167,11 @@
       },
       {
         "path": "scripts/neon/run-schema-migrations.mjs",
-        "gitBlobSha1": "9b22d8d8126d92fbb2234b8295c4a831e6568f22"
+        "gitBlobSha1": "15f4b13e55a39ab73c68a9fce81489a849a3214e"
       },
       {
         "path": "scripts/neon/run-schema-migrations.test.mjs",
-        "gitBlobSha1": "8e05425c800c51589d92fe8ed3a549efaab2176c"
+        "gitBlobSha1": "9fab5426c43824e8505176a4ee7c2146474a8659"
       },
       {
         "path": "scripts/neon/verify-d1-01-schema-sources.mjs",
@@ -267,7 +267,7 @@
       },
       {
         "path": "workers/W02-identity/package.json",
-        "gitBlobSha1": "59228551d4dc36949755464086138912dcae5d41"
+        "gitBlobSha1": "738a03e0373770f532646b2b1d5959777302483d"
       },
       {
         "path": "workers/W02-identity/scripts/neon/developer-app-registry-postgres-runtime-rehearsal.ts",
@@ -379,7 +379,7 @@
       },
       {
         "path": "workers/W07-subscription-commerce/scripts/neon/verify-d1-01-membership-postgres-schema.sql",
-        "gitBlobSha1": "fecfebcd1a530cb8a067395662b07b8fce564392"
+        "gitBlobSha1": "1fe524a0279148709c51945303442313b44b3c94"
       },
       {
         "path": "workers/W08-creator/README-neon-postgres-schema.md",
@@ -395,7 +395,7 @@
       },
       {
         "path": "workers/W08-creator/scripts/neon/verify-d1-01-creator-postgres-schema.sql",
-        "gitBlobSha1": "06e94c840ae702ee971392487b0c8f6dc62d10a2"
+        "gitBlobSha1": "22df39a6d2150efdad4392dbf028ff8803e8f521"
       },
       {
         "path": "workers/W08-creator/src/neon-postgres-migrations/0001_w08_d1_01_creator_authorization.sql",
@@ -411,19 +411,19 @@
       },
       {
         "path": ".github/workflows/w02-deploy.yml",
-        "gitBlobSha1": "17aaa83448506ee95d447b091b57f1f42af279ab"
+        "gitBlobSha1": "b48bf095dbeb39078a08e355dfada8fa17835aa2"
       },
       {
         "path": ".github/workflows/w01-payload-app-deploy.yml",
-        "gitBlobSha1": "dc0006799e49bcad38a0d6fc017dd48721f1bfcc"
+        "gitBlobSha1": "7c83a307d17ee3d1ccaa9ada272f0688589bf165"
       },
       {
         "path": ".github/workflows/w01-w02-binding-deploy.yml",
-        "gitBlobSha1": "1f2bc7bef2980b8d65b66b3c5d620a7fa4f01f5a"
+        "gitBlobSha1": "93cbbfa75200f5025fffd7255a55031fbe022267"
       },
       {
         "path": "contracts/database/neon-five-database-current-target-audit.v1.json",
-        "gitBlobSha1": "bebe82b71bf40e42c0d8e48535b95c26dd4f9111"
+        "gitBlobSha1": "1c973012fde26baed532c9341a566e56b27f8275"
       },
       {
         "path": "workers/W02-identity/src/neon-postgres-migrations/0019_auth_registration_runtime_dml_grants.sql",
@@ -440,6 +440,18 @@
       {
         "path": "workers/W02-identity/src/auth/email-verification-send-budget-retention.ts",
         "gitBlobSha1": "7c2736f7c601e0df473581538f750004b1ac4743"
+      },
+      {
+        "path": "workers/W02-identity/src/neon-postgres-migrations/0020_auth_unverified_registration_lifecycle.sql",
+        "gitBlobSha1": "505454f30f1fc87c8eda62e32ac8a8b2f516764e"
+      },
+      {
+        "path": "workers/W02-identity/scripts/neon/unverified-registration-lifecycle-postgres-runtime-rehearsal.ts",
+        "gitBlobSha1": "ddb364364e4d141e05167562d1fd889d246c9258"
+      },
+      {
+        "path": "workers/W02-identity/src/neon/unverified-registration-lifecycle-postgres.ts",
+        "gitBlobSha1": "e08e63621d6ece2bd4441edab2c37fa18f3aaddb"
       }
     ],
     "controlsChecked": [
@@ -507,7 +519,9 @@
       "PR #2784 current-head CI and disposable PostgreSQL 18 rehearsals must pass before merge; production migration remains unexecuted.",
       "The production runtime role currently lacks email verification budget DML and retention privileges as well as registration operation-store DML; order 855 must be applied and all grants verified before registration retest.",
       "PR #2818 source refresh reviewed the W01 deploy preflight/post-deploy readback and the W02 deploy/validation Wrangler 4.128.0 pins; D1-01 schema runner, manifest, remote-apply authorization and database artifacts are unchanged.",
-      "This source-pin refresh performs no production Worker deployment and no remote Neon DDL; those remain separately authorized operations."
+      "This source-pin refresh performs no production Worker deployment and no remote Neon DDL; those remain separately authorized operations.",
+      "The lifecycle order-870 migration is reviewed as append-only after the live-verified order-860 prefix; the temporary Neon branch rehearsal was discarded and production DDL remains unapplied.",
+      "The order-870 PostgreSQL 18 runtime rehearsal uses synthetic identities on a disposable local database and is not evidence of production request handling or production account cleanup."
     ],
     "formalGitHubReviewSubmissions": 0,
     "followUpReview": {
@@ -629,6 +643,17 @@
         "formalGitHubReviewSubmissions": 0,
         "findings": [],
         "limitations": "Focused test-only follow-up by GPT-6 under repository-owner authorization; not an independent third-party review or formal GitHub approval. Remote Neon DDL remains unexecuted."
+      },
+      {
+        "reviewedAt": "2026-12-25",
+        "reviewer": "GPT-6",
+        "reviewedPullRequestNumber": 2824,
+        "reviewedPullRequestHeadSha": "64b796d3cd12910199217142f1ad3ac3d4cb5d25",
+        "scope": "Focused source-pin refresh for the W02 unverified-registration lifecycle PostgreSQL store. Corrected action-count verification to include rows returned by the data-modifying INSERT CTE, because sibling CTE reads share a statement snapshot and cannot observe those newly inserted rows. Existing rows are still counted to preserve idempotent rescheduling. No production migration, remote DDL, deployment, reminder dispatch, or account deletion was performed.",
+        "result": "LIFECYCLE_SCHEDULE_COUNT_FIX_SOURCE_PIN_REFRESHED",
+        "formalGitHubReviewSubmissions": 0,
+        "findings": [],
+        "limitations": "Focused PostgreSQL statement-snapshot correction and source-pin refresh only; full exact-head PostgreSQL 18 rehearsal and CI remain required. Not an independent third-party review."
       }
     ],
     "scope": "Re-reviewed the D1-01 protected remote runner and registration runtime privilege repair for PR #2784. The approved contiguous W02 registration prefix now ends at order 855, which adds only the least-privilege registration DML grants migration after order 850. Order 860 legacy W01 envelope retirement remains explicitly excluded because production inspection found two existing IN_PROGRESS rows in auth_registration_envelopes. The new grants migration is independent of order 860 and depends only on the already-applied order 850 migration. The remote runner accepts only stop-after-order=855 and rejects 850 as an incomplete target and 860 as a destructive deferred migration. Runtime readiness requires verified INSERT/UPDATE and row-lock privileges plus absence of registration DELETE privileges. Production cutover remains unauthorized; remote DDL remains manually dispatched behind main-only, exact confirmation, AUTH-007 environment approval, TLS verification, advisory lock, exact checksums and postflight. The registration email-verification send-budget table also receives INSERT/UPDATE and the narrowly scoped DELETE required by its existing 30-day keyed-pseudonym retention task; DELETE remains denied on operations, risk decisions, global budgets and projection outbox. The shared runner's SQL effect parser explicitly recognizes GRANT ... ON TABLE targets as affected schema objects, allowing a grants-only migration while retaining the existing target-table existence checks and exact transaction/ledger safeguards. The effect parser strips SQL line/block comments before recognizing CREATE/ALTER/DROP/GRANT statements, and a regression test proves comment-only GRANT text cannot satisfy the table-effect gate. The combined W01/W02/W07/W08 local PostgreSQL 18 rehearsal now validates the complete 40-entry manifest; the production-applied prefix remains 38 entries through order 850 until the reviewed order-855 grants migration is applied. Focused corrective follow-up after production run 51571343467: preserved all three existing auth_registration_risk_decisions rows (all ALLOW, expired) without deletion; runner classifies the table as preserved-existing business state, tests require unchanged/nondecreasing row counts and fail closed on loss, and PostgreSQL 18 rehearsal provenance is bumped to runner 1.1.5. No production DDL/DML or Worker deployment.",
