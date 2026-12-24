@@ -1,6 +1,6 @@
 import type { Pool } from 'pg'
 
-import { resolveGlobalLayerPostgres } from './role-assignment-postgres.js'
+import { resolveGlobalLayerPostgres } from '../neon/role-assignment-postgres.js'
 
 const CANDIDATE_BATCH_SIZE = 50
 
