@@ -3,7 +3,7 @@
 - Repository: `wanghuinet/luckread`
 - Governing implementation: `docs/architecture/AUTH-REGISTRATION-DIRECT-TO-W02-CONTRACT.md`
 - This document simplifies project tracking to two user-facing phases. It does not waive any security, compatibility, evidence, or authorization requirement in the governing contract.
-- No production configuration, secret, database, Worker deployment, DNS, or traffic change is authorized by this document.
+- This document does not itself authorize production configuration, secret, database, Worker deployment, DNS, or traffic changes; each requires separate explicit authorization.
 
 ## Phase 1 — Retire the legacy registration mechanism and complete ownership cutover
 
@@ -167,3 +167,24 @@ Cloudflare's read-only version and deployment APIs, cross-checked against succes
 Both deployment workflows checked out their exact source SHA from protected `main`; W01's 23 deployment job steps and W02's 16 deployment steps completed successfully. The W01 provenance artifact explicitly records `deploymentScope=W01_ONLY`, Neon runtime, no production D1 bindings, and no database mutation. The W02 workflow deployed W02 only. The current repository `main` is `18a2e3f9ff512990fc66dd55952d9e6f4db17e38`; commits after the two deployed source SHAs in this registration closeout batch are documentation and focused test changes, not production runtime code changes.
 
 The read-only Cloudflare Worker architecture readback confirms the W01 `W02_AUTH` outgoing Service Binding and corresponding W02 incoming binding are present. This establishes deployed configuration and source provenance; it does **not** establish request-level production smoke, successful request rates, or live fault-injection/recovery behavior. No production setting, traffic, secret, database, or Worker was changed by this evidence update.
+
+
+## 2026-12-24 — W02 production deployment evidence
+
+- GitHub Actions run [51600302785](https://github.com/wanghuinet/luckread/actions/runs/51600302785) — `W02 Identity Authorization Deploy` — completed with conclusion `success`.
+- The workflow checked out the protected-main source commit `9284d723f4db61ae02c8645e3d50fb11cf3116bd`, passed all 16 deployment steps, and Wrangler reported: `Uploaded luckread-w02`; `Current Version ID: c0d1b735-548c-4b17-8167-5ef64ba9551a`.
+- Cloudflare read-only deployment/version inspection confirmed W02 version **78** (`c0d1b735-548c-4b17-8167-5ef64ba9551a`) is the latest deployment and receives **100%** of W02 traffic. Previous version 77 is no longer assigned traffic.
+- The deployed source contains the PR #2808 rollback ownership guard: exact email and username match, `PENDING_VERIFICATION`, `email_verified = false`, and no active session are required before deletion. A session row prevents rollback.
+- Cloudflare Workers Observability issue summary for service `luckread-w02` returned zero active issues and zero active occurrences at inspection time. This is only an issue-summary signal; it is not proof of zero request errors or full runtime health.
+- **Not claimed as verified:** a production request-level smoke test through W01→W02 after this deployment; production fault injection; full live registration replay/concurrency; or a real-account rollback test. Do not create or delete real user identities to prove rollback.
+- **Disposition:** W02 deployment and traffic promotion are VERIFIED. Post-deployment request-level runtime/regression acceptance remains OPEN and must use non-destructive checks or isolated synthetic identities.
+
+### Post-deployment route-surface inspection — 2026-12-24
+
+- Exact current-main source inspected: `workers/W02-identity/src/index.ts` and `workers/W02-identity/src/auth/registration-operation-route.ts`.
+- The W02 Worker fetch router contains no `/health` or `/ready` route. No guessed health URL is used as a production acceptance test.
+- The only registration execution dispatch found is `POST /internal/auth/registration/execute`; the handler independently requires hostname `luckread-w02.internal`, `X-LuckRead-Caller: W01`, and `X-LuckRead-Transport-Version: 1.0` before validating the request or touching registration persistence.
+- This endpoint is intended for the existing W01 `W02_AUTH` Service Binding. A direct public request is not a valid substitute for the W01→W02 path and is expected to fail the hostname/caller boundary.
+- Existing `registration-operation-route.test.ts` coverage includes rejection of non-W01 callers and non-internal hostnames, malformed DTOs, idempotent replay, Turnstile denial/unavailability, global-budget exhaustion/unavailability, and no identity materialization on rejected risk outcomes.
+- These source/unit-test findings do **not** establish post-deployment production request success, Worker-to-Worker transport health, production Neon availability, or end-to-end concurrency/fault-recovery acceptance. No production mutation or synthetic/real identity was created by this inspection.
+- **Next safe acceptance path:** use a separately approved, non-destructive W01→W02 diagnostic that exercises only an existing read-only capability, or a disposable isolated environment for full registration/fault-injection rehearsals. Do not expose the internal execute route or weaken its caller/hostname checks merely to create a public probe.
