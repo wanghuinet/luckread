@@ -971,7 +971,8 @@
         "workers/W02-identity/src/neon-postgres-migrations/0020_auth_unverified_registration_lifecycle.sql",
         "workers/W02-identity/src/neon/unverified-registration-lifecycle-postgres.ts",
         "workers/W02-identity/src/neon/unverified-registration-lifecycle-postgres.test.ts",
-        "workers/W02-identity/src/auth/better-auth.ts"
+        "workers/W02-identity/src/auth/better-auth.ts",
+        "workers/W02-identity/scripts/neon/unverified-registration-lifecycle-postgres-runtime-rehearsal.ts"
       ],
       "dependsOn": [
         "D1-01-W02-0018_RETIRE_LEGACY_W01_REGISTRATION_ENVELOPES"
