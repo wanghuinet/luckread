@@ -27,7 +27,7 @@ An identity is eligible only when all of the following are true at the time of e
 
 The 30-day clock starts at the original identity created_at; retries, resend attempts, reminder sends, username changes, and updated_at changes MUST NOT extend it. Use database time (UTC) for eligibility, not a client or Worker wall clock.
 
-The scheduled worker MUST re-check every predicate while holding a row lock (or equivalent concurrency-safe claim) immediately before deletion. A concurrent verification or activation wins: the cleanup MUST abort without deleting that identity.
+The scheduled worker MUST re-check every predicate while holding a row lock (or equivalent concurrency-safe claim) immediately before deletion, including a fresh effective-layer resolution against authoritative role assignments. A concurrent verification, activation, or grant that raises the effective layer to L2 or above wins: the cleanup MUST abort without deleting that identity.
 
 ## 3. Reminder schedule
 
@@ -54,6 +54,8 @@ After the 30-day eligibility boundary, W02 MUST permanently remove the unverifie
 
 The implementation MUST inventory actual foreign keys and dependent tables before defining delete order. It MUST not assume that deleting the Better Auth user automatically cascades to every W02-owned credential or identity table. Where a transaction can safely cover the operation, identity deletion and cleanup-journal completion MUST be atomic. Where provider constraints require multiple steps, use a durable, fenced deletion operation with explicit progress, retry, and reconciliation; never leave a credential usable after the identity is considered deleted.
 
+This lifecycle is limited to effective L0/L1 identities that have never activated. Under the canonical L1 permission scope, these identities have account-self-service access only; they do not have the L2 verified-user consume/interact/report permissions or L3 creator permissions required to create W03/W05 or other business-domain user content. Therefore this cleanup MUST NOT implement, invoke, or depend on cross-domain content deletion. W03/W05 posts, comments, messages, creator assets, social records, and other user-generated business data are outside this cleanup's write scope and are not expected to exist for an eligible identity. If a future authorization/schema change makes an L0/L1 pending identity capable of creating such data, treat that as a separate authorization invariant violation and block that candidate; do not expand this cleanup into cross-domain deletion.
+
 Do not delete or rewrite immutable security/audit evidence that must be retained by policy or law. Retained evidence MUST be minimized and pseudonymized; it MUST NOT retain raw passwords, verification tokens, session tokens, or unnecessary personal data.
 
 Do not delete content, creator, social, financial, subscription, moderation, or other cross-domain business records as a side effect of this registration cleanup. If any such dependency exists, block automatic hard deletion and route it to an explicit retention/disposition review. W01 remains a content system and is not an identity lifecycle authority.
@@ -72,6 +74,7 @@ Do not delete content, creator, social, financial, subscription, moderation, or 
 
 - W02/Better Auth remains the sole authority for identity, credentials, email verification, account state, and identity deletion.
 - ACTIVE and email_verified = true identities are categorically excluded.
+- Effective L2 and above identities are categorically excluded, regardless of email/account-state anomalies.
 - AUTH-015 user-requested deletion and its 15-day/30-day windows remain unchanged.
 - Existing verification send limits and anti-abuse controls remain enabled. Automatic reminders do not bypass them.
 - No new public registration endpoint or operator/test gateway is introduced.
@@ -93,7 +96,7 @@ Rollout order:
 ## 8. Required acceptance evidence
 
 - Boundary tests at 29 days 23:59:59, exactly 30 days, and after 30 days using database time.
-- Negative tests for verified users, ACTIVE users, non-pending states, legal holds, protected dependencies, missing/malformed timestamps, and concurrent verification.
+- Negative tests for verified users, ACTIVE users, effective L2-or-higher assignments, non-pending states, legal holds, unresolved/ambiguous authorization layers, missing/malformed timestamps, and concurrent verification.
 - Concurrency tests for overlapping Cron ticks and duplicate reminder/deletion claims.
 - Reminder tests for 24h/3d/7d timing, cancellation after verification, no sends after expiry, provider failures, bounded retry, and shared resend-budget enforcement.
 - PostgreSQL 18 integration tests for actual FK/delete order, credential erasure, transaction rollback, durable retries, and no orphaned W02 identity rows.
