@@ -31,10 +31,10 @@ async function createPendingUser(createdAt: Date): Promise<string> {
 }
 
 async function cleanup(): Promise<void> {
-  if (actionIds.length > 0) {
+  if (userIds.length > 0 || actionIds.length > 0) {
     await adminPool.query(
-      'DELETE FROM public.auth_unverified_registration_lifecycle_actions WHERE action_id = ANY($1::uuid[])',
-      [actionIds],
+      'DELETE FROM public.auth_unverified_registration_lifecycle_actions WHERE user_id = ANY($1::text[]) OR action_id = ANY($2::uuid[])',
+      [userIds, actionIds],
     )
   }
   if (userIds.length > 0) {
