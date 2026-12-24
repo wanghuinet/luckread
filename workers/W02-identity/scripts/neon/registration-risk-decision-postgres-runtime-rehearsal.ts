@@ -51,7 +51,7 @@ try {
   // Exactly one request may own generation 1; all other callers must observe
   // the committed operation as IN_PROGRESS, never create parallel operations.
   sameFingerprintRaceStarted = true
-  const sameFingerprintRace = await Promise.all(
+  const sameFingerprintRaceSettled = await Promise.allSettled(
     Array.from({ length: 12 }, () => store.reserve({
       operationId: randomUUID(),
       scope: 'ACCOUNT_REGISTRATION',
@@ -62,6 +62,10 @@ try {
       retentionHours: 24,
     })),
   )
+  const sameFingerprintRace = sameFingerprintRaceSettled.map((item) => {
+    if (item.status === 'rejected') throw item.reason
+    return item.value
+  })
   const sameFingerprintAcquired = sameFingerprintRace.filter((item) => item.kind === 'ACQUIRED')
   const sameFingerprintInProgress = sameFingerprintRace.filter((item) => item.kind === 'IN_PROGRESS')
   const sameFingerprintRaceRow = await pool.query<{ operation_id: string; lease_generation: string }>(
@@ -78,7 +82,7 @@ try {
   // The unique-index winner is nondeterministic, but exactly one payload may
   // acquire the key; every other payload must receive KEY_CONFLICT.
   conflictingFingerprintRaceStarted = true
-  const conflictingFingerprintRace = await Promise.all(
+  const conflictingFingerprintRaceSettled = await Promise.allSettled(
     Array.from({ length: 12 }, (_, index) => store.reserve({
       operationId: randomUUID(),
       scope: 'ACCOUNT_REGISTRATION',
@@ -89,6 +93,10 @@ try {
       retentionHours: 24,
     })),
   )
+  const conflictingFingerprintRace = conflictingFingerprintRaceSettled.map((item) => {
+    if (item.status === 'rejected') throw item.reason
+    return item.value
+  })
   const conflictingFingerprintAcquired = conflictingFingerprintRace.filter((item) => item.kind === 'ACQUIRED')
   const conflictingFingerprintRejected = conflictingFingerprintRace.filter((item) => item.kind === 'KEY_CONFLICT')
   const conflictingFingerprintRaceRow = await pool.query<{ operation_id: string; request_fingerprint: string }>(
