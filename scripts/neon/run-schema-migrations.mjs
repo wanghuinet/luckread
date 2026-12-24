@@ -14,7 +14,7 @@ const readJson = (path) => JSON.parse(readFileSync(resolve(repositoryRoot, path)
 const manifest = readJson('contracts/database/neon-d1-01-migration-manifest.v1.json')
 const ledgerContract = readJson('contracts/database/neon-schema-migration-ledger.v1.json')
 const ledgerSqlPath = 'scripts/neon/d1-01/0001_schema_migration_ledger.sql'
-const runnerVersion = 'd1-01-shared-runner/1.0.0'
+const runnerVersion = 'd1-01-shared-runner/1.1.0'
 
 export function validateLocalTarget(connectionString) {
   if (typeof connectionString !== 'string' || connectionString.length === 0) {
@@ -625,7 +625,7 @@ async function run() {
       if (!artifact) fail('SQL artifact is missing for ' + entry.migrationId)
       await client.query('BEGIN')
       try {
-        if (entry.order === 860) {
+        if (entry.order === 860 && remoteNeon) {
           // Hold an ACCESS EXCLUSIVE lock through the retirement DDL and ledger commit so
           // no writer can add/change rows between the aggregate preflight and DROP TABLE.
           await client.query('LOCK TABLE public.auth_registration_envelopes IN ACCESS EXCLUSIVE MODE')
