@@ -23,6 +23,10 @@ assert(
 )
 
 const pool = new Pool({ connectionString: databaseUrl, max: 12 })
+const sameFingerprintRaceKey = 'registration-same-fingerprint-race:' + randomUUID()
+const conflictingFingerprintRaceKey = 'registration-conflicting-fingerprint-race:' + randomUUID()
+let sameFingerprintRaceStarted = false
+let conflictingFingerprintRaceStarted = false
 const operationId = randomUUID()
 const deniedRetryOperationId = randomUUID()
 const ambiguousRetryOperationId = randomUUID()
@@ -41,6 +45,61 @@ let emailBudgetKey: string | undefined
 
 try {
   const store = createPostgresRegistrationOperationStore(pool)
+
+  // Real PostgreSQL unique-index contention: twelve independent pool clients
+  // reserve the same previously absent idempotency key with the same payload.
+  // Exactly one request may own generation 1; all other callers must observe
+  // the committed operation as IN_PROGRESS, never create parallel operations.
+  sameFingerprintRaceStarted = true
+  const sameFingerprintRace = await Promise.all(
+    Array.from({ length: 12 }, () => store.reserve({
+      operationId: randomUUID(),
+      scope: 'ACCOUNT_REGISTRATION',
+      endpoint: 'authRegister',
+      idempotencyKey: sameFingerprintRaceKey,
+      requestFingerprint: 'hmac-sha256:k1:' + '1'.repeat(64),
+      leaseSeconds: 90,
+      retentionHours: 24,
+    })),
+  )
+  const sameFingerprintAcquired = sameFingerprintRace.filter((item) => item.kind === 'ACQUIRED')
+  const sameFingerprintInProgress = sameFingerprintRace.filter((item) => item.kind === 'IN_PROGRESS')
+  const sameFingerprintRaceRow = await pool.query<{ operation_id: string; lease_generation: string }>(
+    'SELECT operation_id, lease_generation::text FROM auth_registration_operations WHERE idempotency_scope = $1 AND endpoint = $2 AND idempotency_key = $3',
+    ['ACCOUNT_REGISTRATION', 'authRegister', sameFingerprintRaceKey],
+  )
+  assert(
+    sameFingerprintAcquired.length === 1 && sameFingerprintInProgress.length === 11 &&
+    sameFingerprintRaceRow.rowCount === 1 && Number(sameFingerprintRaceRow.rows[0]?.lease_generation) === 1,
+    'same-fingerprint concurrent first reservations must create exactly one durable operation and one initial lease',
+  )
+
+  // Race different canonical payload fingerprints against a second absent key.
+  // The unique-index winner is nondeterministic, but exactly one payload may
+  // acquire the key; every other payload must receive KEY_CONFLICT.
+  conflictingFingerprintRaceStarted = true
+  const conflictingFingerprintRace = await Promise.all(
+    Array.from({ length: 12 }, (_, index) => store.reserve({
+      operationId: randomUUID(),
+      scope: 'ACCOUNT_REGISTRATION',
+      endpoint: 'authRegister',
+      idempotencyKey: conflictingFingerprintRaceKey,
+      requestFingerprint: 'hmac-sha256:k1:' + (index + 1).toString(16).padStart(64, '0'),
+      leaseSeconds: 90,
+      retentionHours: 24,
+    })),
+  )
+  const conflictingFingerprintAcquired = conflictingFingerprintRace.filter((item) => item.kind === 'ACQUIRED')
+  const conflictingFingerprintRejected = conflictingFingerprintRace.filter((item) => item.kind === 'KEY_CONFLICT')
+  const conflictingFingerprintRaceRow = await pool.query<{ operation_id: string; request_fingerprint: string }>(
+    'SELECT operation_id, request_fingerprint FROM auth_registration_operations WHERE idempotency_scope = $1 AND endpoint = $2 AND idempotency_key = $3',
+    ['ACCOUNT_REGISTRATION', 'authRegister', conflictingFingerprintRaceKey],
+  )
+  assert(
+    conflictingFingerprintAcquired.length === 1 && conflictingFingerprintRejected.length === 11 &&
+    conflictingFingerprintRaceRow.rowCount === 1,
+    'different-fingerprint concurrent first reservations must admit exactly one payload and reject eleven key conflicts',
+  )
   const reservation = await store.reserve({
     operationId,
     scope: 'ACCOUNT_REGISTRATION',
@@ -469,6 +528,14 @@ try {
 
   console.log(JSON.stringify({
     status: 'W02_REGISTRATION_RISK_DECISION_RUNTIME_REHEARSAL_PASS',
+    sameFingerprintRaceAttempts: sameFingerprintRace.length,
+    sameFingerprintRaceAcquired: sameFingerprintAcquired.length,
+    sameFingerprintRaceInProgress: sameFingerprintInProgress.length,
+    sameFingerprintRaceSingleRow: sameFingerprintRaceRow.rowCount === 1,
+    conflictingFingerprintRaceAttempts: conflictingFingerprintRace.length,
+    conflictingFingerprintRaceAcquired: conflictingFingerprintAcquired.length,
+    conflictingFingerprintRaceRejected: conflictingFingerprintRejected.length,
+    conflictingFingerprintRaceSingleRow: conflictingFingerprintRaceRow.rowCount === 1,
     operationId,
     generation: reservation.generation,
     durableDecisionCount: result.rowCount,
@@ -499,6 +566,12 @@ try {
     globalBudgetFinalRequestCount: Number(concurrentGlobalBudgetRows.rows.find((row) => row.budget_name === 'minute')?.request_count ?? 0),
   }))
 } finally {
+  if (sameFingerprintRaceStarted) {
+    await pool.query('DELETE FROM auth_registration_operations WHERE idempotency_scope = $1 AND endpoint = $2 AND idempotency_key = $3', ['ACCOUNT_REGISTRATION', 'authRegister', sameFingerprintRaceKey])
+  }
+  if (conflictingFingerprintRaceStarted) {
+    await pool.query('DELETE FROM auth_registration_operations WHERE idempotency_scope = $1 AND endpoint = $2 AND idempotency_key = $3', ['ACCOUNT_REGISTRATION', 'authRegister', conflictingFingerprintRaceKey])
+  }
   await pool.query("DELETE FROM auth_registration_global_budgets WHERE budget_name IN ('minute', 'hour', 'day')")
   if (emailBudgetKey) {
     await pool.query('DELETE FROM auth_email_verification_send_budgets WHERE email_key = $1', [emailBudgetKey])
