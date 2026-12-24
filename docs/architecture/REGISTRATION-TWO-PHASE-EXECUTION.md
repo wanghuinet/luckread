@@ -101,3 +101,29 @@ Repository search did not identify a separate independent H5 application or anot
 - Website `RegisterForm` currently creates a fresh `crypto.randomUUID()` idempotency key per submit. The W01 route validates the key and W02 owns durable idempotency. Do not change this client behavior as part of inventory-only work; any retry-semantics change needs its own compatibility tests.
 
 **Caller inventory disposition:** first-party App/Expo Web and W01 website H5 source callers are identified. Deployed build provenance and external/legacy client inventory remain OPEN. No caller was redirected, disabled, or removed in this documentation-only update.
+
+
+## Registration regression test inventory — verified test files
+
+The following test files and test names were confirmed by reading the current default-branch source (base `9077ddd8e654510e2403d72b3b7843c570bf63c2`). This is a test-inventory result, not a claim that these tests were executed in this work session.
+
+| Boundary | Test file | Existing coverage confirmed |
+|---|---|---|
+| W01 ingress mode | `workers/W01-payload/tests/int/registration-ingress-gate.int.spec.ts` | absent/disabled fail-closed; internal token; public mode explicit; both registration and resend share gate; production Wrangler public-mode assertion |
+| W01 registration adapter | `workers/W01-payload/tests/int/auth-registration-idempotency.int.spec.ts` | one W02 command path; no W01 identity/consent/idempotency persistence/Payload user writes; safe header allowlist; body/key/content-type limits; W02 response preservation |
+| W01 legacy boundary | `workers/W01-payload/tests/int/auth-registration-legacy-route-boundary.int.spec.ts` | raw Better Auth signup/resend closed; registration only via W01 ingress proxy |
+| W01 resend ingress | `workers/W01-payload/tests/int/auth-verification-resend.int.spec.ts` | W02 binding, cookie/internal-token stripping, account-enumeration privacy, malformed/oversized body rejection, upstream failure handling |
+| W01 ↔ W02 auth boundary | `workers/W01-payload/tests/int/auth-better-auth-boundary.int.spec.ts` | direct signup blocked; email verification path; login/session DTO and cookie/Bearer compatibility, logout/session regression |
+| W02 registration command | `workers/W02-identity/src/auth/registration-operation-route.test.ts` | fenced command, post-commit recovery, rate/global budgets, Turnstile success/failure/unavailable, internal caller/origin, DTO and policy validation, idempotent replay, same-key/different-payload conflict |
+| W02 operation persistence | `workers/W02-identity/src/neon/registration-operation-postgres.test.ts` | HMAC-only fingerprint, lease fencing, projection outbox claims/retry/dead-letter/replay, concurrent insert conflict re-read, expired-key rejection and failed-operation recovery |
+| W02 abuse budgets | `workers/W02-identity/src/neon/registration-global-budget-postgres.test.ts` | minute/hour/day counters in one transaction and budget rejection/failure paths |
+| W02 resend policy | `workers/W02-identity/src/auth/email-verification-send-budget.test.ts` and `workers/W02-identity/src/neon/email-verification-send-budget-postgres.test.ts` | per-email/IP edge budgets, durable cooldown/hour/day caps, generic exhausted response, fail-closed secret/limiter/IP/database behavior, atomic SQL and retention cleanup |
+| W02 fingerprint | `workers/W02-identity/src/auth/registration-fingerprint.test.ts` | canonical HMAC wire format, object-key canonicalization and payload matching |
+
+### Remaining evidence gaps (not presumed passed)
+
+1. These are predominantly unit/integration boundary tests. The inspected test inventory does not establish a true simultaneous two-request same-email/same-username race against a real Neon instance, nor a production-equivalent W01→W02 concurrent request test. The Postgres store test simulates an ON CONFLICT race and authoritative reread; that is useful but not equivalent to a real concurrent runtime rehearsal.
+2. No exact CI run against PR #2804's latest documentation commit was present at the time of inspection. Do not label the regression suite green until the exact PR HEAD required workflows finish successfully.
+3. No independent production runtime fault injection was performed for W02 restart, unknown Neon COMMIT, Resend outage/retry, Turnstile outage, or rate-limiter outage. Existing tests cover selected fail-closed branches, not every live infrastructure failure.
+4. User-confirmed manual registration, identity creation, email delivery, verification completion and resend PASS remain valid manual evidence; they do not replace automated concurrency/fault evidence.
+5. Before cutover, run the repository-defined W01 integration suite, W02 Vitest suite, App `test:auth-flow`, and the existing login/session/lifecycle regression suites using the repository's pinned Node/pnpm/Bun toolchain. Record exact commands, commit SHA, run URL, and results. Do not run production database rehearsal or change production config as a side effect of this documentation step.
