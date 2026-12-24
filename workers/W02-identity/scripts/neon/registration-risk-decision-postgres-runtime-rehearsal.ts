@@ -4,6 +4,7 @@ import {
   createPostgresRegistrationOperationStore,
   RegistrationOperationStoreError,
 } from '../../src/neon/registration-operation-postgres.js'
+import { createPostgresRegistrationRollbackStore, RegistrationRollbackStoreError } from '../../src/neon/registration-rollback-postgres.js'
 import { consumeEmailVerificationSendBudget } from '../../src/neon/email-verification-send-budget-postgres.js'
 import { consumeGlobalRegistrationBudget } from '../../src/neon/registration-global-budget-postgres.js'
 import { runRegistrationRecoveryProcessRehearsal } from './registration-recovery-process-postgres-runtime-rehearsal.js'
@@ -34,6 +35,10 @@ const quotaDeniedOperationId = randomUUID()
 const indeterminateOperationId = randomUUID()
 const identityRecoveryOperationId = randomUUID()
 const identityRecoveryUserId = 'w02-recovery-user-' + randomUUID()
+const emailRaceAddress = 'same-email-race-' + randomUUID() + '@example.invalid'
+const emailRaceUserIds = [randomUUID(), randomUUID()] as const
+const emailRaceUsernames = ['race-winner-a-' + randomUUID().slice(0, 8), 'race-winner-b-' + randomUUID().slice(0, 8)] as const
+let emailRaceStarted = false
 let identityRecoveryUserCreated = false
 let operationCreated = false
 let deniedRetryOperationCreated = false
@@ -533,6 +538,72 @@ try {
   assert(Number(emailBudgetRows.rows[0]?.day_send_count) === 1, 'denied resend must not increment daily spend')
   assert(!JSON.stringify(emailBudgetRows.rows[0]).includes(syntheticEmail), 'email budget table must not persist the raw email')
 
+  // Two independent PostgreSQL clients race to create different W02 identities
+  // for the same previously absent email, using distinct usernames and IDs.
+  // This isolates the database uniqueness boundary from idempotency-key races.
+  emailRaceStarted = true
+  const emailRaceAttempts = await Promise.allSettled(emailRaceUserIds.map((userId, index) =>
+    pool.query(
+      'INSERT INTO "user" (id, name, email, email_verified, username, account_state, created_at, updated_at) ' +
+      'VALUES ($1, $2, $3, FALSE, $4, $5, clock_timestamp(), clock_timestamp())',
+      [userId, 'REG-S2 email race rehearsal', emailRaceAddress, emailRaceUsernames[index], 'PENDING_VERIFICATION'],
+    ),
+  ))
+  const emailRaceWinners = emailRaceAttempts
+    .map((attempt, index) => ({ attempt, index }))
+    .filter((item) => item.attempt.status === 'fulfilled')
+  const emailRaceLosers = emailRaceAttempts
+    .map((attempt, index) => ({ attempt, index }))
+    .filter((item) => item.attempt.status === 'rejected')
+  assert(
+    emailRaceWinners.length === 1 && emailRaceLosers.length === 1 &&
+    emailRaceLosers[0]?.attempt.status === 'rejected' &&
+    (emailRaceLosers[0].attempt.reason as { code?: string })?.code === '23505',
+    'different identity IDs and usernames racing for one email must produce exactly one insert and one PostgreSQL unique violation',
+  )
+  const emailRaceWinnerIndex = emailRaceWinners[0]!.index
+  const emailRaceLoserIndex = emailRaceLosers[0]!.index
+  const emailRaceWinnerId = emailRaceUserIds[emailRaceWinnerIndex]!
+  const emailRaceLoserId = emailRaceUserIds[emailRaceLoserIndex]!
+  const emailRaceWinnerUsername = emailRaceUsernames[emailRaceWinnerIndex]!
+  const emailRaceLoserUsername = emailRaceUsernames[emailRaceLoserIndex]!
+  const rollbackStore = createPostgresRegistrationRollbackStore(pool)
+
+  // Cleanup for the losing, never-created ID must be a harmless no-op.
+  await rollbackStore.rollback({
+    userId: emailRaceLoserId,
+    email: emailRaceAddress,
+    username: emailRaceLoserUsername,
+  })
+
+  // A losing request cannot roll back the winner with mismatched ownership data.
+  let crossRequestRollbackFenced = false
+  try {
+    await rollbackStore.rollback({
+      userId: emailRaceWinnerId,
+      email: emailRaceAddress,
+      username: emailRaceLoserUsername,
+    })
+  } catch (error) {
+    if (error instanceof RegistrationRollbackStoreError && error.code === 'PRECONDITION_FAILED') {
+      crossRequestRollbackFenced = true
+    } else {
+      throw error
+    }
+  }
+  assert(crossRequestRollbackFenced, 'a losing request must not roll back the winning identity using mismatched ownership attributes')
+  const emailRaceSurvivor = await pool.query<{ id: string; email: string; username: string; account_state: string }>(
+    'SELECT id, email, username, account_state FROM "user" WHERE email = $1',
+    [emailRaceAddress],
+  )
+  assert(
+    emailRaceSurvivor.rowCount === 1 &&
+    emailRaceSurvivor.rows[0]?.id === emailRaceWinnerId &&
+    emailRaceSurvivor.rows[0]?.username === emailRaceWinnerUsername &&
+    emailRaceSurvivor.rows[0]?.account_state === 'PENDING_VERIFICATION',
+    'the winning pending identity must survive losing-request cleanup and a cross-request rollback attempt',
+  )
+
   const processRestartConsentRecovery = await runRegistrationRecoveryProcessRehearsal(databaseUrl)
 
   console.log(JSON.stringify({
@@ -545,6 +616,11 @@ try {
     conflictingFingerprintRaceAcquired: conflictingFingerprintAcquired.length,
     conflictingFingerprintRaceRejected: conflictingFingerprintRejected.length,
     conflictingFingerprintRaceSingleRow: conflictingFingerprintRaceRow.rowCount === 1,
+    emailRaceAttempts: emailRaceAttempts.length,
+    emailRaceWinnerCount: emailRaceWinners.length,
+    emailRaceUniqueConflictCount: emailRaceLosers.length,
+    emailRaceCrossRequestRollbackFenced: crossRequestRollbackFenced,
+    emailRaceWinningIdentityPreserved: emailRaceSurvivor.rowCount === 1,
     operationId,
     generation: reservation.generation,
     durableDecisionCount: result.rowCount,
@@ -575,6 +651,9 @@ try {
     globalBudgetFinalRequestCount: Number(concurrentGlobalBudgetRows.rows.find((row) => row.budget_name === 'minute')?.request_count ?? 0),
   }))
 } finally {
+  if (emailRaceStarted) {
+    await pool.query('DELETE FROM "user" WHERE id = ANY($1::text[])', [emailRaceUserIds])
+  }
   if (sameFingerprintRaceStarted) {
     await pool.query('DELETE FROM auth_registration_operations WHERE idempotency_scope = $1 AND endpoint = $2 AND idempotency_key = $3', ['ACCOUNT_REGISTRATION', 'authRegister', sameFingerprintRaceKey])
   }
