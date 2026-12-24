@@ -32,7 +32,7 @@ describe('unverified registration lifecycle dry run', () => {
   })
 
   it('uses database time and counts only authoritative L0/L1 layers without exposing identities', async () => {
-    const query = vi.fn(async (sql: string) => {
+    const query = vi.fn(async (sql: string, params?: unknown[]) => {
       if (sql.includes('SELECT NOW()')) {
         return { rows: [{ databaseNow: new Date('2026-12-24T00:00:00.000Z') }] }
       }
@@ -46,7 +46,7 @@ describe('unverified registration lifecycle dry run', () => {
         }
       }
       if (sql.includes('FROM role_assignments')) {
-        const subjectId = (arguments[1] as unknown[] | undefined)?.[0]
+        const subjectId = params?.[0]
         const roleId = subjectId === 'pending-l1' ? 'user'
           : subjectId === 'pending-l2' ? 'verified_user'
             : null
