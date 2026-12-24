@@ -65,7 +65,7 @@ describe('W02 single-RPC registration identity preparation', () => {
     expect(store.confirmIdentity).toHaveBeenCalledTimes(1)
   })
 
-  it('reuses a matching pending identity only after Better Auth proves the password', async () => {
+  it('reuses an existing pending identity after password proof even when the retry username differs', async () => {
     const existing = identity()
     const store = storeFixture({ identityById: null, identityByEmail: existing })
     store.findIdentityByEmail.mockResolvedValue(existing)
@@ -82,7 +82,7 @@ describe('W02 single-RPC registration identity preparation', () => {
 
     const result = await prepareRegistrationIdentity({
       request: request(),
-      body: input,
+      body: { ...input, username: 'differentname123' },
       authHandler,
       store,
     })
