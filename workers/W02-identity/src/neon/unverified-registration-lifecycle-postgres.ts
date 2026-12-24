@@ -81,10 +81,15 @@ export async function cancelUnverifiedRegistrationLifecycleActionsPostgres(pool:
 /** Atomic bounded claim; expired leases are reclaimed with a new fencing generation. */
 export async function claimDueUnverifiedRegistrationLifecycleActionsPostgres(
   pool: Pool,
-  input: { limit?: number; leaseSeconds?: number } = {},
+  input: { limit?: number; leaseSeconds?: number; actionKinds?: readonly UnverifiedRegistrationActionKind[] } = {},
 ): Promise<UnverifiedRegistrationAction[]> {
   const limit = input.limit ?? 25
   const leaseSeconds = input.leaseSeconds ?? 300
+  const actionKinds = input.actionKinds
+  const allowedKinds: readonly UnverifiedRegistrationActionKind[] = ['REMINDER_24H', 'REMINDER_3D', 'REMINDER_7D', 'EXPIRE_30D']
+  if (actionKinds && (actionKinds.length < 1 || actionKinds.some((kind) => !allowedKinds.includes(kind)))) {
+    throw new UnverifiedRegistrationLifecycleStoreError('INVALID_INPUT', 'claim action kinds are invalid')
+  }
   if (!Number.isInteger(limit) || limit < 1 || limit > 50 || !Number.isInteger(leaseSeconds) || leaseSeconds < 30 || leaseSeconds > 900) {
     throw new UnverifiedRegistrationLifecycleStoreError('INVALID_INPUT', 'claim bounds are invalid')
   }
@@ -109,7 +114,7 @@ export async function claimDueUnverifiedRegistrationLifecycleActionsPostgres(
       ' a.claim_generation AS "claimGeneration", a.claim_token AS "claimToken", a.lease_expires_at AS "leaseExpiresAt",' +
       ' a.attempt_count AS "attemptCount", a.due_at AS "dueAt"' +
       ' ) SELECT * FROM claimed ORDER BY "dueAt", "actionId"',
-      [limit, leaseSeconds],
+      [limit, leaseSeconds, actionKinds ? [...actionKinds] : null],
     )
     const rows = result.rows.map((row) => ({ ...row, claimGeneration: Number(row.claimGeneration) }))
     if (rows.some((row) => !Number.isSafeInteger(row.claimGeneration) || row.claimGeneration < 1)) {
