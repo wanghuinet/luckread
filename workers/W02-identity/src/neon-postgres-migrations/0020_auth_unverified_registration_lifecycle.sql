@@ -35,8 +35,8 @@ COMMENT ON TABLE public.auth_unverified_registration_lifecycle_actions IS
 GRANT SELECT, INSERT, UPDATE ON TABLE public.auth_unverified_registration_lifecycle_actions TO luckread_runtime;
 REVOKE DELETE ON TABLE public.auth_unverified_registration_lifecycle_actions FROM luckread_runtime;
 
--- Lifecycle scheduling may inspect only the canonical identity fields needed to
--- establish pending/unverified eligibility and derive due_at from immutable created_at.
+-- The dispatcher may read the canonical recipient only at send time, alongside
+-- eligibility fields and immutable created_at. No email is copied into lifecycle rows.
 -- Do not grant table-wide SELECT on Better Auth's user table.
 GRANT SELECT (id, email, created_at, account_state, email_verified)
   ON TABLE public."user" TO luckread_runtime;
