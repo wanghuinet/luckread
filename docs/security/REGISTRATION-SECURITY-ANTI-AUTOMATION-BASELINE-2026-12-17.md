@@ -1,3 +1,8 @@
+> **历史基线 / 已被当前注册架构取代（2026-12-24 校正）**  
+> 本文描述的 W01 registration envelope/persistence、W01 Payload profile projection、W01 → W02 `/prepare` RPC 以及旧版 Better Auth/Worker 版本均属于 2026-12-17 历史状态，不代表当前实现。当前以 W02 Better Auth 为唯一身份权威、W02 注册执行器为唯一注册流程 authority；W01 仅做受限入口转发并关联 author ID。当前安全控制、调用路径、运行版本及验收状态以 `AUTH-REGISTRATION-DIRECT-TO-W02-CONTRACT.md` 和 `REGISTRATION-TWO-PHASE-EXECUTION.md` 为准。本文保留为历史安全基线，不应作为当前实现或发布阻塞项的依据。
+
+---
+
 # Luckread Registration Security & Anti-Automation Hardening — Stage 0 Baseline
 
 Date: 2026-12-17  
