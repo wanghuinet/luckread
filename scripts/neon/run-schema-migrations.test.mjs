@@ -77,6 +77,10 @@ test('allows local prefix rehearsal and only the reviewed remote registration pr
     resolveLocalStopAfterOrder(['--remote-neon', '--stop-after-order=860'], false, registrationEntries, true),
     { order: 860, count: 10 },
   )
+  assert.deepEqual(
+    resolveLocalStopAfterOrder(['--remote-neon', '--stop-after-order=870'], false, registrationEntries, true),
+    { order: 870, count: 11 },
+  )
 })
 test('requires distinct exact confirmations for order 855, order 860 and lifecycle order 870', () => {
   assert.equal(assertRemoteApplyConfirmation({ order: 855 }, 'APPLY_REVIEWED_SCHEMA_D1_01_REGISTRATION_LUCKREAD'), true)
