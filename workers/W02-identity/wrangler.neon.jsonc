@@ -16,6 +16,16 @@
     "REGISTRATION_GLOBAL_BUDGET_PER_HOUR": "1000",
     "REGISTRATION_GLOBAL_BUDGET_PER_DAY": "5000"
   },
+  "observability": {
+    // W02 receives Better Auth verification/reset tokens in query parameters.
+    "redact_query_string": true,
+    "enabled": true,
+    "logs": {
+      "enabled": true,
+      "invocation_logs": true,
+      "head_sampling_rate": 1
+    }
+  },
   "ratelimits": [
     {
       "name": "AUTH_SESSION_READ_LIMITER",
