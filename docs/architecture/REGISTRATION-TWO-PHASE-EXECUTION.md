@@ -76,3 +76,28 @@ Source review of the current main commit `9077ddd8e654510e2403d72b3b7843c570bf63
 - The App source callers are identifiable: `app/app/register.tsx`, `app/app/verify-email.tsx`, `app/app/login.tsx` via `app/lib/auth-flow-api.ts`. This is not a complete H5/Web/external deployed-client inventory; deployed build versions and external callers remain unknown.
 
 **Safety disposition:** Keep the current production ingress mode unchanged. The three manual test groups above are accepted as user-confirmed PASS; no secret, site key, Worker configuration, deployment, traffic, or database change is authorized by this source reconciliation. Continue with the remaining automated compatibility, external-caller inventory, regression, and rollback evidence.
+
+
+## Caller inventory — repository evidence
+
+The default-branch source at `9077ddd8e654510e2403d72b3b7843c570bf63c2` exposes two first-party browser/client surfaces, both using the same canonical W01 ingress:
+
+| Surface | Caller | Registration request | Verification resend | Disposition |
+|---|---|---|---|---|
+| Expo app (native + Expo Web shared source) | `app/app/register.tsx` via `app/lib/auth-flow-api.ts#registerWithEmail` | `POST /auth/register` with idempotency key and Turnstile token | `POST /auth/verification/send` via `requestEmailVerification` | Source path confirmed; deployed native/Web build provenance still not established |
+| W01 website H5 | `workers/W01-payload/src/app/(frontend)/register/RegisterForm.tsx` at `/register` | `POST /api/v1/auth/register` with idempotency key and Turnstile token | `POST /api/v1/auth/verification/send` | Source path confirmed; user has manually confirmed the registration and mail flows pass |
+
+Both registration endpoints resolve to `workers/W01-payload/src/app/auth/register/route.ts`, which forwards the bounded request to W02 `POST /internal/auth/registration/execute`. Both resend paths reach W01's dedicated verification-send route; W02 owns the email-send budget and Better Auth provider call. Email completion uses W01 `GET /api/v1/auth/verification/complete` and W02's private Better Auth verification handler.
+
+The W01 generic Better Auth catch-all has an empty public endpoint allowlist and explicitly rejects raw `sign-up/email` and `send-verification-email`; this prevents a second browser registration/resend authority through the generic proxy.
+
+Repository search did not identify a separate independent H5 application or another active production caller for the retired W02 prepare/recover-existing HTTP routes. This is a **repository-source finding only**, not proof about external integrations, old installed app versions, cached web bundles, third-party clients, or clients outside the indexed repository. Those remain an external/deployed caller evidence gap. The older Gate-A inventory and historical stage YAML contain pre-cutover flow descriptions; treat them as historical snapshots, not current route truth.
+
+### Regression scope derived from the caller inventory
+
+- App shared API tests: `app/tests/auth-flow-api.test.mjs`.
+- W01 ingress and resend boundary tests: `workers/W01-payload/tests/int/auth-registration-legacy-route-boundary.int.spec.ts`, `workers/W01-payload/tests/int/auth-registration-idempotency.int.spec.ts`, `workers/W01-payload/tests/int/auth-verification-resend.int.spec.ts`.
+- W02 registration authority and email budget tests: `workers/W02-identity/src/auth/registration-operation-route.test.ts` (if present in the checked-out source), registration operation/consent/fingerprint tests, and email verification send-budget tests.
+- Website `RegisterForm` currently creates a fresh `crypto.randomUUID()` idempotency key per submit. The W01 route validates the key and W02 owns durable idempotency. Do not change this client behavior as part of inventory-only work; any retry-semantics change needs its own compatibility tests.
+
+**Caller inventory disposition:** first-party App/Expo Web and W01 website H5 source callers are identified. Deployed build provenance and external/legacy client inventory remain OPEN. No caller was redirected, disabled, or removed in this documentation-only update.
