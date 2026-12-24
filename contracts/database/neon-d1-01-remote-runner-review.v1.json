@@ -59,7 +59,7 @@
       },
       {
         "path": "contracts/database/neon-d1-01-migration-manifest.v1.json",
-        "gitBlobSha1": "0f8761f6dec98b2f0a8cdaf3aca247018437884e"
+        "gitBlobSha1": "b2ed0bc8c173c110eb9fe2f57f174b95a14dd8a1"
       },
       {
         "path": "contracts/database/neon-d1-01-schema-sources.v1.json",
@@ -443,7 +443,7 @@
       },
       {
         "path": "workers/W02-identity/src/neon-postgres-migrations/0020_auth_unverified_registration_lifecycle.sql",
-        "gitBlobSha1": "af1691ab7f9ecc6147d88cf8861b93adbd6bb2b6"
+        "gitBlobSha1": "d77dbda4b308f60cfcb7dc18f6a86f874da0ed89"
       },
       {
         "path": "workers/W02-identity/scripts/neon/unverified-registration-lifecycle-postgres-runtime-rehearsal.ts",
@@ -1083,6 +1083,17 @@
       "formalGitHubReviewSubmissions": 0,
       "findings": [],
       "limitations": "Focused GPT-6 code-path review and source-pin refresh only; not an independent third-party review or formal GitHub APPROVE. Exact-head CI and PostgreSQL 18 rehearsal remain required. No remote Neon DDL or production mutation is authorized."
+    },
+    {
+      "reviewedAt": "2026-12-25",
+      "reviewer": "GPT-6",
+      "reviewedPullRequestNumber": 0,
+      "reviewedPullRequestHeadSha": "PENDING",
+      "scope": "The W02 order-870 lifecycle migration adds only column-level SELECT on Better Auth user.email so the scheduled reminder dispatcher can resolve the canonical recipient at send time. The D1-01 manifest sourcePaths now include the reminder dispatcher, shared recipient-budget adapter, Resend adapter, and W02 scheduled entrypoint. The lifecycle action table still stores opaque user IDs and action metadata only; no email, verification URL, or token is persisted. Production migration and reminder feature gate remain disabled.",
+      "result": "LIFECYCLE_REMINDER_RUNTIME_SOURCES_REGISTERED_PENDING_EXACT_HEAD_CI",
+      "formalGitHubReviewSubmissions": 0,
+      "findings": [],
+      "limitations": "Focused source-pin refresh, not an independent third-party review. Exact-head CI, migration rehearsal, and Worker runtime acceptance remain required. No production DDL, email delivery, or deployment performed."
     }
   ]
 }
