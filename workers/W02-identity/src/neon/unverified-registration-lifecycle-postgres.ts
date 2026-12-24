@@ -90,10 +90,14 @@ export async function claimDueUnverifiedRegistrationLifecycleActionsPostgres(
   }
   try {
     const result = await pool.query<UnverifiedRegistrationAction>(
-      'WITH candidates AS (' +
+      'WITH exhausted AS (' +
+      ' UPDATE public.auth_unverified_registration_lifecycle_actions SET status = \'DEAD\', dead_at = clock_timestamp(),' +
+      ' updated_at = clock_timestamp(), claim_token = NULL, lease_expires_at = NULL' +
+      ' WHERE status = \'CLAIMED\' AND lease_expires_at <= clock_timestamp() AND attempt_count >= 12 RETURNING action_id' +
+      ' ), candidates AS (' +
       ' SELECT action_id FROM public.auth_unverified_registration_lifecycle_actions' +
-      ' WHERE (status = \'SCHEDULED\' AND due_at <= clock_timestamp() AND next_attempt_at <= clock_timestamp())' +
-      ' OR (status = \'CLAIMED\' AND lease_expires_at <= clock_timestamp())' +
+      ' WHERE (status = \'SCHEDULED\' AND due_at <= clock_timestamp() AND next_attempt_at <= clock_timestamp() AND attempt_count < 12)' +
+      ' OR (status = \'CLAIMED\' AND lease_expires_at <= clock_timestamp() AND attempt_count < 12)' +
       ' ORDER BY next_attempt_at ASC, due_at ASC, action_id ASC LIMIT $1 FOR UPDATE SKIP LOCKED' +
       ' ), claimed AS (' +
       ' UPDATE public.auth_unverified_registration_lifecycle_actions a' +
@@ -151,7 +155,9 @@ export async function retryClaimedUnverifiedRegistrationLifecycleActionPostgres(
   try {
     const result = await pool.query(
       'UPDATE public.auth_unverified_registration_lifecycle_actions ' +
-      'SET status = \'SCHEDULED\', next_attempt_at = clock_timestamp() + ($4 * INTERVAL \'1 second\'),' +
+      'SET status = CASE WHEN attempt_count >= 12 THEN \'DEAD\' ELSE \'SCHEDULED\' END,' +
+      ' dead_at = CASE WHEN attempt_count >= 12 THEN clock_timestamp() ELSE NULL END,' +
+      ' next_attempt_at = CASE WHEN attempt_count >= 12 THEN next_attempt_at ELSE clock_timestamp() + ($4 * INTERVAL \'1 second\') END,' +
       ' last_error_code = $5, updated_at = clock_timestamp(), claim_token = NULL, lease_expires_at = NULL ' +
       'WHERE action_id = $1 AND status = \'CLAIMED\' AND claim_token = $2 AND claim_generation = $3',
       [input.actionId, input.claimToken, input.claimGeneration, input.delaySeconds, input.errorCode],
