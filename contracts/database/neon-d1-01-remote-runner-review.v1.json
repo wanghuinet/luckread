@@ -14,9 +14,9 @@
   },
   "review": {
     "reviewer": "GPT-6",
-    "reviewType": "GPT-6 code-path audit plus current-SHA CI evidence reconciliation",
+    "reviewType": "GPT-6 code-path audit plus exact order-860 preflight/lock/postflight review and current-SHA CI evidence reconciliation",
     "reviewedAt": "2026-12-24",
-    "reviewedMainSha": "ae1e039263ebdda0180382861cbbaa1b92188aaa",
+    "reviewedMainSha": "67a602f7771922dee86ef09845d85c0db0fc00b7",
     "implementationMergeSha": "37f19bf7e8bded795e2a8996639bb6ea8dbc5a49",
     "postflightTargetFixMergeSha": "279549700211df85c0eaf92ceb488122722e2f31",
     "result": "NO_BLOCKING_FINDINGS",
@@ -31,7 +31,7 @@
       },
       {
         "path": ".github/workflows/neon-d1-01-reviewed-remote-schema-apply.yml",
-        "gitBlobSha1": "6cbd505881f37c6c5815579937233fe8b5e7a028"
+        "gitBlobSha1": "773eecd4f19809a377d3287001ffeeb501131513"
       },
       {
         "path": ".github/workflows/neon-d1-01-w02-better-auth-schema.yml",
@@ -59,7 +59,7 @@
       },
       {
         "path": "contracts/database/neon-d1-01-migration-manifest.v1.json",
-        "gitBlobSha1": "e080201c1d2ed3856561111aedf59916ea432dc1"
+        "gitBlobSha1": "152b210a4e190c030894a064afcefb45221681b4"
       },
       {
         "path": "contracts/database/neon-d1-01-schema-sources.v1.json",
@@ -135,7 +135,7 @@
       },
       {
         "path": "scripts/neon/assert-d1-01-schema-apply-admission.mjs",
-        "gitBlobSha1": "6a13e0cc8979a1dc598cb12309e9849765d40b40"
+        "gitBlobSha1": "f69b6f3c21f0e1fa37d6b01f573bd50e2f341e26"
       },
       {
         "path": "scripts/neon/d1-01-migration-manifest.mjs",
@@ -167,11 +167,11 @@
       },
       {
         "path": "scripts/neon/run-schema-migrations.mjs",
-        "gitBlobSha1": "b747f794f24c53934f633b0dfc84be4a21f526cb"
+        "gitBlobSha1": "bc36e5ff47044597df4d257bcdf8ada0ac17892e"
       },
       {
         "path": "scripts/neon/run-schema-migrations.test.mjs",
-        "gitBlobSha1": "0c196b66c984b30415899a4166d85c432d0cefcf"
+        "gitBlobSha1": "862c1e2137d06cfd821ac1eb19aae9bb72d8a44d"
       },
       {
         "path": "scripts/neon/verify-d1-01-schema-sources.mjs",
