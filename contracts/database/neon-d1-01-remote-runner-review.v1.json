@@ -15,8 +15,8 @@
   "review": {
     "reviewer": "GPT-6",
     "reviewType": "GPT-6 code-path audit plus current-SHA CI evidence reconciliation",
-    "reviewedAt": "2026-12-24",
-    "reviewedMainSha": "7408e0bc1d12d3fcf9943a7dc168b9169785f617",
+    "reviewedAt": "2026-12-25",
+    "reviewedMainSha": "c5c15ccc9dfbf2ba6dd030e0b011e27dbdb1f8f1",
     "implementationMergeSha": "37f19bf7e8bded795e2a8996639bb6ea8dbc5a49",
     "postflightTargetFixMergeSha": "279549700211df85c0eaf92ceb488122722e2f31",
     "result": "NO_BLOCKING_FINDINGS",
@@ -59,7 +59,7 @@
       },
       {
         "path": "contracts/database/neon-d1-01-migration-manifest.v1.json",
-        "gitBlobSha1": "152b210a4e190c030894a064afcefb45221681b4"
+        "gitBlobSha1": "041c499f30f7a3641391795da1fae4407871fc1a"
       },
       {
         "path": "contracts/database/neon-d1-01-schema-sources.v1.json",
@@ -127,11 +127,11 @@
       },
       {
         "path": "scripts/neon/assert-d1-01-runtime-schema-ready.mjs",
-        "gitBlobSha1": "44b6d75c61a03dac845fda15f88ca76f81703fd4"
+        "gitBlobSha1": "e0201ee1f7b0ef0ea6ec0621a835afaacd105bb7"
       },
       {
         "path": "scripts/neon/assert-d1-01-runtime-schema-ready.test.mjs",
-        "gitBlobSha1": "89bbfcac162d3ba99ab0c86f0e57764df0fc9d1f"
+        "gitBlobSha1": "ee04d5d676681f2514251f0137e08d999726921f"
       },
       {
         "path": "scripts/neon/assert-d1-01-schema-apply-admission.mjs",
@@ -440,6 +440,10 @@
       {
         "path": "workers/W02-identity/src/auth/email-verification-send-budget-retention.ts",
         "gitBlobSha1": "7c2736f7c601e0df473581538f750004b1ac4743"
+      },
+      {
+        "path": "workers/W02-identity/src/neon-postgres-migrations/0020_auth_unverified_registration_lifecycle.sql",
+        "gitBlobSha1": "3520bf5cfc75cf2c896c3262e02208578b53f9ea"
       }
     ],
     "controlsChecked": [
@@ -507,7 +511,8 @@
       "PR #2784 current-head CI and disposable PostgreSQL 18 rehearsals must pass before merge; production migration remains unexecuted.",
       "The production runtime role currently lacks email verification budget DML and retention privileges as well as registration operation-store DML; order 855 must be applied and all grants verified before registration retest.",
       "PR #2818 source refresh reviewed the W01 deploy preflight/post-deploy readback and the W02 deploy/validation Wrangler 4.128.0 pins; D1-01 schema runner, manifest, remote-apply authorization and database artifacts are unchanged.",
-      "This source-pin refresh performs no production Worker deployment and no remote Neon DDL; those remain separately authorized operations."
+      "This source-pin refresh performs no production Worker deployment and no remote Neon DDL; those remain separately authorized operations.",
+      "The lifecycle order-870 migration is reviewed as append-only after the live-verified order-860 prefix; the temporary Neon branch rehearsal was discarded and production DDL remains unapplied."
     ],
     "formalGitHubReviewSubmissions": 0,
     "followUpReview": {
