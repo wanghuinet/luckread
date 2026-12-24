@@ -309,3 +309,36 @@ This section supersedes the 2026-12-23 controlled-deployment snapshot above wher
 - No production configuration, secret, Worker, deployment, traffic, DNS, or database mutation was performed as part of this readback.
 
 **Current disposition:** retain the deployed public browser ingress unchanged. Do not report the internal token as a prerequisite for ordinary browser registration. Continue the remaining external/deployed caller inventory, automated concurrency/fault evidence, full regression and rollback proof before declaring the old-mechanism ownership-cutover phase complete or authorizing the V1 security release.
+
+
+## Current-main source reconciliation — 2026-12-24 (supersedes conflicting earlier source snapshots)
+
+Audited against exact default-branch commit `14543226ba9c5c0d8bef8b2f90f8f387752356fb` after PR #2808. This section supersedes earlier statements in this file wherever they conflict with the current-main source. Historical entries remain immutable evidence of what was true at their recorded date.
+
+### W01 legacy helper exports
+
+- Current `workers/W01-payload/src/auth/w02-session-client.ts` was fetched from `main` and contains **none** of `prepareRegistrationIdentity`, `recoverExistingRegistrationIdentity`, `/internal/auth/registration/prepare`, or `/internal/auth/registration/recover-existing`.
+- The W01 module continues to provide the shared W02 Service Binding client used by unrelated authentication/account operations. It must not be deleted as a whole.
+- Earlier rows in this traceability file that describe those W01 helper exports as still present are stale and superseded by this exact-main check.
+- W02's private `prepareRegistrationIdentity` implementation remains in `workers/W02-identity/src/auth/registration-prepare.ts`, called by the canonical `POST /internal/auth/registration/execute` coordinator. This is an internal Better Auth identity materializer, not a retired W01 helper or a legacy HTTP route.
+
+### Consent ownership crosswalk
+
+- The current decision `docs/architecture/AUTH-REGISTRATION-CONSENT-OWNERSHIP-DECISION.md` explicitly assigns W02 sole logical authority/writer for registration consent and W02 forward migration stewardship for future registration-consent schema changes.
+- W01's D1-01 order 760 remains immutable historical migration provenance; it is not current runtime ownership. Physical PostgreSQL ownership remains `neondb_owner`, while the shared `luckread_runtime` principal does not enforce per-Worker isolation.
+- Therefore the earlier statement that logical owner versus migration-steward assignment has no decision is superseded. The **decision is documented**; operational database-principal isolation, deployed/external reader inventory, and lifecycle/retention enforcement remain separate unverified controls. Keep `public.consents`; do not recreate, move, or delete it.
+
+### W02 durable recovery evidence boundary
+
+- Current canonical W02 route invokes the fenced registration operation coordinator, Better Auth identity materializer, W02 consent writer, and base-role assignment.
+- Existing coordinator/PostgreSQL tests cover lease fencing, idempotent replay, operation recovery, identity journal preservation, consent retry after uncertain acknowledgement, and projection outbox retry/dead-letter behavior.
+- The repository's PostgreSQL 18 process-restart rehearsal exercises a lost client COMMIT acknowledgement after consent commit, then starts a second process and recovers the same journaled identity under a later lease generation, asserting exactly one identity and one consent row. This is controlled local PostgreSQL evidence, not production Neon/network-failure proof.
+- The present evidence does **not** establish all production-equivalent races and infrastructure faults: simultaneous same-key/same-fingerprint requests; same-key/different-payload concurrent conflict; same-email/different-key unique-identity race; W01-to-W02 concurrent ingress; and live provider/Turnstile/limiter/network failure recovery still need explicit evidence.
+
+### Current disposition
+
+- Source ownership cutover: W01 registration persistence and obsolete W02 HTTP routes are retired; W01 is the bounded ingress adapter; W02/Better Auth is the sole registration identity authority.
+- REG-S5 stable author-ID linkage remains VERIFIED; do not reopen it because historical compatibility schemas or unrelated W01 auth-client exports remain.
+- REG-S1/S2 ownership and recovery evidence is **partially verified**, not globally complete: the consent ownership decision exists, but deployed/external readers and database-principal isolation remain open, and the listed concurrency/fault gaps remain.
+- This source reconciliation does not prove the currently active Worker versions correspond to this exact source SHA. The prior deployment snapshot in the two-phase execution record is dated 2026-12-24 and must not be treated as current deployment evidence without a fresh read-only version/source-parity check.
+- No production config, secret, binding, database, Worker, deployment, DNS, or traffic mutation is authorized or performed by this reconciliation.
