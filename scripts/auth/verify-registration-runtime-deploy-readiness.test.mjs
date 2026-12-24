@@ -101,6 +101,10 @@ test('checked-in production Wrangler configs match the explicitly approved regis
   const policy = JSON.parse(fs.readFileSync(new URL('../../artifacts/mapping-0/priv004-production-policy-instance-2026-09-27.json', import.meta.url), 'utf8'))
   assert.equal(w01.name, 'luckread-w01-payload')
   assert.equal(w01.vars?.REGISTRATION_INGRESS_MODE, 'public')
+  assert.equal(w01.observability?.redact_query_string, true, 'W01 must redact query strings on token-bearing verification URLs')
+  assert.equal(w02.observability?.redact_query_string, true, 'W02 must redact query strings on internal Better Auth verification/reset URLs')
+  assert.equal(w02.observability?.logs?.enabled, true, 'W02 security logs must remain enabled')
+  assert.equal(w02.observability?.logs?.invocation_logs, true, 'W02 invocation logs must remain enabled')
   const result = evaluateApprovedRegistrationBudget({
     w02Config: w02,
     deployedSettings: approvedBudgetBindings,

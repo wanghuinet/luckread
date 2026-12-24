@@ -151,5 +151,20 @@ jobs:
           CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
         run: npx --yes wrangler@4.116.0 deploy --config wrangler.neon.jsonc
+      - name: Verify deployed W02 query-string redaction without reading secrets
+        env:
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+        run: |
+          node --input-type=module <<'NODE'
+          const url = `https://api.cloudflare.com/client/v4/accounts/${process.env.CLOUDFLARE_ACCOUNT_ID}/workers/scripts/luckread-w02/settings`
+          const response = await fetch(url, { headers: { Authorization: `Bearer ${process.env.CLOUDFLARE_API_TOKEN}` } })
+          if (!response.ok) throw new Error(`W02 settings readback failed (HTTP ${response.status})`)
+          const payload = await response.json()
+          if (payload?.success !== true || payload?.result?.observability?.redact_query_string !== true) {
+            throw new Error('W02 deployed Worker must redact query strings in logs and traces')
+          }
+          console.log('W02_QUERY_STRING_REDACTION=VERIFIED; SECRET_VALUES_READ=false')
+          NODE
 
 # Workflow dispatch index refresh: no runtime or architecture change.

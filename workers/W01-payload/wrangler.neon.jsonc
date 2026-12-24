@@ -7,6 +7,9 @@
     "nodejs_compat",
     "global_fetch_strictly_public"
   ],
+  "observability": {
+    "redact_query_string": true
+  },
   "vars": {
     "PAYLOAD_DATABASE_DRIVER": "neon",
     "W11_ANALYTICS_INGEST_ENABLED": "false",

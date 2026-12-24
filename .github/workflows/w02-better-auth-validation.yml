@@ -14,6 +14,8 @@ on:
       - 'workers/W02-identity/src/index.ts'
       - 'workers/W02-identity/scripts/neon/**'
       - 'workers/W02-identity/wrangler.neon.jsonc'
+      - 'workers/W01-payload/wrangler.neon.jsonc'
+      - 'scripts/auth/verify-registration-runtime-deploy-readiness.test.mjs'
       - 'contracts/dependencies/better-auth-version.v1.json'
       - 'scripts/verify-better-auth-version.mjs'
       - 'app/package.json'
@@ -65,6 +67,9 @@ jobs:
           git diff --exit-code -- package-lock.json
       - name: Verify Better Auth runtime, CLI, utils and imports against the version contract
         run: node scripts/verify-better-auth-version.mjs
+
+      - name: Verify registration Worker log redaction policy
+        run: node --test scripts/auth/verify-registration-runtime-deploy-readiness.test.mjs
 
       - name: Run W02 registration authority and persistence tests
         run: |
