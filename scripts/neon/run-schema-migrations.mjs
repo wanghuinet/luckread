@@ -35,6 +35,18 @@ export function validateLocalTarget(connectionString) {
   return { valid: true, parsed }
 }
 
+export function assertRemoteApplyConfirmation(stopAfter, confirmation) {
+  const expected = stopAfter?.order === 860
+    ? 'APPLY_REVIEWED_SCHEMA_D1_01_ORDER_860_RETIREMENT_LUCKREAD'
+    : stopAfter?.order === 855
+      ? 'APPLY_REVIEWED_SCHEMA_D1_01_REGISTRATION_LUCKREAD'
+      : null
+  if (!expected || confirmation !== expected) {
+    fail('remote D1-01 apply confirmation does not match the exact requested migration prefix')
+  }
+  return true
+}
+
 export function resolveLocalStopAfterOrder(args, localOnly, entries, remoteNeon = false) {
   const stopArgs = args.filter((arg) =>
     arg === '--stop-after-order' || arg.startsWith('--stop-after-order='))
@@ -506,14 +518,14 @@ async function run() {
     if (process.env.GITHUB_ACTIONS !== 'true' ||
         process.env.GITHUB_REF !== 'refs/heads/main' ||
         process.env.GITHUB_EVENT_NAME !== 'workflow_dispatch' ||
-        process.env.D1_01_REMOTE_APPLY_CONFIRMATION !== 'APPLY_REVIEWED_SCHEMA_D1_01_REGISTRATION_LUCKREAD' ||
         !/^\d+$/.test(process.env.GITHUB_RUN_ID || '') ||
         !/^\d+$/.test(process.env.GITHUB_RUN_ATTEMPT || '')) {
       fail('remote execution requires the protected main-only manual workflow and exact D1-01 confirmation')
     }
-    if (stopAfter?.order !== 855) {
-      fail('remote D1-01 apply requires the exact registration-only manifest prefix through order 855; order 860 is excluded')
+    if (![855, 860].includes(stopAfter?.order)) {
+      fail('remote D1-01 apply requires the exact reviewed prefix through order 855 or separately approved retirement prefix through order 860')
     }
+    assertRemoteApplyConfirmation(stopAfter, process.env.D1_01_REMOTE_APPLY_CONFIRMATION)
     if (!isRemoteApplyReleased(manifest, ledgerContract)) {
       fail('remote Neon execution remains disabled until the reviewed release gate is enabled')
     }
