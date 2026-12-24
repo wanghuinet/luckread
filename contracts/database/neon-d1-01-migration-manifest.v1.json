@@ -976,7 +976,11 @@
         "workers/W02-identity/src/auth/unverified-registration-lifecycle-reminders.ts",
         "workers/W02-identity/src/auth/email-verification-send-budget.ts",
         "workers/W02-identity/src/auth/resend-email.ts",
-        "workers/W02-identity/src/index.ts"
+        "workers/W02-identity/src/index.ts",
+        "workers/W02-identity/src/auth/unverified-registration-lifecycle-reminders.test.ts",
+        "workers/W02-identity/src/auth/email-verification-send-budget.test.ts",
+        "workers/W02-identity/src/auth/resend-email.test.ts",
+        "workers/W01-payload/tests/int/auth-better-auth-boundary.int.spec.ts"
       ],
       "dependsOn": [
         "D1-01-W02-0018_RETIRE_LEGACY_W01_REGISTRATION_ENVELOPES"
