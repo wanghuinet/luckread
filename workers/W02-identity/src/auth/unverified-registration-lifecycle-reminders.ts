@@ -1,4 +1,4 @@
-import type { Pool } from 'pg'
+import type { Pool, PoolClient } from 'pg'
 
 import { resolveGlobalLayerPostgres } from '../neon/role-assignment-postgres.js'
 import {
@@ -137,9 +137,10 @@ export async function runUnverifiedRegistrationReminderDispatch(
       continue
     }
 
-    const client = await pool.connect()
+    let client: PoolClient | null = null
     let transactionOpen = false
     try {
+      client = await pool.connect()
       await client.query('BEGIN')
       transactionOpen = true
       const result = await client.query<ReminderCandidate>(
@@ -160,13 +161,7 @@ export async function runUnverifiedRegistrationReminderDispatch(
       const createdAtMs = timestamp(candidate.createdAt)
       const ageMs = nowMs - createdAtMs
       const window = reminderWindow(action.actionKind as ReminderKind)
-      if (
-        candidate.accountState !== 'PENDING_VERIFICATION' ||
-        candidate.emailVerified !== false ||
-        ageMs < window.startMs ||
-        ageMs >= window.endMs ||
-        ageMs >= 30 * 24 * 60 * 60_000
-      ) {
+      if (candidate.accountState !== 'PENDING_VERIFICATION' || candidate.emailVerified !== false) {
         await client.query(
           'UPDATE public.auth_unverified_registration_lifecycle_actions ' +
             'SET status = \'CANCELLED\', cancelled_at = clock_timestamp(), updated_at = clock_timestamp(), ' +
@@ -177,6 +172,16 @@ export async function runUnverifiedRegistrationReminderDispatch(
         await client.query('COMMIT')
         transactionOpen = false
         summary.cancelled += 1
+        continue
+      }
+
+      // A late earlier reminder is completed without suppressing later reminder
+      // windows. The 30-day expiry action remains owned by the separate cleanup phase.
+      if (ageMs < window.startMs || ageMs >= window.endMs || ageMs >= 30 * 24 * 60 * 60_000) {
+        await client.query('COMMIT')
+        transactionOpen = false
+        if (await completeAction(pool, action)) summary.cancelled += 1
+        else summary.failed += 1
         continue
       }
 
@@ -225,13 +230,14 @@ export async function runUnverifiedRegistrationReminderDispatch(
       if (await completeAction(pool, action)) summary.sent += 1
       else summary.failed += 1
     } catch (error) {
-      if (transactionOpen) {
+      if (transactionOpen && client) {
         try { await client.query('ROLLBACK') } catch { /* transaction cleanup is best-effort */ }
         transactionOpen = false
       }
-      if (await retryAction(pool, action, safeFailureCode(error))) {
-        summary.retried += 1
-      } else {
+      try {
+        if (await retryAction(pool, action, safeFailureCode(error))) summary.retried += 1
+        else summary.failed += 1
+      } catch {
         summary.failed += 1
       }
       console.error(JSON.stringify({
@@ -240,7 +246,7 @@ export async function runUnverifiedRegistrationReminderDispatch(
         actionKind: action.actionKind,
       }))
     } finally {
-      client.release()
+      client?.release()
     }
   }
 
