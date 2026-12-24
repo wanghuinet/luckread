@@ -115,7 +115,7 @@ jobs:
           mkdir -p artifacts/neon
           node scripts/neon/d1-01-migration-manifest.mjs
           node scripts/neon/plan-d1-01-schema-migrations.mjs > /tmp/d1-01-plan.json
-          node --input-type=module -e "import fs from 'node:fs'; const p=JSON.parse(fs.readFileSync('/tmp/d1-01-plan.json','utf8')); if (p.summary.migrationCount !== 40 || p.readiness.generatedArtifactCount !== 0 || p.readiness.executable !== false || p.safety.remoteConnectionAttempted !== false) throw new Error('D1-01 forty-entry manifest plan guard failed'); console.log('D1_01_MANIFEST_READY entries=' + p.summary.migrationCount)"
+          node --input-type=module -e "import fs from 'node:fs'; const p=JSON.parse(fs.readFileSync('/tmp/d1-01-plan.json','utf8')); if (p.summary.migrationCount !== 41 || p.readiness.generatedArtifactCount !== 0 || p.readiness.executable !== false || p.safety.remoteConnectionAttempted !== false) throw new Error('D1-01 forty-entry manifest plan guard failed'); console.log('D1_01_MANIFEST_READY entries=' + p.summary.migrationCount)"
           node scripts/neon/d1-01-migration-manifest.mjs --print-checksums > artifacts/neon/d1-01-manifest-checksums.json
 
       - name: Re-generate Better Auth core twice and compare with committed artifact
@@ -212,7 +212,7 @@ jobs:
           node --input-type=module -e "import fs from 'node:fs'; const p=JSON.parse(fs.readFileSync('artifacts/neon/d1-01-prefix-ledger-postflight.json','utf8')); const last=p.migrations?.at(-1); if (p.status !== 'D1_01_SHARED_LEDGER_LOCAL_PREFIX_VERIFY_PASS' || p.migrationCount !== 31 || last?.order !== 770 || last?.migrationId !== 'D1-01-W07-RENEWAL-CYCLE-APPLICATIONS-0015' || p.remoteConnectionAttempted !== false) throw new Error('D1-01 exact 31-row prefix rehearsal failed'); console.log('D1_01_EXACT_31_ROW_PREFIX_PASS');"
           node scripts/neon/run-schema-migrations.mjs --local-only \
             | tee artifacts/neon/d1-01-resume-runner.json
-          node --input-type=module -e "import fs from 'node:fs'; const p=JSON.parse(fs.readFileSync('artifacts/neon/d1-01-ledger-postflight.json','utf8')); if (p.status !== 'D1_01_SHARED_LEDGER_LOCAL_VERIFY_PASS' || p.migrationCount !== 40 || p.remoteConnectionAttempted !== false) throw new Error('D1-01 append-only resume to full manifest failed'); console.log('D1_01_PREFIX_RESUME_TO_40_PASS');"
+          node --input-type=module -e "import fs from 'node:fs'; const p=JSON.parse(fs.readFileSync('artifacts/neon/d1-01-ledger-postflight.json','utf8')); if (p.status !== 'D1_01_SHARED_LEDGER_LOCAL_VERIFY_PASS' || p.migrationCount !== 41 || p.remoteConnectionAttempted !== false) throw new Error('D1-01 append-only resume to full manifest failed'); console.log('D1_01_PREFIX_RESUME_TO_40_PASS');"
 
       - name: Verify W02 Better Auth core schema with the official checker after shared execution
         working-directory: workers/W02-identity
