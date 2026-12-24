@@ -3,8 +3,8 @@
   "$id": "contracts/database/neon-five-database-current-target-audit.v1.json",
   "title": "LuckRead Current Neon Five-Database Target Audit",
   "version": "1.0.0",
-  "status": "READ_ONLY_CURRENT_TARGET_AUDIT_PASS_D1_01_RUNTIME_PREFIX_855_ORDER_860_DEFERRED",
-  "observedOn": "2026-12-24",
+  "status": "READ_ONLY_CURRENT_TARGET_AUDIT_PASS_D1_01_RUNTIME_PREFIX_860_ORDER_870_DEFERRED",
+  "observedOn": "2026-12-25",
   "method": {
     "scope": "All five current Neon projects and their default branches",
     "checks": [
@@ -41,31 +41,31 @@
       "branchId": "br-weathered-bonus-azcmei70",
       "region": "aws-ap-southeast-1",
       "postgresMajor": 18,
-      "publicBaseTables": 71,
+      "publicBaseTables": 70,
       "migrationLedgerPresent": true,
-      "migrationLedgerRows": 39,
+      "migrationLedgerRows": 40,
       "runtimeRole": "luckread_runtime",
       "runtimeRoleCanLogin": true,
       "runtimeRoleConnectionCheck": "PASS",
       "tablePrivileges": {
-        "select": 71,
-        "insert": 63,
-        "update": 63,
+        "select": 70,
+        "insert": 67,
+        "update": 66,
         "delete": 63
       },
       "hyperdriveConfigId": "f30f4ca1127042208ae7108722c1f531",
       "schemaStatus": "SCHEMA_PRESENT_LEDGER_VERIFIED",
       "neonHost": "ep-icy-breeze-azdp8x8q-pooler.c-3.ap-southeast-1.aws.neon.tech",
       "observedOn": "2026-12-23",
-      "migrationManifestEntries": 40,
+      "migrationManifestEntries": 41,
       "ownerMigrationRows": {
         "W01": 2,
-        "W02": 19,
+        "W02": 20,
         "W07": 14,
         "W08": 4
       },
       "missingManifestMigrations": [
-        "D1-01-W02-0018_RETIRE_LEGACY_W01_REGISTRATION_ENVELOPES"
+        "D1-01-W02-0020_AUTH_UNVERIFIED_REGISTRATION_LIFECYCLE"
       ],
       "w02RuntimeSchema": {
         "table": "public.auth_username_change_state",
@@ -95,19 +95,20 @@
         ],
         "evidence": "No W01 runtime schema changes were inferred from this W02 deployment-gate refresh; the existing W01-specific schema observation remains separately scoped."
       },
-      "maximumAppliedMigrationOrder": 855,
+      "maximumAppliedMigrationOrder": 860,
       "missingManifestMigrationOrders": {
-        "D1-01-W02-0018_RETIRE_LEGACY_W01_REGISTRATION_ENVELOPES": 860
+        "D1-01-W02-0020_AUTH_UNVERIFIED_REGISTRATION_LIFECYCLE": 870
       },
       "registrationRuntimeSchema": {
         "loginAccountSprayBudgetTablePresent": true,
         "developerAppsTablePresent": true,
-        "legacyRegistrationEnvelopesTablePresent": true,
-        "legacyRegistrationEnvelopeRows": 2,
-        "evidence": "Live read-only Neon production inspection on 2026-12-24. Migration prefix through order 855 is applied: 39/39 rows, W02 19 rows, maximum order 855. Runtime grants verified: INSERT/UPDATE on registration operations, global budgets and projection outbox; INSERT and UPDATE(decision_id) on risk decisions; INSERT/UPDATE/DELETE on email verification send budgets. DELETE denied on registration operations, risk decisions, global budgets and projection outbox. Order 860 legacy cleanup remains deferred; legacy envelope table still contains 2 rows and was not modified.",
+        "legacyRegistrationEnvelopesTablePresent": false,
+        "legacyRegistrationEnvelopeRows": 0,
+        "evidence": "Live read-only Neon production inspection on 2026-12-25: order 860 is applied (40 ledger rows, W02 20 rows, maximum order 860); public.auth_registration_envelopes is absent. Runtime-role table privileges observed: SELECT 70, INSERT 67, UPDATE 66, DELETE 63. The new order 870 lifecycle action table is not applied and remains deferred; no production DDL was executed.",
         "registrationRuntimeDmlGrantsPresent": true,
         "registrationRuntimeDeleteDenied": true,
-        "emailVerificationBudgetDmlAndRetentionPresent": true
+        "emailVerificationBudgetDmlAndRetentionPresent": true,
+        "lifecycleActionsTablePresent": false
       }
     },
     "D1-02": {
@@ -293,18 +294,18 @@
     "observedOn": "2026-12-16"
   },
   "currentEvidence": {
-    "observedOn": "2026-12-24",
+    "observedOn": "2026-12-25",
     "source": "Live read-only Neon production target inspection",
     "projectId": "tiny-leaf-24641486",
     "branchId": "br-weathered-bonus-azcmei70",
     "databaseName": "luckread",
     "domainId": "D1-01",
-    "schemaPrefixThroughOrder": 855,
-    "appliedManifestEntries": 39,
+    "schemaPrefixThroughOrder": 860,
+    "appliedManifestEntries": 40,
     "deferredManifestSuffix": [
       {
-        "order": 860,
-        "migrationId": "D1-01-W02-0018_RETIRE_LEGACY_W01_REGISTRATION_ENVELOPES"
+        "order": 870,
+        "migrationId": "D1-01-W02-0020_AUTH_UNVERIFIED_REGISTRATION_LIFECYCLE"
       }
     ],
     "ddlExecuted": false,
