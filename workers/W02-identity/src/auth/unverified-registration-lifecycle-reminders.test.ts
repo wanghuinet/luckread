@@ -100,7 +100,7 @@ describe('W02 unverified registration reminder delivery', () => {
       purpose: 'registration_reminder',
       to: 'reader@example.test',
     }))
-    expect(mocks.send.mock.calls[0]?.[1]?.idempotencyKey).toMatch(/^luckread-registration-reminder\\/.+\\/[0-9a-f]{64}$/)
+    expect(mocks.send.mock.calls[0]?.[1]?.idempotencyKey).toMatch(/^luckread-registration-reminder\/[^/]+\/[0-9a-f]{64}$/)
     expect(client.query).toHaveBeenCalledWith('BEGIN')
     expect(client.query).toHaveBeenCalledWith('COMMIT')
     expect(mocks.complete).toHaveBeenCalledOnce()
