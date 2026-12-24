@@ -3,7 +3,7 @@
 -- No action is dispatched by this migration. Production reminders/deletion remain feature-gated.
 CREATE TABLE public.auth_unverified_registration_lifecycle_actions (
   action_id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
-  user_id TEXT NOT NULL CHECK (length(user_id) BETWEEN 1 AND 128),
+  user_id TEXT CHECK (user_id IS NULL OR length(user_id) BETWEEN 1 AND 128),
   action_kind TEXT NOT NULL CHECK (action_kind IN ('REMINDER_24H', 'REMINDER_3D', 'REMINDER_7D', 'EXPIRE_30D')),
   status TEXT NOT NULL DEFAULT 'SCHEDULED' CHECK (status IN ('SCHEDULED', 'CLAIMED', 'COMPLETED', 'CANCELLED', 'DEAD')),
   due_at TIMESTAMPTZ NOT NULL,
@@ -18,6 +18,7 @@ CREATE TABLE public.auth_unverified_registration_lifecycle_actions (
   created_at TIMESTAMPTZ NOT NULL DEFAULT clock_timestamp(),
   updated_at TIMESTAMPTZ NOT NULL DEFAULT clock_timestamp(),
   UNIQUE (user_id, action_kind),
+  FOREIGN KEY (user_id) REFERENCES public."user" (id) ON DELETE SET NULL,
   CHECK ((status = 'CLAIMED' AND claim_token IS NOT NULL AND lease_expires_at IS NOT NULL) OR (status <> 'CLAIMED' AND claim_token IS NULL AND lease_expires_at IS NULL)),
   CHECK ((status = 'COMPLETED') = (completed_at IS NOT NULL)),
   CHECK ((status = 'CANCELLED') = (cancelled_at IS NOT NULL))
