@@ -99,8 +99,8 @@ describe('W02 unverified registration reminder delivery', () => {
     expect(mocks.send).toHaveBeenCalledWith(expect.any(Object), expect.objectContaining({
       purpose: 'registration_reminder',
       to: 'reader@example.test',
-      idempotencyKey: 'luckread-registration-reminder/' + action.actionId + '/' + expect.any(String),
     }))
+    expect(mocks.send.mock.calls[0]?.[1]?.idempotencyKey).toMatch(/^luckread-registration-reminder\\/.+\\/[0-9a-f]{64}$/)
     expect(client.query).toHaveBeenCalledWith('BEGIN')
     expect(client.query).toHaveBeenCalledWith('COMMIT')
     expect(mocks.complete).toHaveBeenCalledOnce()
