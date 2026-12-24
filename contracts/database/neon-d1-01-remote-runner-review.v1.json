@@ -171,7 +171,7 @@
       },
       {
         "path": "scripts/neon/run-schema-migrations.test.mjs",
-        "gitBlobSha1": "ee7fa748633ef39c6bf8e6b893b07e07cd633d51"
+        "gitBlobSha1": "7f9760fcdf9445dcbba823e23c9f8c26ea807cc4"
       },
       {
         "path": "scripts/neon/verify-d1-01-schema-sources.mjs",
