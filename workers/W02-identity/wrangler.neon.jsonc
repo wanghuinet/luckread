@@ -17,7 +17,6 @@
     "REGISTRATION_GLOBAL_BUDGET_PER_DAY": "5000"
   },
   "observability": {
-    // W02 receives Better Auth verification/reset tokens in query parameters.
     "redact_query_string": true,
     "enabled": true,
     "logs": {
