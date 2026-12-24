@@ -147,7 +147,7 @@
       },
       {
         "path": "scripts/neon/d1-01/verify-combined-local-rehearsal.mjs",
-        "gitBlobSha1": "e2b5714fb4e396813ebe4bf4b720c058c2f3632f"
+        "gitBlobSha1": "fab22fd10d56cb03e26919c6ade4b82fa97bcd02"
       },
       {
         "path": "scripts/neon/plan-d1-01-schema-migrations.mjs",
@@ -167,11 +167,11 @@
       },
       {
         "path": "scripts/neon/run-schema-migrations.mjs",
-        "gitBlobSha1": "e5e6ac362ee61367f820ba42addbca26ed2f7f01"
+        "gitBlobSha1": "0a99cd2f72d7132f041f418f985b7202c85c18e8"
       },
       {
         "path": "scripts/neon/run-schema-migrations.test.mjs",
-        "gitBlobSha1": "7f9760fcdf9445dcbba823e23c9f8c26ea807cc4"
+        "gitBlobSha1": "1ee5314c38c5f0f006d32d96d04d284d9b6264f2"
       },
       {
         "path": "scripts/neon/verify-d1-01-schema-sources.mjs",
@@ -629,19 +629,26 @@
         "limitations": "Focused test-only follow-up by GPT-6 under repository-owner authorization; not an independent third-party review or formal GitHub approval. Remote Neon DDL remains unexecuted."
       }
     ],
-    "scope": "Re-reviewed the D1-01 protected remote runner and registration runtime privilege repair for PR #2784. The approved contiguous W02 registration prefix now ends at order 855, which adds only the least-privilege registration DML grants migration after order 850. Order 860 legacy W01 envelope retirement remains explicitly excluded because production inspection found two existing IN_PROGRESS rows in auth_registration_envelopes. The new grants migration is independent of order 860 and depends only on the already-applied order 850 migration. The remote runner accepts only stop-after-order=855 and rejects 850 as an incomplete target and 860 as a destructive deferred migration. Runtime readiness requires verified INSERT/UPDATE and row-lock privileges plus absence of registration DELETE privileges. Production cutover remains unauthorized; remote DDL remains manually dispatched behind main-only, exact confirmation, AUTH-007 environment approval, TLS verification, advisory lock, exact checksums and postflight. The registration email-verification send-budget table also receives INSERT/UPDATE and the narrowly scoped DELETE required by its existing 30-day keyed-pseudonym retention task; DELETE remains denied on operations, risk decisions, global budgets and projection outbox. The shared runner's SQL effect parser explicitly recognizes GRANT ... ON TABLE targets as affected schema objects, allowing a grants-only migration while retaining the existing target-table existence checks and exact transaction/ledger safeguards. The effect parser strips SQL line/block comments before recognizing CREATE/ALTER/DROP/GRANT statements, and a regression test proves comment-only GRANT text cannot satisfy the table-effect gate. The combined W01/W02/W07/W08 local PostgreSQL 18 rehearsal now validates the complete 40-entry manifest; the production-applied prefix remains 38 entries through order 850 until the reviewed order-855 grants migration is applied.",
+    "scope": "Re-reviewed the D1-01 protected remote runner and registration runtime privilege repair for PR #2784. The approved contiguous W02 registration prefix now ends at order 855, which adds only the least-privilege registration DML grants migration after order 850. Order 860 legacy W01 envelope retirement remains explicitly excluded because production inspection found two existing IN_PROGRESS rows in auth_registration_envelopes. The new grants migration is independent of order 860 and depends only on the already-applied order 850 migration. The remote runner accepts only stop-after-order=855 and rejects 850 as an incomplete target and 860 as a destructive deferred migration. Runtime readiness requires verified INSERT/UPDATE and row-lock privileges plus absence of registration DELETE privileges. Production cutover remains unauthorized; remote DDL remains manually dispatched behind main-only, exact confirmation, AUTH-007 environment approval, TLS verification, advisory lock, exact checksums and postflight. The registration email-verification send-budget table also receives INSERT/UPDATE and the narrowly scoped DELETE required by its existing 30-day keyed-pseudonym retention task; DELETE remains denied on operations, risk decisions, global budgets and projection outbox. The shared runner's SQL effect parser explicitly recognizes GRANT ... ON TABLE targets as affected schema objects, allowing a grants-only migration while retaining the existing target-table existence checks and exact transaction/ledger safeguards. The effect parser strips SQL line/block comments before recognizing CREATE/ALTER/DROP/GRANT statements, and a regression test proves comment-only GRANT text cannot satisfy the table-effect gate. The combined W01/W02/W07/W08 local PostgreSQL 18 rehearsal now validates the complete 40-entry manifest; the production-applied prefix remains 38 entries through order 850 until the reviewed order-855 grants migration is applied. Focused corrective follow-up after production run 51571343467: preserved all three existing auth_registration_risk_decisions rows (all ALLOW, expired) without deletion; runner classifies the table as preserved-existing business state, tests require unchanged/nondecreasing row counts and fail closed on loss, and PostgreSQL 18 rehearsal provenance is bumped to runner 1.1.5. No production DDL/DML or Worker deployment.",
     "preservationGuardFollowUp": {
-      "reviewedAt": "2026-12-22",
-      "reviewer": "GPT-6",
-      "reviewedMainSha": "a881c13f2e6259d0800324164e4acc0b772a7c6a",
-      "scope": "Focused review of the live-data preservation guard added after read-only Neon counts disproved the earlier zero-business-data assumption. The exact existing rows are retained in place: Better Auth user/account (10 each), role_assignments (10), role_authorization_versions (10), and auth_registration_envelopes (2 IN_PROGRESS, unexpired, no committed response). The remote schema prefix remains limited through order 830; order 860 remains excluded. The runner now separates preserved tables from new/empty business tables, records preflight/postflight counts, and rejects count decreases. No production DDL/DML, data import/replay/backfill/deletion, Worker deployment or traffic change was performed.",
-      "result": "NO_BLOCKING_FINDINGS_PRESERVATION_GUARD_ADDED; CURRENT_HEAD_CI_REQUIRED",
-      "formalGitHubReviewSubmissions": 0,
-      "findings": [],
-      "limitations": "Focused GPT-6 code-path review, not independent third-party review or formal GitHub approval. Current-head PostgreSQL 18 rehearsal and CI must pass before any manual production dispatch."
+      "reviewedAt": "2026-12-24",
+      "workflowRunId": 51571343467,
+      "finding": "D1-01 shared schema runner: business table is not empty: auth_registration_risk_decisions",
+      "productionReadOnlyEvidence": {
+        "totalRows": 3,
+        "allowRows": 3,
+        "denyRows": 0,
+        "unexpiredRows": 0
+      },
+      "decision": "PRESERVE_ALL_EXISTING_ROWS",
+      "implementation": "Add auth_registration_risk_decisions to PRESERVED_EXISTING_BUSINESS_TABLES; require postflight count >= preflight count and table presence; add unit regression coverage.",
+      "runnerVersion": "d1-01-shared-runner/1.1.5",
+      "productionMutation": false,
+      "workerDeployment": false,
+      "approvedOrder860ScopeUnchanged": true
     },
     "reviewedPullRequest": 2756,
-    "reviewedChangeSummary": "Reviewed PR #2784's additive order-855 registration runtime DML grants migration, manifest ordering, source inventory, current production audit, exact remote runner guard, PostgreSQL 18 rehearsals, W02 read-only privilege verifier, and W01/W02 deployment readiness gates. Confirmed order 860 is still excluded and its two existing IN_PROGRESS legacy envelope rows remain preserved. The runtime role receives only required INSERT/UPDATE privileges and no DELETE privileges. No Better Auth/Payload core, user rows, existing legacy rows, or production database state are changed by PR validation. The existing email verification send-budget retention path is preserved with DELETE scoped only to its 30-day pseudonym budget table. The shared runner's schema-only manifest guard now validates all 40 entries while remote execution remains bounded to order 855.",
+    "reviewedChangeSummary": "Reviewed PR #2784's additive order-855 registration runtime DML grants migration, manifest ordering, source inventory, current production audit, exact remote runner guard, PostgreSQL 18 rehearsals, W02 read-only privilege verifier, and W01/W02 deployment readiness gates. Confirmed order 860 is still excluded and its two existing IN_PROGRESS legacy envelope rows remain preserved. The runtime role receives only required INSERT/UPDATE privileges and no DELETE privileges. No Better Auth/Payload core, user rows, existing legacy rows, or production database state are changed by PR validation. The existing email verification send-budget retention path is preserved with DELETE scoped only to its 30-day pseudonym budget table. The shared runner's schema-only manifest guard now validates all 40 entries while remote execution remains bounded to order 855. The next protected order-860 attempt stopped before DDL because auth_registration_risk_decisions contained three existing rows; all three are preserved, regardless of expiry. This follow-up adds that table to the explicit preserve set and adds row-count regression coverage; only the separately approved two legacy W01 envelope rows remain eligible for retirement.",
     "changeReviewAddendum": {
       "pullRequest": 2782,
       "headSha": "2465dd300871f396e608492dc970a63d793dba76",
