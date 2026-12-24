@@ -1,3 +1,8 @@
+> **已被后续实现取代（2026-12-24 校正）**  
+> 本 Gate A inventory 是旧架构的历史调研记录。文中“App 不是 direct-to-W02”“W01 同步编排/持久化”“W01 profile projection”“W02 prepare/recovery routes”“尚未有 W02 idempotency/consent”等判断不再描述当前 main。当前实现为 W01 bounded ingress → W02 `POST /internal/auth/registration/execute`；W02 独占身份、注册持久化、幂等、风险预算及 consent writer，W01 只关联 author ID。请以当前主合同及两阶段执行记录为准。保留本文件的历史审计轨迹，不将旧 Gate A checklist 作为当前执行清单。
+
+---
+
 # AUTH-REGISTRATION-DIRECT-TO-W02 — Gate A implementation inventory
 
 - Contract: `AUTH-REGISTRATION-DIRECT-W02`
