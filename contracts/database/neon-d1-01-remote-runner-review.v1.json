@@ -16,7 +16,7 @@
     "reviewer": "GPT-6",
     "reviewType": "GPT-6 code-path audit plus current-SHA CI evidence reconciliation",
     "reviewedAt": "2026-12-24",
-    "reviewedMainSha": "7ac5bfb4eda0d1a7eec78a67712af4fa26b50f04",
+    "reviewedMainSha": "7408e0bc1d12d3fcf9943a7dc168b9169785f617",
     "implementationMergeSha": "37f19bf7e8bded795e2a8996639bb6ea8dbc5a49",
     "postflightTargetFixMergeSha": "279549700211df85c0eaf92ceb488122722e2f31",
     "result": "NO_BLOCKING_FINDINGS",
@@ -47,7 +47,7 @@
       },
       {
         "path": ".github/workflows/w02-better-auth-validation.yml",
-        "gitBlobSha1": "b9cb1f10beea24407119c1b8e8d64574a8a31fa8"
+        "gitBlobSha1": "f206b5832352d28f5f6de542a423fa7bebc0cfcf"
       },
       {
         "path": ".github/workflows/w02-session-runtime-ci.yml",
@@ -411,11 +411,11 @@
       },
       {
         "path": ".github/workflows/w02-deploy.yml",
-        "gitBlobSha1": "cc61ecd531c576b0b0a34c55b3fd3d0a635c1834"
+        "gitBlobSha1": "17aaa83448506ee95d447b091b57f1f42af279ab"
       },
       {
         "path": ".github/workflows/w01-payload-app-deploy.yml",
-        "gitBlobSha1": "ea5b20cb8b631ab7f0e9d22dcb2942b369201613"
+        "gitBlobSha1": "dc0006799e49bcad38a0d6fc017dd48721f1bfcc"
       },
       {
         "path": ".github/workflows/w01-w02-binding-deploy.yml",
@@ -505,7 +505,9 @@
       "Entity-level persistence is verified locally; the complete B09-MINIAPP-002 feature remains unverified until W08 organization authorization and W01 public API integration are implemented.",
       "A production workflow attempt on 2026-12-22 stopped before executing the remote migration runner because the runner still allowed only order 830. The exact failure was a pre-connection argument guard; this amendment fixes the stale guard and preserves the order-860 exclusion. Current-head CI and PostgreSQL 18 rehearsal are required before retry.",
       "PR #2784 current-head CI and disposable PostgreSQL 18 rehearsals must pass before merge; production migration remains unexecuted.",
-      "The production runtime role currently lacks email verification budget DML and retention privileges as well as registration operation-store DML; order 855 must be applied and all grants verified before registration retest."
+      "The production runtime role currently lacks email verification budget DML and retention privileges as well as registration operation-store DML; order 855 must be applied and all grants verified before registration retest.",
+      "PR #2818 source refresh reviewed the W01 deploy preflight/post-deploy readback and the W02 deploy/validation Wrangler 4.128.0 pins; D1-01 schema runner, manifest, remote-apply authorization and database artifacts are unchanged.",
+      "This source-pin refresh performs no production Worker deployment and no remote Neon DDL; those remain separately authorized operations."
     ],
     "formalGitHubReviewSubmissions": 0,
     "followUpReview": {
@@ -541,7 +543,7 @@
       "confirmation": "APPLY_REVIEWED_SCHEMA_D1_01_REGISTRATION_LUCKREAD",
       "productionDdlExecutedDuringReview": false
     },
-    "reviewedPrNumber": 2784,
+    "reviewedPrNumber": 2818,
     "reviewedPrHeadSha": "48b58fc1770fbd214bca9c97e1414773aacd3bec",
     "sourcePinRefreshes": [
       {
@@ -674,7 +676,8 @@
       "findings": [],
       "limitations": "Focused source review and pin reconciliation only; not an independent third-party review or formal GitHub approval. Exact-head CI and PostgreSQL 18 rehearsal remain required. No remote Neon DDL or production mutation is authorized."
     },
-    "scopeNote": "Reviewed the D1-01 runner preservation classification regression: W02 auth_013_publication_journal, auth_email_verification_send_budgets, auth_registration_global_budgets, and auth_registration_operations are existing production-owned runtime tables. Their preflight/postflight row counts are preserved; none is treated as an empty disposable business table. Unrelated business-table empty guards and fail-closed count-decrease/missing-table checks remain unchanged. Runner version advanced to 1.1.4; no production DDL was executed during this review."
+    "scopeNote": "Reviewed the D1-01 runner preservation classification regression: W02 auth_013_publication_journal, auth_email_verification_send_budgets, auth_registration_global_budgets, and auth_registration_operations are existing production-owned runtime tables. Their preflight/postflight row counts are preserved; none is treated as an empty disposable business table. Unrelated business-table empty guards and fail-closed count-decrease/missing-table checks remain unchanged. Runner version advanced to 1.1.4; no production DDL was executed during this review.",
+    "reviewedSourceHeadSha": "a2526707bec86f6ad32332e5ba9933d715242070"
   },
   "verificationEvidence": {
     "fullD1_01LocalPostgres18Rehearsal": {
