@@ -443,7 +443,7 @@
       },
       {
         "path": "workers/W02-identity/src/neon-postgres-migrations/0020_auth_unverified_registration_lifecycle.sql",
-        "gitBlobSha1": "3520bf5cfc75cf2c896c3262e02208578b53f9ea"
+        "gitBlobSha1": "ca7e53f0c3be08fa36230dfaca7f618aa080bb86"
       }
     ],
     "controlsChecked": [
