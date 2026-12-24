@@ -1,0 +1,139 @@
+# LuckRead Registration — Two-Phase Execution
+
+- Repository: `wanghuinet/luckread`
+- Governing implementation: `docs/architecture/AUTH-REGISTRATION-DIRECT-TO-W02-CONTRACT.md`
+- This document simplifies project tracking to two user-facing phases. It does not waive any security, compatibility, evidence, or authorization requirement in the governing contract.
+- No production configuration, secret, database, Worker deployment, DNS, or traffic change is authorized by this document.
+
+## Phase 1 — Retire the legacy registration mechanism and complete ownership cutover
+
+**Goal:** W02 / Better Auth is the only identity and registration authority. W01 remains a bounded ingress adapter and content-side immutable author-ID boundary only.
+
+### Already established in current source / production evidence
+
+- W01 registration persistence and its old registration orchestration are removed from the current request path; the current W01 registration route is a bounded proxy to W02 `POST /internal/auth/registration/execute` over the existing `W02_AUTH` Service Binding.
+- W02 legacy HTTP routes `/internal/auth/registration/prepare`, `/recover-existing`, `/identity-confirmation`, and `/rollback` were retired by merged PR #2737 (merge commit `d737ea630c43bcae236cd8e5333d11a87fc3fd6d`). The internal identity materializer used by the canonical W02 command is not a legacy public route and remains.
+- W01's public registration route does not create identity, persist registration envelopes, or write Payload user records.
+- D1-01 order 860 was applied successfully on 2026-12-24 by workflow run [51575743388](https://github.com/wanghuinet/luckread/actions/runs/51575743388); production read-only postflight confirmed the legacy `auth_registration_envelopes` table is absent. The historical order-760 migration record remains immutable.
+- The canonical W01 thin-ingress and Turnstile UI changes were merged in PRs #2652 and #2653.
+
+### Remaining acceptance gates before ownership cutover is complete
+
+1. **Manual runtime acceptance confirmed by the user:** Turnstile public-key configuration and browser challenge; browser registration request and W02 identity creation; real verification-email delivery, verification-link completion, and resend. The user reports all three test groups passed. This is user-confirmed manual evidence, not independently reproduced by this documentation change.
+2. Continue automated/exact-deployment evidence for duplicate/idempotent replay, concurrent requests, challenge enforcement under failure, resend cooldown/budgets, and safe recovery after provider/transport failures. Preserve the manual pass result; do not ask the user to repeat these three successful test groups absent a concrete regression.
+3. Reconcile W01 registration and verification ingress mode across source config, deployment preflight, deployed settings, UI behavior, and operational runbooks. Current source has contradictory policy artifacts: the production Wrangler config and deploy preflight expect `public`, while error-catalog and historical stage docs describe `internal`. Do not flip the live mode or change public exposure as part of documentation reconciliation.
+4. Complete the H5/Web/other deployed-client and external-caller inventory. Repository search alone does not prove that no external or older deployed client calls the legacy paths.
+5. Verify current W01/W02 deployed Worker versions and bindings against the exact source release; confirm rollback cannot reintroduce a second identity authority.
+6. Run exact-head CI and regression tests for registration, login, session, email verification/resend, account lifecycle, author-ID authorization, and unrelated existing W01/W02 business routes.
+7. Record a reviewed rollback plan and obtain separate explicit authorization before any production cutover, deployment, secret/configuration mutation, schema change, or traffic change.
+
+**Phase 1 completion rule:** all seven gates have source, CI, runtime, and operational evidence; one identity authority is active; existing project functionality remains healthy; rollback is proven. Until then Phase 1 remains IN PROGRESS/BLOCKED as evidence dictates.
+
+## Phase 2 — V1 security release
+
+**Goal:** independently establish that the registration system is safe for the intended public launch.
+
+Required release evidence:
+
+- Independent security review with findings dispositioned.
+- Server-side Turnstile verification, distributed rate limits, global budgets, email-send budgets, idempotency, replay protection, and account-enumeration protections.
+- End-to-end tests for registration, login, verification, resend, activation, account lifecycle, duplicate/concurrent requests, provider failures, retries, and recovery.
+- Abuse, fault-injection, privacy/log-redaction, and authorization-boundary tests.
+- Full regression of existing App/H5/Web and Worker functionality.
+- Monitoring, alerting, support diagnostics, rollback procedure, and final release admission.
+- Exact release commit and required CI checks green.
+
+**Phase 2 completion rule:** all release gates are verified on the exact release candidate. Public registration is enabled only after a separate explicit release decision. A deployed `public` setting by itself is not proof of V1 security acceptance.
+
+## Non-negotiable engineering rule
+
+Every change must preserve all currently working project functionality. No phase is complete if a new security control or ownership change breaks registration, login, verification email, account lifecycle, content author identity, or unrelated existing features. Prefer backward-compatible, narrowly scoped changes; inspect callers and dependencies first; test both new and existing flows; keep rollback available. If compatibility cannot be proven, stop before changing production behavior.
+
+## Reporting format
+
+User-facing progress reports contain only:
+
+1. **Phase 1 — Retire legacy registration and complete ownership cutover**
+2. **Phase 2 — V1 security release**
+
+The historical REG-S0–REG-S8 labels may remain as internal traceability references, but they are not independent user-facing phases or a reason to restart planning. They must not be used to waive any required acceptance evidence.
+
+
+## Runtime compatibility finding — do not switch W01 to internal mode blindly
+
+Source review of the current main commit `9077ddd8e654510e2403d72b3b7843c570bf63c2` established:
+
+- `workers/W01-payload/src/auth/registration-ingress-gate.ts` allows ordinary browser requests in `public` mode. In `internal` mode it requires the operator-only `x-luckread-internal-registration-token` header and returns `NOT_FOUND` when it is absent.
+- The current App caller in `app/lib/auth-flow-api.ts` sends the normal registration DTO, idempotency key and Turnstile token; it does not send the internal operator token. The W01 resend route likewise expects the browser flow and does not get an operator token from the App.
+- Therefore, changing the active browser-facing W01 ingress from `public` to `internal` without a separately designed and authorized client-compatible transition would break registration and verification-email resend. Do not make that change as a cleanup or as a presumed contract correction.
+- The deployment preflight `scripts/auth/verify-registration-runtime-deploy-readiness.mjs` explicitly requires W01 production ingress mode `public`; `workers/W01-payload/wrangler.neon.jsonc` also sets it to `public`. Historical records describing `internal` mode are controlled-test or stale policy evidence and must be reconciled without disabling the live browser flow.
+- The W01 ingress gate's `public` mode only opens the W01 edge path. It does not bypass W02 validation, Turnstile verification, rate limits, global budgets, idempotency, or email-send budgets.
+
+### Remaining concrete runtime blockers
+
+- The earlier source/stage record that the UI public Turnstile key was missing is superseded by the user's subsequent manual confirmation that public-key configuration and browser challenge passed. Reconcile the stale historical blocker record; do not continue reporting it as currently blocking.
+- The user has also confirmed successful manual W01 → W02 registration/identity creation and real verification-email delivery, link completion, and resend. Retain this as accepted manual runtime evidence. Automated replay/concurrency/fault-recovery evidence, deployed build/version traceability, and independent regression evidence remain separate outstanding gates.
+- The App source callers are identifiable: `app/app/register.tsx`, `app/app/verify-email.tsx`, `app/app/login.tsx` via `app/lib/auth-flow-api.ts`. This is not a complete H5/Web/external deployed-client inventory; deployed build versions and external callers remain unknown.
+
+**Safety disposition:** Keep the current production ingress mode unchanged. The three manual test groups above are accepted as user-confirmed PASS; no secret, site key, Worker configuration, deployment, traffic, or database change is authorized by this source reconciliation. Continue with the remaining automated compatibility, external-caller inventory, regression, and rollback evidence.
+
+
+## Caller inventory — repository evidence
+
+The default-branch source at `9077ddd8e654510e2403d72b3b7843c570bf63c2` exposes two first-party browser/client surfaces, both using the same canonical W01 ingress:
+
+| Surface | Caller | Registration request | Verification resend | Disposition |
+|---|---|---|---|---|
+| Expo app (native + Expo Web shared source) | `app/app/register.tsx` via `app/lib/auth-flow-api.ts#registerWithEmail` | `POST /auth/register` with idempotency key and Turnstile token | `POST /auth/verification/send` via `requestEmailVerification` | Source path confirmed; deployed native/Web build provenance still not established |
+| W01 website H5 | `workers/W01-payload/src/app/(frontend)/register/RegisterForm.tsx` at `/register` | `POST /api/v1/auth/register` with idempotency key and Turnstile token | `POST /api/v1/auth/verification/send` | Source path confirmed; user has manually confirmed the registration and mail flows pass |
+
+Both registration endpoints resolve to `workers/W01-payload/src/app/auth/register/route.ts`, which forwards the bounded request to W02 `POST /internal/auth/registration/execute`. Both resend paths reach W01's dedicated verification-send route; W02 owns the email-send budget and Better Auth provider call. Email completion uses W01 `GET /api/v1/auth/verification/complete` and W02's private Better Auth verification handler.
+
+The W01 generic Better Auth catch-all has an empty public endpoint allowlist and explicitly rejects raw `sign-up/email` and `send-verification-email`; this prevents a second browser registration/resend authority through the generic proxy.
+
+Repository search did not identify a separate independent H5 application or another active production caller for the retired W02 prepare/recover-existing HTTP routes. This is a **repository-source finding only**, not proof about external integrations, old installed app versions, cached web bundles, third-party clients, or clients outside the indexed repository. Those remain an external/deployed caller evidence gap. The older Gate-A inventory and historical stage YAML contain pre-cutover flow descriptions; treat them as historical snapshots, not current route truth.
+
+### Regression scope derived from the caller inventory
+
+- App shared API tests: `app/tests/auth-flow-api.test.mjs`.
+- W01 ingress and resend boundary tests: `workers/W01-payload/tests/int/auth-registration-legacy-route-boundary.int.spec.ts`, `workers/W01-payload/tests/int/auth-registration-idempotency.int.spec.ts`, `workers/W01-payload/tests/int/auth-verification-resend.int.spec.ts`.
+- W02 registration authority tests: `workers/W02-identity/src/auth/registration-operation-route.test.ts`, `workers/W02-identity/src/neon/registration-operation-postgres.test.ts`, `workers/W02-identity/src/neon/registration-consent-postgres.test.ts`, `workers/W02-identity/src/neon/registration-global-budget-postgres.test.ts`, and `workers/W02-identity/src/auth/registration-fingerprint.test.ts`. The exact resend-budget unit-test filename was not confirmed in this inventory; locate it before defining the exact test command.
+- Website `RegisterForm` currently creates a fresh `crypto.randomUUID()` idempotency key per submit. The W01 route validates the key and W02 owns durable idempotency. Do not change this client behavior as part of inventory-only work; any retry-semantics change needs its own compatibility tests.
+
+**Caller inventory disposition:** first-party App/Expo Web and W01 website H5 source callers are identified. Deployed build provenance and external/legacy client inventory remain OPEN. No caller was redirected, disabled, or removed in this documentation-only update.
+
+
+## Registration regression test inventory — verified test files
+
+The following test files and test names were confirmed by reading the current default-branch source (base `9077ddd8e654510e2403d72b3b7843c570bf63c2`). This is a test-inventory result, not a claim that these tests were executed in this work session.
+
+| Boundary | Test file | Existing coverage confirmed |
+|---|---|---|
+| W01 ingress mode | `workers/W01-payload/tests/int/registration-ingress-gate.int.spec.ts` | absent/disabled fail-closed; internal token; public mode explicit; both registration and resend share gate; production Wrangler public-mode assertion |
+| W01 registration adapter | `workers/W01-payload/tests/int/auth-registration-idempotency.int.spec.ts` | one W02 command path; no W01 identity/consent/idempotency persistence/Payload user writes; safe header allowlist; body/key/content-type limits; W02 response preservation |
+| W01 legacy boundary | `workers/W01-payload/tests/int/auth-registration-legacy-route-boundary.int.spec.ts` | raw Better Auth signup/resend closed; registration only via W01 ingress proxy |
+| W01 resend ingress | `workers/W01-payload/tests/int/auth-verification-resend.int.spec.ts` | W02 binding, cookie/internal-token stripping, account-enumeration privacy, malformed/oversized body rejection, upstream failure handling |
+| W01 ↔ W02 auth boundary | `workers/W01-payload/tests/int/auth-better-auth-boundary.int.spec.ts` | direct signup blocked; email verification path; login/session DTO and cookie/Bearer compatibility, logout/session regression |
+| W02 registration command | `workers/W02-identity/src/auth/registration-operation-route.test.ts` | fenced command, post-commit recovery, rate/global budgets, Turnstile success/failure/unavailable, internal caller/origin, DTO and policy validation, idempotent replay, same-key/different-payload conflict |
+| W02 operation persistence | `workers/W02-identity/src/neon/registration-operation-postgres.test.ts` | HMAC-only fingerprint, lease fencing, projection outbox claims/retry/dead-letter/replay, concurrent insert conflict re-read, expired-key rejection and failed-operation recovery |
+| W02 abuse budgets | `workers/W02-identity/src/neon/registration-global-budget-postgres.test.ts` | minute/hour/day counters in one transaction and budget rejection/failure paths |
+| W02 resend policy | `workers/W02-identity/src/auth/email-verification-send-budget.test.ts` and `workers/W02-identity/src/neon/email-verification-send-budget-postgres.test.ts` | per-email/IP edge budgets, durable cooldown/hour/day caps, generic exhausted response, fail-closed secret/limiter/IP/database behavior, atomic SQL and retention cleanup |
+| W02 fingerprint | `workers/W02-identity/src/auth/registration-fingerprint.test.ts` | canonical HMAC wire format, object-key canonicalization and payload matching |
+
+### Remaining evidence gaps (not presumed passed)
+
+1. These are predominantly unit/integration boundary tests. The repository also contains a real PostgreSQL process-restart recovery rehearsal: `workers/W02-identity/scripts/neon/registration-recovery-process-postgres-runtime-rehearsal.ts`, invoked by `registration-risk-decision-postgres-runtime-rehearsal.ts`. It injects loss of the client COMMIT acknowledgement after PostgreSQL has committed consent, exits the first Node process, starts a second process, recovers the same journaled W02 identity under the next lease generation, and asserts exactly one consent row and one identity. This is stronger than a unit mock, but it is a controlled local PostgreSQL rehearsal—not a production Neon/network fault injection. The inspected artifacts still do not establish a true simultaneous same-idempotency-key/same-fingerprint registration race, a same-key/different-payload concurrent conflict race, a same-email/different-key unique-identity race, or a production-equivalent W01→W02 concurrent request test.
+2. No exact CI run against PR #2804's latest documentation commit was present at the time of inspection. Do not label the regression suite green until the exact PR HEAD required workflows finish successfully.
+3. The local PostgreSQL 18 process-restart rehearsal covers one important ambiguous-commit recovery case (server-side COMMIT succeeded, client acknowledgement lost, process restarted, identity and consent recovered exactly once). It does not cover actual network/socket loss, production Neon restart/failover, or independent runtime fault injection for Resend outage/retry, Turnstile outage, and rate-limiter outage. Existing unit tests cover selected fail-closed branches, not every live infrastructure failure.
+4. User-confirmed manual registration, identity creation, email delivery, verification completion and resend PASS remain valid manual evidence; they do not replace automated concurrency/fault evidence.
+5. Before cutover, run the repository-defined W01 integration suite, W02 Vitest suite, App `test:auth-flow`, and the existing login/session/lifecycle regression suites using the repository's pinned Node/pnpm/Bun toolchain. Record exact commands, commit SHA, run URL, and results. Do not run production database rehearsal or change production config as a side effect of this documentation step.
+
+
+### CI trigger-path observation
+
+The workflow definitions were inspected:
+
+- `.github/workflows/w02-better-auth-validation.yml` runs W02 registration, persistence, resend-budget, App auth API and Worker dry-run validation only when its listed source/package/contract paths change. A docs-only update to this governance file does **not** match its `pull_request.paths`.
+- `.github/workflows/w01-auth-me-import-verification.yml` runs W01 typecheck, auth-boundary integration tests and production build when its listed W01 source/test/API-contract paths change. A docs-only update does **not** match its `pull_request.paths`.
+
+Accordingly, the absence of W01/W02 check runs on this documentation-only PR is explained by the workflow path filters; it is not a passing test result and not evidence of a workflow failure. The implementation/regression PR must include the relevant source/test changes so these workflows actually run against that exact HEAD. Do not add unrelated source edits merely to force CI on a documentation-only change.
