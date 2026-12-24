@@ -153,3 +153,19 @@ The next persistence slice is represented by D1-01 order 870, `D1-01-W02-0020_AU
 - This slice adds persistence and claim primitives only. It does NOT dispatch reminders, call Resend, perform expiry deletion, inventory or delete identity credentials, enable the lifecycle dry-run, or mutate production data. The existing dry-run flag remains false by default. The new migration remains unapplied until the reviewed migration workflow and exact runtime rehearsal pass.
 
 Acceptance still requires PostgreSQL 18 execution of order 870, FK/credential delete-order rehearsal, transactional rollback and retry tests, actual Worker scheduled-handler isolation tests, reminder budget integration, verification races, legal/retention hold checks, and separate hard-delete implementation. Until those are complete, the lifecycle contract remains PROPOSED and V1 automatic reminders/deletion remain disabled.
+
+
+## 10.3 Durable reminder delivery — implementation slice
+
+The reminder dispatcher consumes only `REMINDER_24H`, `REMINDER_3D`, and `REMINDER_7D` actions. It does not claim or execute `EXPIRE_30D`; identity deletion remains a separate implementation and acceptance phase.
+
+- Delivery uses the existing W02 Resend adapter. It does not create a second provider client, queue, Worker, or public endpoint.
+- Before each send, W02 locks the canonical Better Auth user row and re-checks `email_verified = false`, `account_state = 'PENDING_VERIFICATION'`, the database-clock reminder window, and the current authoritative global role layer. Only ALLOW/L0 or ALLOW/L1 can receive a reminder. Verification or activation that commits first wins; an in-flight reminder holds the identity row lock until its single provider call completes.
+- The recipient address is read from the canonical user row only at send time. It is never copied into the lifecycle action table, a log, or an idempotency key. The idempotency key uses the opaque action UUID plus a keyed HMAC recipient fingerprint.
+- Reminder content contains no verification token or verification URL. It links to the public registration page and instructs the recipient to request a fresh verification link there. This avoids storing or reusing Better Auth verification secrets outside Better Auth.
+- Scheduled reminders consume the same recipient-keyed W02 edge limiter and durable 60-second / five-per-hour / ten-per-day budget as user-requested resends. A Cron invocation has no end-user IP and therefore does not fabricate or consume a shared synthetic IP bucket.
+- Resend receives a stable idempotency key and identical payload on retries. Retry backoff is bounded within the provider's 24-hour idempotency window. A claimed or scheduled retry that remains stale beyond the safe idempotency window is terminally dead-lettered rather than risking a duplicate email.
+- One failed action is isolated from other claimed actions and from existing account-state, session-audit, MFA-audit, and email-budget maintenance tasks. Telemetry contains aggregate counts, action kind, and fixed/sanitized error codes only.
+- The independent `W02_UNVERIFIED_REGISTRATION_REMINDERS_ENABLED` gate defaults to `false` in the committed production Wrangler configuration. Merging or deploying code does not enable reminder sends. The order-870 migration must first be applied through the reviewed migration workflow; runtime enablement remains a separate release decision.
+
+This slice implements reminder delivery only. It does not enable the read-only lifecycle dry run, process expiry actions, delete identities, or authorize production migration/deployment.

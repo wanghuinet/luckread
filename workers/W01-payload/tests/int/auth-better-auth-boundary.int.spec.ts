@@ -113,7 +113,7 @@ describe('W01 Better Auth boundary', () => {
     expect(authConfig).toContain('requireEmailVerification: true')
     expect(authConfig).toContain('sendVerificationEmail: async ({ user, url })')
     expect(authConfig).toContain('afterEmailVerification: async (user)')
-    expect(authConfig).toContain('afterEmailVerified: (userId, now) =>')
+    expect(authConfig).toContain('afterEmailVerified: async (userId, now) =>')
     expect(authConfig).toContain('activateEmailVerifiedAccountPostgres(runtime.pool, userId, now)')
     expect(authConfig).toContain('ensureBaseUserRolePostgres(runtime.pool, userId, new Date().toISOString())')
     const w02Index = readFileSync(
@@ -124,6 +124,16 @@ describe('W01 Better Auth boundary', () => {
     expect(w02Index).toContain('enforceEmailVerificationSendBudget(request, env, postgres.pool)')
     expect(w02Index).toContain("import { runEmailVerificationSendBudgetRetentionCleanup } from './auth/email-verification-send-budget-retention.js'")
     expect(w02Index).toContain('await runEmailVerificationSendBudgetRetentionCleanup(postgres.pool)')
+    expect(w02Index).toContain("import { runUnverifiedRegistrationReminderDispatch } from './auth/unverified-registration-lifecycle-reminders.js'")
+    expect(w02Index).toContain('runUnverifiedRegistrationReminderDispatch(postgres.pool, env)')
+    const reminderDispatcher = readFileSync(
+      resolve(process.cwd(), '../W02-identity/src/auth/unverified-registration-lifecycle-reminders.ts'),
+      'utf8',
+    )
+    expect(reminderDispatcher).toContain('claimDueUnverifiedRegistrationLifecycleActionsPostgres')
+    expect(reminderDispatcher).toContain('enforceScheduledEmailVerificationSendBudget')
+    expect(reminderDispatcher).toContain('sendResendEmail')
+    expect(reminderDispatcher).toContain('W02_UNVERIFIED_REGISTRATION_REMINDERS_ENABLED')
     const retentionCleanup = readFileSync(
       resolve(process.cwd(), '../W02-identity/src/auth/email-verification-send-budget-retention.ts'),
       'utf8',

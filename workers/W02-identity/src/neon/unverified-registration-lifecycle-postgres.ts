@@ -81,10 +81,15 @@ export async function cancelUnverifiedRegistrationLifecycleActionsPostgres(pool:
 /** Atomic bounded claim; expired leases are reclaimed with a new fencing generation. */
 export async function claimDueUnverifiedRegistrationLifecycleActionsPostgres(
   pool: Pool,
-  input: { limit?: number; leaseSeconds?: number } = {},
+  input: { limit?: number; leaseSeconds?: number; actionKinds?: readonly UnverifiedRegistrationActionKind[] } = {},
 ): Promise<UnverifiedRegistrationAction[]> {
   const limit = input.limit ?? 25
   const leaseSeconds = input.leaseSeconds ?? 300
+  const actionKinds = input.actionKinds
+  const allowedKinds: readonly UnverifiedRegistrationActionKind[] = ['REMINDER_24H', 'REMINDER_3D', 'REMINDER_7D', 'EXPIRE_30D']
+  if (actionKinds && (actionKinds.length < 1 || actionKinds.some((kind) => !allowedKinds.includes(kind)))) {
+    throw new UnverifiedRegistrationLifecycleStoreError('INVALID_INPUT', 'claim action kinds are invalid')
+  }
   if (!Number.isInteger(limit) || limit < 1 || limit > 50 || !Number.isInteger(leaseSeconds) || leaseSeconds < 30 || leaseSeconds > 900) {
     throw new UnverifiedRegistrationLifecycleStoreError('INVALID_INPUT', 'claim bounds are invalid')
   }
@@ -93,10 +98,11 @@ export async function claimDueUnverifiedRegistrationLifecycleActionsPostgres(
       'WITH exhausted AS (' +
       ' UPDATE public.auth_unverified_registration_lifecycle_actions SET status = \'DEAD\', dead_at = clock_timestamp(),' +
       ' updated_at = clock_timestamp(), claim_token = NULL, lease_expires_at = NULL' +
-      ' WHERE (user_id IS NULL AND status IN (\'SCHEDULED\', \'CLAIMED\')) OR (status = \'CLAIMED\' AND lease_expires_at <= clock_timestamp() AND attempt_count >= 12) RETURNING action_id' +
+      ' WHERE ((user_id IS NULL AND status IN (\'SCHEDULED\', \'CLAIMED\')) OR (status = \'CLAIMED\' AND lease_expires_at <= clock_timestamp() AND (attempt_count >= 12 OR updated_at <= clock_timestamp() - INTERVAL \'23 hours\')) OR (status = \'SCHEDULED\' AND attempt_count > 0 AND updated_at <= clock_timestamp() - INTERVAL \'23 hours\')) ' +
+      ' AND ($3::text[] IS NULL OR action_kind = ANY($3::text[])) RETURNING action_id' +
       ' ), candidates AS (' +
       ' SELECT action_id FROM public.auth_unverified_registration_lifecycle_actions' +
-      ' WHERE user_id IS NOT NULL AND ((status = \'SCHEDULED\' AND due_at <= clock_timestamp() AND next_attempt_at <= clock_timestamp() AND attempt_count < 12)' +
+      ' WHERE user_id IS NOT NULL AND ($3::text[] IS NULL OR action_kind = ANY($3::text[])) AND ((status = \'SCHEDULED\' AND due_at <= clock_timestamp() AND next_attempt_at <= clock_timestamp() AND attempt_count < 12)' +
       ' OR (status = \'CLAIMED\' AND lease_expires_at <= clock_timestamp() AND attempt_count < 12))' +
       ' ORDER BY next_attempt_at ASC, due_at ASC, action_id ASC LIMIT $1 FOR UPDATE SKIP LOCKED' +
       ' ), claimed AS (' +
@@ -109,7 +115,7 @@ export async function claimDueUnverifiedRegistrationLifecycleActionsPostgres(
       ' a.claim_generation AS "claimGeneration", a.claim_token AS "claimToken", a.lease_expires_at AS "leaseExpiresAt",' +
       ' a.attempt_count AS "attemptCount", a.due_at AS "dueAt"' +
       ' ) SELECT * FROM claimed ORDER BY "dueAt", "actionId"',
-      [limit, leaseSeconds],
+      [limit, leaseSeconds, actionKinds ? [...actionKinds] : null],
     )
     const rows = result.rows.map((row) => ({ ...row, claimGeneration: Number(row.claimGeneration) }))
     if (rows.some((row) => !Number.isSafeInteger(row.claimGeneration) || row.claimGeneration < 1)) {

@@ -59,7 +59,7 @@
       },
       {
         "path": "contracts/database/neon-d1-01-migration-manifest.v1.json",
-        "gitBlobSha1": "0f8761f6dec98b2f0a8cdaf3aca247018437884e"
+        "gitBlobSha1": "1489462c970463f96e7dd0e67ffecc2f7e35e74b"
       },
       {
         "path": "contracts/database/neon-d1-01-schema-sources.v1.json",
@@ -335,7 +335,7 @@
       },
       {
         "path": "workers/W02-identity/src/index.ts",
-        "gitBlobSha1": "03d63b865325c0af6fc89272e498514373f7e6fd"
+        "gitBlobSha1": "23bd407dea4fbf87cf874ba04d716741ac185597"
       },
       {
         "path": "workers/W02-identity/src/neon-postgres-migrations/0011_auth_username_redirect_eligibility.sql",
@@ -443,15 +443,15 @@
       },
       {
         "path": "workers/W02-identity/src/neon-postgres-migrations/0020_auth_unverified_registration_lifecycle.sql",
-        "gitBlobSha1": "505454f30f1fc87c8eda62e32ac8a8b2f516764e"
+        "gitBlobSha1": "d77dbda4b308f60cfcb7dc18f6a86f874da0ed89"
       },
       {
         "path": "workers/W02-identity/scripts/neon/unverified-registration-lifecycle-postgres-runtime-rehearsal.ts",
-        "gitBlobSha1": "ddb364364e4d141e05167562d1fd889d246c9258"
+        "gitBlobSha1": "f5490db7b4d983fa11b6338709341af5ce8cbd22"
       },
       {
         "path": "workers/W02-identity/src/neon/unverified-registration-lifecycle-postgres.ts",
-        "gitBlobSha1": "e08e63621d6ece2bd4441edab2c37fa18f3aaddb"
+        "gitBlobSha1": "b71d06c70c093842eb8ffa9f0d28d40663f42ec7"
       }
     ],
     "controlsChecked": [

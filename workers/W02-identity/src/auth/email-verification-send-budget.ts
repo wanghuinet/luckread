@@ -90,3 +90,41 @@ const secret = env.REGISTRATION_FINGERPRINT_KEY_K1
   )
   return { applicable: true, allowed }
 }
+
+
+/**
+ * Scheduled reminders share the recipient-scoped W02 edge and durable budgets.
+ * They have no end-user IP address, so they consume only the existing keyed
+ * recipient limiter rather than fabricating a client-IP budget identity.
+ */
+export async function enforceScheduledEmailVerificationSendBudget(
+  emailInput: string,
+  env: IdentityProviderEnv,
+  pool: BudgetPool,
+): Promise<EmailVerificationSendBudgetResult> {
+  const email = typeof emailInput === 'string' ? emailInput.trim().toLowerCase() : ''
+  if (!email || email.length > 254 || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
+    throw new Error('EMAIL_VERIFICATION_RECIPIENT_INVALID')
+  }
+
+  const secret = env.REGISTRATION_FINGERPRINT_KEY_K1
+  if (typeof secret !== 'string' || new TextEncoder().encode(secret).byteLength < 32) {
+    throw new Error('EMAIL_VERIFICATION_BUDGET_SECRET_UNAVAILABLE')
+  }
+  const limiter = env.AUTH_REGISTRATION_LIMITER
+  if (!limiter) throw new Error('EMAIL_VERIFICATION_RATE_LIMITER_UNAVAILABLE')
+
+  const emailDigest = await hmacHex(secret, 'email-verification:v1:email:' + email)
+  const edge = await limiter.limit({ key: 'auth-email-verification:v1:email:' + emailDigest })
+  if (!edge || typeof edge.success !== 'boolean') {
+    throw new Error('EMAIL_VERIFICATION_RATE_LIMIT_RESULT_INVALID')
+  }
+  if (!edge.success) return { applicable: true, allowed: false }
+
+  const allowed = await consumeEmailVerificationSendBudget(
+    pool,
+    'hmac-sha256:k1:' + emailDigest,
+    'email-verification-send-2026-12-20.v1',
+  )
+  return { applicable: true, allowed }
+}

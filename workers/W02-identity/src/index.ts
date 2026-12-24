@@ -15,6 +15,7 @@ import { enforceEmailVerificationSendBudget } from './auth/email-verification-se
 import { handleEmailVerificationSendBudgetGate } from './auth/email-verification-send-budget-gate.js'
 import { runEmailVerificationSendBudgetRetentionCleanup } from './auth/email-verification-send-budget-retention.js'
 import { runUnverifiedRegistrationLifecycleDryRun } from './auth/unverified-registration-lifecycle-dry-run.js'
+import { runUnverifiedRegistrationReminderDispatch } from './auth/unverified-registration-lifecycle-reminders.js'
 import { handleResendWebhookRequest } from './auth/resend-webhook.js'
 import { resolveBetterAuthPrincipal } from './auth/principal.js'
 import { handleCurrentUserSessionList } from './auth/session-list.js'
@@ -40,6 +41,7 @@ interface Env extends IdentityProviderEnv {
   AUTH013_QUEUE: Queue
   AUTH013_PROJECTION_QUEUE: Queue
   W02_UNVERIFIED_REGISTRATION_LIFECYCLE_DRY_RUN?: string
+  W02_UNVERIFIED_REGISTRATION_REMINDERS_ENABLED?: string
 }
 
 const readJsonBody = async <T>(request: Request): Promise<T | null> => {
@@ -772,5 +774,15 @@ export default {
         },
       },
     ])
+    // Reminder delivery is independently fail-closed and isolated from all
+    // existing account/session/MFA scheduled publication tasks.
+    try {
+      await runUnverifiedRegistrationReminderDispatch(postgres.pool, env)
+    } catch {
+      console.error(JSON.stringify({
+        event: 'auth.registration.reminder.dispatch_failed',
+        code: 'REGISTRATION_REMINDER_DISPATCH_FAILED',
+      }))
+    }
   },
 }

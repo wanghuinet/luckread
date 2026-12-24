@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from 'vitest'
-import { enforceEmailVerificationSendBudget } from './email-verification-send-budget.js'
+import { enforceEmailVerificationSendBudget, enforceScheduledEmailVerificationSendBudget } from './email-verification-send-budget.js'
 import { handleEmailVerificationSendBudgetGate } from './email-verification-send-budget-gate.js'
 
 const secret = 'f'.repeat(32)
@@ -36,6 +36,36 @@ describe('W02 email verification send budget', () => {
     expect(serialized).not.toContain('person@example.test')
     expect(serialized).not.toContain('203.0.113.42')
     expect(serialized).toMatch(/hmac-sha256:k1:[0-9a-f]{64}/)
+  })
+
+  it('uses the same recipient-only edge and durable budget for scheduled reminders without inventing an IP', async () => {
+    const limiter = { limit: vi.fn(async (_input: { key: string }) => ({ success: true })) }
+    const pool = { query: vi.fn(async () => ({ rowCount: 1, rows: [{ emailKey: 'hmac-sha256:k1:' + 'a'.repeat(64) }] })) }
+    const result = await enforceScheduledEmailVerificationSendBudget(
+      'Person@example.test',
+      {
+        REGISTRATION_FINGERPRINT_KEY_K1: secret,
+        AUTH_REGISTRATION_LIMITER: limiter,
+      } as never,
+      pool as never,
+    )
+    expect(result).toEqual({ applicable: true, allowed: true })
+    expect(limiter.limit).toHaveBeenCalledOnce()
+    const edgeKey = String(limiter.limit.mock.calls[0]?.[0]?.key)
+    expect(edgeKey).toMatch(/^auth-email-verification:v1:email:[0-9a-f]{64}$/)
+    expect(edgeKey).not.toContain('person@example.test')
+    expect(pool.query).toHaveBeenCalledOnce()
+    expect(JSON.stringify(pool.query.mock.calls)).not.toContain('person@example.test')
+  })
+
+  it('fails closed when the scheduled recipient budget cannot be enforced', async () => {
+    const pool = { query: vi.fn() }
+    await expect(enforceScheduledEmailVerificationSendBudget(
+      'person@example.test',
+      { REGISTRATION_FINGERPRINT_KEY_K1: secret } as never,
+      pool as never,
+    )).rejects.toThrow('EMAIL_VERIFICATION_RATE_LIMITER_UNAVAILABLE')
+    expect(pool.query).not.toHaveBeenCalled()
   })
 
   it('does not write the durable budget after the edge email budget is exhausted', async () => {

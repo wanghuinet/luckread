@@ -54,6 +54,32 @@ describe('shared Resend delivery helper', () => {
     expect(log).not.toContain('verification-secret')
   })
 
+  it('sends a stable provider idempotency key for scheduled reminder deliveries', async () => {
+    fetchMock.mockResolvedValueOnce(new Response(JSON.stringify({ id: 're_reminder_123' }), {
+      status: 200,
+      headers: { 'content-type': 'application/json' },
+    }))
+    await sendResendEmail(configuredEnv, {
+      ...verificationInput,
+      purpose: 'registration_reminder',
+      idempotencyKey: 'luckread-registration-reminder/action-123/' + 'a'.repeat(64),
+    })
+    const init = fetchMock.mock.calls[0]?.[1]
+    expect(init?.headers).toMatchObject({
+      authorization: 'Bearer re_test_secret_do_not_log',
+      'Idempotency-Key': 'luckread-registration-reminder/action-123/' + 'a'.repeat(64),
+    })
+  })
+
+  it('rejects malformed provider idempotency keys before making a request', async () => {
+    await expect(sendResendEmail(configuredEnv, {
+      ...verificationInput,
+      purpose: 'registration_reminder',
+      idempotencyKey: 'bad\nkey',
+    })).rejects.toThrow('AUTH_EMAIL_DELIVERY_IDEMPOTENCY_KEY_INVALID')
+    expect(fetchMock).not.toHaveBeenCalled()
+  })
+
   it('logs a safe rejection diagnostic and propagates a generic internal error', async () => {
     const error = vi.spyOn(console, 'error').mockImplementation(() => {})
     fetchMock.mockResolvedValueOnce(new Response(JSON.stringify({

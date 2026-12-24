@@ -3,7 +3,7 @@ export interface ResendEmailEnv {
   AUTH_EMAIL_FROM?: string
 }
 
-export type ResendEmailPurpose = 'email_verification' | 'password_reset'
+export type ResendEmailPurpose = 'email_verification' | 'password_reset' | 'registration_reminder'
 
 export type ResendEmailInput = {
   purpose: ResendEmailPurpose
@@ -11,6 +11,8 @@ export type ResendEmailInput = {
   subject: string
   text: string
   html: string
+  /** Stable provider idempotency key for durable scheduled deliveries. */
+  idempotencyKey?: string
 }
 
 const safeProviderField = (value: unknown): string | undefined => {
@@ -31,8 +33,16 @@ export async function sendResendEmail(env: ResendEmailEnv, input: ResendEmailInp
   const deliveryAttemptId = crypto.randomUUID()
   const diagnosticPrefix = input.purpose === 'email_verification'
     ? 'AUTH_EMAIL_DELIVERY'
-    : 'AUTH_PASSWORD_RESET_DELIVERY'
+    : input.purpose === 'registration_reminder'
+      ? 'AUTH_REGISTRATION_REMINDER_DELIVERY'
+      : 'AUTH_PASSWORD_RESET_DELIVERY'
   const eventPrefix = 'auth.' + input.purpose
+
+  if (input.idempotencyKey !== undefined &&
+      (input.idempotencyKey.length < 1 || input.idempotencyKey.length > 256 ||
+       /[\r\n]/.test(input.idempotencyKey))) {
+    throw new Error('AUTH_EMAIL_DELIVERY_IDEMPOTENCY_KEY_INVALID')
+  }
 
   if (!apiKey || !from) {
     console.error(JSON.stringify({
@@ -50,6 +60,7 @@ export async function sendResendEmail(env: ResendEmailEnv, input: ResendEmailInp
       headers: {
         authorization: 'Bearer ' + apiKey,
         'content-type': 'application/json',
+        ...(input.idempotencyKey ? { 'Idempotency-Key': input.idempotencyKey } : {}),
       },
       body: JSON.stringify({
         from,

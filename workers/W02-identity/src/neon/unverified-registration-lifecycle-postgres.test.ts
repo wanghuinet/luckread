@@ -54,7 +54,19 @@ describe('W02 unverified registration lifecycle persistence', () => {
     expect(query.mock.calls[0][0]).toContain('attempt_count < 12')
     expect(query.mock.calls[0][0]).toContain("status = 'DEAD'")
     expect(query.mock.calls[0][0]).toContain('user_id IS NULL')
-    expect(query.mock.calls[0][1]).toEqual([25, 300])
+    expect(query.mock.calls[0][1]).toEqual([25, 300, null])
+  })
+
+  it('limits dispatcher claims to reminder action kinds and applies the provider idempotency expiry guard', async () => {
+    const query = vi.fn().mockResolvedValue({ rows: [] })
+    await claimDueUnverifiedRegistrationLifecycleActionsPostgres({ query } as never, {
+      limit: 10,
+      leaseSeconds: 300,
+      actionKinds: ['REMINDER_24H', 'REMINDER_3D', 'REMINDER_7D'],
+    })
+    expect(query.mock.calls[0][0]).toContain('action_kind = ANY($3::text[])')
+    expect(query.mock.calls[0][0]).toContain("updated_at <= clock_timestamp() - INTERVAL '23 hours'")
+    expect(query.mock.calls[0][1]).toEqual([10, 300, ['REMINDER_24H', 'REMINDER_3D', 'REMINDER_7D']])
   })
 
   it('rejects stale claim tokens when completing work', async () => {
