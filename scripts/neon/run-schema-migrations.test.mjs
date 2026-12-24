@@ -286,7 +286,7 @@ test('separates identity, empty business and explicitly preserved existing busin
 test('preserves existing business table row counts without importing or deleting rows', () => {
   assert.equal(assertPreservedExistingBusinessTableCounts(
     { auth_013_publication_journal: 1, auth_email_verification_send_budgets: 1, auth_registration_global_budgets: 3, auth_registration_operations: 3, auth_registration_risk_decisions: 3, auth_registration_envelopes: 2, role_assignments: 10, role_authorization_versions: 10 },
-    { auth_013_publication_journal: 1, auth_email_verification_send_budgets: 1, auth_registration_global_budgets: 3, auth_registration_operations: 3, auth_registration_envelopes: 2, role_assignments: 10, role_authorization_versions: 10 },
+    { auth_013_publication_journal: 1, auth_email_verification_send_budgets: 1, auth_registration_global_budgets: 3, auth_registration_operations: 3, auth_registration_risk_decisions: 3, auth_registration_envelopes: 2, role_assignments: 10, role_authorization_versions: 10 },
   ), true)
   assert.throws(
     () => assertPreservedExistingBusinessTableCounts(
