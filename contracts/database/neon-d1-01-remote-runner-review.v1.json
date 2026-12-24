@@ -14,7 +14,7 @@
   },
   "review": {
     "reviewer": "GPT-6",
-    "reviewType": "GPT-6 code-path audit plus exact order-860 preflight/lock/postflight review and current-SHA CI evidence reconciliation",
+    "reviewType": "GPT-6 code-path audit plus locked order-860 live preflight, exact confirmation, contiguous dependency, and postflight review",
     "reviewedAt": "2026-12-24",
     "reviewedMainSha": "67a602f7771922dee86ef09845d85c0db0fc00b7",
     "implementationMergeSha": "37f19bf7e8bded795e2a8996639bb6ea8dbc5a49",
@@ -167,7 +167,7 @@
       },
       {
         "path": "scripts/neon/run-schema-migrations.mjs",
-        "gitBlobSha1": "bc36e5ff47044597df4d257bcdf8ada0ac17892e"
+        "gitBlobSha1": "4bc8ce06c85ab94d5fbaac568a35b656c5fc88b2"
       },
       {
         "path": "scripts/neon/run-schema-migrations.test.mjs",
