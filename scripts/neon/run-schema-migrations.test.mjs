@@ -2,6 +2,7 @@ import assert from 'node:assert/strict'
 import test from 'node:test'
 import {
   assertManifestPrefixRows,
+  assertRemoteApplyConfirmation,
   assertLegacyEnvelopeRetirementPreflight,
   assertPreservedExistingBusinessTableCounts,
   classifyOwnerTables,
@@ -70,13 +71,21 @@ test('allows local prefix rehearsal and only the reviewed remote registration pr
   )
   assert.throws(
     () => resolveLocalStopAfterOrder(['--remote-neon', '--stop-after-order=850'], false, registrationEntries, true),
-    /restricted to the explicitly authorized registration schema prefix ending at order 855/,
+    /reviewed registration prefix ending at 855 or the separately approved legacy retirement prefix ending at 860/,
   )
-  assert.throws(
+  assert.deepEqual(
     resolveLocalStopAfterOrder(['--remote-neon', '--stop-after-order=860'], false, registrationEntries, true),
     { order: 860, count: 10 },
   )
 })
+test('requires a distinct exact confirmation for order 855 and order 860', () => {
+  assert.equal(assertRemoteApplyConfirmation({ order: 855 }, 'APPLY_REVIEWED_SCHEMA_D1_01_REGISTRATION_LUCKREAD'), true)
+  assert.equal(assertRemoteApplyConfirmation({ order: 860 }, 'APPLY_REVIEWED_SCHEMA_D1_01_ORDER_860_RETIREMENT_LUCKREAD'), true)
+  assert.throws(() => assertRemoteApplyConfirmation({ order: 860 }, 'APPLY_REVIEWED_SCHEMA_D1_01_REGISTRATION_LUCKREAD'), /does not match/)
+  assert.throws(() => assertRemoteApplyConfirmation({ order: 855 }, 'APPLY_REVIEWED_SCHEMA_D1_01_ORDER_860_RETIREMENT_LUCKREAD'), /does not match/)
+  assert.throws(() => assertRemoteApplyConfirmation({ order: 850 }, 'anything'), /does not match/)
+})
+
 test('order 860 requires exactly two rows, all IN_PROGRESS and expired by database time', () => {
   assert.deepEqual(assertLegacyEnvelopeRetirementPreflight({
     totalRows: 2, inProgressRows: 2, expiredRows: 2, eligibleRows: 2,
