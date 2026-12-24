@@ -1,3 +1,8 @@
+> **历史决策记录 / 已被后续架构决策取代（2026-12-24 校正）**  
+> 本文早期方案中的 W01 Payload User 创建、W01 registration envelope/consent 写入、W02 `/prepare` 与跨 Worker eventual-consistency流程，属于历史设计阶段。后续已切换为 W02 Better Auth + W02 注册执行器作为唯一身份和注册流程权威，W01 仅保留受限入口转发及 author ID 关联。本文继续作为变更决策历史保存，不得作为当前实现、代码新增或生产切换依据；当前规则以 `AUTH-REGISTRATION-DIRECT-TO-W02-CONTRACT.md` 和 `REGISTRATION-TWO-PHASE-EXECUTION.md` 为准。
+
+---
+
 # CC-MAPPING-0-AUTH-001-REGISTRATION-TRANSPORT-AND-ATOMICITY-2026-09-27
 
 ## Status
