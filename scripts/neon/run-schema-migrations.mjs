@@ -665,7 +665,7 @@ async function run() {
       finalSchema.preservedExistingBusinessTableRowCounts,
       legacyEnvelopeRetirementPreflight ? ['auth_registration_envelopes'] : [],
     )
-    if (legacyEnvelopeRetirementPreflight) {
+    if (stopAfter?.order === 860) {
       const retiredFunction = (await client.query(
         "SELECT to_regprocedure('public.auth001_guard_registration_envelope_fencing()') IS NULL AS absent",
       )).rows[0]?.absent
