@@ -63,7 +63,7 @@ test('allows local prefix rehearsal and only the reviewed remote registration pr
   )
   const registrationEntries = [
     { order: 770 }, { order: 790 }, { order: 800 }, { order: 810 }, { order: 820 }, { order: 830 },
-    { order: 840 }, { order: 850 }, { order: 855 }, { order: 860 },
+    { order: 840 }, { order: 850 }, { order: 855 }, { order: 860 }, { order: 870 },
   ]
   assert.deepEqual(
     resolveLocalStopAfterOrder(['--remote-neon', '--stop-after-order=855'], false, registrationEntries, true),
@@ -71,18 +71,20 @@ test('allows local prefix rehearsal and only the reviewed remote registration pr
   )
   assert.throws(
     () => resolveLocalStopAfterOrder(['--remote-neon', '--stop-after-order=850'], false, registrationEntries, true),
-    /reviewed registration prefix ending at 855 or the separately approved legacy retirement prefix ending at 860/,
+    /reviewed registration prefix at 855, separately approved legacy retirement at 860, or separately approved lifecycle persistence at 870/,
   )
   assert.deepEqual(
     resolveLocalStopAfterOrder(['--remote-neon', '--stop-after-order=860'], false, registrationEntries, true),
     { order: 860, count: 10 },
   )
 })
-test('requires a distinct exact confirmation for order 855 and order 860', () => {
+test('requires distinct exact confirmations for order 855, order 860 and lifecycle order 870', () => {
   assert.equal(assertRemoteApplyConfirmation({ order: 855 }, 'APPLY_REVIEWED_SCHEMA_D1_01_REGISTRATION_LUCKREAD'), true)
   assert.equal(assertRemoteApplyConfirmation({ order: 860 }, 'APPLY_REVIEWED_SCHEMA_D1_01_ORDER_860_RETIREMENT_LUCKREAD'), true)
+  assert.equal(assertRemoteApplyConfirmation({ order: 870 }, 'APPLY_REVIEWED_SCHEMA_D1_01_ORDER_870_REGISTRATION_LIFECYCLE_LUCKREAD'), true)
   assert.throws(() => assertRemoteApplyConfirmation({ order: 860 }, 'APPLY_REVIEWED_SCHEMA_D1_01_REGISTRATION_LUCKREAD'), /does not match/)
   assert.throws(() => assertRemoteApplyConfirmation({ order: 855 }, 'APPLY_REVIEWED_SCHEMA_D1_01_ORDER_860_RETIREMENT_LUCKREAD'), /does not match/)
+  assert.throws(() => assertRemoteApplyConfirmation({ order: 870 }, 'APPLY_REVIEWED_SCHEMA_D1_01_ORDER_860_RETIREMENT_LUCKREAD'), /does not match/)
   assert.throws(() => assertRemoteApplyConfirmation({ order: 850 }, 'anything'), /does not match/)
 })
 
