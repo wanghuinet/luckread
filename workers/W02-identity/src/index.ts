@@ -738,16 +738,6 @@ export default {
         code: 'REGISTRATION_LIFECYCLE_DRY_RUN_FAILED',
       }))
     }
-    // Reminder delivery is independently fail-closed and isolated from all
-    // existing account/session/MFA scheduled publication tasks.
-    try {
-      await runUnverifiedRegistrationReminderDispatch(postgres.pool, env)
-    } catch {
-      console.error(JSON.stringify({
-        event: 'auth.registration.reminder.dispatch_failed',
-        code: 'REGISTRATION_REMINDER_DISPATCH_FAILED',
-      }))
-    }
     await runScheduledPublicationTicks([
       {
         name: 'account-state',
@@ -784,5 +774,15 @@ export default {
         },
       },
     ])
+    // Reminder delivery is independently fail-closed and isolated from all
+    // existing account/session/MFA scheduled publication tasks.
+    try {
+      await runUnverifiedRegistrationReminderDispatch(postgres.pool, env)
+    } catch {
+      console.error(JSON.stringify({
+        event: 'auth.registration.reminder.dispatch_failed',
+        code: 'REGISTRATION_REMINDER_DISPATCH_FAILED',
+      }))
+    }
   },
 }
