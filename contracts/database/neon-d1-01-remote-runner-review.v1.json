@@ -447,7 +447,7 @@
       },
       {
         "path": "workers/W02-identity/scripts/neon/unverified-registration-lifecycle-postgres-runtime-rehearsal.ts",
-        "gitBlobSha1": "ae5c1492cd84bcd2ae04f5aafb98b13e2be20ff3"
+        "gitBlobSha1": "ddb364364e4d141e05167562d1fd889d246c9258"
       }
     ],
     "controlsChecked": [
