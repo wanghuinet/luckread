@@ -667,7 +667,7 @@
       "findings": [],
       "limitations": "Focused source review and pin reconciliation only; not an independent third-party review or formal GitHub approval. Exact-head CI and PostgreSQL 18 rehearsal remain required. No remote Neon DDL or production mutation is authorized."
     },
-    "scopeNote": "Reviewed the D1-01 runner preservation classification regression: W02 auth_013_publication_journal is treated as an existing production-owned append-only event journal, included in pre/post row-count preservation evidence, and never treated as an empty disposable business table. Runner version advanced to 1.1.1; no production DDL was executed during this review."
+    "scopeNote": "Reviewed the D1-01 runner preservation classification regression: W02 auth_013_publication_journal is treated as an existing production-owned durable event publication journal with mutable delivery metadata, included in pre/post row-count preservation evidence, and never treated as an empty disposable business table. Runner version advanced to 1.1.1; no production DDL was executed during this review."
   },
   "verificationEvidence": {
     "fullD1_01LocalPostgres18Rehearsal": {
