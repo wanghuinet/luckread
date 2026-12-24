@@ -14,7 +14,7 @@ const readJson = (path) => JSON.parse(readFileSync(resolve(repositoryRoot, path)
 const manifest = readJson('contracts/database/neon-d1-01-migration-manifest.v1.json')
 const ledgerContract = readJson('contracts/database/neon-schema-migration-ledger.v1.json')
 const ledgerSqlPath = 'scripts/neon/d1-01/0001_schema_migration_ledger.sql'
-const runnerVersion = 'd1-01-shared-runner/1.1.6'
+const runnerVersion = 'd1-01-shared-runner/1.1.7'
 
 export function validateLocalTarget(connectionString) {
   if (typeof connectionString !== 'string' || connectionString.length === 0) {
@@ -45,6 +45,13 @@ export function assertRemoteApplyConfirmation(stopAfter, confirmation) {
         : null
   if (!expected || confirmation !== expected) {
     fail('remote D1-01 apply confirmation does not match the exact requested migration prefix')
+  }
+  return true
+}
+
+export function assertRemoteApplyScope(stopAfter) {
+  if (![855, 860, 870].includes(stopAfter?.order)) {
+    fail('remote D1-01 apply requires the exact reviewed prefix through order 855, separately approved retirement prefix through order 860, or separately approved lifecycle persistence prefix through order 870')
   }
   return true
 }
@@ -530,9 +537,7 @@ async function run() {
         !/^\d+$/.test(process.env.GITHUB_RUN_ATTEMPT || '')) {
       fail('remote execution requires the protected main-only manual workflow and exact D1-01 confirmation')
     }
-    if (![855, 860].includes(stopAfter?.order)) {
-      fail('remote D1-01 apply requires the exact reviewed prefix through order 855 or separately approved retirement prefix through order 860')
-    }
+    assertRemoteApplyScope(stopAfter)
     assertRemoteApplyConfirmation(stopAfter, process.env.D1_01_REMOTE_APPLY_CONFIRMATION)
     if (!isRemoteApplyReleased(manifest, ledgerContract)) {
       fail('remote Neon execution remains disabled until the reviewed release gate is enabled')
