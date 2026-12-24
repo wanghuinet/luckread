@@ -1286,3 +1286,27 @@ production_data_readback_2026_12_22_after_pr_2743:
     cloudflare_configuration_changed: false
     worker_deployed: false
     traffic_changed: false
+
+
+current_source_reconciliation_2026_12_24:
+  inspected_main_sha: "9284d723f4db61ae02c8645e3d50fb11cf3116bd"
+  status: "SOURCE_REMOVAL_CONFIRMED; HISTORICAL_MIGRATION_PROVENANCE_RETAINED"
+  confirmed_absent_from_current_main:
+    - "workers/W01-payload/src/auth/registration-persistence.ts (GitHub contents API returned 404)"
+    - "workers/W01-payload/scripts/neon/rehearse-auth001-registration-neon-postgres-runtime.mjs (GitHub contents API returned 404)"
+    - "W01 prepareRegistrationIdentity and recoverExistingRegistrationIdentity exports from workers/W01-payload/src/auth/w02-session-client.ts (exact-main source contains neither symbol nor legacy route path)"
+  active_or_retained_code:
+    - "workers/W02-identity/src/auth/registration-prepare.ts remains active: its private prepareRegistrationIdentity materializes the Better Auth identity for the canonical W02 /internal/auth/registration/execute coordinator. It is not a retired W01 helper or legacy HTTP route."
+    - "workers/W01-payload/src/auth/w02-session-client.ts remains required for unrelated W01-to-W02 session, principal and MFA operations; do not delete the module."
+    - "workers/W02-identity/src/neon/registration-rollback-postgres.ts and the W02 compensation/ownership guards remain required for LuckRead workflow-level compensation."
+  historical_provenance_not_dead_code:
+    - "The D1-01 order 760 migration manifest sourcePaths retains the removed W01 persistence path as historical provenance; scripts/neon/d1-01-migration-manifest.mjs explicitly classifies it under retiredHistoricalSourcePaths."
+    - "The historical W01 Payload migration wrapper and D1-01 SQL migration artifacts remain migration history. Do not delete or rewrite applied migration artifacts as code cleanup."
+    - "public.consents remains in use by W02 workers/W02-identity/src/neon/registration-consent-postgres.ts; do not drop or recreate it."
+  supersedes:
+    - "Earlier legacy_w01_persistence.retained_references that describe the removed W01 rehearsal script as a live retained source dependency."
+    - "Any earlier wording that implies W01 still exports prepareRegistrationIdentity or recoverExistingRegistrationIdentity."
+  safety:
+    source_files_deleted_in_this_reconciliation: false
+    production_database_or_worker_changed: false
+    migration_history_changed: false
