@@ -35,6 +35,7 @@ function readyAudit(throughOrder = Math.max(...manifest.entries.map((entry) => e
           registrationRuntimeDeleteDenied: throughOrder >= 855,
           emailVerificationBudgetDmlAndRetentionPresent: throughOrder >= 855,
           lifecycleActionsTablePresent: throughOrder >= 870,
+          lifecycleActionsDeleteDenied: throughOrder >= 870,
         },
       },
     },
@@ -176,4 +177,13 @@ test('rejects W02 runtime readiness when order 870 is ledgered but lifecycle act
   const result = evaluateD101RuntimeReadiness({ manifest, audit, owners: ['W02'], throughOrder: 870 })
   assert.equal(result.ready, false)
   assert.ok(result.errors.some((error) => error.includes('public.auth_unverified_registration_lifecycle_actions')))
+})
+
+
+test('rejects W02 runtime readiness when lifecycle actions grants include DELETE', () => {
+  const audit = readyAudit(870)
+  audit.domains['D1-01'].registrationRuntimeSchema.lifecycleActionsDeleteDenied = false
+  const result = evaluateD101RuntimeReadiness({ manifest, audit, owners: ['W02'], throughOrder: 870 })
+  assert.equal(result.ready, false)
+  assert.ok(result.errors.some((error) => error.includes('lifecycle actions DELETE denial')))
 })
