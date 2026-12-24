@@ -760,3 +760,30 @@ supplemental_order_860_retirement_approval_2026_12_24:
       confirmation: "APPLY_REVIEWED_SCHEMA_D1_01_ORDER_860_RETIREMENT_LUCKREAD"
       status: "NOT_DISPATCHED"
       production_ddl_executed: false
+
+
+current_source_reconciliation_2026_12_24:
+  inspected_main_sha: "9284d723f4db61ae02c8645e3d50fb11cf3116bd"
+  status: "W01_LEGACY_SOURCE_REMOVAL_CONFIRMED; W02_IDENTITY_MATERIALIZER_RETAINED"
+  removed_from_current_main:
+    - "workers/W01-payload/src/auth/registration-persistence.ts"
+    - "workers/W01-payload/scripts/neon/rehearse-auth001-registration-neon-postgres-runtime.mjs"
+    - "W01 w02-session-client.ts exports prepareRegistrationIdentity and recoverExistingRegistrationIdentity"
+  active_w02_symbol:
+    symbol: "prepareRegistrationIdentity"
+    path: "workers/W02-identity/src/auth/registration-prepare.ts"
+    caller: "workers/W02-identity/src/auth/registration-operation-route.ts"
+    purpose: "Private Better Auth identity materialization used by the canonical /internal/auth/registration/execute coordinator; not a legacy W01 helper and not an obsolete public/internal HTTP route."
+  retained_non_registration_client:
+    path: "workers/W01-payload/src/auth/w02-session-client.ts"
+    disposition: "KEEP; still provides W01-to-W02 session, principal and MFA operations."
+  historical_artifacts:
+    - "D1-01 order 760 manifest/source references are immutable migration provenance; the removed persistence source is explicitly classified as retired historical source by scripts/neon/d1-01-migration-manifest.mjs."
+    - "Do not delete historical W01 Payload/Neon migration artifacts or alter applied migration ledger entries."
+    - "public.consents remains the current logical registration-consent table written by W02 registration-consent-postgres.ts."
+  supersedes:
+    - "Earlier sections that say the W01 persistence module or its rehearsal script is still present."
+    - "Earlier W01 helper-export inventories that treat the retired exports as present in current source."
+  cleanup_result:
+    additional_runtime_code_deleted: false
+    production_or_schema_mutation: false
