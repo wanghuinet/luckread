@@ -112,8 +112,11 @@ async function provePendingIdentityPassword(input: {
   body: RegistrationPrepareInput
   authHandler: AuthHandler
 }): Promise<RegistrationPrepareResult> {
+  // A retry for an existing email may contain a different username than the
+  // first attempt. The existing W02 username is authoritative and must not be
+  // overwritten; resume only after Better Auth proves the existing password.
   if (
-    !matchesRegistration(input.identity, input.body) ||
+    input.identity.email.trim().toLowerCase() !== input.body.email.trim().toLowerCase() ||
     input.identity.accountState !== 'PENDING_VERIFICATION' ||
     input.identity.emailVerified
   ) {
