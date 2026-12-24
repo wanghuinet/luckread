@@ -299,7 +299,7 @@
       },
       {
         "path": "workers/W02-identity/src/auth/registration-prepare.test.ts",
-        "gitBlobSha1": "a11da51207748c67e0069a28519e5ff628686a72"
+        "gitBlobSha1": "25c07158813dc4055ab9af6ed5eca38b00b955be"
       },
       {
         "path": "workers/W02-identity/src/auth/registration-prepare.ts",
@@ -307,7 +307,7 @@
       },
       {
         "path": "workers/W02-identity/src/auth/registration-rollback-store.test.ts",
-        "gitBlobSha1": "5862eb1c15af0bb177f37e6cdbe24583d5ef80d5"
+        "gitBlobSha1": "fa7b2638e8bb6c94c400d95dbf6d67991e0eace5"
       },
       {
         "path": "workers/W02-identity/src/auth/registration-rollback-store.ts",
@@ -367,7 +367,7 @@
       },
       {
         "path": "workers/W02-identity/src/neon/registration-rollback-postgres.ts",
-        "gitBlobSha1": "7724a43ff912499c7a43154b838817a3de2765cc"
+        "gitBlobSha1": "f4bea2c03cd66541bbb5e3fa342b01f9b3262011"
       },
       {
         "path": "workers/W02-identity/src/neon/runtime.ts",
@@ -1043,5 +1043,18 @@
     "workerDeployment": false,
     "approvedOrder860ScopeUnchanged": true,
     "note": "The runner rejected the non-empty consents table during read-only owner-schema preflight, before executing the order-860 migration transaction."
-  }
+  },
+  "sourcePinRefreshes": [
+    {
+      "reviewedAt": "2026-12-24",
+      "reviewer": "GPT-6",
+      "reviewedPullRequestNumber": 2808,
+      "reviewedPullRequestHeadSha": "060460ff9bf8b5484ba9ba1678511482a56e34eb",
+      "scope": "Focused review of W02 failed-registration compensation boundary. Confirmed Better Auth retains ownership of identity creation and its internal transaction; W02 compensation is restricted to the exact identity, normalized email, username, PENDING_VERIFICATION, email_verified=false, and absence of active sessions. Regression coverage rejects verified-but-pending identities and proves a concurrent same-email winner is only resumed after Better Auth credential proof and is never rolled back. No migration SQL, schema, ledger, remote runner behavior, production database, or deployment is changed.",
+      "result": "FOCUSED_W02_REGISTRATION_COMPENSATION_SOURCE_PINS_REFRESHED",
+      "formalGitHubReviewSubmissions": 0,
+      "findings": [],
+      "limitations": "Focused GPT-6 code-path review and source-pin refresh only; not an independent third-party review or formal GitHub APPROVE. Exact-head CI and PostgreSQL 18 rehearsal remain required. No remote Neon DDL or production mutation is authorized."
+    }
+  ]
 }

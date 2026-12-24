@@ -39,6 +39,44 @@ const storeFixture = (confirmation: {
 }) satisfies RegistrationRollbackStore
 
 describe('W02 single-RPC registration identity preparation', () => {
+  it('never compensates a concurrent same-email winner; it resumes only after Better Auth credential proof', async () => {
+    const winner = identity({ id: 'concurrent-winning-user' })
+    const store = storeFixture({ identityById: null, identityByEmail: winner })
+    const authHandler = vi.fn(async (authRequest: Request) => {
+      const path = new URL(authRequest.url).pathname
+      if (path === '/api/auth/sign-up/email') {
+        // Better Auth reports success for this request, but the authoritative
+        // email lookup resolves to a different concurrently committed identity.
+        return Response.json({ user: { id: 'losing-attempt-user' } })
+      }
+      if (path === '/api/auth/sign-in/email') {
+        return new Response(JSON.stringify({ error: { code: 'EMAIL_NOT_VERIFIED' } }), {
+          status: 403,
+          headers: { 'content-type': 'application/json' },
+        })
+      }
+      return new Response(null, { status: 404 })
+    })
+
+    const result = await prepareRegistrationIdentity({
+      request: request(),
+      body: input,
+      authHandler,
+      store,
+    })
+
+    expect(result).toEqual({
+      userId: 'concurrent-winning-user',
+      accountState: 'PENDING_VERIFICATION',
+      resumed: true,
+    })
+    expect(authHandler.mock.calls.map(([call]) => new URL(call.url).pathname)).toEqual([
+      '/api/auth/sign-up/email',
+      '/api/auth/sign-in/email',
+    ])
+    expect(store.rollback).not.toHaveBeenCalled()
+  })
+
   it('returns a newly created pending identity without a second auth operation', async () => {
     const created = identity({ id: 'new-identity' })
     const store = storeFixture({ identityById: created, identityByEmail: created })

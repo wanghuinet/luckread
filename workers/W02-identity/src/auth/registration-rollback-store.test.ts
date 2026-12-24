@@ -155,6 +155,7 @@ describe('W02 registration rollback store', () => {
       { ...user, email: 'someone-else@example.test' },
       { ...user, username: 'someone_else' },
       { ...user, accountState: 'ACTIVE' },
+      { ...user, emailVerified: true },
     ]
 
     for (const persistedUser of mismatches) {
