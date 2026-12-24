@@ -40,7 +40,7 @@ export async function sendResendEmail(env: ResendEmailEnv, input: ResendEmailInp
 
   if (input.idempotencyKey !== undefined &&
       (input.idempotencyKey.length < 1 || input.idempotencyKey.length > 256 ||
-       /[\\r\\n]/.test(input.idempotencyKey))) {
+       /[\r\n]/.test(input.idempotencyKey))) {
     throw new Error('AUTH_EMAIL_DELIVERY_IDEMPOTENCY_KEY_INVALID')
   }
 
