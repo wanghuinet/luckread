@@ -16,7 +16,7 @@
     "reviewer": "GPT-6",
     "reviewType": "GPT-6 code-path audit plus current-SHA CI evidence reconciliation",
     "reviewedAt": "2026-12-24",
-    "reviewedMainSha": "c588b1745e34152f1740785f6ccf0cb03106b802",
+    "reviewedMainSha": "7ac5bfb4eda0d1a7eec78a67712af4fa26b50f04",
     "implementationMergeSha": "37f19bf7e8bded795e2a8996639bb6ea8dbc5a49",
     "postflightTargetFixMergeSha": "279549700211df85c0eaf92ceb488122722e2f31",
     "result": "NO_BLOCKING_FINDINGS",
@@ -147,7 +147,7 @@
       },
       {
         "path": "scripts/neon/d1-01/verify-combined-local-rehearsal.mjs",
-        "gitBlobSha1": "7044be4b02c949b774e13cb16e99a29c1d6ddfa2"
+        "gitBlobSha1": "e2b5714fb4e396813ebe4bf4b720c058c2f3632f"
       },
       {
         "path": "scripts/neon/plan-d1-01-schema-migrations.mjs",
@@ -167,11 +167,11 @@
       },
       {
         "path": "scripts/neon/run-schema-migrations.mjs",
-        "gitBlobSha1": "d2b8a6381dda244197cdd24fc702b211db7f02e8"
+        "gitBlobSha1": "e5e6ac362ee61367f820ba42addbca26ed2f7f01"
       },
       {
         "path": "scripts/neon/run-schema-migrations.test.mjs",
-        "gitBlobSha1": "b28fb5b5bd6cc69ca44af10829bbc67fec3aa612"
+        "gitBlobSha1": "ee7fa748633ef39c6bf8e6b893b07e07cd633d51"
       },
       {
         "path": "scripts/neon/verify-d1-01-schema-sources.mjs",
@@ -667,7 +667,7 @@
       "findings": [],
       "limitations": "Focused source review and pin reconciliation only; not an independent third-party review or formal GitHub approval. Exact-head CI and PostgreSQL 18 rehearsal remain required. No remote Neon DDL or production mutation is authorized."
     },
-    "scopeNote": "Reviewed the D1-01 runner preservation classification regression: W02 auth_013_publication_journal, auth_email_verification_send_budgets, and auth_registration_global_budgets are existing production-owned runtime tables. Their preflight/postflight row counts are preserved; none is treated as an empty disposable business table. Unrelated business-table empty guards and fail-closed count-decrease/missing-table checks remain unchanged. Runner version advanced to 1.1.3; no production DDL was executed during this review."
+    "scopeNote": "Reviewed the D1-01 runner preservation classification regression: W02 auth_013_publication_journal, auth_email_verification_send_budgets, auth_registration_global_budgets, and auth_registration_operations are existing production-owned runtime tables. Their preflight/postflight row counts are preserved; none is treated as an empty disposable business table. Unrelated business-table empty guards and fail-closed count-decrease/missing-table checks remain unchanged. Runner version advanced to 1.1.4; no production DDL was executed during this review."
   },
   "verificationEvidence": {
     "fullD1_01LocalPostgres18Rehearsal": {
