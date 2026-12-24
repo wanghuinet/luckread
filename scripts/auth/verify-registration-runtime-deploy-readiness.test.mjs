@@ -110,6 +110,8 @@ test('checked-in production Wrangler configs match the explicitly approved regis
   assert.match(w01DeployWorkflow, /W01_QUERY_STRING_REDACTION=VERIFIED/)
   const w02DeployWorkflow = fs.readFileSync(new URL('../../.github/workflows/w02-deploy.yml', import.meta.url), 'utf8')
   assert.match(w02DeployWorkflow, /wrangler@4\.128\.0/)
+  const w02ValidationWorkflow = fs.readFileSync(new URL('../../.github/workflows/w02-better-auth-validation.yml', import.meta.url), 'utf8')
+  assert.match(w02ValidationWorkflow, /wrangler@4\.128\.0/)
   assert.equal(w01.observability?.redact_query_string, true, 'W01 must redact query strings on token-bearing verification URLs')
   assert.equal(w02.observability?.redact_query_string, true, 'W02 must redact query strings on internal Better Auth verification/reset URLs')
   assert.equal(w02.observability?.logs?.enabled, true, 'W02 security logs must remain enabled')
