@@ -12,8 +12,8 @@
 |---|---|---|---|---|
 | REG-S1 | §15.1 inventory | Partial inventory in #2649 and subsequent implementation PRs | IN_PROGRESS | Complete deployed caller, reader, schema, migration and registry crosswalk |
 | REG-S2 | §15.2 W02 authority | #2649 and #2692; W02 coordinator, consent, recovery and PG18 tests | IN_PROGRESS pending consolidated verification | Same-branch full route/policy/concurrency/recovery traceability after S1 reconciliation |
-| REG-S3 | §15.3, §16.19, §16.21 | Extensive W02 risk, Turnstile, resend-budget, client and adversarial code; PR evidence in stage record | BLOCKED | Approved staging keys/secrets and runtime E2E, false-positive support/recovery evidence, independent security review and independent D1-01 remote-runner review |
-| REG-S4 | §15.4 | #2652 W01 thin proxy; #2653 UI token flow; stage record | IN_PROGRESS | Approved environment config and staging W01→W02 runtime evidence; complete client/caller cutover evidence |
+| REG-S3 | §15.3, §16.19, §16.21 | W02 risk, Turnstile, resend-budget, client and adversarial code; user-confirmed production manual registration/mail acceptance | IN_PROGRESS | Automated deployed-boundary replay/concurrency/fault evidence; support/recovery ownership and exercise; independent security review; independent D1-01 remote-runner review; provider webhook operational evidence where required |
+| REG-S4 | §15.4 | #2652 W01 thin proxy; #2653 UI token flow; user-confirmed W01→W02 registration and verification-email runtime acceptance | IN_PROGRESS | Complete deployed/external caller inventory; exact deployed build/source parity; end-to-end ingress concurrency and regression evidence |
 | REG-S5 | §15.5 | #2692/#2693; 17 exact-head workflows successful | VERIFIED | No S5 blocker; historical outbox and Payload Users compatibility cleanup explicitly deferred to separately governed migration |
 
 ## Contract-to-code mapping
@@ -55,8 +55,8 @@ Existing stage record: `REG-S3-ANTI-ABUSE.yaml`.
 Code-side evidence already recorded includes W02 server-side Turnstile, registration risk decisions, trusted-IP/rate-limit integration, resend budgets, signed Resend suppression webhook, Web/native challenge integration, and adversarial tests. Local disposable PostgreSQL 18 rehearsals are recorded; they are not remote Neon or staging runtime proof.
 
 Current release blockers remain:
-- approved staging Turnstile site/secret configuration and real browser/iOS/Android registration challenge E2E;
-- named support/recovery owner and exercised false-positive recovery;
+- user-confirmed PASS: Turnstile public-key configuration and browser challenge; do not retain this as an open blocker unless a concrete regression is found;
+- named support/recovery owner and exercised false-positive recovery remain open;
 - independent security review;
 - independent D1-01 remote-runner/schema review (the recorded source snapshot is verified, but the reviewer independence gate is not);
 - provider webhook subscription/secret and operational alert/runbook evidence where required by the V1 gate.
@@ -69,7 +69,7 @@ Existing stage record: `REG-S4-W01-INGRESS.yaml`.
 
 - #2652 merged W01 registration as a bounded proxy to W02 through the existing service binding.
 - #2653 merged accessible Turnstile token collection and forwarding from the registration UI.
-- The stage record still says IN_PROGRESS because approved environment configuration and staging W01→W02 runtime proof are not evidenced.
+- The user has confirmed PASS for browser registration through W01→W02 identity creation and real verification-email delivery, link completion, and resend. This user-confirmed manual evidence supersedes the earlier claim that W01→W02 runtime proof is wholly absent; it does not prove deployed concurrency, provider-fault recovery, external callers, or full regression.
 - The exact-head tests in PR #2694 also exposed a stale pre-REG-S5 assertion in the existing W01 Better Auth boundary test; that assertion is being corrected in the active REG-S6 PR, not by changing runtime behavior.
 
 ### REG-S5 — §15.5 stable author-ID linkage
@@ -367,3 +367,32 @@ The active production Worker versions and the source commits recorded by their s
 - The successful W02 deployment run #51490039020 checked out exact source SHA `54a280cd9a863a2f5d61e3d69966342b5a471d38` and recorded deployed version `2a1e7cf7-67e9-453b-a942-7b629166701f`; the successful W01 deployment run #51585944172 checked out exact source SHA `9077ddd8e654510e2403d72b3b7843c570bf63c2` and recorded deployed version `6676fb4f-c77b-4214-b855-a54086d94343`.
 - This is a **deployment parity blocker**, not authorization to deploy. The owner must separately authorize the W02 production deployment and any later legacy-secret cleanup/rotation. Until then, do not claim the latest registration compensation protections are live in production.
 
+
+
+## Current-main superseding production runtime reconciliation — 2026-12-24
+
+This addendum supersedes earlier REG-S3/REG-S4 blocker statements and the immediately preceding deployment-parity snapshot wherever they conflict. Historical records remain immutable audit history.
+
+### User-confirmed manual runtime acceptance
+- PASS: Turnstile public-key configuration and browser challenge.
+- PASS: browser registration request traverses W01 and creates the W02 identity.
+- PASS: real verification email delivery, verification-link completion, and resend.
+- These three test groups were manually performed and confirmed by the user. Do not ask for repetition absent a concrete regression. They are not a substitute for automated replay/concurrency/fault tests or independent security review.
+
+### W02 production deployment parity — latest verified state
+- W02 deployment workflow run [51600302785](https://github.com/wanghuinet/luckread/actions/runs/51600302785) succeeded from protected main source SHA `9284d723f4db61ae02c8645e3d50fb11cf3116bd`.
+- Cloudflare reports `luckread-w02` version 78, ID `c0d1b735-548c-4b17-8167-5ef64ba9551a`, receiving 100% traffic.
+- This deployed source includes PR #2808's compensation rollback ownership guard, including the `email_verified = FALSE` condition. The earlier statement that production W02 version 77 lacked this guard is superseded.
+- The W02 deployment did not change W01, DNS, WAF, secrets, bindings, or other Worker traffic.
+- Cloudflare Workers Observability issue-summary read returned `activeIssues=0` and `activeOccurrences=0`. This is only an issue-summary signal; it is not proof of zero request errors or successful request-level smoke/fault tests.
+- Do not claim that real-account rollback, deployed provider/Turnstile/network fault injection, or full W01→W02 ingress concurrency has been verified.
+- A current-main read of `workers/W02-identity/src/index.ts` found the canonical `POST /internal/auth/registration/execute` Service-Binding route but no dedicated public health/readiness route. Do not probe the internal execute route directly over the public network or invent a `/health` URL as a smoke test; request-level production acceptance requires an approved, non-destructive probe through the supported W01 ingress or an explicitly designed internal test harness.
+
+### Updated stage disposition
+- REG-S3: user-confirmed manual challenge and email lifecycle acceptance is PASS. Stage remains IN_PROGRESS pending automated deployed-boundary replay/concurrency/fault evidence, named support/recovery ownership and exercise, independent security review, independent D1-01 remote-runner review, and applicable provider-webhook operational evidence.
+- REG-S4: user-confirmed manual W01→W02 registration and email acceptance is PASS. Stage remains IN_PROGRESS pending complete deployed/external caller inventory, exact deployed build/source parity, ingress concurrency, and full regression evidence.
+- REG-S5: remains VERIFIED; do not reopen.
+- REG-S1/S2: remain partially verified. Deployed/external readers and database-principal isolation remain open; consent table ownership decision is already documented.
+- Phase 1 ownership cutover is not declared complete until its caller inventory, exact deployed parity, regression and rollback evidence are reconciled. Phase 2 V1 security release remains separate and requires independent security review and an explicit release decision.
+
+No production configuration, secret, database, Worker, deployment, DNS, WAF, or traffic mutation is authorized or performed by this documentation reconciliation.
