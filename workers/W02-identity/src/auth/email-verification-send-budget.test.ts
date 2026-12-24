@@ -12,17 +12,20 @@ const request = (email: unknown) => new Request('https://luckread-w02.internal/a
 describe('W02 email verification send budget', () => {
   it('uses keyed per-email edge budgets and durable cooldown without exposing raw email', async () => {
     const limiter = { limit: vi.fn(async (_input: { key: string }) => ({ success: true })) }
+    const sessionLimiter = { limit: vi.fn(async () => ({ success: true })) }
     const pool = { query: vi.fn(async () => ({ rowCount: 1, rows: [{ emailKey: 'hmac-sha256:k1:' + 'a'.repeat(64) }] })) }
     const result = await enforceEmailVerificationSendBudget(
       request('Person@example.test'),
       {
         CLOUDFLARE_ENV: 'production',
         REGISTRATION_FINGERPRINT_KEY_K1: secret,
-        AUTH_SESSION_WRITE_LIMITER: limiter,
+        AUTH_REGISTRATION_LIMITER: limiter,
+        AUTH_SESSION_WRITE_LIMITER: sessionLimiter,
       } as never,
       pool as never,
     )
     expect(result).toEqual({ applicable: true, allowed: true })
+    expect(sessionLimiter.limit).not.toHaveBeenCalled()
     expect(limiter.limit).toHaveBeenCalledTimes(2)
     const edgeKeys = limiter.limit.mock.calls.map((call) => String(call[0]?.key))
     expect(edgeKeys.some((key) => key.startsWith('auth-email-verification:v1:ip:'))).toBe(true)
@@ -43,7 +46,7 @@ describe('W02 email verification send budget', () => {
       {
         CLOUDFLARE_ENV: 'production',
         REGISTRATION_FINGERPRINT_KEY_K1: secret,
-        AUTH_SESSION_WRITE_LIMITER: limiter,
+        AUTH_REGISTRATION_LIMITER: limiter,
       } as never,
       pool as never,
     )
@@ -63,7 +66,7 @@ describe('W02 email verification send budget', () => {
       {
         CLOUDFLARE_ENV: 'production',
         REGISTRATION_FINGERPRINT_KEY_K1: secret,
-        AUTH_SESSION_WRITE_LIMITER: limiter,
+        AUTH_REGISTRATION_LIMITER: limiter,
       } as never,
       pool as never,
     )
@@ -80,7 +83,7 @@ describe('W02 email verification send budget', () => {
       {
         CLOUDFLARE_ENV: 'production',
         REGISTRATION_FINGERPRINT_KEY_K1: secret,
-        AUTH_SESSION_WRITE_LIMITER: limiter,
+        AUTH_REGISTRATION_LIMITER: limiter,
       } as never,
       pool as never,
     )
@@ -100,7 +103,7 @@ describe('W02 email verification send budget', () => {
         {
           CLOUDFLARE_ENV: 'production',
           REGISTRATION_FINGERPRINT_KEY_K1: secret,
-          AUTH_SESSION_WRITE_LIMITER: limiter,
+          AUTH_REGISTRATION_LIMITER: limiter,
         } as never,
         pool as never,
       )).rejects.toThrow()
@@ -113,7 +116,7 @@ describe('W02 email verification send budget', () => {
     const limiter = { limit: vi.fn(async () => ({ success: true })) }
     await expect(enforceEmailVerificationSendBudget(
       request('person@example.test'),
-      { CLOUDFLARE_ENV: 'production', AUTH_SESSION_WRITE_LIMITER: limiter } as never,
+      { CLOUDFLARE_ENV: 'production', AUTH_REGISTRATION_LIMITER: limiter } as never,
       pool as never,
     )).rejects.toThrow('EMAIL_VERIFICATION_BUDGET_SECRET_UNAVAILABLE')
     await expect(enforceEmailVerificationSendBudget(
@@ -122,7 +125,7 @@ describe('W02 email verification send budget', () => {
         headers: { 'content-type': 'application/json' },
         body: JSON.stringify({ email: 'person@example.test' }),
       }),
-      { CLOUDFLARE_ENV: 'production', REGISTRATION_FINGERPRINT_KEY_K1: secret, AUTH_SESSION_WRITE_LIMITER: limiter } as never,
+      { CLOUDFLARE_ENV: 'production', REGISTRATION_FINGERPRINT_KEY_K1: secret, AUTH_REGISTRATION_LIMITER: limiter } as never,
       pool as never,
     )).rejects.toThrow('EMAIL_VERIFICATION_TRUSTED_CLIENT_IP_UNAVAILABLE')
     expect(pool.query).not.toHaveBeenCalled()

@@ -25,7 +25,7 @@ async function consumeEdgeBudget(
   env: IdentityProviderEnv,
   key: string,
 ): Promise<boolean> {
-  const limiter = env.AUTH_SESSION_WRITE_LIMITER
+  const limiter = env.AUTH_REGISTRATION_LIMITER
   if (!limiter) throw new Error('EMAIL_VERIFICATION_RATE_LIMITER_UNAVAILABLE')
   const result = await limiter.limit({ key })
   if (!result || typeof result.success !== 'boolean') {
