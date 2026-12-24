@@ -328,12 +328,16 @@ Audited against exact default-branch commit `14543226ba9c5c0d8bef8b2f90f8f387752
 - W01's D1-01 order 760 remains immutable historical migration provenance; it is not current runtime ownership. Physical PostgreSQL ownership remains `neondb_owner`, while the shared `luckread_runtime` principal does not enforce per-Worker isolation.
 - Therefore the earlier statement that logical owner versus migration-steward assignment has no decision is superseded. The **decision is documented**; operational database-principal isolation, deployed/external reader inventory, and lifecycle/retention enforcement remain separate unverified controls. Keep `public.consents`; do not recreate, move, or delete it.
 
-### W02 durable recovery evidence boundary
+### W02 durable recovery and concurrency evidence boundary
 
-- Current canonical W02 route invokes the fenced registration operation coordinator, Better Auth identity materializer, W02 consent writer, and base-role assignment.
-- Existing coordinator/PostgreSQL tests cover lease fencing, idempotent replay, operation recovery, identity journal preservation, consent retry after uncertain acknowledgement, and projection outbox retry/dead-letter behavior.
-- The repository's PostgreSQL 18 process-restart rehearsal exercises a lost client COMMIT acknowledgement after consent commit, then starts a second process and recovers the same journaled identity under a later lease generation, asserting exactly one identity and one consent row. This is controlled local PostgreSQL evidence, not production Neon/network-failure proof.
-- The present evidence does **not** establish all production-equivalent races and infrastructure faults: simultaneous same-key/same-fingerprint requests; same-key/different-payload concurrent conflict; same-email/different-key unique-identity race; W01-to-W02 concurrent ingress; and live provider/Turnstile/limiter/network failure recovery still need explicit evidence.
+- The current W02 PostgreSQL runtime rehearsal is `workers/W02-identity/scripts/neon/registration-risk-decision-postgres-runtime-rehearsal.ts`, with process restart coverage in `registration-recovery-process-postgres-runtime-rehearsal.ts`.
+- The rehearsal implements real PostgreSQL 12-way concurrent reservation races:
+  - same idempotency key + same fingerprint: exactly one ACQUIRED and eleven IN_PROGRESS, with one durable operation row;
+  - same idempotency key + different fingerprints: exactly one ACQUIRED and eleven KEY_CONFLICT, with one durable operation row.
+- It also exercises concurrent global-budget contention, concurrent retry after a durable Turnstile DENY, stale lease fencing, immutable risk-decision history, identity journal recovery, and a separate-process consent COMMIT acknowledgement-loss recovery.
+- Therefore it is incorrect to state that same-key/same-fingerprint and same-key/different-fingerprint concurrency tests are absent. Those cases are implemented in the rehearsal source.
+- Remaining unproven cases are narrower: same email with different idempotency keys racing through the complete Better Auth HTTP identity-creation flow; simultaneous public W01 ingress requests carried end-to-end through W02 (rather than reservation-store-only races); real external provider/Turnstile/network fault injection at the deployed Worker boundary; and exact-current-head execution evidence for the PostgreSQL rehearsal. The rehearsal is restricted to disposable local PostgreSQL and is not production Neon/network proof.
+- The unit test `registration-operation-postgres.test.ts` additionally tests the lost ON CONFLICT insert race by re-reading the authoritative row and returning KEY_CONFLICT for a different fingerprint; that mocked test is supplementary to, not a replacement for, the real PostgreSQL rehearsal.
 
 ### Current disposition
 
