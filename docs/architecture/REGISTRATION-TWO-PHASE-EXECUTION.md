@@ -3,7 +3,7 @@
 - Repository: `wanghuinet/luckread`
 - Governing implementation: `docs/architecture/AUTH-REGISTRATION-DIRECT-TO-W02-CONTRACT.md`
 - This document simplifies project tracking to two user-facing phases. It does not waive any security, compatibility, evidence, or authorization requirement in the governing contract.
-- No production configuration, secret, database, Worker deployment, DNS, or traffic change is authorized by this document.
+- This document does not itself authorize production configuration, secret, database, Worker deployment, DNS, or traffic changes; each requires separate explicit authorization.
 
 ## Phase 1 — Retire the legacy registration mechanism and complete ownership cutover
 
@@ -149,3 +149,14 @@ The three manual runtime test groups listed above remain user-confirmed PASS. Th
 
 
 This 2026-12-24 ingress-policy reconciliation changes documentation and transport-contract metadata only; it does not modify application or Worker runtime source.
+
+
+## 2026-12-24 — W02 production deployment evidence
+
+- GitHub Actions run [51600302785](https://github.com/wanghuinet/luckread/actions/runs/51600302785) — `W02 Identity Authorization Deploy` — completed with conclusion `success`.
+- The workflow checked out the protected-main source commit `9284d723f4db61ae02c8645e3d50fb11cf3116bd`, passed all 16 deployment steps, and Wrangler reported: `Uploaded luckread-w02`; `Current Version ID: c0d1b735-548c-4b17-8167-5ef64ba9551a`.
+- Cloudflare read-only deployment/version inspection confirmed W02 version **78** (`c0d1b735-548c-4b17-8167-5ef64ba9551a`) is the latest deployment and receives **100%** of W02 traffic. Previous version 77 is no longer assigned traffic.
+- The deployed source contains the PR #2808 rollback ownership guard: exact email and username match, `PENDING_VERIFICATION`, `email_verified = false`, and no active session are required before deletion. A session row prevents rollback.
+- Cloudflare Workers Observability issue summary for service `luckread-w02` returned zero active issues and zero active occurrences at inspection time. This is only an issue-summary signal; it is not proof of zero request errors or full runtime health.
+- **Not claimed as verified:** a production request-level smoke test through W01→W02 after this deployment; production fault injection; full live registration replay/concurrency; or a real-account rollback test. Do not create or delete real user identities to prove rollback.
+- **Disposition:** W02 deployment and traffic promotion are VERIFIED. Post-deployment request-level runtime/regression acceptance remains OPEN and must use non-destructive checks or isolated synthetic identities.
