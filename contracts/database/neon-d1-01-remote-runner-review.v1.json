@@ -395,7 +395,7 @@
       },
       {
         "path": "workers/W08-creator/scripts/neon/verify-d1-01-creator-postgres-schema.sql",
-        "gitBlobSha1": "06e94c840ae702ee971392487b0c8f6dc62d10a2"
+        "gitBlobSha1": "22df39a6d2150efdad4392dbf028ff8803e8f521"
       },
       {
         "path": "workers/W08-creator/src/neon-postgres-migrations/0001_w08_d1_01_creator_authorization.sql",
