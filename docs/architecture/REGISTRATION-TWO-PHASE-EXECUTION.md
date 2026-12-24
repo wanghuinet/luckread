@@ -1,0 +1,59 @@
+# LuckRead Registration — Two-Phase Execution
+
+- Repository: `wanghuinet/luckread`
+- Governing implementation: `docs/architecture/AUTH-REGISTRATION-DIRECT-TO-W02-CONTRACT.md`
+- This document simplifies project tracking to two user-facing phases. It does not waive any security, compatibility, evidence, or authorization requirement in the governing contract.
+- No production configuration, secret, database, Worker deployment, DNS, or traffic change is authorized by this document.
+
+## Phase 1 — Retire the legacy registration mechanism and complete ownership cutover
+
+**Goal:** W02 / Better Auth is the only identity and registration authority. W01 remains a bounded ingress adapter and content-side immutable author-ID boundary only.
+
+### Already established in current source / production evidence
+
+- W01 registration persistence and its old registration orchestration are removed from the current request path; the current W01 registration route is a bounded proxy to W02 `POST /internal/auth/registration/execute` over the existing `W02_AUTH` Service Binding.
+- W02 legacy HTTP routes `/internal/auth/registration/prepare`, `/recover-existing`, `/identity-confirmation`, and `/rollback` were retired by merged PR #2737 (merge commit `d737ea630c43bcae236cd8e5333d11a87fc3fd6d`). The internal identity materializer used by the canonical W02 command is not a legacy public route and remains.
+- W01's public registration route does not create identity, persist registration envelopes, or write Payload user records.
+- D1-01 order 860 was applied successfully on 2026-12-24 by workflow run [51575743388](https://github.com/wanghuinet/luckread/actions/runs/51575743388); production read-only postflight confirmed the legacy `auth_registration_envelopes` table is absent. The historical order-760 migration record remains immutable.
+- The canonical W01 thin-ingress and Turnstile UI changes were merged in PRs #2652 and #2653.
+
+### Remaining acceptance gates before ownership cutover is complete
+
+1. Prove the current production W01 → W02 registration request path on the deployed versions, including successful identity creation, duplicate/idempotent replay, challenge enforcement, and safe failure recovery.
+2. Prove email verification issuance, real provider acceptance, mailbox delivery, verification completion, resend cooldown/budgets, and recovery after provider/transport failures. An HTTP 202 or provider API acceptance alone is not proof of mailbox delivery.
+3. Reconcile W01 registration and verification ingress mode across source config, deployment preflight, deployed settings, UI behavior, and operational runbooks. Current source has contradictory policy artifacts: the production Wrangler config and deploy preflight expect `public`, while error-catalog and historical stage docs describe `internal`. Do not flip the live mode or change public exposure as part of documentation reconciliation.
+4. Complete the H5/Web/other deployed-client and external-caller inventory. Repository search alone does not prove that no external or older deployed client calls the legacy paths.
+5. Verify current W01/W02 deployed Worker versions and bindings against the exact source release; confirm rollback cannot reintroduce a second identity authority.
+6. Run exact-head CI and regression tests for registration, login, session, email verification/resend, account lifecycle, author-ID authorization, and unrelated existing W01/W02 business routes.
+7. Record a reviewed rollback plan and obtain separate explicit authorization before any production cutover, deployment, secret/configuration mutation, schema change, or traffic change.
+
+**Phase 1 completion rule:** all seven gates have source, CI, runtime, and operational evidence; one identity authority is active; existing project functionality remains healthy; rollback is proven. Until then Phase 1 remains IN PROGRESS/BLOCKED as evidence dictates.
+
+## Phase 2 — V1 security release
+
+**Goal:** independently establish that the registration system is safe for the intended public launch.
+
+Required release evidence:
+
+- Independent security review with findings dispositioned.
+- Server-side Turnstile verification, distributed rate limits, global budgets, email-send budgets, idempotency, replay protection, and account-enumeration protections.
+- End-to-end tests for registration, login, verification, resend, activation, account lifecycle, duplicate/concurrent requests, provider failures, retries, and recovery.
+- Abuse, fault-injection, privacy/log-redaction, and authorization-boundary tests.
+- Full regression of existing App/H5/Web and Worker functionality.
+- Monitoring, alerting, support diagnostics, rollback procedure, and final release admission.
+- Exact release commit and required CI checks green.
+
+**Phase 2 completion rule:** all release gates are verified on the exact release candidate. Public registration is enabled only after a separate explicit release decision. A deployed `public` setting by itself is not proof of V1 security acceptance.
+
+## Non-negotiable engineering rule
+
+Every change must preserve all currently working project functionality. No phase is complete if a new security control or ownership change breaks registration, login, verification email, account lifecycle, content author identity, or unrelated existing features. Prefer backward-compatible, narrowly scoped changes; inspect callers and dependencies first; test both new and existing flows; keep rollback available. If compatibility cannot be proven, stop before changing production behavior.
+
+## Reporting format
+
+User-facing progress reports contain only:
+
+1. **Phase 1 — Retire legacy registration and complete ownership cutover**
+2. **Phase 2 — V1 security release**
+
+The historical REG-S0–REG-S8 labels may remain as internal traceability references, but they are not independent user-facing phases or a reason to restart planning. They must not be used to waive any required acceptance evidence.
