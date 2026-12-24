@@ -127,3 +127,13 @@ The following test files and test names were confirmed by reading the current de
 3. No independent production runtime fault injection was performed for W02 restart, unknown Neon COMMIT, Resend outage/retry, Turnstile outage, or rate-limiter outage. Existing tests cover selected fail-closed branches, not every live infrastructure failure.
 4. User-confirmed manual registration, identity creation, email delivery, verification completion and resend PASS remain valid manual evidence; they do not replace automated concurrency/fault evidence.
 5. Before cutover, run the repository-defined W01 integration suite, W02 Vitest suite, App `test:auth-flow`, and the existing login/session/lifecycle regression suites using the repository's pinned Node/pnpm/Bun toolchain. Record exact commands, commit SHA, run URL, and results. Do not run production database rehearsal or change production config as a side effect of this documentation step.
+
+
+### CI trigger-path observation
+
+The workflow definitions were inspected:
+
+- `.github/workflows/w02-better-auth-validation.yml` runs W02 registration, persistence, resend-budget, App auth API and Worker dry-run validation only when its listed source/package/contract paths change. A docs-only update to this governance file does **not** match its `pull_request.paths`.
+- `.github/workflows/w01-auth-me-import-verification.yml` runs W01 typecheck, auth-boundary integration tests and production build when its listed W01 source/test/API-contract paths change. A docs-only update does **not** match its `pull_request.paths`.
+
+Accordingly, the absence of W01/W02 check runs on this documentation-only PR is explained by the workflow path filters; it is not a passing test result and not evidence of a workflow failure. The implementation/regression PR must include the relevant source/test changes so these workflows actually run against that exact HEAD. Do not add unrelated source edits merely to force CI on a documentation-only change.
