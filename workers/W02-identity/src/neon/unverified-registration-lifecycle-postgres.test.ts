@@ -53,6 +53,7 @@ describe('W02 unverified registration lifecycle persistence', () => {
     expect(query.mock.calls[0][0]).toContain('claim_generation = a.claim_generation + 1')
     expect(query.mock.calls[0][0]).toContain('attempt_count < 12')
     expect(query.mock.calls[0][0]).toContain("status = 'DEAD'")
+    expect(query.mock.calls[0][0]).toContain('user_id IS NULL')
     expect(query.mock.calls[0][1]).toEqual([25, 300])
   })
 
