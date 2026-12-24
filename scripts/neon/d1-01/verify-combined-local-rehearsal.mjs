@@ -158,6 +158,18 @@ async function run() {
         '] unexpected=[' + unexpectedTables.join(',') + ']')
     }
 
+    const lifecyclePrivilegeResult = await pool.query(
+      "SELECT has_table_privilege('luckread_runtime', 'public.auth_unverified_registration_lifecycle_actions', 'SELECT') AS can_select, " +
+      "has_table_privilege('luckread_runtime', 'public.auth_unverified_registration_lifecycle_actions', 'INSERT') AS can_insert, " +
+      "has_table_privilege('luckread_runtime', 'public.auth_unverified_registration_lifecycle_actions', 'UPDATE') AS can_update, " +
+      "has_table_privilege('luckread_runtime', 'public.auth_unverified_registration_lifecycle_actions', 'DELETE') AS can_delete",
+    )
+    const lifecyclePrivileges = lifecyclePrivilegeResult.rows[0]
+    if (!lifecyclePrivileges?.can_select || !lifecyclePrivileges?.can_insert ||
+        !lifecyclePrivileges?.can_update || lifecyclePrivileges?.can_delete) {
+      fail('lifecycle action runtime role must have SELECT/INSERT/UPDATE and must not have DELETE')
+    }
+
     const foreignKeyResult = await pool.query(
       `SELECT source.relname AS source_table, target.relname AS target_table
          FROM pg_constraint constraint_row
@@ -229,6 +241,7 @@ async function run() {
         ]),
       ),
       foreignKeyCount: foreignKeys.length,
+      lifecycleActionRuntimePrivileges: { select: true, insert: true, update: true, delete: false },
       crossOwnerForeignKeys: 0,
       ledgerRows: ledgerResult.rows.length,
       payloadMigrationRows: Number(payloadMigrationCount.rows[0].count),
