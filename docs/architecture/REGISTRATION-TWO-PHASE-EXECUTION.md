@@ -97,7 +97,7 @@ Repository search did not identify a separate independent H5 application or anot
 
 - App shared API tests: `app/tests/auth-flow-api.test.mjs`.
 - W01 ingress and resend boundary tests: `workers/W01-payload/tests/int/auth-registration-legacy-route-boundary.int.spec.ts`, `workers/W01-payload/tests/int/auth-registration-idempotency.int.spec.ts`, `workers/W01-payload/tests/int/auth-verification-resend.int.spec.ts`.
-- W02 registration authority and email budget tests: `workers/W02-identity/src/auth/registration-operation-route.test.ts` (if present in the checked-out source), registration operation/consent/fingerprint tests, and email verification send-budget tests.
+- W02 registration authority tests: `workers/W02-identity/src/auth/registration-operation-route.test.ts`, `workers/W02-identity/src/neon/registration-operation-postgres.test.ts`, `workers/W02-identity/src/neon/registration-consent-postgres.test.ts`, `workers/W02-identity/src/neon/registration-global-budget-postgres.test.ts`, and `workers/W02-identity/src/auth/registration-fingerprint.test.ts`. The exact resend-budget unit-test filename was not confirmed in this inventory; locate it before defining the exact test command.
 - Website `RegisterForm` currently creates a fresh `crypto.randomUUID()` idempotency key per submit. The W01 route validates the key and W02 owns durable idempotency. Do not change this client behavior as part of inventory-only work; any retry-semantics change needs its own compatibility tests.
 
 **Caller inventory disposition:** first-party App/Expo Web and W01 website H5 source callers are identified. Deployed build provenance and external/legacy client inventory remain OPEN. No caller was redirected, disabled, or removed in this documentation-only update.
