@@ -19,8 +19,8 @@
 
 ### Remaining acceptance gates before ownership cutover is complete
 
-1. Prove the current production W01 → W02 registration request path on the deployed versions, including successful identity creation, duplicate/idempotent replay, challenge enforcement, and safe failure recovery.
-2. Prove email verification issuance, real provider acceptance, mailbox delivery, verification completion, resend cooldown/budgets, and recovery after provider/transport failures. An HTTP 202 or provider API acceptance alone is not proof of mailbox delivery.
+1. **Manual runtime acceptance confirmed by the user:** Turnstile public-key configuration and browser challenge; browser registration request and W02 identity creation; real verification-email delivery, verification-link completion, and resend. The user reports all three test groups passed. This is user-confirmed manual evidence, not independently reproduced by this documentation change.
+2. Continue automated/exact-deployment evidence for duplicate/idempotent replay, concurrent requests, challenge enforcement under failure, resend cooldown/budgets, and safe recovery after provider/transport failures. Preserve the manual pass result; do not ask the user to repeat these three successful test groups absent a concrete regression.
 3. Reconcile W01 registration and verification ingress mode across source config, deployment preflight, deployed settings, UI behavior, and operational runbooks. Current source has contradictory policy artifacts: the production Wrangler config and deploy preflight expect `public`, while error-catalog and historical stage docs describe `internal`. Do not flip the live mode or change public exposure as part of documentation reconciliation.
 4. Complete the H5/Web/other deployed-client and external-caller inventory. Repository search alone does not prove that no external or older deployed client calls the legacy paths.
 5. Verify current W01/W02 deployed Worker versions and bindings against the exact source release; confirm rollback cannot reintroduce a second identity authority.
@@ -71,8 +71,8 @@ Source review of the current main commit `9077ddd8e654510e2403d72b3b7843c570bf63
 
 ### Remaining concrete runtime blockers
 
-- REG-S4 source evidence says the approved public Turnstile site key is not provisioned to the applicable UI deployment environment; the registration UI intentionally fails closed without `NEXT_PUBLIC_TURNSTILE_SITE_KEY`. W02 server-side Turnstile secret presence alone cannot make the browser challenge complete.
-- Current source and stage records still do not establish a successful deployed W01 → W02 registration transaction, delivered verification email, verification completion, or resend recovery. These must be demonstrated against the currently deployed Worker versions before ownership cutover.
+- The earlier source/stage record that the UI public Turnstile key was missing is superseded by the user's subsequent manual confirmation that public-key configuration and browser challenge passed. Reconcile the stale historical blocker record; do not continue reporting it as currently blocking.
+- The user has also confirmed successful manual W01 → W02 registration/identity creation and real verification-email delivery, link completion, and resend. Retain this as accepted manual runtime evidence. Automated replay/concurrency/fault-recovery evidence, deployed build/version traceability, and independent regression evidence remain separate outstanding gates.
 - The App source callers are identifiable: `app/app/register.tsx`, `app/app/verify-email.tsx`, `app/app/login.tsx` via `app/lib/auth-flow-api.ts`. This is not a complete H5/Web/external deployed-client inventory; deployed build versions and external callers remain unknown.
 
-**Safety disposition:** Keep the current production ingress mode unchanged. No secret, site key, Worker configuration, deployment, traffic, or database change is authorized by this source reconciliation. Resolve the UI environment key and runtime evidence through a separately reviewed, backward-compatible release plan.
+**Safety disposition:** Keep the current production ingress mode unchanged. The three manual test groups above are accepted as user-confirmed PASS; no secret, site key, Worker configuration, deployment, traffic, or database change is authorized by this source reconciliation. Continue with the remaining automated compatibility, external-caller inventory, regression, and rollback evidence.
