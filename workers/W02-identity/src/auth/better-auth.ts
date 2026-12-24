@@ -797,7 +797,12 @@ export const createLuckReadAuth = (env: BetterAuthEnv) => {
         await scheduleUnverifiedRegistrationLifecycleActionsPostgres(runtime.pool, userId)
       },
       rollbackUserCreated: async ({ userId, email, username }) => {
-        await cancelUnverifiedRegistrationLifecycleActionsPostgres(runtime.pool, userId)
+        try {
+          await cancelUnverifiedRegistrationLifecycleActionsPostgres(runtime.pool, userId)
+        } catch {
+          // The same-owner ON DELETE SET NULL FK prevents a rolled-back identity ID from remaining on an action.
+          console.error(JSON.stringify({ event: 'auth.registration.lifecycle.cancel_before_rollback_failed', code: 'REGISTRATION_LIFECYCLE_CANCEL_FAILED' }))
+        }
         await runtime.registrationRollbackStore.rollback({ userId, email, username })
       },
       afterEmailVerified: async (userId, now) => {
