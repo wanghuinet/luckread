@@ -447,7 +447,7 @@
       },
       {
         "path": "workers/W02-identity/scripts/neon/unverified-registration-lifecycle-postgres-runtime-rehearsal.ts",
-        "gitBlobSha1": "ddb364364e4d141e05167562d1fd889d246c9258"
+        "gitBlobSha1": "f5490db7b4d983fa11b6338709341af5ce8cbd22"
       },
       {
         "path": "workers/W02-identity/src/neon/unverified-registration-lifecycle-postgres.ts",
