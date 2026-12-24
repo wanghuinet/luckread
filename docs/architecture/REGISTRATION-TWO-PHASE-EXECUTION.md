@@ -57,3 +57,22 @@ User-facing progress reports contain only:
 2. **Phase 2 — V1 security release**
 
 The historical REG-S0–REG-S8 labels may remain as internal traceability references, but they are not independent user-facing phases or a reason to restart planning. They must not be used to waive any required acceptance evidence.
+
+
+## Runtime compatibility finding — do not switch W01 to internal mode blindly
+
+Source review of the current main commit `9077ddd8e654510e2403d72b3b7843c570bf63c2` established:
+
+- `workers/W01-payload/src/auth/registration-ingress-gate.ts` allows ordinary browser requests in `public` mode. In `internal` mode it requires the operator-only `x-luckread-internal-registration-token` header and returns `NOT_FOUND` when it is absent.
+- The current App caller in `app/lib/auth-flow-api.ts` sends the normal registration DTO, idempotency key and Turnstile token; it does not send the internal operator token. The W01 resend route likewise expects the browser flow and does not get an operator token from the App.
+- Therefore, changing the active browser-facing W01 ingress from `public` to `internal` without a separately designed and authorized client-compatible transition would break registration and verification-email resend. Do not make that change as a cleanup or as a presumed contract correction.
+- The deployment preflight `scripts/auth/verify-registration-runtime-deploy-readiness.mjs` explicitly requires W01 production ingress mode `public`; `workers/W01-payload/wrangler.neon.jsonc` also sets it to `public`. Historical records describing `internal` mode are controlled-test or stale policy evidence and must be reconciled without disabling the live browser flow.
+- The W01 ingress gate's `public` mode only opens the W01 edge path. It does not bypass W02 validation, Turnstile verification, rate limits, global budgets, idempotency, or email-send budgets.
+
+### Remaining concrete runtime blockers
+
+- REG-S4 source evidence says the approved public Turnstile site key is not provisioned to the applicable UI deployment environment; the registration UI intentionally fails closed without `NEXT_PUBLIC_TURNSTILE_SITE_KEY`. W02 server-side Turnstile secret presence alone cannot make the browser challenge complete.
+- Current source and stage records still do not establish a successful deployed W01 → W02 registration transaction, delivered verification email, verification completion, or resend recovery. These must be demonstrated against the currently deployed Worker versions before ownership cutover.
+- The App source callers are identifiable: `app/app/register.tsx`, `app/app/verify-email.tsx`, `app/app/login.tsx` via `app/lib/auth-flow-api.ts`. This is not a complete H5/Web/external deployed-client inventory; deployed build versions and external callers remain unknown.
+
+**Safety disposition:** Keep the current production ingress mode unchanged. No secret, site key, Worker configuration, deployment, traffic, or database change is authorized by this source reconciliation. Resolve the UI environment key and runtime evidence through a separately reviewed, backward-compatible release plan.
