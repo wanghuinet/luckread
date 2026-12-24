@@ -4,7 +4,8 @@ import {
   createPostgresRegistrationOperationStore,
   RegistrationOperationStoreError,
 } from '../../src/neon/registration-operation-postgres.js'
-import { createPostgresRegistrationRollbackStore, RegistrationRollbackStoreError } from '../../src/neon/registration-rollback-postgres.js'
+import { createPostgresRegistrationRollbackStore } from '../../src/neon/registration-rollback-postgres.js'
+import { RegistrationRollbackStoreError } from '../../src/auth/registration-rollback-store.js'
 import { consumeEmailVerificationSendBudget } from '../../src/neon/email-verification-send-budget-postgres.js'
 import { consumeGlobalRegistrationBudget } from '../../src/neon/registration-global-budget-postgres.js'
 import { runRegistrationRecoveryProcessRehearsal } from './registration-recovery-process-postgres-runtime-rehearsal.js'
