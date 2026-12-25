@@ -109,10 +109,6 @@
       "custom_domain": true
     },
     {
-      "pattern": "sso.luckread.com",
-      "custom_domain": true
-    },
-    {
       "pattern": "mp.luckread.com",
       "custom_domain": true
     },
