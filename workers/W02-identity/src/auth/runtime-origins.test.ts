@@ -12,6 +12,11 @@ describe('W02 runtime origin isolation', () => {
     })
   })
 
+  it('rejects unknown runtime labels instead of silently inheriting production origins', () => {
+    expect(() => getW02RuntimeUrls({ CLOUDFLARE_ENV: 'stagng' }))
+      .toThrow('W02_RUNTIME_ENVIRONMENT_INVALID')
+  })
+
   it('requires a complete isolated staging origin and cookie contract', () => {
     expect(() => getW02RuntimeUrls({ CLOUDFLARE_ENV: 'staging' }))
       .toThrow('W02_STAGING_RUNTIME_CONFIG_INCOMPLETE')
