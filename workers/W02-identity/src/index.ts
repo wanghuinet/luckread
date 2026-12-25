@@ -13,6 +13,7 @@ import { AccountStateTransitionError, type AccountState } from './account/accoun
 import { handleRegistrationOperationRequest } from './auth/registration-operation-route.js'
 import { enforceEmailVerificationSendBudget } from './auth/email-verification-send-budget.js'
 import { handleEmailVerificationSendBudgetGate } from './auth/email-verification-send-budget-gate.js'
+import { createVerificationEmailExceptionDiagnostic } from './auth/verification-email-exception.js'
 import { runEmailVerificationSendBudgetRetentionCleanup } from './auth/email-verification-send-budget-retention.js'
 import { runUnverifiedRegistrationLifecycleDryRun } from './auth/unverified-registration-lifecycle-dry-run.js'
 import { runUnverifiedRegistrationReminderDispatch } from './auth/unverified-registration-lifecycle-reminders.js'
@@ -121,11 +122,18 @@ export default {
       }
 
       if (request.method === 'POST' && url.pathname === '/api/auth/send-verification-email') {
-        return handleEmailVerificationSendBudgetGate(
-          request,
-          () => enforceEmailVerificationSendBudget(request, env, postgres.pool),
-          forwardToBetterAuth,
-        )
+        try {
+          return await handleEmailVerificationSendBudgetGate(
+            request,
+            () => enforceEmailVerificationSendBudget(request, env, postgres.pool),
+            forwardToBetterAuth,
+          )
+        } catch (error) {
+          // Keep an unexpected resend-path rejection observable without logging
+          // the recipient, verification URL, request body, or provider secret.
+          console.error(JSON.stringify(createVerificationEmailExceptionDiagnostic(error)))
+          return json({ error: { code: 'SERVICE_UNAVAILABLE', message: 'verification email service unavailable' } }, 503)
+        }
       }
       return forwardToBetterAuth()
     }
