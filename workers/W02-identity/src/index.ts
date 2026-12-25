@@ -13,6 +13,7 @@ import { AccountStateTransitionError, type AccountState } from './account/accoun
 import { handleRegistrationOperationRequest } from './auth/registration-operation-route.js'
 import { enforceEmailVerificationSendBudget } from './auth/email-verification-send-budget.js'
 import { handleEmailVerificationSendBudgetGate } from './auth/email-verification-send-budget-gate.js'
+import { createVerificationEmailExceptionDiagnostic } from './auth/verification-email-exception.js'
 import { runEmailVerificationSendBudgetRetentionCleanup } from './auth/email-verification-send-budget-retention.js'
 import { runUnverifiedRegistrationLifecycleDryRun } from './auth/unverified-registration-lifecycle-dry-run.js'
 import { runUnverifiedRegistrationReminderDispatch } from './auth/unverified-registration-lifecycle-reminders.js'
@@ -130,18 +131,7 @@ export default {
         } catch (error) {
           // Keep an unexpected resend-path rejection observable without logging
           // the recipient, verification URL, request body, or provider secret.
-          const record = error && typeof error === 'object'
-            ? error as { name?: unknown; code?: unknown; message?: unknown }
-            : {}
-          const safeCode = [record.code, record.message].find((value): value is string =>
-            typeof value === 'string' && /^[A-Z][A-Z0-9_]{1,79}$/.test(value),
-          )
-          console.error(JSON.stringify({
-            event: 'auth.email_verification.request_exception',
-            diagnosticCode: 'AUTH_EMAIL_VERIFICATION_REQUEST_EXCEPTION',
-            errorName: typeof record.name === 'string' ? record.name : 'UNKNOWN',
-            ...(safeCode ? { failureCode: safeCode } : {}),
-          }))
+          console.error(JSON.stringify(createVerificationEmailExceptionDiagnostic(error)))
           return json({ error: { code: 'SERVICE_UNAVAILABLE', message: 'verification email service unavailable' } }, 503)
         }
       }
