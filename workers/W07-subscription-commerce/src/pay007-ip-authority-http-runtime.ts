@@ -1,3 +1,5 @@
+import { readBoundedJsonBody } from './bounded-json.js'
+
 export type W07IpAuthorityFetcher = Readonly<{
   fetch(input: RequestInfo | URL, init?: RequestInit): Promise<Response>
 }>
@@ -70,38 +72,6 @@ const validStamp = (value: unknown): value is string =>
 const isActiveAt = (from: string, to: string | null, at: string): boolean =>
   Date.parse(from) <= Date.parse(at) && (to === null || Date.parse(to) > Date.parse(at))
 
-const readBoundedJson = async (request: Request): Promise<unknown> => {
-  if (!request.body) return null
-  const reader = request.body.getReader()
-  const chunks: Uint8Array[] = []
-  let length = 0
-  try {
-    while (true) {
-      const part = await reader.read()
-      if (part.done) break
-      length += part.value.byteLength
-      if (length > 4096) {
-        await reader.cancel()
-        return null
-      }
-      chunks.push(part.value)
-    }
-  } catch {
-    return null
-  }
-  const bytes = new Uint8Array(length)
-  let offset = 0
-  for (const chunk of chunks) {
-    bytes.set(chunk, offset)
-    offset += chunk.byteLength
-  }
-  try {
-    return JSON.parse(new TextDecoder().decode(bytes)) as unknown
-  } catch {
-    return null
-  }
-}
-
 export async function handlePay007IpAuthorityRequest(
   request: Request,
   deps: Dependencies,
@@ -120,7 +90,9 @@ export async function handlePay007IpAuthorityRequest(
 
     const declaredLength = Number(request.headers.get('content-length') ?? '0')
     if (Number.isFinite(declaredLength) && declaredLength > 4096) return fail(400, 'VALIDATION_FAILED')
-    const body: unknown = await readBoundedJson(request)
+    const parsedBody = await readBoundedJsonBody(request, 4096, { fatalUtf8: false })
+    if (parsedBody.ok === false) return fail(400, 'VALIDATION_FAILED')
+    const body: unknown = parsedBody.value
     if (!body || typeof body !== 'object' || Array.isArray(body)) return fail(400, 'VALIDATION_FAILED')
     const input = body as Record<string, unknown>
     const allowed = ['ipId', 'territory', 'channel', 'workType', 'at', 'purpose']
