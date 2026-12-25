@@ -49,11 +49,12 @@ const order860 = manifest.entries.find((entry) => entry.order === 860)
 const order870 = manifest.entries.find((entry) => entry.order === 870)
 assert.ok(order840 && order850 && order855 && order860 && order870, 'the applied prefix and deferred lifecycle migration must remain in the manifest')
 
-test('current production evidence admits applied prefix through 860 and defers lifecycle persistence order 870', () => {
-  const result = evaluateD101RuntimeReadiness({ manifest, audit: currentAudit, owners: ['W02'], throughOrder: 860 })
+test('current production evidence admits the fully applied prefix through order 870', () => {
+  const result = evaluateD101RuntimeReadiness({ manifest, audit: currentAudit, owners: ['W02'], throughOrder: 870 })
   assert.equal(result.ready, true, result.errors.join('; '))
-  assert.equal(result.expectedMigrationRows, 40)
-  assert.deepEqual(result.deferredMigrationIds, [order870.migrationId])
+  assert.equal(result.expectedMigrationRows, 41)
+  assert.deepEqual(result.expectedOwnerRows, { W01: 2, W02: 21, W07: 14, W08: 4 })
+  assert.deepEqual(result.deferredMigrationIds, [])
 })
 
 test('rejects an unapplied migration ordered before the applied ledger maximum', () => {
@@ -186,4 +187,29 @@ test('rejects W02 runtime readiness when lifecycle actions grants include DELETE
   const result = evaluateD101RuntimeReadiness({ manifest, audit, owners: ['W02'], throughOrder: 870 })
   assert.equal(result.ready, false)
   assert.ok(result.errors.some((error) => error.includes('DELETE denial')))
+})
+
+
+test('current production audit records read-only order-870 lifecycle evidence and least-privilege grants', () => {
+  const d1 = currentAudit.domains['D1-01']
+  const evidence = currentAudit.currentEvidence
+  assert.equal(currentAudit.status, 'READ_ONLY_CURRENT_TARGET_AUDIT_PASS_D1_01_RUNTIME_PREFIX_870')
+  assert.equal(d1.neonProjectId, evidence.projectId)
+  assert.equal(d1.branchId, evidence.branchId)
+  assert.equal(d1.databaseName, evidence.databaseName)
+  assert.equal(d1.migrationLedgerRows, 41)
+  assert.equal(d1.maximumAppliedMigrationOrder, 870)
+  assert.deepEqual(d1.ownerMigrationRows, { W01: 2, W02: 21, W07: 14, W08: 4 })
+  assert.deepEqual(d1.missingManifestMigrations, [])
+  assert.equal(d1.registrationRuntimeSchema.lifecycleActionsTablePresent, true)
+  assert.equal(d1.registrationRuntimeSchema.lifecycleActionsDeleteDenied, true)
+  assert.equal(evidence.exactLifecycleMigrationId, order870.migrationId)
+  assert.equal(evidence.lifecycleActionsTableRows, 0)
+  assert.deepEqual(evidence.lifecycleActionsRuntimePrivileges, {
+    select: true, insert: true, update: true, delete: false,
+  })
+  assert.equal(evidence.ddlExecuted, false)
+  assert.equal(evidence.businessDataRead, false)
+  assert.equal(evidence.businessDataWritten, false)
+  assert.equal(evidence.legacyD1Touched, false)
 })

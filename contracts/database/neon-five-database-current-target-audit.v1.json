@@ -3,7 +3,7 @@
   "$id": "contracts/database/neon-five-database-current-target-audit.v1.json",
   "title": "LuckRead Current Neon Five-Database Target Audit",
   "version": "1.0.0",
-  "status": "READ_ONLY_CURRENT_TARGET_AUDIT_PASS_D1_01_RUNTIME_PREFIX_860_ORDER_870_DEFERRED",
+  "status": "READ_ONLY_CURRENT_TARGET_AUDIT_PASS_D1_01_RUNTIME_PREFIX_870",
   "observedOn": "2026-12-25",
   "method": {
     "scope": "All five current Neon projects and their default branches",
@@ -41,32 +41,30 @@
       "branchId": "br-weathered-bonus-azcmei70",
       "region": "aws-ap-southeast-1",
       "postgresMajor": 18,
-      "publicBaseTables": 70,
+      "publicBaseTables": 71,
       "migrationLedgerPresent": true,
-      "migrationLedgerRows": 40,
+      "migrationLedgerRows": 41,
       "runtimeRole": "luckread_runtime",
       "runtimeRoleCanLogin": true,
       "runtimeRoleConnectionCheck": "PASS",
       "tablePrivileges": {
-        "select": 70,
-        "insert": 67,
-        "update": 66,
+        "select": 71,
+        "insert": 68,
+        "update": 67,
         "delete": 63
       },
       "hyperdriveConfigId": "f30f4ca1127042208ae7108722c1f531",
       "schemaStatus": "SCHEMA_PRESENT_LEDGER_VERIFIED",
       "neonHost": "ep-icy-breeze-azdp8x8q-pooler.c-3.ap-southeast-1.aws.neon.tech",
-      "observedOn": "2026-12-23",
+      "observedOn": "2026-12-25",
       "migrationManifestEntries": 41,
       "ownerMigrationRows": {
         "W01": 2,
-        "W02": 20,
+        "W02": 21,
         "W07": 14,
         "W08": 4
       },
-      "missingManifestMigrations": [
-        "D1-01-W02-0020_AUTH_UNVERIFIED_REGISTRATION_LIFECYCLE"
-      ],
+      "missingManifestMigrations": [],
       "w02RuntimeSchema": {
         "table": "public.auth_username_change_state",
         "presentColumns": [
@@ -95,21 +93,19 @@
         ],
         "evidence": "No W01 runtime schema changes were inferred from this W02 deployment-gate refresh; the existing W01-specific schema observation remains separately scoped."
       },
-      "maximumAppliedMigrationOrder": 860,
-      "missingManifestMigrationOrders": {
-        "D1-01-W02-0020_AUTH_UNVERIFIED_REGISTRATION_LIFECYCLE": 870
-      },
+      "maximumAppliedMigrationOrder": 870,
+      "missingManifestMigrationOrders": {},
       "registrationRuntimeSchema": {
         "loginAccountSprayBudgetTablePresent": true,
         "developerAppsTablePresent": true,
         "legacyRegistrationEnvelopesTablePresent": false,
         "legacyRegistrationEnvelopeRows": 0,
-        "evidence": "Live read-only Neon production inspection on 2026-12-25: order 860 is applied (40 ledger rows, W02 20 rows, maximum order 860); public.auth_registration_envelopes is absent. Runtime-role table privileges observed: SELECT 70, INSERT 67, UPDATE 66, DELETE 63. The new order 870 lifecycle action table is not applied and remains deferred; no production DDL was executed.",
+        "evidence": "Live read-only Neon production inspection on 2026-12-25 after reviewed order 870 apply: 71 public base tables; 41/41 manifest migrations ledgered through order 870 with owner counts W01=2, W02=21, W07=14, W08=4; public.auth_unverified_registration_lifecycle_actions exists and contains 0 rows. luckread_runtime has SELECT on 71, INSERT on 68, UPDATE on 67, DELETE on 63 public tables; lifecycle table SELECT/INSERT/UPDATE are granted and DELETE is denied. No production DDL or business-data mutation was executed during this audit refresh.",
         "registrationRuntimeDmlGrantsPresent": true,
         "registrationRuntimeDeleteDenied": true,
         "emailVerificationBudgetDmlAndRetentionPresent": true,
-        "lifecycleActionsTablePresent": false,
-        "lifecycleActionsDeleteDenied": false
+        "lifecycleActionsTablePresent": true,
+        "lifecycleActionsDeleteDenied": true
       }
     },
     "D1-02": {
@@ -296,19 +292,23 @@
   },
   "currentEvidence": {
     "observedOn": "2026-12-25",
-    "source": "Live read-only Neon production target inspection",
+    "source": "Live read-only Neon production target inspection after reviewed order-870 apply",
     "projectId": "tiny-leaf-24641486",
     "branchId": "br-weathered-bonus-azcmei70",
     "databaseName": "luckread",
     "domainId": "D1-01",
-    "schemaPrefixThroughOrder": 860,
-    "appliedManifestEntries": 40,
-    "deferredManifestSuffix": [
-      {
-        "order": 870,
-        "migrationId": "D1-01-W02-0020_AUTH_UNVERIFIED_REGISTRATION_LIFECYCLE"
-      }
-    ],
+    "schemaPrefixThroughOrder": 870,
+    "appliedManifestEntries": 41,
+    "deferredManifestSuffix": [],
+    "exactLifecycleMigrationId": "D1-01-W02-0020_AUTH_UNVERIFIED_REGISTRATION_LIFECYCLE",
+    "lifecycleActionsTable": "public.auth_unverified_registration_lifecycle_actions",
+    "lifecycleActionsTableRows": 0,
+    "lifecycleActionsRuntimePrivileges": {
+      "select": true,
+      "insert": true,
+      "update": true,
+      "delete": false
+    },
     "ddlExecuted": false,
     "businessDataRead": false,
     "businessDataWritten": false,
