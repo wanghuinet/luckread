@@ -1,53 +1,14 @@
 import { createIdentityProvider } from './identity-provider.js'
 import type { IdentityProvider, IdentityProviderEnv } from './identity-provider-contract.js'
+import { isRecord, readBoundedJson, readSetCookies } from './public-route-utils.js'
+import { withCredentialedCors } from './public-cors.js'
 
 const json = (body: unknown, status = 200) => Response.json(body, {
   status,
   headers: { 'cache-control': 'no-store' },
 })
-const isRecord = (value: unknown): value is Record<string, unknown> =>
-  !!value && typeof value === 'object' && !Array.isArray(value)
-const withCors = (response: Response, origin: string | null) => {
-  if (!origin) return response
-  const headers = new Headers(response.headers)
-  headers.set('access-control-allow-origin', origin)
-  headers.set('access-control-allow-credentials', 'true')
-  headers.set('access-control-expose-headers', 'X-LuckRead-Session-Token')
-  headers.set('vary', 'Origin')
-  return new Response(response.body, { status: response.status, statusText: response.statusText, headers })
-}
 const error = (status: number, code: string, message: string, origin: string | null) =>
   withCors(json({ error: { code, message, details: {} }, requestId: 'req_' + crypto.randomUUID().replaceAll('-', '') }, status), origin)
-
-async function readBoundedJson(request: Request, maxBytes: number): Promise<unknown | null> {
-  const declared = request.headers.get('content-length')
-  if (declared !== null) {
-    const length = Number(declared)
-    if (!Number.isSafeInteger(length) || length < 0 || length > maxBytes) return null
-  }
-  if (!request.body) return null
-  const reader = request.body.getReader()
-  const chunks: Uint8Array[] = []
-  let total = 0
-  try {
-    while (true) {
-      const { done, value } = await reader.read()
-      if (done) break
-      total += value.byteLength
-      if (total > maxBytes) {
-        try { await reader.cancel() } catch {}
-        return null
-      }
-      chunks.push(value)
-    }
-  } finally {
-    reader.releaseLock()
-  }
-  const bytes = new Uint8Array(total)
-  let offset = 0
-  for (const chunk of chunks) { bytes.set(chunk, offset); offset += chunk.byteLength }
-  try { return JSON.parse(new TextDecoder('utf-8', { fatal: true }).decode(bytes)) } catch { return null }
-}
 
 const sha256Hex = async (value: string) => {
   const digest = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(value))
@@ -60,12 +21,7 @@ const validPassword = (value: unknown): value is string => {
   return length >= 15 && length <= 128
 }
 
-const readCookies = (headers: Headers): string[] => {
-  const enhanced = headers as Headers & { getSetCookie?: () => string[] }
-  if (typeof enhanced.getSetCookie === 'function') return enhanced.getSetCookie.call(headers)
-  const cookie = headers.get('set-cookie')
-  return cookie ? [cookie] : []
-}
+const withCors = (response: Response, origin: string | null) => withCredentialedCors(response, origin, ['X-LuckRead-Session-Token'])
 
 export async function handlePublicPasswordRequest(
   request: Request,
@@ -176,7 +132,7 @@ export async function handlePublicPasswordRequest(
     return error(422, isReset ? 'RESET_TOKEN_INVALID_OR_EXPIRED' : 'PASSWORD_CHANGE_REJECTED', 'password operation could not be completed', origin)
   }
   const responseHeaders = new Headers({ 'cache-control': 'no-store' })
-  for (const cookie of readCookies(upstream.headers)) responseHeaders.append('set-cookie', cookie)
+  for (const cookie of readSetCookies(upstream.headers)) responseHeaders.append('set-cookie', cookie)
   const token = upstream.headers.get('set-auth-token')?.trim()
   if (token) responseHeaders.set('X-LuckRead-Session-Token', token)
   return withCors(new Response(null, { status: 204, headers: responseHeaders }), origin)

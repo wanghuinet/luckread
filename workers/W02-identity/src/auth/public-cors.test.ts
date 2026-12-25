@@ -15,8 +15,18 @@ describe('W02 public identity credentialed CORS', () => {
   })
 
   it('does not emit permissive CORS headers when no Origin is present', () => {
-    const response = withCredentialedCors(new Response(null, { status: 204 }), null)
+    const response = withCredentialedCors(new Response(null, { status: 204 }), null, ['X-LuckRead-Session-Token'])
     expect(response.headers.get('access-control-allow-origin')).toBeNull()
     expect(response.headers.get('access-control-allow-credentials')).toBeNull()
+    expect(response.headers.get('access-control-expose-headers')).toBeNull()
   })
+  it('exposes only explicitly selected response headers', () => {
+    const response = withCredentialedCors(
+      new Response(null, { status: 204 }),
+      'https://luckread.com',
+      ['X-LuckRead-Session-Token'],
+    )
+    expect(response.headers.get('access-control-expose-headers')).toBe('X-LuckRead-Session-Token')
+  })
+
 })

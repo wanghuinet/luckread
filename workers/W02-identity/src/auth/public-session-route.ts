@@ -5,6 +5,8 @@ import { handleCurrentUserSessionList } from './session-list.js'
 import { handleCurrentUserSessionRevoke } from './session-revoke.js'
 import { handleCurrentUserSessionLogout } from './session-logout.js'
 import { resolveBetterAuthPrincipal } from './principal.js'
+import { isRecord, readSetCookies } from './public-route-utils.js'
+import { withCredentialedCors } from './public-cors.js'
 
 type PublicSessionRouteDependencies = {
   auth?: IdentityProvider
@@ -18,25 +20,7 @@ const json = (body: unknown, status = 200) => Response.json(body, {
   headers: { 'cache-control': 'no-store' },
 })
 
-const isRecord = (value: unknown): value is Record<string, unknown> =>
-  !!value && typeof value === 'object' && !Array.isArray(value)
-
-const readSetCookies = (headers: Headers): string[] => {
-  const enhanced = headers as Headers & { getSetCookie?: () => string[] }
-  if (typeof enhanced.getSetCookie === 'function') return enhanced.getSetCookie.call(headers)
-  const value = headers.get('set-cookie')
-  return value ? [value] : []
-}
-
-const withCors = (response: Response, origin: string | null): Response => {
-  if (!origin) return response
-  const headers = new Headers(response.headers)
-  headers.set('access-control-allow-origin', origin)
-  headers.set('access-control-allow-credentials', 'true')
-  headers.set('access-control-expose-headers', 'X-LuckRead-Session-Token')
-  headers.set('vary', 'Origin')
-  return new Response(response.body, { status: response.status, statusText: response.statusText, headers })
-}
+const withCors = (response: Response, origin: string | null) => withCredentialedCors(response, origin, ['X-LuckRead-Session-Token'])
 
 const error = (status: number, code: string, message: string, origin: string | null) =>
   withCors(json({ error: { code, message, details: {} }, requestId: 'req_' + crypto.randomUUID().replaceAll('-', '') }, status), origin)
