@@ -76,7 +76,6 @@
     }
   ],
   "routes": [
-    // W02 is the sole owner of the sso.luckread.com custom domain.
     {
       "pattern": "sso.luckread.com",
       "custom_domain": true
