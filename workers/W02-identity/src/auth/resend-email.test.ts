@@ -118,6 +118,59 @@ describe('shared Resend delivery helper', () => {
     expect(log).not.toContain('re_test_secret_do_not_log')
   })
 
+  it.each([429, 500, 503])('records provider HTTP failure status %s without exposing response content', async (status) => {
+    const error = vi.spyOn(console, 'error').mockImplementation(() => {})
+    fetchMock.mockResolvedValueOnce(new Response(
+      JSON.stringify({ name: 'rate_limit_error', message: 'reader@example.com token=private-value' }),
+      { status, headers: { 'content-type': 'application/json' } },
+    ))
+
+    await expect(sendResendEmail(configuredEnv, verificationInput))
+      .rejects.toThrow('AUTH_EMAIL_DELIVERY_REJECTED')
+
+    const log = error.mock.calls.flat().join(' ')
+    expect(log).toContain(String(status))
+    expect(log).toContain('rate_limit_error')
+    expect(log).not.toContain('reader@example.com')
+    expect(log).not.toContain('private-value')
+    expect(log).not.toContain('re_test_secret_do_not_log')
+  })
+
+  it('handles a non-JSON provider failure without logging the response body', async () => {
+    const error = vi.spyOn(console, 'error').mockImplementation(() => {})
+    fetchMock.mockResolvedValueOnce(new Response(
+      'upstream proxy exposed reader@example.com token=private-value',
+      { status: 502 },
+    ))
+
+    await expect(sendResendEmail(configuredEnv, verificationInput))
+      .rejects.toThrow('AUTH_EMAIL_DELIVERY_REJECTED')
+
+    const log = error.mock.calls.flat().join(' ')
+    expect(log).toContain('502')
+    expect(log).toContain('AUTH_EMAIL_DELIVERY_REJECTED')
+    expect(log).not.toContain('reader@example.com')
+    expect(log).not.toContain('private-value')
+    expect(log).not.toContain('upstream proxy')
+  })
+
+  it('classifies provider timeout separately and does not log request data', async () => {
+    const error = vi.spyOn(console, 'error').mockImplementation(() => {})
+    fetchMock.mockRejectedValueOnce(Object.assign(new Error('timeout reader@example.com token=private-value'), {
+      name: 'TimeoutError',
+    }))
+
+    await expect(sendResendEmail(configuredEnv, verificationInput))
+      .rejects.toThrow('AUTH_EMAIL_DELIVERY_TIMEOUT')
+
+    const log = error.mock.calls.flat().join(' ')
+    expect(log).toContain('AUTH_EMAIL_DELIVERY_TIMEOUT')
+    expect(log).toContain('TimeoutError')
+    expect(log).not.toContain('reader@example.com')
+    expect(log).not.toContain('private-value')
+    expect(log).not.toContain('re_test_secret_do_not_log')
+  })
+
   it('diagnoses network failure without logging request data', async () => {
     const error = vi.spyOn(console, 'error').mockImplementation(() => {})
     fetchMock.mockRejectedValueOnce(new Error('network failure for reader@example.com'))

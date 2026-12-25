@@ -4,7 +4,7 @@
 - Contract version: 1.1.0
 - Evidence updated: 2026-12-25
 - Product baseline: LuckRead has never launched; no legacy production account/business data migration is required.
-- Current main baseline before this documentation stage: `96df5b5a273ff8c0c5e62942735f23e534fa2fde` (PR #2833 merge commit).
+- Current main baseline: `ea4f8c1c07a944f41833246ae8533a3dc4ad1e39` (PR #2835 merge commit).
 - This record distinguishes merged source evidence from production runtime evidence.
 
 ## Stage summary
@@ -16,7 +16,7 @@
 | E2 — caller and route ownership | VERIFIED for source implementation only | PR #2830 merged; App/H5 callers use W02 SSO source boundary. Cloudflare public route and Resend dashboard cutover remain separate runtime work |
 | E3 — W01 email retirement | VERIFIED for account-email source retirement | PR #2830 removed W01 account-email proxies; documented non-email exceptions remain |
 | E4 — end-to-end / operational | OPEN | Requires non-production provider integration, actual receipt and failure/recovery evidence; production evidence is separate |
-| E5 — documentation closure | IN_PROGRESS | This contract/evidence refresh; registration/architecture docs and regression guard still need reconciliation |
+| E5 — documentation closure | PARTIALLY VERIFIED | PR #2835 superseded the historical authority proposal, reclassified retired W01 ingress errors, and added a W01 source regression guard; this PR expands W02 provider/webhook failure-matrix tests. Cross-document stale-reference audit remains open |
 
 ## 1. E0 — repository source inventory
 
