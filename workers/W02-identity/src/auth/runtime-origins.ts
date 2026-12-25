@@ -82,7 +82,7 @@ export function getW02RuntimeUrls(env: W02RuntimeEnv): W02RuntimeUrls {
   const cookieSuffix = cookieDomain?.replace(/^\./, '')
   const isCookieScopedHost = (hostname: string) => Boolean(cookieSuffix &&
     (hostname === cookieSuffix || hostname.endsWith(`.${cookieSuffix}`)))
-  if (!cookieDomain || !/^\.[a-z0-9.-]+$/.test(cookieDomain) ||
+  if (!cookieDomain || !/^\.[a-z0-9]+(?:[.-][a-z0-9]+)*$/.test(cookieDomain) ||
       !isCookieScopedHost(authUrl.hostname) ||
       !isCookieScopedHost(appUrl.hostname) ||
       !isCookieScopedHost(publicUrl.hostname)) {
