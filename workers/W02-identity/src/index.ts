@@ -115,7 +115,7 @@ export default {
     // This provider callback is signature-authenticated and deliberately does
     // not depend on Neon availability; Resend can retry when W02 is unavailable.
     if (url.pathname === '/webhooks/resend') {
-      if (url.hostname !== runtimeUrls.internalHost && url.hostname !== 'sso.luckread.com') {
+      if (url.hostname !== runtimeUrls.internalHost && url.hostname !== runtimeUrls.publicHost) {
         return json({ error: { code: 'FORBIDDEN', message: 'authorized W02 webhook ingress required' } }, 403)
       }
       return handleResendWebhookRequest(request, env.RESEND_WEBHOOK_SECRET)
@@ -294,7 +294,7 @@ export default {
 
     if (url.pathname === '/internal/identity/profile/me' && (request.method === 'GET' || request.method === 'PATCH')) {
       if (
-        url.hostname !== 'luckread-w02.internal' ||
+        url.hostname !== runtimeUrls.internalHost ||
         request.headers.get('X-LuckRead-Caller') !== 'W01' ||
         request.headers.get('X-LuckRead-Transport-Version') !== '1.0'
       ) {
@@ -334,7 +334,7 @@ export default {
     const publicAccountStateMatch = /^\/internal\/identity\/account-state\/([A-Za-z0-9_-]{1,128})$/.exec(url.pathname)
     if (publicAccountStateMatch && request.method === 'GET') {
       if (
-        url.hostname !== 'luckread-w02.internal' ||
+        url.hostname !== runtimeUrls.internalHost ||
         !['W01', 'W04'].includes(request.headers.get('X-LuckRead-Caller') ?? '') ||
         request.headers.get('X-LuckRead-Transport-Version') !== '1.0' ||
         !request.headers.get('X-LuckRead-Correlation-Id')?.trim() ||
@@ -355,7 +355,7 @@ export default {
     const publicProfileMatch = /^\/internal\/identity\/profiles\/([A-Za-z0-9_-]{1,128})$/.exec(url.pathname)
     if (publicProfileMatch && request.method === 'GET') {
       if (
-        url.hostname !== 'luckread-w02.internal' ||
+        url.hostname !== runtimeUrls.internalHost ||
         request.headers.get('X-LuckRead-Caller') !== 'W01' ||
         request.headers.get('X-LuckRead-Transport-Version') !== '1.0'
       ) {
@@ -374,7 +374,7 @@ export default {
     const publicProfileByUsernameMatch = /^\/internal\/identity\/profiles\/by-username\/([A-Za-z0-9]{6,32})$/.exec(url.pathname)
     if (publicProfileByUsernameMatch && request.method === 'GET') {
       if (
-        url.hostname !== 'luckread-w02.internal' ||
+        url.hostname !== runtimeUrls.internalHost ||
         request.headers.get('X-LuckRead-Caller') !== 'W01' ||
         request.headers.get('X-LuckRead-Transport-Version') !== '1.0'
       ) {
@@ -392,7 +392,7 @@ export default {
 
     if (url.pathname === '/internal/identity/profiles/resolve' && request.method === 'POST') {
       if (
-        url.hostname !== 'luckread-w02.internal' ||
+        url.hostname !== runtimeUrls.internalHost ||
         request.headers.get('X-LuckRead-Caller') !== 'W01' ||
         request.headers.get('X-LuckRead-Transport-Version') !== '1.0'
       ) {
@@ -413,7 +413,7 @@ export default {
 
     if (url.pathname === '/internal/identity/mentions/resolve' && request.method === 'POST') {
       if (
-        url.hostname !== 'luckread-w02.internal' ||
+        url.hostname !== runtimeUrls.internalHost ||
         request.headers.get('X-LuckRead-Caller') !== 'W01' ||
         request.headers.get('X-LuckRead-Transport-Version') !== '1.0'
       ) {
@@ -435,7 +435,7 @@ export default {
     const usernameRedirectMatch = /^\/internal\/identity\/username-redirects\/([A-Za-z0-9]{6,32})$/.exec(url.pathname)
     if (usernameRedirectMatch && request.method === 'GET') {
       if (
-        url.hostname !== 'luckread-w02.internal' ||
+        url.hostname !== runtimeUrls.internalHost ||
         request.headers.get('X-LuckRead-Caller') !== 'W01' ||
         request.headers.get('X-LuckRead-Transport-Version') !== '1.0'
       ) {
@@ -454,22 +454,22 @@ export default {
       return handlePublicSelfProfileRequest(new Request(request), env)
     }
 
-    if (url.hostname === 'sso.luckread.com' && url.pathname.startsWith('/v1/auth/mfa/')) {
+    if (url.hostname === runtimeUrls.publicHost && url.pathname.startsWith('/v1/auth/mfa/')) {
       return handlePublicMfaRequest(new Request(request), env)
     }
 
-    if (url.hostname === 'sso.luckread.com' && (
+    if (url.hostname === runtimeUrls.publicHost && (
       url.pathname === '/v1/auth/password/reset/confirm' ||
       url.pathname === '/v1/auth/password/change'
     )) {
       return handlePublicPasswordRequest(new Request(request), env)
     }
 
-    if (url.hostname === 'sso.luckread.com' && url.pathname === '/v1/auth/verification/complete') {
+    if (url.hostname === runtimeUrls.publicHost && url.pathname === '/v1/auth/verification/complete') {
       return handlePublicVerificationCompletion(new Request(request), env)
     }
 
-    if (url.hostname === 'sso.luckread.com' && (
+    if (url.hostname === runtimeUrls.publicHost && (
       url.pathname === '/v1/auth/session' ||
       url.pathname === '/v1/auth/principal' ||
       url.pathname === '/v1/auth/logout' ||
@@ -479,11 +479,11 @@ export default {
       return handlePublicSessionRequest(new Request(request), env)
     }
 
-    if (url.hostname === 'sso.luckread.com' && url.pathname === '/v1/auth/login') {
+    if (url.hostname === runtimeUrls.publicHost && url.pathname === '/v1/auth/login') {
       return handlePublicLoginRequest(new Request(request) as unknown as Request, createIdentityProvider(env))
     }
 
-    if (url.hostname === 'sso.luckread.com' && url.pathname === '/v1/auth/verification/send') {
+    if (url.hostname === runtimeUrls.publicHost && url.pathname === '/v1/auth/verification/send') {
       const provider = createIdentityProvider(env)
       const origin = request.headers.get('origin')
       const corsHeaders = (response: Response) => withCredentialedCors(response, origin)
@@ -552,7 +552,7 @@ export default {
       return corsHeaders(json({ error: { code: 'SERVICE_UNAVAILABLE', message: 'verification email service unavailable' } }, 503))
     }
 
-    if (url.hostname === 'sso.luckread.com' && url.pathname === '/v1/auth/password/reset/request') {
+    if (url.hostname === runtimeUrls.publicHost && url.pathname === '/v1/auth/password/reset/request') {
       const provider = createIdentityProvider(env)
       const origin = request.headers.get('origin')
       const withCors = (response: Response) => withCredentialedCors(response, origin)
@@ -584,7 +584,7 @@ export default {
       }
       const headers = new Headers({
         'content-type': 'application/json',
-        origin: origin ?? 'https://sso.luckread.com',
+        origin: origin ?? runtimeUrls.publicBaseUrl,
       })
       const clientIp = request.headers.get('cf-connecting-ip')
       if (clientIp) headers.set('cf-connecting-ip', clientIp)
@@ -608,7 +608,7 @@ export default {
       }
     }
 
-    if (url.hostname === 'sso.luckread.com' && url.pathname === '/v1/auth/register') {
+    if (url.hostname === runtimeUrls.publicHost && url.pathname === '/v1/auth/register') {
       const provider = createIdentityProvider(env)
       const origin = request.headers.get('origin')
       if (request.method === 'OPTIONS') {
