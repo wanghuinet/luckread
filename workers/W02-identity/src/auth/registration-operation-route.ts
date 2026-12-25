@@ -2,6 +2,7 @@ import { createProblemResponse } from './problem-response.js'
 import developmentPolicy from '../../../../artifacts/mapping-0/priv004-approved-policy-instance-2026-09-27.json'
 import productionPolicy from '../../../../artifacts/mapping-0/priv004-production-policy-instance-2026-09-27.json'
 import type { IdentityProviderEnv } from './identity-provider-contract.js'
+import { isRecord } from './public-route-utils.js'
 import { RegistrationPrepareError, prepareRegistrationIdentity } from './registration-prepare.js'
 import { isReservedUsername, normalizeUsernameCandidate } from './username-policy.js'
 import { createRegistrationPayloadFingerprints } from './registration-fingerprint.js'
@@ -183,9 +184,6 @@ const json = (body: unknown, status = 200, headers: Record<string, string> = {})
     },
   })
 }
-
-const isRecord = (value: unknown): value is Record<string, unknown> =>
-  !!value && typeof value === 'object' && !Array.isArray(value)
 
 class RegistrationBodyTooLargeError extends Error {
   constructor() {
