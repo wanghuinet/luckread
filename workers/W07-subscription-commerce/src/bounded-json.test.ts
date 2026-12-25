@@ -24,4 +24,10 @@ describe('W07 shared bounded JSON body decoder', () => {
       value: { x: '\uFFFD' },
     })
   })
+  it('rejects invalid UTF-8 by default for order and revenue request bodies', async () => {
+    const body = new Uint8Array([0x7b, 0x22, 0x78, 0x22, 0x3a, 0x22, 0xff, 0x22, 0x7d])
+    const request = new Request('https://w07.internal/test', { method: 'POST', body })
+    await expect(readBoundedJsonBody(request, 64)).resolves.toEqual({ ok: false, reason: 'invalid_json' })
+  })
+
 })
