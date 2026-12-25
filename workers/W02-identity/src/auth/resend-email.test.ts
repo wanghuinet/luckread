@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import { deriveAuthEmailIdempotencyKey, ResendEmailDeliveryError, sendResendEmail } from './resend-email.js'
+import { deriveAuthEmailIdempotencyKey, sendResendEmail } from './resend-email.js'
 
 const fetchMock = vi.fn<typeof fetch>()
 
