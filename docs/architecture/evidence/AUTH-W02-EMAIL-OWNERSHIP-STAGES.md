@@ -17,7 +17,7 @@ status: VERIFIED
 branch: "main + feat/w02-public-registration-ingress (existing implementation branch)"
 base_sha: "8be1dd0b555a054438b57aae49a443f6e49c918c"
 head_sha: "6e84b6df376b3fd48dcdb89b25f806303bc9f561"
-evidence_commit_sha: "8c9eb2a00b74065c5d7dbb4908f2cd698cfd9e7c"
+evidence_commit_sha: "3b8017a5d96ab052db151b21f02beebc34098f1f"
 changed_paths:
   - "docs/architecture/AUTH-W02-EMAIL-OWNERSHIP-AND-W01-RETIREMENT-CONTRACT.md"
   - "docs/architecture/evidence/AUTH-W02-EMAIL-OWNERSHIP-STAGES.md"
@@ -54,7 +54,7 @@ blockers:
   - "The active Resend webhook destination configured in the provider dashboard is not represented in repository source and remains unverified."
 next_stage: "E1-W02-CAPABILITY"
 verified_by: "Repository source cross-check: GitHub search results independently matched against direct file reads and deployment configuration"
-verified_at: "2026-12-25T07:41:05.625Z"
+verified_at: "2026-12-25T07:43:05.319Z"
 ```
 
 ## 1. W02 identity and email implementation
@@ -135,9 +135,9 @@ The repository's current topology conflicts with the desired end state:
 
 E0 is VERIFIED for the repository-source inventory. No application source, runtime setting, secret, binding, database, DNS, provider dashboard or deployment was changed.
 
-E1 may proceed on the existing W02 implementation: first assess whether the current adapter, callbacks, budget, webhook and recovery semantics already satisfy the contract; do not duplicate them. E1 must specifically close the current gaps around durable delivery/recovery/idempotency and operational alerting only where tests/source prove they remain absent. Do not implement email-change capability without an approved product requirement.
+E1 must first reconcile the existing W02 email adapter/callback/budget/webhook implementation and the W02 direct SSO handlers already present in PR #2830. Reuse those changes; do not duplicate public routes or W01 deletions. E1 must close only proven gaps around durable delivery/recovery/idempotency and operational alerting. Do not implement email-change capability without an approved product requirement.
 
-E2 must resolve the direct-public-W02 routing prerequisite before removing W01 account-email proxies. That routing decision is not authorized as a production mutation by this contract.
+E2 must verify PR #2830's source-level App/H5 retargeting and W01 retirement, then record the separately gated production route/provider-dashboard cutover prerequisites. Those production mutations are not authorized by this contract.
 
 
 ## 7. Existing implementation PR reconciliation — PR #2830
