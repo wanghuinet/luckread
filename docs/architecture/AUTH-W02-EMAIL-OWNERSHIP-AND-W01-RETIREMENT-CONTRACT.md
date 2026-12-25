@@ -307,3 +307,8 @@ This contract is complete only when:
 - the implementation PR is eligible for merge and merged under the authorized repository workflow.
 
 At each work-round handoff report only: completed stage(s), exact head SHA, changed paths, tests/CI evidence, unresolved blockers and next stage. Do not claim production readiness or successful deployment without corresponding separately authorized runtime evidence.
+
+
+## 10. E0 repository inventory status
+
+E0 is recorded as `VERIFIED` for repository-source inventory only. The source-backed caller/route/provider/topology map is maintained in `docs/architecture/evidence/AUTH-W02-EMAIL-OWNERSHIP-STAGES.md`. The inventory found that W02 already owns Better Auth email callbacks, the Resend adapter, resend budget enforcement and signature-verified webhook handling, while W01 still hosts public resend/password-reset ingress and the raw Resend webhook proxy. It also found a topology prerequisite: W02 currently has no public Wrangler route and W01 owns the public ingress domains, so deleting W01 routes before a separately reviewed direct-W02 public ingress design would break current App/H5/provider paths. The E0 record does not authorize any production route, provider-dashboard, secret, binding or deployment change.
