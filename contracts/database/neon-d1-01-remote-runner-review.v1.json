@@ -59,7 +59,7 @@
       },
       {
         "path": "contracts/database/neon-d1-01-migration-manifest.v1.json",
-        "gitBlobSha1": "1489462c970463f96e7dd0e67ffecc2f7e35e74b"
+        "gitBlobSha1": "b1012ee86369cfa090754664570668edf9dccb8f"
       },
       {
         "path": "contracts/database/neon-d1-01-schema-sources.v1.json",
@@ -198,12 +198,8 @@
         "gitBlobSha1": "5ec59b392b9ce246d115998c0e8360aaadce8715"
       },
       {
-        "path": "workers/W01-payload/src/app/auth/register/route.ts",
-        "gitBlobSha1": "a92ba38783f36656e40f4e23ace57fccb1f31014"
-      },
-      {
         "path": "workers/W01-payload/src/auth/w02-session-client.ts",
-        "gitBlobSha1": "46b17e69478c8edf51e297d9f78ccd14dc13c642"
+        "gitBlobSha1": "3dcc03dce58603a6747e35dc992ca7f5c93767e7"
       },
       {
         "path": "workers/W01-payload/src/collections/Users.ts",
@@ -231,7 +227,7 @@
       },
       {
         "path": "workers/W01-payload/tests/int/auth-registration-idempotency.int.spec.ts",
-        "gitBlobSha1": "7cf6d01e8995575cf9f89d0b878fa1644d7c80ec"
+        "gitBlobSha1": "75ffb9c5d95453ec30b97ba0708c8637ed2eba3b"
       },
       {
         "path": "workers/W01-payload/tests/int/native-author-enrichment.int.spec.ts",
@@ -335,7 +331,7 @@
       },
       {
         "path": "workers/W02-identity/src/index.ts",
-        "gitBlobSha1": "0b1bdc9d28f3894e70a5de0b3a0ae13005fa0ed1"
+        "gitBlobSha1": "1141e5976f4dc09f6643fc64f76d2407dad6a608"
       },
       {
         "path": "workers/W02-identity/src/neon-postgres-migrations/0011_auth_username_redirect_eligibility.sql",
@@ -1405,6 +1401,35 @@
         {
           "path": "contracts/database/neon-five-database-current-target-audit.v1.json",
           "gitBlobSha1": "b458431c8243cfee5e77746c082e8e51a573ec5f"
+        }
+      ]
+    },
+    {
+      "reviewedAt": "2026-12-25",
+      "reviewer": "GPT-6",
+      "reviewedPullRequestNumber": 2830,
+      "reviewedPullRequestHeadSha": "5178379764cb62a83ac11e6825d0411a99d82496",
+      "scope": "Focused D1-01 reviewed-source pin reconciliation after the direct W02 identity-ingress and W01 auth-proxy retirement changes. Refreshed the exact manifest, W01 internal session transport, registration idempotency test, and W02 index blobs; removed the retired W01 registration route from the reviewed source inventory. Confirmed this PR does not change the D1-01 shared runner, migration SQL, schema execution boundary, or production target.",
+      "result": "W02_DIRECT_IDENTITY_INGRESS_SOURCE_PINS_RECONCILED",
+      "formalGitHubReviewSubmissions": 0,
+      "findings": [],
+      "limitations": "Source inventory and exact blob-pin reconciliation only; not an independent third-party review or formal GitHub APPROVE. Exact-head CI and disposable PostgreSQL 18 rehearsal remain required. No remote Neon DDL/DML, production mutation, Worker deployment, or Cloudflare configuration change.",
+      "sourceFiles": [
+        {
+          "path": "contracts/database/neon-d1-01-migration-manifest.v1.json",
+          "gitBlobSha1": "b1012ee86369cfa090754664570668edf9dccb8f"
+        },
+        {
+          "path": "workers/W01-payload/src/auth/w02-session-client.ts",
+          "gitBlobSha1": "3dcc03dce58603a6747e35dc992ca7f5c93767e7"
+        },
+        {
+          "path": "workers/W01-payload/tests/int/auth-registration-idempotency.int.spec.ts",
+          "gitBlobSha1": "75ffb9c5d95453ec30b97ba0708c8637ed2eba3b"
+        },
+        {
+          "path": "workers/W02-identity/src/index.ts",
+          "gitBlobSha1": "1141e5976f4dc09f6643fc64f76d2407dad6a608"
         }
       ]
     }
