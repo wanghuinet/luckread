@@ -307,6 +307,10 @@ function validateRegistrationBody(value: unknown): RegistrationRequest | null {
   }
 }
 
+function logRegistrationStage(stage: string, state: 'started' | 'completed'): void {
+  console.info(JSON.stringify({ event: 'auth.registration.stage', stage, state }))
+}
+
 function logRegistrationFailure(stage: string, code: string): void {
   // Only stable internal reason codes are emitted. Never log request bodies,
   // credentials, email addresses, CAPTCHA tokens, client IPs, or idempotency keys.
@@ -388,8 +392,10 @@ export async function handleRegistrationOperationRequest(
   }
 
   let rawBody: unknown
+  logRegistrationStage('read_request_body', 'started')
   try {
     rawBody = await readBoundedJson(request)
+    logRegistrationStage('read_request_body', 'completed')
   } catch (error) {
     if (error instanceof RegistrationBodyTooLargeError) {
       return json({ error: { code: 'REQUEST_TOO_LARGE', message: 'registration request is too large' } }, 413)
@@ -419,20 +425,25 @@ export async function handleRegistrationOperationRequest(
 
   // Apply cheap opaque edge budgets before writing an operation row. Challenge
   // outcomes are persisted later under the acquired operation's fencing lease.
+  logRegistrationStage('edge_abuse_budget', 'started')
   try {
     await enforceRegistrationAbuseBudget(request, env, body.identity)
+    logRegistrationStage('edge_abuse_budget', 'completed')
   } catch (error) {
     return mapError(error)
   }
 
   let fingerprint: string
+  logRegistrationStage('payload_fingerprint', 'started')
   try {
     fingerprint = (await createRegistrationPayloadFingerprints(body, fingerprintKey)).current
+    logRegistrationStage('payload_fingerprint', 'completed')
   } catch {
     logRegistrationFailure('fingerprint_compute', 'REGISTRATION_FINGERPRINT_UNAVAILABLE')
     return json({ error: { code: 'REGISTRATION_FINGERPRINT_UNAVAILABLE', message: 'registration service unavailable' } }, 503)
   }
 
+  logRegistrationStage('durable_operation', 'started')
   try {
     const result = await executeRegistrationOperation({
       store: runtime.registrationOperationStore,
@@ -503,6 +514,7 @@ export async function handleRegistrationOperationRequest(
       },
     })
 
+    logRegistrationStage('durable_operation', 'completed')
     if (result.kind === 'COMPLETED' || result.kind === 'REPLAY') {
       return json(result.body, result.status)
     }
