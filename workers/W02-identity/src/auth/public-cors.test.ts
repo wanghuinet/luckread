@@ -19,4 +19,13 @@ describe('W02 public identity credentialed CORS', () => {
     expect(response.headers.get('access-control-allow-origin')).toBeNull()
     expect(response.headers.get('access-control-allow-credentials')).toBeNull()
   })
+  it('exposes only explicitly selected response headers', () => {
+    const response = withCredentialedCors(
+      new Response(null, { status: 204 }),
+      'https://luckread.com',
+      ['X-LuckRead-Session-Token'],
+    )
+    expect(response.headers.get('access-control-expose-headers')).toBe('X-LuckRead-Session-Token')
+  })
+
 })
