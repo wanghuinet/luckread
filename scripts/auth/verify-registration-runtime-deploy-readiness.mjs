@@ -82,16 +82,16 @@ export function evaluateRegistrationDeployReadiness({ w01Config, w02Config, secr
   const plannedBindings = []
   if (w01Config?.name !== 'luckread-w01-payload') errors.push('W01 Worker identity mismatch')
   if (w02Config?.name !== 'luckread-w02') errors.push('W02 Worker identity mismatch')
-  if (w01Config?.vars?.REGISTRATION_INGRESS_MODE !== 'public') {
-    errors.push('W01 production registration ingress must be public for browser registration')
+  if (w01Config?.vars?.REGISTRATION_INGRESS_MODE !== undefined) {
+    errors.push('W01 must not declare REGISTRATION_INGRESS_MODE after W02 identity ownership cutover')
   }
-  const w01ConfiguredLimiter = (w01Config?.ratelimits || []).find((item) => item?.name === 'AUTH_REGISTER_LIMITER')
+  const w01AuthLimiters = (w01Config?.ratelimits || []).filter((item) => typeof item?.name === 'string' && item.name.startsWith('AUTH_'))
+  if (w01AuthLimiters.length > 0) {
+    errors.push('W01 source still declares retired auth-only rate-limit bindings')
+  }
   const w02ConfiguredLimiter = (w02Config?.ratelimits || []).find((item) => item?.name === 'AUTH_REGISTRATION_LIMITER')
-  if (!matchesConfiguredLimiter(w01ConfiguredLimiter, 'AUTH_REGISTER_LIMITER')) {
-    errors.push('W01 source AUTH_REGISTER_LIMITER does not match the reviewed shared namespace and edge budget')
-  }
   if (!matchesConfiguredLimiter(w02ConfiguredLimiter, 'AUTH_REGISTRATION_LIMITER')) {
-    errors.push('W02 source AUTH_REGISTRATION_LIMITER does not match the reviewed shared namespace and edge budget')
+    errors.push('W02 source AUTH_REGISTRATION_LIMITER does not match the reviewed namespace and edge budget')
   }
   const vars = w02Config?.vars || {}
   for (const name of REQUIRED_BUDGET_VARS) {
@@ -123,24 +123,17 @@ export function evaluateRegistrationDeployReadiness({ w01Config, w02Config, secr
       if (w02?.type !== 'service' || w02.service !== 'luckread-w02' || w02.environment !== 'production') {
         errors.push('W01 deployed W02_AUTH production Service Binding is missing or mismatched')
       }
-      const limiter = bindings.get('AUTH_REGISTER_LIMITER')
-      if (!matchesDeployedLimiter(limiter, 'AUTH_REGISTER_LIMITER')) {
-        errors.push('W01 deployed AUTH_REGISTER_LIMITER does not prove the reviewed shared namespace exists')
-      }
+
     } else {
       const limiter = bindings.get('AUTH_REGISTRATION_LIMITER')
       if (!limiter) {
-        // First W02 rollout may add this binding from the reviewed wrangler.neon.jsonc.
-        // Require the already-deployed W01 binding to prove the shared namespace exists.
-        const w01Settings = deployedSettingsByWorker?.['luckread-w01-payload']
-        const w01Bindings = Array.isArray(w01Settings?.bindings)
-          ? new Map(w01Settings.bindings.map((binding) => [binding?.name, binding]))
-          : new Map()
-        if (!matchesConfiguredLimiter(w02ConfiguredLimiter, 'AUTH_REGISTRATION_LIMITER') ||
-            !matchesDeployedLimiter(w01Bindings.get('AUTH_REGISTER_LIMITER'), 'AUTH_REGISTER_LIMITER')) {
-          errors.push('W02 AUTH_REGISTRATION_LIMITER is absent and cannot be safely provisioned from the deployed W01 shared namespace')
-        } else {
+        // W02 is the sole registration authority. The exact reviewed W02 source
+        // binding is sufficient to plan its own limiter; W01 no longer supplies
+        // or owns registration rate-limit infrastructure.
+        if (matchesConfiguredLimiter(w02ConfiguredLimiter, 'AUTH_REGISTRATION_LIMITER')) {
           plannedBindings.push('AUTH_REGISTRATION_LIMITER')
+        } else {
+          errors.push('W02 AUTH_REGISTRATION_LIMITER is absent and cannot be provisioned from its reviewed source config')
         }
       } else if (!matchesDeployedLimiter(limiter, 'AUTH_REGISTRATION_LIMITER')) {
         errors.push('W02 deployed AUTH_REGISTRATION_LIMITER does not match the reviewed namespace and edge budget')
