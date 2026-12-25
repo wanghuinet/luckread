@@ -4,11 +4,12 @@ import { resolveGlobalLayerPostgres } from '../neon/role-assignment-postgres.js'
 import {
   claimDueUnverifiedRegistrationLifecycleActionsPostgres,
   completeClaimedUnverifiedRegistrationLifecycleActionPostgres,
+  failClaimedUnverifiedRegistrationLifecycleActionPostgres,
   retryClaimedUnverifiedRegistrationLifecycleActionPostgres,
   type UnverifiedRegistrationAction,
 } from '../neon/unverified-registration-lifecycle-postgres.js'
 import { enforceScheduledEmailVerificationSendBudget } from './email-verification-send-budget.js'
-import { sendResendEmail, type ResendEmailEnv } from './resend-email.js'
+import { ResendEmailDeliveryError, sendResendEmail, type ResendEmailEnv } from './resend-email.js'
 import type { IdentityProviderEnv } from './identity-provider-contract.js'
 
 const REMINDER_KINDS = ['REMINDER_24H', 'REMINDER_3D', 'REMINDER_7D'] as const
@@ -247,8 +248,20 @@ export async function runUnverifiedRegistrationReminderDispatch(
         transactionOpen = false
       }
       try {
-        if (await retryAction(pool, action, safeFailureCode(error))) summary.retried += 1
-        else summary.failed += 1
+        const errorCode = safeFailureCode(error)
+        if (error instanceof ResendEmailDeliveryError && !error.retryable) {
+          await failClaimedUnverifiedRegistrationLifecycleActionPostgres(pool, {
+            actionId: action.actionId,
+            claimToken: action.claimToken,
+            claimGeneration: action.claimGeneration,
+            errorCode,
+          })
+          summary.failed += 1
+        } else if (await retryAction(pool, action, errorCode)) {
+          summary.retried += 1
+        } else {
+          summary.failed += 1
+        }
       } catch {
         summary.failed += 1
       }
