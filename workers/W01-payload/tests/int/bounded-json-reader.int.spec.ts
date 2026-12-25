@@ -14,7 +14,7 @@ describe('W01 shared bounded JSON reader', () => {
     const oversized = new Request('https://luckread.test/test', { method: 'POST', body: JSON.stringify({ value: 'x'.repeat(64) }) })
     const oversizedResult = await readBoundedJson(oversized, 16, jsonError)
     expect(oversizedResult.ok).toBe(false)
-    if (!oversizedResult.ok) {
+    if (oversizedResult.ok === false) {
       expect(oversizedResult.response.status).toBe(400)
       await expect(oversizedResult.response.json()).resolves.toMatchObject({ error: { message: 'Request body is too large' } })
     }
@@ -22,12 +22,12 @@ describe('W01 shared bounded JSON reader', () => {
     const absent = new Request('https://luckread.test/test', { method: 'POST' })
     const absentResult = await readBoundedJson(absent, 16, jsonError)
     expect(absentResult.ok).toBe(false)
-    if (!absentResult.ok) await expect(absentResult.response.json()).resolves.toMatchObject({ error: { message: 'A JSON body is required' } })
+    if (absentResult.ok === false) await expect(absentResult.response.json()).resolves.toMatchObject({ error: { message: 'A JSON body is required' } })
 
     const malformed = new Request('https://luckread.test/test', { method: 'POST', body: '{' })
     const malformedResult = await readBoundedJson(malformed, 16, jsonError)
     expect(malformedResult.ok).toBe(false)
-    if (!malformedResult.ok) await expect(malformedResult.response.json()).resolves.toMatchObject({ error: { message: 'A valid JSON body is required' } })
+    if (malformedResult.ok === false) await expect(malformedResult.response.json()).resolves.toMatchObject({ error: { message: 'A valid JSON body is required' } })
   })
 
   it('uses the route error factory for every failure', async () => {
