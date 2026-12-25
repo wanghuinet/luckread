@@ -3,6 +3,8 @@ import { createIdentityProvider } from './identity-provider.js'
 import { resolveBetterAuthPrincipal } from './principal.js'
 import { readSelfIdentityProfile, selfProfileEtag, updateSelfIdentityProfile } from './self-profile.js'
 import type { IdentityProviderEnv } from './identity-provider-contract.js'
+import { readBoundedJson } from './public-route-utils.js'
+import { withCredentialedCors } from './public-cors.js'
 
 const json = (body: unknown, status = 200, headers?: HeadersInit) => {
   const output = new Headers(headers)
@@ -10,45 +12,12 @@ const json = (body: unknown, status = 200, headers?: HeadersInit) => {
   output.set('cache-control', 'no-store')
   return new Response(JSON.stringify(body), { status, headers: output })
 }
-const withCors = (response: Response, origin: string | null) => {
-  if (!origin) return response
-  const headers = new Headers(response.headers)
-  headers.set('access-control-allow-origin', origin)
-  headers.set('access-control-allow-credentials', 'true')
-  headers.set('access-control-expose-headers', 'ETag')
-  headers.set('vary', 'Origin')
-  return new Response(response.body, { status: response.status, statusText: response.statusText, headers })
-}
+const withCors = (response: Response, origin: string | null) =>
+  withCredentialedCors(response, origin, ['ETag'])
+
 const error = (status: number, code: string, message: string, origin: string | null) =>
   withCors(json({ error: { code, message, details: {} }, requestId: 'req_' + crypto.randomUUID().replaceAll('-', '') }, status), origin)
 
-async function readBoundedJson(request: Request, maxBytes: number): Promise<unknown | null> {
-  const declared = request.headers.get('content-length')
-  if (declared !== null) {
-    const length = Number(declared)
-    if (!Number.isSafeInteger(length) || length < 0 || length > maxBytes) return null
-  }
-  if (!request.body) return null
-  const reader = request.body.getReader()
-  const chunks: Uint8Array[] = []
-  let total = 0
-  try {
-    while (true) {
-      const { done, value } = await reader.read()
-      if (done) break
-      total += value.byteLength
-      if (total > maxBytes) {
-        try { await reader.cancel() } catch {}
-        return null
-      }
-      chunks.push(value)
-    }
-  } finally { reader.releaseLock() }
-  const bytes = new Uint8Array(total)
-  let offset = 0
-  for (const chunk of chunks) { bytes.set(chunk, offset); offset += chunk.byteLength }
-  try { return JSON.parse(new TextDecoder('utf-8', { fatal: true }).decode(bytes)) } catch { return null }
-}
 
 async function checkLimit(binding: IdentityProviderEnv['AUTH_SESSION_READ_LIMITER'] | IdentityProviderEnv['AUTH_SESSION_WRITE_LIMITER'], keys: string[]) {
   if (!binding) return 'unavailable'
