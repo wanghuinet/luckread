@@ -120,3 +120,33 @@ Remaining:
 
 No production Worker deployment, Cloudflare route/DNS/binding/secret change, Resend dashboard change, Neon remote DDL/DML, or public-registration opening is evidenced or authorized by the PR #2830 source merge or this documentation PR.
 
+## 8. Non-production environment readiness inspection — 2026-12-25
+
+Read-only Cloudflare and Neon inspection after PR #2837 established the following:
+
+### Cloudflare
+
+- The account's Worker script inventory contains `luckread-w02` but no `luckread-w02-staging` or other LuckRead W02 staging script.
+- The active `luckread-w02` deployment is Worker version 80, serving 100% of that script's traffic. Its binding metadata explicitly sets `CLOUDFLARE_ENV=production`; this is production and must not be used for test sends or failure injection.
+- Version 80 has presence-only bindings for `RESEND_API_KEY`, `RESEND_WEBHOOK_SECRET`, `TURNSTILE_SECRET_KEY`, the registration fingerprint key and global registration budget settings. Secret values were not read.
+- Version metadata did not expose a `workers/commit_sha` annotation, so this inspection does not prove the exact Git source SHA of the deployed bundle.
+- The W02 script has Observability/log persistence enabled, but no W02 alert destination or human acknowledgement evidence was found.
+- The six listed Hyperdrive configurations include the production identity connection used by `luckread-w02`; none targets the separate `luckread-registration-staging` project.
+
+### Neon
+
+- A separate Neon project `luckread-registration-staging` exists.
+- It contains one default branch named `staging`, one database named `luckread_staging`, and one role named `luckread_staging`.
+- A read-only table inventory returned no application tables or views outside system schemas. No row contents were queried.
+- No Cloudflare Hyperdrive connection currently targets this staging project.
+
+### Deployment workflow
+
+- The checked-in `.github/workflows/w02-deploy.yml` is a production-only workflow: it requires the production Wrangler config, hard-checks `CLOUDFLARE_ENV=production` and the production Hyperdrive ID, and deploys `luckread-w02`.
+- No dedicated W02 staging deployment workflow/configuration was found in the current workflow inventory.
+
+### E4 consequence
+
+A Neon staging database exists, but it is not yet a usable end-to-end W02 staging environment. Before any live provider test, a separately isolated staging Worker and Hyperdrive connection must be provisioned, with dedicated non-production database credentials, Resend API/webhook credentials, Turnstile secret and sender configuration. Do not copy production secrets or route test traffic through production. The Resend dashboard webhook must target the staging W02 endpoint for the rehearsal and be kept distinct from production.
+
+This inspection made no changes to Cloudflare, Neon, DNS, routes, secrets, deployments, provider dashboards or database contents.

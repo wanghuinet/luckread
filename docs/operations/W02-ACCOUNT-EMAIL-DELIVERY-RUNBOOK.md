@@ -91,7 +91,15 @@ The current W02 source test suite contains deterministic mocked coverage for:
 
 These tests mock the provider/network boundary. They prove code-path handling and privacy properties only. They do **not** prove that the configured Resend account accepts a message, that a mailbox receives it, that a Resend dashboard webhook targets the deployed W02 endpoint, or that a human receives/acknowledges an operational alert. Do not repeat these unit tests as a substitute for the missing live integration evidence.
 
-## 6. Current alerting configuration assessment
+## 6. Non-production environment readiness
+
+Read-only environment inspection on 2026-12-25 found a separate Neon project, `luckread-registration-staging`, with a default `staging` branch and database `luckread_staging`. Its application table/view inventory was empty. However, the Cloudflare account has no `luckread-w02-staging` Worker and no Hyperdrive configuration targeting this staging project. The only W02 script is `luckread-w02`, whose active version 80 is explicitly configured as `CLOUDFLARE_ENV=production` and serves 100% of its script traffic.
+
+The current `.github/workflows/w02-deploy.yml` is production-only and hard-checks the production Worker config and production Hyperdrive target. It is not a staging deployment mechanism. Therefore, the Neon project alone is not a functional W02 staging environment.
+
+Before live email/failure drills, provision a separate W02 staging Worker and Hyperdrive connection, dedicated staging credentials, a non-production Resend API key and webhook signing secret, a staging Turnstile secret, and a separate Resend webhook destination. Do not reuse production secrets, deployment or routes. The production version metadata did not include a source commit SHA annotation; do not infer exact deployed source parity from the version number.
+
+## 7. Current alerting configuration assessment
 
 Read-only Cloudflare account inspection on 2026-12-25 found:
 - account notification policies contained only Cloudflare's default image-resizing and billing-budget notifications;
@@ -102,7 +110,7 @@ This does not prove that no other external notification channel exists, and it d
 
 **Current status: actionable W02 email alert delivery, named human owner acknowledgement, and a recovery drill are NOT VERIFIED.** Worker logs are telemetry, not an alerting system.
 
-## 7. Alerting acceptance checklist
+## 8. Alerting acceptance checklist
 
 Before marking E1 operationally VERIFIED:
 
@@ -117,7 +125,7 @@ Before marking E1 operationally VERIFIED:
 
 Do not create a new notification destination or change production account alert policies as part of a source-only PR. Use a separately reviewed production configuration change after the destination and owner are explicitly selected.
 
-## 8. Incident record template
+## 9. Incident record template
 
 Record:
 - incident ID and UTC start/end;
