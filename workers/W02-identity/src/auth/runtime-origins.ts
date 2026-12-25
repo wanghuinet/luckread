@@ -93,6 +93,9 @@ export function getW02RuntimeUrls(env: W02RuntimeEnv): W02RuntimeUrls {
   if (normalizedOrigins.some((origin) => forbiddenProductionHosts.has(new URL(origin).hostname))) {
     throw new Error('W02_STAGING_PRODUCTION_ORIGIN_FORBIDDEN')
   }
+  if (normalizedOrigins.some((origin) => !isCookieScopedHost(new URL(origin).hostname))) {
+    throw new Error('W02_STAGING_TRUSTED_ORIGIN_OUTSIDE_COOKIE_SCOPE')
+  }
 
   return {
     publicBaseUrl: publicUrl.origin,
@@ -102,6 +105,6 @@ export function getW02RuntimeUrls(env: W02RuntimeEnv): W02RuntimeUrls {
     authBaseUrl: authUrl.origin,
     appBaseUrl: appUrl.origin,
     cookieDomain,
-    trustedOrigins: [...new Set([publicUrl.origin, authUrl.origin, appUrl.origin, ...normalizedOrigins])],
+    trustedOrigins: [...new Set([internalUrl.origin, publicUrl.origin, authUrl.origin, appUrl.origin, ...normalizedOrigins])],
   }
 }
