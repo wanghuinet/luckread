@@ -335,7 +335,7 @@
       },
       {
         "path": "workers/W02-identity/src/index.ts",
-        "gitBlobSha1": "23bd407dea4fbf87cf874ba04d716741ac185597"
+        "gitBlobSha1": "0b1bdc9d28f3894e70a5de0b3a0ae13005fa0ed1"
       },
       {
         "path": "workers/W02-identity/src/neon-postgres-migrations/0011_auth_username_redirect_eligibility.sql",
@@ -654,6 +654,19 @@
         "formalGitHubReviewSubmissions": 0,
         "findings": [],
         "limitations": "Focused PostgreSQL statement-snapshot correction and source-pin refresh only; full exact-head PostgreSQL 18 rehearsal and CI remain required. Not an independent third-party review."
+      },
+      {
+        "reviewedAt": "2026-12-25",
+        "reviewer": "GPT-6",
+        "reviewedPullRequestNumber": 2828,
+        "reviewedPullRequestHeadSha": "96e1577f0d3fbce5d6caae0af8b52a7ea289393e",
+        "scope": "Focused review of the W02 verification-email exception boundary. The route catches unexpected verification-email failures, emits only a bounded diagnostic record, and returns a generic 503. The extracted diagnostic helper accepts only a bounded error class and uppercase machine code; regression tests verify that recipient addresses, verification URLs, tokens, and secret-like message content are not serialized. No schema, migration, database, remote runner, identity lifecycle, provider configuration, or production deployment behavior is changed.",
+        "previousSourceBlobSha1": "23bd407dea4fbf87cf874ba04d716741ac185597",
+        "currentSourceBlobSha1": "0b1bdc9d28f3894e70a5de0b3a0ae13005fa0ed1",
+        "result": "FOCUSED_W02_VERIFICATION_EMAIL_EXCEPTION_SOURCE_PIN_REFRESHED",
+        "formalGitHubReviewSubmissions": 0,
+        "findings": [],
+        "limitations": "Focused source review and source-pin refresh only; not an independent third-party review or formal GitHub APPROVE. Exact-head CI and PostgreSQL 18 rehearsal remain required. No remote Neon DDL or production mutation is authorized."
       }
     ],
     "scope": "Re-reviewed the D1-01 protected remote runner and registration runtime privilege repair for PR #2784. The approved contiguous W02 registration prefix now ends at order 855, which adds only the least-privilege registration DML grants migration after order 850. Order 860 legacy W01 envelope retirement remains explicitly excluded because production inspection found two existing IN_PROGRESS rows in auth_registration_envelopes. The new grants migration is independent of order 860 and depends only on the already-applied order 850 migration. The remote runner accepts only stop-after-order=855 and rejects 850 as an incomplete target and 860 as a destructive deferred migration. Runtime readiness requires verified INSERT/UPDATE and row-lock privileges plus absence of registration DELETE privileges. Production cutover remains unauthorized; remote DDL remains manually dispatched behind main-only, exact confirmation, AUTH-007 environment approval, TLS verification, advisory lock, exact checksums and postflight. The registration email-verification send-budget table also receives INSERT/UPDATE and the narrowly scoped DELETE required by its existing 30-day keyed-pseudonym retention task; DELETE remains denied on operations, risk decisions, global budgets and projection outbox. The shared runner's SQL effect parser explicitly recognizes GRANT ... ON TABLE targets as affected schema objects, allowing a grants-only migration while retaining the existing target-table existence checks and exact transaction/ledger safeguards. The effect parser strips SQL line/block comments before recognizing CREATE/ALTER/DROP/GRANT statements, and a regression test proves comment-only GRANT text cannot satisfy the table-effect gate. The combined W01/W02/W07/W08 local PostgreSQL 18 rehearsal now validates the complete 40-entry manifest; the production-applied prefix remains 38 entries through order 850 until the reviewed order-855 grants migration is applied. Focused corrective follow-up after production run 51571343467: preserved all three existing auth_registration_risk_decisions rows (all ALLOW, expired) without deletion; runner classifies the table as preserved-existing business state, tests require unchanged/nondecreasing row counts and fail closed on loss, and PostgreSQL 18 rehearsal provenance is bumped to runner 1.1.5. No production DDL/DML or Worker deployment.",
