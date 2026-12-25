@@ -36,4 +36,22 @@ describe('W01 shared bounded JSON reader', () => {
     await readBoundedJson(request, 16, factory)
     expect(factory).toHaveBeenCalledWith(400, 'VALIDATION_FAILED', 'A valid JSON body is required')
   })
+  it('preserves domain-specific error messages for callers with distinct contracts', async () => {
+    const oversized = new Request('https://luckread.test/rights', {
+      method: 'POST',
+      body: JSON.stringify({ value: 'x'.repeat(64) }),
+    })
+    const result = await readBoundedJson(oversized, 16, jsonError, {
+      tooLarge: 'Rights application is too large',
+      required: 'A JSON rights application is required',
+      invalid: 'A valid JSON rights application is required',
+    })
+    expect(result.ok).toBe(false)
+    if (result.ok === false) {
+      await expect(result.response.json()).resolves.toMatchObject({
+        error: { message: 'Rights application is too large' },
+      })
+    }
+  })
+
 })
