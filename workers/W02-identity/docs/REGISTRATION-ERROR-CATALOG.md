@@ -153,7 +153,8 @@ This document is a source-backed initial catalog, not a claim that error handlin
 
 ## 10. Change record
 
-- 2026-12-23: Initial source-backed catalog created against main `5effd432d052383315a6d153039e7b6d06ceae6a`. The catalog deliberately distinguishes observed W02 codes, W01 ingress codes, and verification codes requiring further source tracing.
+- 2026-12-23: Initial source-backed catalog created against main `5effd432d052383315a6d153039e7b6d06ceae6a`. The catalog deliberately distinguishes observed W02 codes, historical W01 ingress codes, and verification codes requiring further source tracing.
+- 2026-12-25: PR #2835 retired the historical W01 ingress disposition from current guidance; direct W02 public identity ownership is authoritative. Section 13 is explicitly historical and prior W01-forwarding/manual-runtime statements are not current W02 deployment evidence.
 
 
 ## 11. Source-traced email resend behavior (2026-12-23)
@@ -189,9 +190,13 @@ Suffixes currently emitted are `_UNCONFIGURED`, `_TIMEOUT`, `_NETWORK_FAILURE`, 
 
 ### Verification token consumption
 
-The current W02 route delegates token consumption to Better Auth through its identity-provider handler. This source review did not establish a LuckRead-owned stable public code/status mapping for invalid, expired, or already-consumed tokens. Until contract tests pin the actual Better Auth response and W01 forwarding behavior, clients must use a safe generic verification failure message and report the opaque request/correlation ID if available. Do not invent `TOKEN_EXPIRED`, `TOKEN_INVALID`, or `TOKEN_ALREADY_USED` as guaranteed public codes yet.
+The current W02 route delegates token consumption to Better Auth through its identity-provider handler. This source review did not establish a LuckRead-owned stable public code/status mapping for invalid, expired, or already-consumed tokens. Until contract tests pin the actual Better Auth response on the direct W02 route, clients must use a safe generic verification failure message and report the opaque request/correlation ID if available. Do not invent `TOKEN_EXPIRED`, `TOKEN_INVALID`, or `TOKEN_ALREADY_USED` as guaranteed public codes yet.
 
 
-## 13. Superseding ingress disposition — 2026-12-24
+## 13. Historical W01 ingress disposition — superseded by PR #2830
 
-The current deployed W01 ingress mode is `public` (read-only Cloudflare settings evidence). W01 forwards registration and resend through its existing `W02_AUTH` binding; W02 remains the identity, consent, idempotency, Turnstile and email-send authority. The W01 internal operator token is not part of normal browser requests. The user has confirmed the browser Turnstile, registration/identity creation, real email delivery, verification-link completion and resend tests passed. Automated failure-path and V1 security acceptance remain separate requirements.
+This section records the pre-migration W01 proxy arrangement and the 2026-12-24 read-only observation that its deployed ingress mode was `public`. It is **historical only** and is not current architecture or a release prerequisite.
+
+After PR #2830, first-party App/H5 identity requests target W02 directly. W01 no longer forwards public registration, verification, password, session, profile or Resend webhook requests through `W02_AUTH`; that binding remains only for internal content-principal resolution. The W01 operator token and `REGISTRATION_INGRESS_MODE` are not part of the current public identity flow.
+
+Earlier manual acceptance statements recorded here describe the prior runtime topology and must not be reused as proof of the current W02 direct-route deployment, current provider dashboard, inbox receipt, or current non-production failure/recovery acceptance. The latest source and operational evidence is tracked in `docs/architecture/evidence/AUTH-W02-EMAIL-OWNERSHIP-STAGES.md`.
