@@ -16,7 +16,7 @@
     "reviewer": "GPT-6",
     "reviewType": "GPT-6 code-path audit plus current-SHA CI evidence reconciliation",
     "reviewedAt": "2026-12-25",
-    "reviewedMainSha": "c5c15ccc9dfbf2ba6dd030e0b011e27dbdb1f8f1",
+    "reviewedMainSha": "8be1dd0b555a054438b57aae49a443f6e49c918c",
     "implementationMergeSha": "37f19bf7e8bded795e2a8996639bb6ea8dbc5a49",
     "postflightTargetFixMergeSha": "279549700211df85c0eaf92ceb488122722e2f31",
     "result": "NO_BLOCKING_FINDINGS",
@@ -131,7 +131,7 @@
       },
       {
         "path": "scripts/neon/assert-d1-01-runtime-schema-ready.test.mjs",
-        "gitBlobSha1": "b0e66a2c56083a63defb2cce9de95be5f971cfd9"
+        "gitBlobSha1": "3b1ed3e3ba48f2f0e025b99e2f579bedffd5f882"
       },
       {
         "path": "scripts/neon/assert-d1-01-schema-apply-admission.mjs",
@@ -423,7 +423,7 @@
       },
       {
         "path": "contracts/database/neon-five-database-current-target-audit.v1.json",
-        "gitBlobSha1": "1c973012fde26baed532c9341a566e56b27f8275"
+        "gitBlobSha1": "b458431c8243cfee5e77746c082e8e51a573ec5f"
       },
       {
         "path": "workers/W02-identity/src/neon-postgres-migrations/0019_auth_registration_runtime_dml_grants.sql",
@@ -1121,6 +1121,26 @@
       "formalGitHubReviewSubmissions": 0,
       "findings": [],
       "limitations": "Focused GPT-6 code-path review and source-pin refresh only; not an independent third-party review or formal GitHub APPROVE. Exact-head CI and PostgreSQL 18 rehearsal remain required. No remote Neon DDL or production mutation is authorized."
+    },
+    {
+      "reviewedAt": "2026-12-25",
+      "reviewer": "GPT-6",
+      "reviewedMainSha": "8be1dd0b555a054438b57aae49a443f6e49c918c",
+      "scope": "Focused source-pin reconciliation for the D1-01 PostgreSQL 18 rehearsal after main commit 8be1dd0 refreshed the read-only D1-01 audit through applied migration order 870. Reviewed the exact changes to the current-target audit and runtime-readiness tests: the audit now records 41/41 ledger entries through order 870, W02 owner count 21, the lifecycle table present with zero rows, and SELECT/INSERT/UPDATE granted with DELETE denied; the test asserts those same fields and retains negative readiness cases. This refresh changes only the two reviewed-file blob pins and review provenance; it does not alter SQL, migration execution, remote runner behavior, Neon data, or production configuration.",
+      "result": "FOCUSED_D1_01_ORDER_870_AUDIT_AND_READINESS_SOURCE_PINS_REFRESHED",
+      "formalGitHubReviewSubmissions": 0,
+      "findings": [],
+      "limitations": "Focused source review and source-pin reconciliation only; not an independent third-party review or formal GitHub APPROVE. The PostgreSQL 18 rehearsal on each consuming PR remains required. No remote Neon DDL or production mutation was performed as part of this refresh.",
+      "sourceFiles": [
+        {
+          "path": "scripts/neon/assert-d1-01-runtime-schema-ready.test.mjs",
+          "gitBlobSha1": "3b1ed3e3ba48f2f0e025b99e2f579bedffd5f882"
+        },
+        {
+          "path": "contracts/database/neon-five-database-current-target-audit.v1.json",
+          "gitBlobSha1": "b458431c8243cfee5e77746c082e8e51a573ec5f"
+        }
+      ]
     }
   ]
 }
