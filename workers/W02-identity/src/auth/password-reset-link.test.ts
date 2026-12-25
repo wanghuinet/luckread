@@ -16,6 +16,21 @@ describe('password reset email link', () => {
     expect(result.searchParams.has('callbackURL')).toBe(false)
   })
 
+  it('supports staging reset links without accepting production token URLs', () => {
+    const token = 'A1b2C3d4E5f6G7h8I9j0K1l2'
+    const result = new URL(buildPasswordResetPageUrl(
+      'https://staging.luckread.com/api/auth/reset-password/' + token,
+      { authBaseUrl: 'https://staging.luckread.com', appBaseUrl: 'https://staging.luckread.com' },
+    ))
+    expect(result.origin).toBe('https://staging.luckread.com')
+    expect(result.pathname).toBe('/reset-password')
+    expect(result.searchParams.get('token')).toBe(token)
+    expect(() => buildPasswordResetPageUrl(
+      'https://luckread.com/api/auth/reset-password/' + token,
+      { authBaseUrl: 'https://staging.luckread.com', appBaseUrl: 'https://staging.luckread.com' },
+    )).toThrow('INVALID_PASSWORD_RESET_URL')
+  })
+
   it('rejects non-canonical origins and API paths', () => {
     expect(() => buildPasswordResetPageUrl(
       'https://evil.example/api/auth/reset-password/A1b2C3d4E5f6G7h8I9j0K1l2',
