@@ -1,4 +1,5 @@
 import { resolveCookieContentPrincipal } from '../../../../../content/w03-content-client.js'
+import { readBoundedJson } from '../../../../../platform/http/bounded-json.js'
 import { callW08Creator } from '../../../../../auth/w08-creator-client.js'
 import { callW06Moderation, W06ModerationClientError } from '../../../../../moderation/w06-moderation-client.js'
 
@@ -7,26 +8,19 @@ const errorResponse=(status:number,code:string,message:string)=>Response.json(
  {status,headers:{'cache-control':'no-store'}}
 )
 
-async function readBoundedJson(request:Request):Promise<unknown|Response>{
- const length=Number(request.headers.get('content-length')??'0')
- if(Number.isFinite(length)&&length>16_384)return errorResponse(400,'VALIDATION_FAILED','Rights application is too large')
- if(!request.body)return errorResponse(400,'VALIDATION_FAILED','A JSON rights application is required')
- const reader=request.body.getReader(),chunks:Uint8Array[]=[]
- let size=0
- try{while(true){const part=await reader.read();if(part.done)break;size+=part.value.byteLength;if(size>16_384){await reader.cancel();return errorResponse(400,'VALIDATION_FAILED','Rights application is too large')}chunks.push(part.value)}}catch{return errorResponse(400,'VALIDATION_FAILED','A valid JSON rights application is required')}
- const bytes=new Uint8Array(size);let offset=0
- for(const chunk of chunks){bytes.set(chunk,offset);offset+=chunk.byteLength}
- try{return JSON.parse(new TextDecoder('utf-8',{fatal:true}).decode(bytes)) as unknown}catch{return errorResponse(400,'VALIDATION_FAILED','A valid JSON rights application is required')}
-}
-
 export async function POST(request:Request){
  const principal=await resolveCookieContentPrincipal(request)
  if(principal instanceof Response)return principal
  if(!principal.userId||!principal.layer)return errorResponse(401,'UNAUTHENTICATED','Authentication required')
  const idempotencyKey=request.headers.get('Idempotency-Key')?.trim()??''
  if(!/^[A-Za-z0-9_-]{1,128}$/.test(idempotencyKey))return errorResponse(428,'PRECONDITION_REQUIRED','Idempotency-Key is required')
- const body=await readBoundedJson(request)
- if(body instanceof Response)return body
+ const parsed=await readBoundedJson(request,16_384,errorResponse,{
+  tooLarge:'Rights application is too large',
+  required:'A JSON rights application is required',
+  invalid:'A valid JSON rights application is required',
+ })
+ if(parsed.ok===false)return parsed.response
+ const body=parsed.value
  if(!body||typeof body!=='object'||Array.isArray(body))return errorResponse(422,'VALIDATION_FAILED','Invalid rights application')
  const headers=new Headers(request.headers)
  headers.delete('host');headers.delete('content-length')
