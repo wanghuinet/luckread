@@ -9,6 +9,7 @@ import {
 } from './creator-revenue-allocation-postgres.js'
 import type { W07WebhookPostgresPool } from './payment-webhook-database-postgres.js'
 import type { RevenueAllocationSnapshot } from './revenue-allocation-snapshot.js'
+import { readBoundedJsonBody } from './bounded-json.js'
 
 const BASE_PATH = '/internal/creator-revenue-allocations'
 const SOURCE_TYPES = [
@@ -41,35 +42,6 @@ const json = (body: unknown, status = 200): Response => new Response(JSON.string
   headers: { 'content-type': 'application/json; charset=utf-8', 'cache-control': 'no-store' },
 })
 
-async function readBoundedJson(request: Request): Promise<unknown> {
-  const declaredLength = Number(request.headers.get('content-length') ?? '0')
-  if (Number.isFinite(declaredLength) && declaredLength > 65_536) throw new HttpError('VALIDATION_FAILED', 400)
-  if (!request.body) throw new HttpError('VALIDATION_FAILED', 400)
-  const reader = request.body.getReader()
-  const chunks: Uint8Array[] = []
-  let length = 0
-  try {
-    while (true) {
-      const part = await reader.read()
-      if (part.done) break
-      length += part.value.byteLength
-      if (length > 65_536) {
-        await reader.cancel()
-        throw new HttpError('VALIDATION_FAILED', 400)
-      }
-      chunks.push(part.value)
-    }
-  } catch (error) {
-    if (error instanceof HttpError) throw error
-    throw new HttpError('VALIDATION_FAILED', 400)
-  }
-  const bytes = new Uint8Array(length)
-  let offset = 0
-  for (const chunk of chunks) { bytes.set(chunk, offset); offset += chunk.byteLength }
-  try { return JSON.parse(new TextDecoder('utf-8', { fatal: true }).decode(bytes)) as unknown }
-  catch { throw new HttpError('VALIDATION_FAILED', 400) }
-}
-
 /**
  * W01-Service-Binding-only PAY-007 runtime. All writes accept already-calculated
  * snapshots or lifecycle reasons; no rates, tax, FX, ledger or payout are computed.
@@ -99,7 +71,11 @@ export async function handleCreatorRevenueAllocationRequest(
     if (rawIdempotencyKey !== idempotencyKey || !/^[A-Za-z0-9:_-]{1,160}$/.test(idempotencyKey)) {
       throw new HttpError('PRECONDITION_REQUIRED', 428)
     }
-    const input = await readBoundedJson(request)
+    const declaredLength = Number(request.headers.get('content-length') ?? '0')
+    if (Number.isFinite(declaredLength) && declaredLength > 65_536) throw new HttpError('VALIDATION_FAILED', 400)
+    const parsedBody = await readBoundedJsonBody(request, 65_536)
+    if (parsedBody.ok === false) throw new HttpError('VALIDATION_FAILED', 400)
+    const input = parsedBody.value
     if (!isRecord(input)) throw new HttpError('VALIDATION_FAILED', 400)
     if (isCreate) {
       if (!hasExactKeys(input, ['allocationId','sourceType','sourceId','sourceReference','snapshot']) ||

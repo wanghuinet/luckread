@@ -7,6 +7,7 @@ import {
   type OrderCreatePersistenceStore,
 } from './order-persistence.js';
 import { SubscriptionRuntimeError } from './subscription-runtime.js';
+import { readBoundedJsonBody } from './bounded-json.js';
 import { validateCreateCommerceOrderRequest, validateOrderCreateIdempotencyKey } from './order-request-validation.js';
 import { issueInvoiceForOrderPostgres } from './billing-document-postgres-persistence.js';
 import { getCommerceOrderPostgres } from './order-read-postgres.js';
@@ -275,50 +276,6 @@ function resolveRoute(request: Request): OrderRoute | Response | null {
   return new Response(null, { status: 404, headers: { 'cache-control': 'no-store' } });
 }
 
-async function readBoundedJson(request: Request): Promise<unknown | Response> {
-  const contentType = request.headers.get('content-type') ?? '';
-  if (!/^application\/json(?:\s*;|$)/i.test(contentType)) {
-    return errorResponse(400, 'VALIDATION_FAILED', 'A JSON order body is required');
-  }
-  const declaredLengthHeader = request.headers.get('content-length');
-  if (declaredLengthHeader !== null) {
-    if (!/^\d+$/.test(declaredLengthHeader) || Number(declaredLengthHeader) > MAX_ORDER_BODY_BYTES) {
-      return errorResponse(400, 'VALIDATION_FAILED', 'Order request is too large or malformed');
-    }
-  }
-  if (!request.body) return errorResponse(400, 'VALIDATION_FAILED', 'A JSON order body is required');
-
-  const reader = request.body.getReader();
-  const chunks: Uint8Array[] = [];
-  let length = 0;
-  try {
-    while (true) {
-      const part = await reader.read();
-      if (part.done) break;
-      length += part.value.byteLength;
-      if (length > MAX_ORDER_BODY_BYTES) {
-        await reader.cancel();
-        return errorResponse(400, 'VALIDATION_FAILED', 'Order request is too large');
-      }
-      chunks.push(part.value);
-    }
-  } catch {
-    return errorResponse(400, 'VALIDATION_FAILED', 'A valid JSON order body is required');
-  }
-
-  const bytes = new Uint8Array(length);
-  let offset = 0;
-  for (const chunk of chunks) {
-    bytes.set(chunk, offset);
-    offset += chunk.byteLength;
-  }
-  try {
-    return JSON.parse(new TextDecoder('utf-8', { fatal: true }).decode(bytes)) as unknown;
-  } catch {
-    return errorResponse(400, 'VALIDATION_FAILED', 'A valid JSON order body is required');
-  }
-}
-
 function isResponse(value: unknown): value is Response {
   return value instanceof Response;
 }
@@ -407,8 +364,25 @@ export async function handleCommerceOrderRequest(
 
   try {
     if (route.operation === 'create') {
-      const body = await readBoundedJson(request);
-      if (isResponse(body)) return body;
+      const contentType = request.headers.get('content-type') ?? '';
+      if (!/^application\/json(?:\s*;|$)/i.test(contentType)) {
+        return errorResponse(400, 'VALIDATION_FAILED', 'A JSON order body is required');
+      }
+      const declaredLengthHeader = request.headers.get('content-length');
+      if (declaredLengthHeader !== null &&
+          (!/^\d+$/.test(declaredLengthHeader) || Number(declaredLengthHeader) > MAX_ORDER_BODY_BYTES)) {
+        return errorResponse(400, 'VALIDATION_FAILED', 'Order request is too large or malformed');
+      }
+      const parsedBody = await readBoundedJsonBody(request, MAX_ORDER_BODY_BYTES);
+      if (parsedBody.ok === false) {
+        const message = parsedBody.reason === 'missing_body'
+          ? 'A JSON order body is required'
+          : parsedBody.reason === 'too_large'
+            ? 'Order request is too large'
+            : 'A valid JSON order body is required';
+        return errorResponse(400, 'VALIDATION_FAILED', message);
+      }
+      const body = parsedBody.value;
 
       const requestValidation = validateCreateCommerceOrderRequest(body);
       if (!requestValidation.ok) {
