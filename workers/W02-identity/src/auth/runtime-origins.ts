@@ -59,6 +59,9 @@ function httpsOrigin(value: string | undefined, key: string): URL {
  */
 export function getW02RuntimeUrls(env: W02RuntimeEnv): W02RuntimeUrls {
   const environment = env.CLOUDFLARE_ENV?.trim().toLowerCase() || 'production'
+  if (environment !== 'production' && environment !== 'development' && environment !== 'staging') {
+    throw new Error('W02_RUNTIME_ENVIRONMENT_INVALID')
+  }
   if (environment !== 'staging') {
     const localOrigins = environment === 'development'
       ? ['http://127.0.0.1:8787', 'http://localhost:8787']
