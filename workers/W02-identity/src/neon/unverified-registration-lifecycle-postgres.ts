@@ -173,3 +173,26 @@ export async function retryClaimedUnverifiedRegistrationLifecycleActionPostgres(
     throw new UnverifiedRegistrationLifecycleStoreError('PERSISTENCE_FAILED', 'lifecycle action retry scheduling failed')
   }
 }
+
+
+/** Permanently stop a claimed action after a non-retryable provider rejection. */
+export async function failClaimedUnverifiedRegistrationLifecycleActionPostgres(
+  pool: Pool,
+  input: { actionId: string; claimToken: string; claimGeneration: number; errorCode: string },
+): Promise<boolean> {
+  if (!input || !input.actionId || !input.claimToken || !Number.isSafeInteger(input.claimGeneration) || input.claimGeneration < 1 ||
+      !/^[A-Z0-9_.-]{1,80}$/.test(input.errorCode)) {
+    throw new UnverifiedRegistrationLifecycleStoreError('INVALID_INPUT', 'lifecycle failure input is invalid')
+  }
+  try {
+    const result = await pool.query(
+      'UPDATE public.auth_unverified_registration_lifecycle_actions ' +
+      'SET status = \'DEAD\', dead_at = clock_timestamp(), last_error_code = $4, updated_at = clock_timestamp(), claim_token = NULL, lease_expires_at = NULL ' +
+      'WHERE action_id = $1 AND status = \'CLAIMED\' AND claim_token = $2 AND claim_generation = $3',
+      [input.actionId, input.claimToken, input.claimGeneration, input.errorCode],
+    )
+    return result.rowCount === 1
+  } catch {
+    throw new UnverifiedRegistrationLifecycleStoreError('PERSISTENCE_FAILED', 'lifecycle action failure finalization failed')
+  }
+}
