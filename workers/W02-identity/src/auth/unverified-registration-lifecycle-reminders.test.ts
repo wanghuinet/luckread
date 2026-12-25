@@ -5,6 +5,7 @@ const mocks = vi.hoisted(() => ({
   claim: vi.fn(),
   complete: vi.fn(),
   retry: vi.fn(),
+  fail: vi.fn(),
   budget: vi.fn(),
   send: vi.fn(),
 }))
@@ -16,11 +17,15 @@ vi.mock('../neon/unverified-registration-lifecycle-postgres.js', () => ({
   claimDueUnverifiedRegistrationLifecycleActionsPostgres: mocks.claim,
   completeClaimedUnverifiedRegistrationLifecycleActionPostgres: mocks.complete,
   retryClaimedUnverifiedRegistrationLifecycleActionPostgres: mocks.retry,
+  failClaimedUnverifiedRegistrationLifecycleActionPostgres: mocks.fail,
 }))
 vi.mock('./email-verification-send-budget.js', () => ({
   enforceScheduledEmailVerificationSendBudget: mocks.budget,
 }))
 vi.mock('./resend-email.js', () => ({
+  ResendEmailDeliveryError: class ResendEmailDeliveryError extends Error {
+    constructor(readonly code: string, readonly retryable: boolean) { super(code); this.name = 'ResendEmailDeliveryError' }
+  },
   sendResendEmail: mocks.send,
 }))
 
@@ -64,6 +69,7 @@ describe('W02 unverified registration reminder delivery', () => {
     mocks.claim.mockResolvedValue([action])
     mocks.complete.mockResolvedValue(true)
     mocks.retry.mockResolvedValue(true)
+    mocks.fail.mockResolvedValue(true)
     mocks.resolveLayer.mockResolvedValue({ decision: 'ALLOW', layer: 'L1' })
     mocks.budget.mockResolvedValue({ applicable: true, allowed: true })
     mocks.send.mockResolvedValue(undefined)
@@ -136,7 +142,7 @@ describe('W02 unverified registration reminder delivery', () => {
 
   it('retries provider failures with the same durable action fence and bounded backoff', async () => {
     const { pool } = setupPool()
-    mocks.send.mockRejectedValue(new Error('AUTH_REGISTRATION_REMINDER_DELIVERY_TIMEOUT'))
+    mocks.send.mockRejectedValue(new (await import('./resend-email.js')).ResendEmailDeliveryError('AUTH_REGISTRATION_REMINDER_DELIVERY_TIMEOUT', true))
     const result = await runUnverifiedRegistrationReminderDispatch(pool as never, {
       W02_UNVERIFIED_REGISTRATION_REMINDERS_ENABLED: 'true',
     })
@@ -148,6 +154,23 @@ describe('W02 unverified registration reminder delivery', () => {
       claimGeneration: action.claimGeneration,
       errorCode: 'AUTH_REGISTRATION_REMINDER_DELIVERY_TIMEOUT',
     }))
+  })
+
+  it('dead-letters permanent provider rejection instead of retrying it twelve times', async () => {
+    const { pool } = setupPool()
+    mocks.send.mockRejectedValue(new (await import('./resend-email.js')).ResendEmailDeliveryError('AUTH_REGISTRATION_REMINDER_DELIVERY_REJECTED', false))
+    const result = await runUnverifiedRegistrationReminderDispatch(pool as never, {
+      W02_UNVERIFIED_REGISTRATION_REMINDERS_ENABLED: 'true',
+    })
+
+    expect(result.failed).toBe(1)
+    expect(mocks.fail).toHaveBeenCalledWith(pool, expect.objectContaining({
+      actionId: action.actionId,
+      claimToken: action.claimToken,
+      claimGeneration: action.claimGeneration,
+      errorCode: 'AUTH_REGISTRATION_REMINDER_DELIVERY_REJECTED',
+    }))
+    expect(mocks.retry).not.toHaveBeenCalled()
   })
 
   it('completes an out-of-window earlier reminder without cancelling the later reminder actions', async () => {
