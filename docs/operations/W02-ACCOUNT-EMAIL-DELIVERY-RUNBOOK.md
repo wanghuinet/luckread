@@ -74,7 +74,24 @@ Record only safe operational metadata. No manual retry is required for a deliver
 - A provider timeout is an unknown delivery outcome, not proof that no message was accepted. Do not issue unbounded retries.
 - Do not add a second queue, email provider, delivery database or W01 mail proxy as an incident workaround.
 
-## 5. Current alerting configuration assessment
+## 5. Existing automated provider/webhook failure coverage
+
+The current W02 source test suite contains deterministic mocked coverage for:
+
+- provider acceptance and opaque provider message ID logging;
+- stable provider idempotency for scheduled reminder delivery;
+- malformed idempotency-key rejection before network access;
+- provider rejection, including HTTP 422, 429, 500 and 503;
+- non-JSON provider error bodies without response-body leakage;
+- timeout and network-failure classification;
+- missing provider credentials failing closed;
+- valid Svix signatures, invalid/missing signatures, stale/malformed timestamps, oversized webhook payloads and absent webhook secret;
+- delivery and suppression event telemetry without recipient disclosure;
+- webhook redelivery as telemetry-only, with no durable side effect.
+
+These tests mock the provider/network boundary. They prove code-path handling and privacy properties only. They do **not** prove that the configured Resend account accepts a message, that a mailbox receives it, that a Resend dashboard webhook targets the deployed W02 endpoint, or that a human receives/acknowledges an operational alert. Do not repeat these unit tests as a substitute for the missing live integration evidence.
+
+## 6. Current alerting configuration assessment
 
 Read-only Cloudflare account inspection on 2026-12-25 found:
 - account notification policies contained only Cloudflare's default image-resizing and billing-budget notifications;
@@ -85,7 +102,7 @@ This does not prove that no other external notification channel exists, and it d
 
 **Current status: actionable W02 email alert delivery, named human owner acknowledgement, and a recovery drill are NOT VERIFIED.** Worker logs are telemetry, not an alerting system.
 
-## 6. Alerting acceptance checklist
+## 7. Alerting acceptance checklist
 
 Before marking E1 operationally VERIFIED:
 
@@ -100,7 +117,7 @@ Before marking E1 operationally VERIFIED:
 
 Do not create a new notification destination or change production account alert policies as part of a source-only PR. Use a separately reviewed production configuration change after the destination and owner are explicitly selected.
 
-## 7. Incident record template
+## 8. Incident record template
 
 Record:
 - incident ID and UTC start/end;
