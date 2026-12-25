@@ -14,9 +14,10 @@ stage_id: E0-REPOSITORY-INVENTORY
 contract_id: AUTH-W02-EMAIL-OWNERSHIP
 contract_version: "1.0.0"
 status: VERIFIED
-branch: "docs/w02-email-ownership-contract"
+branch: "main + feat/w02-public-registration-ingress (existing implementation branch)"
 base_sha: "8be1dd0b555a054438b57aae49a443f6e49c918c"
-head_sha: "aa3dc880808f94fc8c2c0acf908703bab7ddb9cb"
+head_sha: "6e84b6df376b3fd48dcdb89b25f806303bc9f561"
+evidence_commit_sha: "8c9eb2a00b74065c5d7dbb4908f2cd698cfd9e7c"
 changed_paths:
   - "docs/architecture/AUTH-W02-EMAIL-OWNERSHIP-AND-W01-RETIREMENT-CONTRACT.md"
   - "docs/architecture/evidence/AUTH-W02-EMAIL-OWNERSHIP-STAGES.md"
@@ -48,7 +49,8 @@ acceptance:
     result: "PASS"
     evidence: "Documentation-only change"
 blockers:
-  - "W01 currently owns the public host routes and proxies account-email operations to private-only W02. Removing these routes requires an approved public W02 auth ingress/domain topology; current source does not establish one."
+  - "PR #2830 source implementation is present on feat/w02-public-registration-ingress, but its W01 Homepage E2E workflow run failed on audited head 6e84b6df376b3fd48dcdb89b25f806303bc9f561; merge admission must inspect exact current required checks."
+  - "Production sso.luckread.com route ownership remains unchanged in checked-in Wrangler configs: W01 still declares the custom domain and W02 has no route. PR #2830 explicitly excludes Cloudflare route/deployment changes."
   - "The active Resend webhook destination configured in the provider dashboard is not represented in repository source and remains unverified."
 next_stage: "E1-W02-CAPABILITY"
 verified_by: "Repository source cross-check: GitHub search results independently matched against direct file reads and deployment configuration"
@@ -136,3 +138,19 @@ E0 is VERIFIED for the repository-source inventory. No application source, runti
 E1 may proceed on the existing W02 implementation: first assess whether the current adapter, callbacks, budget, webhook and recovery semantics already satisfy the contract; do not duplicate them. E1 must specifically close the current gaps around durable delivery/recovery/idempotency and operational alerting only where tests/source prove they remain absent. Do not implement email-change capability without an approved product requirement.
 
 E2 must resolve the direct-public-W02 routing prerequisite before removing W01 account-email proxies. That routing decision is not authorized as a production mutation by this contract.
+
+
+## 7. Existing implementation PR reconciliation — PR #2830
+
+The E0 requirement to inspect open PRs found an existing implementation that substantially overlaps E2/E3:
+
+- Open PR: [#2830 — move public identity lifecycle to W02 and retire W01 proxies](https://github.com/wanghuinet/luckread/pull/2830).
+- Matching implementation branch: `feat/w02-public-registration-ingress`, audited head `6e84b6df376b3fd48dcdb89b25f806303bc9f561`; it is based on the same main baseline `8be1dd0b555a054438b57aae49a443f6e49c918c`.
+- Branch source adds W02 direct SSO handlers for registration, verification send/completion, password recovery, password change, login, session and MFA; it changes App/H5 callers to `https://sso.luckread.com`.
+- Branch source removes W01 verification-send, password-reset, verification-completion, Resend-webhook proxy, generic Better Auth proxy and other W01 auth route files. This is the implementation to review/reuse; do not create duplicate route implementations or another W01 retirement PR.
+- The branch's `contracts/transport/public-worker-terminal-routing.v1.json` v1.2.2 assigns identity/email public ingress and terminal ownership to W02 on `sso.luckread.com`.
+- **Source/runtime boundary:** the branch leaves `workers/W01-payload/wrangler.neon.jsonc` with `sso.luckread.com` in W01's routes and `workers/W02-identity/wrangler.neon.jsonc` without a public route. PR #2830 states Cloudflare custom-domain/Worker route, bindings, secrets, deployment and traffic changes are excluded. Therefore the source architecture is implemented in the PR branch but the public SSO hostname has not been switched by that PR.
+- The branch's workflow run set for the audited head includes successful W02 Better Auth Boundary CI, W01 Better Auth Boundary Verification, API Contract CI, App API live HTTP smoke evidence and other checks, but `W01 Homepage E2E` run `51724583664` concluded `failure`. Do not treat PR #2830 as merge-ready until the exact current head's required checks are reconciled and green.
+- The Resend webhook handler is already W02-owned and signature-verifies events. The PR removes W01's webhook proxy source, but the external Resend dashboard target and later public route activation remain separate runtime checks.
+
+E0 disposition is unchanged: repository-source inventory is VERIFIED. E1/E2/E3 must reconcile with PR #2830 first and reuse its code; do not duplicate its public W02 handlers or W01 route deletions. The remaining route reassignment and provider-dashboard changes are separately gated production operations.
