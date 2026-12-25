@@ -572,6 +572,25 @@ export default {
       }
     }
 
+    // W01 remains a bounded transport adapter only. Its private Service Binding
+    // request must enter the same W02-owned registration command as direct SSO
+    // callers; do not expose this internal path on the public hostname.
+    if (
+      url.hostname === runtimeUrls.internalHost &&
+      url.pathname === '/internal/auth/registration/execute'
+    ) {
+      if (request.method !== 'POST') {
+        return json({ error: { code: 'METHOD_NOT_ALLOWED', message: 'method not allowed' } }, 405)
+      }
+      const provider = createIdentityProvider(env)
+      return handleRegistrationOperationRequest(
+        request,
+        env,
+        postgres,
+        (authRequest) => provider.handleRequest(authRequest),
+      )
+    }
+
     if (url.hostname === runtimeUrls.publicHost && url.pathname === '/v1/auth/register') {
       const provider = createIdentityProvider(env)
       const origin = request.headers.get('origin')
