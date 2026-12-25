@@ -4,7 +4,7 @@
 - Contract version: 1.1.0
 - Evidence updated: 2026-12-25
 - Product baseline: LuckRead has never launched; no legacy production account/business data migration is required.
-- Current main baseline used for this evidence refresh: `72879de2fb134adddbce6ffcf2397ec0d49be800` (PR #2830 merge commit).
+- Current main baseline before this documentation stage: `96df5b5a273ff8c0c5e62942735f23e534fa2fde` (PR #2833 merge commit).
 - This record distinguishes merged source evidence from production runtime evidence.
 
 ## Stage summary
@@ -49,8 +49,10 @@ Verification:
 - Merge commit on main: `72879de2fb134adddbce6ffcf2397ec0d49be800`.
 
 Remaining E1 verification gate:
-- Repository evidence does not yet establish an actionable provider bounce/complaint/failure alert destination or a tested operator recovery drill.
-- External provider dashboard settings were not inspected or changed.
+- Repository evidence does not establish an actionable provider bounce/complaint/failure alert destination or a tested operator recovery drill.
+- Read-only Cloudflare account inspection on 2026-12-25 found only default image-resizing and billing-budget notification policies, no account notification webhook destination, and no Workers Observability issue automation. No W02-specific actionable alert policy was present in the inspected account state.
+- Resend dashboard settings and the active Resend webhook URL were not inspected or changed.
+- Added `docs/operations/W02-ACCOUNT-EMAIL-DELIVERY-RUNBOOK.md` with safe event taxonomy, PAGE/TICKET/INFO triage, recovery rules and explicit alerting acceptance gates. The runbook is not evidence that alert delivery is configured.
 - Therefore do not mark E1 VERIFIED until an approved alert channel and recovery drill are evidenced. Do not add a new alert service or durable ledger without first proving a requirement/gap and selecting the smallest approved implementation.
 
 ## 3. E2 — caller and route ownership
@@ -85,6 +87,7 @@ No production secret deletion or binding mutation was performed.
 **Status: OPEN.**
 
 Not yet evidenced in this record:
+- a configured W02-specific alert destination with named human owner and successful test notification;
 - a non-production provider integration run proving a single registration creates exactly one delivered verification message;
 - actual inbox receipt confirmed by the user;
 - verification token single-use/expiry behavior against the deployed non-production route;
@@ -98,12 +101,14 @@ Automated CI is not proof of provider delivery or inbox receipt. A provider API 
 
 **Status: IN_PROGRESS.**
 
-This v2 contract/evidence refresh corrects stale statements that PR #2830 was still open, that its homepage E2E check failed, or that its final check set was pending. Those statements describe an earlier pre-merge snapshot and are no longer current.
+The registration contract's §16.23 is the controlling final W02 identity/email ownership decision and explicitly supersedes earlier W01 public identity/email ingress and compatibility clauses. The App API transport maps `identityAuthority: true` requests to the fixed `https://sso.luckread.com/v1` origin. The W02 Worker implements the versioned registration, verification, resend and password-reset routes. Earlier historical clauses remain in the long registration contract but are subordinate to §16.23; future cleanup should consolidate them without weakening the controlling decision.
+
+This stage adds `docs/operations/W02-ACCOUNT-EMAIL-DELIVERY-RUNBOOK.md`, documenting safe operational events, triage, recovery, and the missing alerting evidence.
 
 Remaining:
-- reconcile the registration contract's email ownership wording with the merged W02 architecture;
 - review ownership diagrams, environment inventories and runbooks for stale W01 email references;
 - ensure a CI regression guard prevents W01 account-email dependencies from returning;
+- configure and test a W02-specific actionable alert destination with an accountable owner in a separately controlled account-configuration stage;
 - close E1/E4 evidence gates before declaring final architecture closure.
 
 ## 7. Release boundary
