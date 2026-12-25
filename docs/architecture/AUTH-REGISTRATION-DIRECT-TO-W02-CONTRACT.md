@@ -1186,3 +1186,54 @@ This section supersedes the conflicting internal-mode instructions in §4.1 and 
 - The user has manually confirmed PASS for (1) Turnstile public-key configuration and browser challenge, (2) browser registration request and W02 identity creation, and (3) real verification-email delivery, verification-link completion, and resend. Preserve these as user-confirmed manual runtime evidence; do not ask the user to repeat them.
 - These observations establish the current ingress mode and the three reported manual test outcomes. They do not independently prove every anti-abuse failure mode, all deployed client versions, or external caller inventory; those remain separate V1 evidence gates.
 - The term `public` here describes the W01 edge ingress mode required by supported browser clients. It is not, by itself, a waiver of V1 security gates or a separate product-launch/traffic-expansion authorization. No production setting, secret, Worker, route, traffic allocation, database, or DNS change is authorized by this documentation amendment.
+
+
+## 16.23 Final W02 identity and email ingress ownership — 2026-12-25
+
+**This section is the controlling product-architecture decision and supersedes every earlier clause in this contract that describes W01 as a required public identity, registration, verification, resend, login, or email ingress; requires retention of W01 identity/email compatibility routes; or preserves W01 registration state solely for an unlaunched legacy deployment.**
+
+LuckRead has never been launched. There are no legacy production users or business records that require migration or backward-compatibility routing. Current repository callers are source-code dependencies to be changed in the same cutover, not a reason to preserve the old W01 architecture.
+
+### Authority boundary
+
+- W02 is the only public and terminal authority for LuckRead identity operations: registration orchestration, login, logout, session operations, password/account recovery, email verification issue/resend/completion, identity lifecycle, and all transactional/security email delivery.
+- Better Auth remains the identity provider implementation inside W02. LuckRead-specific validation, consent, abuse controls, idempotency, recovery and stable DTOs remain W02-owned wrappers; clients must not bypass these by calling raw Better Auth signup endpoints.
+- Resend API calls, email templates, delivery budgets, idempotency, webhook ingestion, delivery state, retries and provider-failure handling belong exclusively to W02.
+- W01 is content-only. It owns Payload/content workflows and may associate content with the immutable W02 author ID obtained from authenticated identity context. It must not expose, proxy, orchestrate, rate-limit, store, retry or observe identity/email operations as an application service.
+- W03 remains content-only and must not implement identity or email behavior.
+- App, H5 and Web identity requests use the W02 identity origin (target hostname: `https://sso.luckread.com`) directly. Content requests continue to use their designated content APIs.
+
+### W01 retirement requirements
+
+The W01 retirement scope includes, without limitation:
+
+- Dedicated registration, login, verification-send/resend and verification-completion routes that forward to W02.
+- Generic Better Auth proxy exceptions/deny rules and W01 auth adapter code that exist only to support those routes.
+- W01-specific auth/email rate-limit bindings and route-level limiters that become redundant after equivalent W02 enforcement is verified.
+- W01 email/registration ingress gates, proxy diagnostics, email-specific tests, fixtures, route maps and stale operational documentation.
+- W01 environment bindings or secrets used exclusively by retired email/identity proxy code, but only after repository-wide reference checks and deployment configuration review prove they are unused.
+
+Do not remove W01 content APIs, authenticated author-ID enforcement, or unrelated W02 internal service-boundary protections. Do not remove a shared secret/binding merely because its name contains AUTH; prove its complete reference set first.
+
+### Required cutover order
+
+1. Implement and test the complete LuckRead-owned public identity API in W02, reusing the existing Better Auth adapter and W02 registration/email primitives. Include registration, login/session response semantics, resend, verification completion, fixed redirect policy, CORS/trusted origins, CSRF/cookie policy, request bounds, distributed abuse limits and safe diagnostics.
+2. Establish and validate W02's public custom-domain route for `sso.luckread.com` through the approved Cloudflare deployment/configuration workflow. Verify that the hostname terminates at W02, not W01. This is an infrastructure change and requires its own production change-control approval.
+3. Move every first-party App/H5/Web identity caller to the W02 origin and versioned LuckRead-owned DTOs. Do not route identity calls through `api.luckread.com` or a W01 Service Binding.
+4. Run focused tests for registration idempotency/concurrency/recovery, email delivery/resend budgets, verification single-use/expiry/completion, cookie/session behavior, CORS/CSRF, rate limits, and absence of W01 identity/email network calls.
+5. Remove the W01 identity/email routes, adapters, tests, bindings and configuration that are now unreachable. Remove obsolete compatibility branches rather than retaining a dormant second ingress.
+6. Verify W01 contains no application email provider integration, verification sender, resend handler, identity lifecycle route, or W02 auth proxy. Verify W02 contains the sole provider integration and public identity surface.
+7. Deploy only through protected workflows after required CI and production approvals. Verify real registration, email delivery, resend, verification completion, login and session behavior against the deployed W02 hostname before declaring the cutover complete.
+
+### Non-goals and prohibitions
+
+- No legacy user, session, profile, registration-envelope or business-data migration is required or authorized by this decision; LuckRead has not launched.
+- Do not preserve W01 routes for hypothetical old clients or old production deployments.
+- Do not dual-route, dual-write, or silently fall back from W02 to W01.
+- Do not expose Better Auth's raw internal registration endpoint as a substitute for the LuckRead W02 API.
+- Do not delete W01 secrets/configuration or change DNS, custom domains, Worker routes, traffic, bindings, provider settings or production deployments without the applicable explicit production change approval.
+- A code PR that prepares W02 and retires W01 callers is not evidence that the production hostname has been cut over. Code readiness and production cutover must be reported separately.
+
+### Completion evidence
+
+The work is complete only when all first-party identity callers target W02, W02 owns the entire email lifecycle, W01 has no identity/email ingress or provider implementation, focused CI is green, the W02 public hostname is verified, and deployed end-to-end registration/email/verification/login checks pass. A documentation-only change or a W01-to-W02 proxy is not completion.
