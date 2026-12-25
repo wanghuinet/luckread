@@ -52,7 +52,7 @@ async function post(request: Request): Promise<Response> {
     return jsonError(503, 'SERVICE_UNAVAILABLE', 'Authorization service unavailable')
   }
 
-  const parsed = await readBoundedJson(request, 16_384)
+  const parsed = await readBoundedJson(request, 16_384, jsonError)
   if (parsed.ok === false) return parsed.response
   if (!parsed.value || typeof parsed.value !== 'object' || Array.isArray(parsed.value)) {
     return jsonError(400, 'VALIDATION_FAILED', 'Invalid complimentary grant request')
