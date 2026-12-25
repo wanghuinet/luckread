@@ -143,6 +143,29 @@ describe('W02 registration abuse guard', () => {
     }
   })
 
+  it('fails closed within a bounded deadline when a rate-limit binding never resolves', async () => {
+    let signalStarted!: () => void
+    const started = new Promise<void>((resolve) => { signalStarted = resolve })
+    const limiter = {
+      limit: vi.fn(() => {
+        signalStarted()
+        return new Promise<{ success: boolean }>(() => {})
+      }),
+    }
+    const pending = enforceRegistrationAbuseGuard(
+      makeRequest(),
+      { ...baseEnv, AUTH_REGISTRATION_LIMITER: limiter } as never,
+      'person@example.test',
+      { fetcher: vi.fn(), now: () => now, rateLimitTimeoutMs: 10 },
+    )
+    await started
+    await expect(pending).rejects.toMatchObject({
+      reason: 'unavailable',
+      decision: { reasonCodes: ['REGISTRATION_RATE_LIMITER_TIMEOUT'] },
+    })
+    expect(limiter.limit).toHaveBeenCalledOnce()
+  })
+
   it('fails closed when a rate budget is exhausted or unavailable', async () => {
     const limited = { ...baseEnv, AUTH_REGISTRATION_LIMITER: { limit: vi.fn(async (_input: { key: string }) => ({ success: false })) } }
     await expect(enforceRegistrationAbuseGuard(makeRequest(), limited as never, 'person@example.test', { fetcher: vi.fn(), now: () => now }))
