@@ -1,0 +1,112 @@
+# AUTH-W02-EMAIL-OWNERSHIP stage evidence
+
+- Contract: [AUTH-W02-EMAIL-OWNERSHIP](../AUTH-W02-EMAIL-OWNERSHIP-AND-W01-RETIREMENT-CONTRACT.md)
+- Contract version: 1.1.0
+- Evidence updated: 2026-12-25
+- Product baseline: LuckRead has never launched; no legacy production account/business data migration is required.
+- Current main baseline used for this evidence refresh: `72879de2fb134adddbce6ffcf2397ec0d49be800` (PR #2830 merge commit).
+- This record distinguishes merged source evidence from production runtime evidence.
+
+## Stage summary
+
+| Stage | Status | Evidence / remaining gate |
+|---|---|---|
+| E0 — repository inventory | VERIFIED (source inventory only) | This record's inventory below; no claim about external provider dashboard or deployed clients |
+| E1 — W02 email capability | FIXED, not VERIFIED | W02 callback/adapter/idempotency code is merged and CI-tested; actionable provider alert destination and recovery drill remain unevidenced |
+| E2 — caller and route ownership | VERIFIED for source implementation only | PR #2830 merged; App/H5 callers use W02 SSO source boundary. Cloudflare public route and Resend dashboard cutover remain separate runtime work |
+| E3 — W01 email retirement | VERIFIED for account-email source retirement | PR #2830 removed W01 account-email proxies; documented non-email exceptions remain |
+| E4 — end-to-end / operational | OPEN | Requires non-production provider integration, actual receipt and failure/recovery evidence; production evidence is separate |
+| E5 — documentation closure | IN_PROGRESS | This contract/evidence refresh; registration/architecture docs and regression guard still need reconciliation |
+
+## 1. E0 — repository source inventory
+
+E0 is VERIFIED for source inventory only. The original inventory baseline was `8be1dd0b555a054438b57aae49a443f6e49c918c`; later implementation evidence is reconciled against merged main `72879de2fb134adddbce6ffcf2397ec0d49be800`.
+
+- W02 package pins Better Auth `1.7.30` in the implementation baseline.
+- W02 Better Auth config uses native `emailVerification.sendVerificationEmail` and `emailAndPassword.sendResetPassword` callbacks.
+- W02 owns the Resend adapter, verification-send budget, scheduled registration reminders and signed Resend webhook handler.
+- The Resend webhook handler verifies Svix signatures, bounds payloads and emits privacy-safe telemetry. It is not evidence of a durable per-message delivery ledger or an actionable alert destination.
+- App/H5 identity callers were moved to the W02 SSO origin in PR #2830.
+- W01 account-email send/reset/verification/webhook proxy source was removed in PR #2830.
+- External Resend dashboard destination, production Cloudflare route ownership, deployed clients and live provider credentials are not established by repository source. Do not infer them.
+
+## 2. E1 — W02 capability implementation
+
+**Status: FIXED, not VERIFIED.**
+
+Merged implementation:
+- PR [#2830](https://github.com/wanghuinet/luckread/pull/2830), merge commit `72879de2fb134adddbce6ffcf2397ec0d49be800`.
+- W02 uses one Resend adapter for Better Auth verification and password-reset callbacks.
+- `deriveAuthEmailIdempotencyKey` derives a deterministic SHA-256 fingerprint from lifecycle purpose, normalized recipient and lifecycle URL. Raw recipient/token-bearing URL is not used as the provider idempotency key or logged.
+- Focused tests cover determinism, purpose separation and absence of raw recipient/token material.
+- Existing W02 scheduled reminder dispatcher and bounded retry/budget behavior are reused; no second queue/database/provider SDK was added.
+- Better Auth native callbacks are used; no Better Auth Core fork or modification.
+
+Verification:
+- PR #2830 final head `f8796cf895b3aae831898f1896c8b551daec7cdc`.
+- All 30 final check runs completed: 23 success, 7 conditionally skipped, 0 failures.
+- Relevant passing checks included W02 public identity/email route tests, Better Auth boundary, W02 package validation, W02 email-link tests, safe exception tests and CI workflow validation.
+- Merge commit on main: `72879de2fb134adddbce6ffcf2397ec0d49be800`.
+
+Remaining E1 verification gate:
+- Repository evidence does not yet establish an actionable provider bounce/complaint/failure alert destination or a tested operator recovery drill.
+- External provider dashboard settings were not inspected or changed.
+- Therefore do not mark E1 VERIFIED until an approved alert channel and recovery drill are evidenced. Do not add a new alert service or durable ledger without first proving a requirement/gap and selecting the smallest approved implementation.
+
+## 3. E2 — caller and route ownership
+
+**Status: VERIFIED for source implementation only; production routing remains separate.**
+
+PR #2830 moved App/H5 public identity callers to `https://sso.luckread.com` and added direct W02 identity handlers for registration, login, verification send/completion, password recovery/change, sessions and MFA. Credentialed CORS behavior and direct route tests are included.
+
+The merge did not perform production routing:
+- Checked-in W01 Wrangler configuration still contains the `sso.luckread.com` custom-domain route.
+- W02 Wrangler configuration does not yet declare the public custom-domain route.
+- No Cloudflare route transfer, DNS change, Worker deployment, binding/secret mutation or traffic cutover was performed.
+- The active Resend webhook URL in the external dashboard remains unknown and was not changed.
+
+The next runtime cutover must be a separately controlled stage with preflight, deployment ordering, route ownership verification, webhook target verification and post-cutover smoke tests. Do not conflate source-level caller migration with live route ownership.
+
+## 4. E3 — W01 account-email source retirement
+
+**Status: VERIFIED for account-email source retirement in PR #2830.**
+
+PR #2830 removed W01's public Better Auth/email proxy paths, including verification-send, password-reset, verification-completion adapter, Resend webhook proxy, generic Better Auth proxy and self-profile proxy paths. W01 auth-only rate-limit/config bindings and W01 registration-ingress config were removed. The deployment readiness guard now checks W02-owned registration controls.
+
+Explicit remaining non-email exceptions:
+- W01 username-change coordination remains for W03 username redirect eligibility and W01 public-profile cache invalidation. W02 remains the final username state/mutation authority. This is not an email path.
+- W01 retains its internal W02 service binding for content-principal resolution. This is not an email path.
+- Do not describe W01 as having no identity-adjacent code whatsoever; describe it as retired from account-email delivery/proxy ownership, with the two non-email exceptions above.
+
+No production secret deletion or binding mutation was performed.
+
+## 5. E4 — end-to-end / operational evidence
+
+**Status: OPEN.**
+
+Not yet evidenced in this record:
+- a non-production provider integration run proving a single registration creates exactly one delivered verification message;
+- actual inbox receipt confirmed by the user;
+- verification token single-use/expiry behavior against the deployed non-production route;
+- concurrent resend budget behavior in a live provider integration;
+- provider rejection/timeout/rate-limit/outage recovery drill;
+- actionable bounce/complaint/failure alert delivery and operator acknowledgement.
+
+Automated CI is not proof of provider delivery or inbox receipt. A provider API acceptance event is not proof of inbox delivery. Production route/provider dashboard state is a separate evidence class.
+
+## 6. E5 — documentation and guard closure
+
+**Status: IN_PROGRESS.**
+
+This v2 contract/evidence refresh corrects stale statements that PR #2830 was still open, that its homepage E2E check failed, or that its final check set was pending. Those statements describe an earlier pre-merge snapshot and are no longer current.
+
+Remaining:
+- reconcile the registration contract's email ownership wording with the merged W02 architecture;
+- review ownership diagrams, environment inventories and runbooks for stale W01 email references;
+- ensure a CI regression guard prevents W01 account-email dependencies from returning;
+- close E1/E4 evidence gates before declaring final architecture closure.
+
+## 7. Release boundary
+
+No production Worker deployment, Cloudflare route/DNS/binding/secret change, Resend dashboard change, Neon remote DDL/DML, or public-registration opening is evidenced or authorized by the PR #2830 source merge or this documentation PR.
+
