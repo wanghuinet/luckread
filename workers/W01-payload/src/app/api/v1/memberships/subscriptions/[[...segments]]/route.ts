@@ -6,6 +6,7 @@ import {
 import { callW08Creator, W08CreatorClientError } from '../../../../../../auth/w08-creator-client.js'
 import { callW06SubscriptionPlanChangeRequestAudit } from '../../../../../../moderation/w06-moderation-client.js'
 import { resolveTrustedBuyerMarketCode } from '../../../../../../content/w03-content-client.js'
+import { readBoundedJson } from '../../../../../../platform/http/bounded-json.js'
 
 const errorResponse = (status: number, code: string, message: string) =>
   Response.json({ error: { code, message, details: {} }, requestId: `req_${crypto.randomUUID()}` }, { status, headers: { 'cache-control': 'no-store' } })
@@ -30,51 +31,6 @@ const resolveOperation = (method: string, segments: string[] | undefined): { pat
   return null
 }
 
-
-async function readBoundedJson(request: Request): Promise<unknown | Response> {
-  const contentType = request.headers.get('content-type') ?? ''
-  const mediaType = contentType.split(';', 1)[0]?.trim().toLowerCase()
-  if (mediaType !== 'application/json') {
-    return errorResponse(400, 'VALIDATION_FAILED', 'A JSON request body is required')
-  }
-  const declaredLength = request.headers.get('content-length')
-  if (declaredLength !== null) {
-    const hasNonDigit = Array.from(declaredLength).some((character) => character < '0' || character > '9')
-    const length = Number(declaredLength)
-    if (!declaredLength || hasNonDigit || !Number.isSafeInteger(length) || length > 16_384) {
-      return errorResponse(400, 'VALIDATION_FAILED', 'Request body is too large or malformed')
-    }
-  }
-  if (!request.body) return errorResponse(400, 'VALIDATION_FAILED', 'A JSON request body is required')
-  const reader = request.body.getReader()
-  const chunks: Uint8Array[] = []
-  let length = 0
-  try {
-    while (true) {
-      const part = await reader.read()
-      if (part.done) break
-      length += part.value.byteLength
-      if (length > 16_384) {
-        await reader.cancel()
-        return errorResponse(400, 'VALIDATION_FAILED', 'Request body is too large')
-      }
-      chunks.push(part.value)
-    }
-  } catch {
-    return errorResponse(400, 'VALIDATION_FAILED', 'A valid JSON request body is required')
-  }
-  const bytes = new Uint8Array(length)
-  let offset = 0
-  for (const chunk of chunks) {
-    bytes.set(chunk, offset)
-    offset += chunk.byteLength
-  }
-  try {
-    return JSON.parse(new TextDecoder('utf-8', { fatal: true }).decode(bytes)) as unknown
-  } catch {
-    return errorResponse(400, 'VALIDATION_FAILED', 'A valid JSON request body is required')
-  }
-}
 
 const PLAN_ID_PATTERN = /^plan_[a-f0-9]{64}$/
 
@@ -278,8 +234,17 @@ async function forward(request: Request, context: RouteContext): Promise<Respons
           'Subscription writes are disabled until a verified subscription mutation flow is available.',
         )
       }
-      const body = await readBoundedJson(request)
-      if (body instanceof Response) return body
+      const parsed = await readBoundedJson(request, 16_384, errorResponse, {
+        requireJsonContentType: true,
+        strictContentLength: true,
+        required: 'A JSON request body is required',
+        contentType: 'A JSON request body is required',
+        invalidLength: 'Request body is too large or malformed',
+        tooLarge: 'Request body is too large',
+        invalid: 'A valid JSON request body is required',
+      })
+      if (parsed.ok === false) return parsed.response
+      const body = parsed.value
       if (isSubscriptionLifecycle) {
         if (!body || typeof body !== 'object' || Array.isArray(body) || Object.keys(body).length !== 0) {
           return errorResponse(400, 'VALIDATION_FAILED', 'Subscription lifecycle operations require an empty JSON object')

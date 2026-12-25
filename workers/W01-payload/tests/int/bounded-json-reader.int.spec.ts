@@ -54,4 +54,39 @@ describe('W01 shared bounded JSON reader', () => {
     }
   })
 
+  it('supports strict content-type and Content-Length validation for subscription routes', async () => {
+    const invalidType = new Request('https://luckread.test/subscriptions', {
+      method: 'POST',
+      headers: { 'content-type': 'text/plain' },
+      body: '{}',
+    })
+    const invalidTypeResult = await readBoundedJson(invalidType, 16, jsonError, {
+      requireJsonContentType: true,
+      contentType: 'A JSON request body is required',
+    })
+    expect(invalidTypeResult.ok).toBe(false)
+    if (invalidTypeResult.ok === false) {
+      await expect(invalidTypeResult.response.json()).resolves.toMatchObject({
+        error: { message: 'A JSON request body is required' },
+      })
+    }
+
+    const invalidLength = new Request('https://luckread.test/subscriptions', {
+      method: 'POST',
+      headers: { 'content-type': 'application/json', 'content-length': 'invalid' },
+      body: '{}',
+    })
+    const invalidLengthResult = await readBoundedJson(invalidLength, 16, jsonError, {
+      requireJsonContentType: true,
+      strictContentLength: true,
+      invalidLength: 'Request body is too large or malformed',
+    })
+    expect(invalidLengthResult.ok).toBe(false)
+    if (invalidLengthResult.ok === false) {
+      await expect(invalidLengthResult.response.json()).resolves.toMatchObject({
+        error: { message: 'Request body is too large or malformed' },
+      })
+    }
+  })
+
 })
