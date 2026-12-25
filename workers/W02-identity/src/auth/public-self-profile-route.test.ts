@@ -78,4 +78,33 @@ describe('W02 public self-profile ingress', () => {
     expect(payload).toMatchObject({ id: 'user-1', username: 'reader01', email: 'reader@example.test' })
     expect(pool.query).toHaveBeenCalledOnce()
   })
+  it('rejects malformed and oversized PATCH bodies through the shared bounded reader', async () => {
+    const provider = auth()
+    const resolvePrincipal = vi.fn(async () => ({ userId: 'user-1', accountState: 'ACTIVE' }))
+    const pool = { query: vi.fn(async () => ({ rows: [profileRow] })) }
+    const runtime = { pool } as unknown as ReturnType<typeof getW02PostgresRuntime>
+    const invoke = (body: string) => handlePublicSelfProfileRequest(
+      new Request('https://sso.luckread.com/v1/users/me', {
+        method: 'PATCH',
+        headers: { origin, authorization: 'Bearer session-token', 'content-type': 'application/json', 'if-match': 'W/"profile-v1"' },
+        body,
+      }),
+      env,
+      {
+        auth: provider,
+        resolvePrincipal: resolvePrincipal as unknown as typeof import('./principal.js').resolveBetterAuthPrincipal,
+        getRuntime: vi.fn(() => runtime),
+      },
+    )
+
+    const malformed = await invoke('{')
+    expect(malformed.status).toBe(422)
+    expect(await malformed.json()).toMatchObject({ error: { code: 'VALIDATION_FAILED' } })
+
+    const oversized = await invoke(JSON.stringify({ bio: 'x'.repeat(8192) }))
+    expect(oversized.status).toBe(422)
+    expect(await oversized.json()).toMatchObject({ error: { code: 'VALIDATION_FAILED' } })
+    expect(pool.query).not.toHaveBeenCalled()
+  })
+
 })
