@@ -233,8 +233,17 @@ async function forward(request: Request, context: RouteContext): Promise<Respons
           'Subscription writes are disabled until a verified subscription mutation flow is available.',
         )
       }
-      const body = await readBoundedJson(request)
-      if (body instanceof Response) return body
+      const parsed = await readBoundedJson(request, 16_384, errorResponse, {
+        requireJsonContentType: true,
+        strictContentLength: true,
+        required: 'A JSON request body is required',
+        contentType: 'A JSON request body is required',
+        invalidLength: 'Request body is too large or malformed',
+        tooLarge: 'Request body is too large',
+        invalid: 'A valid JSON request body is required',
+      })
+      if (parsed.ok === false) return parsed.response
+      const body = parsed.value
       if (isSubscriptionLifecycle) {
         if (!body || typeof body !== 'object' || Array.isArray(body) || Object.keys(body).length !== 0) {
           return errorResponse(400, 'VALIDATION_FAILED', 'Subscription lifecycle operations require an empty JSON object')
