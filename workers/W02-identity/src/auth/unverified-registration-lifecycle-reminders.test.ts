@@ -29,6 +29,7 @@ vi.mock('./resend-email.js', () => ({
   sendResendEmail: mocks.send,
 }))
 
+import { ResendEmailDeliveryError } from './resend-email.js'
 import { runUnverifiedRegistrationReminderDispatch } from './unverified-registration-lifecycle-reminders.js'
 
 const action = {
@@ -142,7 +143,7 @@ describe('W02 unverified registration reminder delivery', () => {
 
   it('retries provider failures with the same durable action fence and bounded backoff', async () => {
     const { pool } = setupPool()
-    mocks.send.mockRejectedValue(new (await import('./resend-email.js')).ResendEmailDeliveryError('AUTH_REGISTRATION_REMINDER_DELIVERY_TIMEOUT', true))
+    mocks.send.mockRejectedValue(new ResendEmailDeliveryError('AUTH_REGISTRATION_REMINDER_DELIVERY_TIMEOUT', true))
     const result = await runUnverifiedRegistrationReminderDispatch(pool as never, {
       W02_UNVERIFIED_REGISTRATION_REMINDERS_ENABLED: 'true',
     })
