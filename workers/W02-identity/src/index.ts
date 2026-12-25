@@ -11,6 +11,7 @@ import { grantCreatorBusinessRoleWithStore, RoleAssignmentCommandError } from '.
 import { mayApproveRoleGrant } from './authz/role-grant-approval-policy.js'
 import { AccountStateTransitionError, type AccountState } from './account/account-state-transition.js'
 import { handleRegistrationOperationRequest } from './auth/registration-operation-route.js'
+import { withCredentialedCors } from './auth/public-cors.js'
 import { handlePublicLoginRequest } from './auth/public-login-route.js'
 import { handlePublicSessionRequest } from './auth/public-session-route.js'
 import { handlePublicVerificationCompletion } from './auth/public-verification-route.js'
@@ -478,19 +479,14 @@ export default {
     if (url.hostname === 'sso.luckread.com' && url.pathname === '/v1/auth/verification/send') {
       const provider = createIdentityProvider(env)
       const origin = request.headers.get('origin')
-      const corsHeaders = (response: Response) => {
-        if (!origin) return response
-        const headers = new Headers(response.headers)
-        headers.set('access-control-allow-origin', origin)
-        headers.set('vary', 'Origin')
-        return new Response(response.body, { status: response.status, statusText: response.statusText, headers })
-      }
+      const corsHeaders = (response: Response) => withCredentialedCors(response, origin)
       if (request.method === 'OPTIONS') {
         if (!origin || !(await provider.isTrustedOrigin(origin))) {
           return json({ error: { code: 'INVALID_ORIGIN', message: 'origin is not trusted' } }, 403)
         }
         return new Response(null, { status: 204, headers: {
           'access-control-allow-origin': origin,
+          'access-control-allow-credentials': 'true',
           'access-control-allow-methods': 'POST, OPTIONS',
           'access-control-allow-headers': 'content-type',
           'access-control-max-age': '600',
@@ -532,11 +528,17 @@ export default {
       })
       const budgetRequest = upstreamRequest.clone() as unknown as Request
       const forwardToBetterAuth = () => provider.handleRequest(upstreamRequest as unknown as Request)
-      const response = await handleEmailVerificationSendBudgetGate(
-        budgetRequest,
-        () => enforceEmailVerificationSendBudget(budgetRequest, env, postgres.pool),
-        forwardToBetterAuth,
-      )
+      let response: Response
+      try {
+        response = await handleEmailVerificationSendBudgetGate(
+          budgetRequest,
+          () => enforceEmailVerificationSendBudget(budgetRequest, env, postgres.pool),
+          forwardToBetterAuth,
+        )
+      } catch (error) {
+        console.error(JSON.stringify(createVerificationEmailExceptionDiagnostic(error)))
+        return corsHeaders(json({ error: { code: 'SERVICE_UNAVAILABLE', message: 'verification email service unavailable' } }, 503))
+      }
       if (response.status >= 500) return corsHeaders(json({ error: { code: 'SERVICE_UNAVAILABLE', message: 'verification email service unavailable' } }, 503))
       if (response.status === 429) return corsHeaders(json({ error: { code: 'RATE_LIMITED', message: 'verification email request rate limited' } }, 429))
       if (response.ok || response.status === 202) return corsHeaders(new Response(null, { status: 202, headers: { 'cache-control': 'no-store' } }))
@@ -546,17 +548,12 @@ export default {
     if (url.hostname === 'sso.luckread.com' && url.pathname === '/v1/auth/password/reset/request') {
       const provider = createIdentityProvider(env)
       const origin = request.headers.get('origin')
-      const withCors = (response: Response) => {
-        if (!origin) return response
-        const headers = new Headers(response.headers)
-        headers.set('access-control-allow-origin', origin)
-        headers.set('vary', 'Origin')
-        return new Response(response.body, { status: response.status, statusText: response.statusText, headers })
-      }
+      const withCors = (response: Response) => withCredentialedCors(response, origin)
       if (request.method === 'OPTIONS') {
         if (!origin || !(await provider.isTrustedOrigin(origin))) return json({ error: { code: 'INVALID_ORIGIN', message: 'origin is not trusted' } }, 403)
         return new Response(null, { status: 204, headers: {
           'access-control-allow-origin': origin,
+          'access-control-allow-credentials': 'true',
           'access-control-allow-methods': 'POST, OPTIONS',
           'access-control-allow-headers': 'content-type',
           'access-control-max-age': '600',
@@ -615,6 +612,7 @@ export default {
           status: 204,
           headers: {
             'access-control-allow-origin': origin,
+            'access-control-allow-credentials': 'true',
             'access-control-allow-methods': 'POST, OPTIONS',
             'access-control-allow-headers': 'content-type, idempotency-key, x-captcha-response',
             'access-control-max-age': '600',
@@ -634,10 +632,7 @@ export default {
         (authRequest) => provider.handleRequest(authRequest),
       )
       if (!origin) return response
-      const headers = new Headers(response.headers)
-      headers.set('access-control-allow-origin', origin)
-      headers.set('vary', 'Origin')
-      return new Response(response.body, { status: response.status, statusText: response.statusText, headers })
+      return withCredentialedCors(response, origin)
     }
 
     if (url.pathname === '/internal/auth/username/state' && request.method === 'GET') {
