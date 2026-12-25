@@ -74,5 +74,11 @@
       "binding": "HYPERDRIVE",
       "id": "f30f4ca1127042208ae7108722c1f531"
     }
+  ],
+  "routes": [
+    {
+      "pattern": "sso.luckread.com",
+      "custom_domain": true
+    }
   ]
 }
