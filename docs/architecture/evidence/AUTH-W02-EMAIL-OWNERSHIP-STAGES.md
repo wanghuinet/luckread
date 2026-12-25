@@ -195,3 +195,13 @@ E0 disposition is unchanged: repository-source inventory is VERIFIED. E1/E2/E3 m
 - Therefore E1 is `FIXED`, not `VERIFIED`. Required remaining acceptance: exact-head W02/package and required PR CI green; demonstrate bounded retry/recovery behavior for callback failures; establish and exercise actionable provider failure/bounce/complaint alerting using the approved operational channel; record provider webhook configuration evidence without exposing secret values.
 - No production route, secret, provider dashboard, DNS, binding, database, deployment or traffic mutation was performed.
 - Next stage remains E1 verification; do not advance to E2 until E1 is VERIFIED.
+
+
+### E1 follow-up — exact-head CI defect correction
+
+- The first E1 test commit exposed a malformed regular-expression literal in the new idempotency-key assertion. The failure was confirmed from the W02 Boundary CI and W02 TypeScript-check logs; it was a test-source syntax defect, not a runtime sender failure.
+- Corrected the assertion to test the stable prefix and the 64-character hexadecimal digest separately.
+- Correction commit: `d6f943734d091a59ae25ebc5432bbd508a2497ba`.
+- On this corrected head, a fresh PR workflow set was created. At evidence capture, W02 Better Auth Package Validation and W02 Better Auth Boundary CI were queued; the full repository CI set was not yet complete. No green result is claimed.
+- The earlier W01 Homepage E2E failure was a missing `luckread-social-post-card` in a public-profile responsive test. It is outside the W02 email implementation scope, but remains a PR-level failure to resolve or explicitly disposition before PR #2830 can be merged under its stated all-required-checks-green rule.
+- Provider webhook behavior remains intentionally telemetry-only: signed event intake is acknowledged and safe event metadata is logged; it is not a durable delivery ledger or an actionable alert. E1 cannot be VERIFIED until an operational alert destination and recovery drill are evidenced. No notification integration, external provider console, secret, or production resource was changed in this follow-up.
