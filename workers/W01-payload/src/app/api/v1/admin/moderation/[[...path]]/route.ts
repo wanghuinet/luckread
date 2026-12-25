@@ -208,7 +208,7 @@ const run = async (request: Request, context: { params: Promise<{ path?: string[
   let body: unknown = undefined
   if (resolved.needsBody) {
     if (resolved.service === 'W07') {
-      const parsed = await readBoundedJson(request, 16_384)
+      const parsed = await readBoundedJson(request, 16_384, jsonError)
       if (parsed.ok === false) return parsed.response
       body = parsed.value
     } else {
