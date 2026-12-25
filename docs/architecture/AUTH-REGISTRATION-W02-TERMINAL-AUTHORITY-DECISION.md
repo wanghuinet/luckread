@@ -135,3 +135,22 @@ The formal review of PR #2647 identified that this change is a contract-only arc
 - No production DDL/DML, secret change, DNS/route/WAF/binding/queue/KV mutation, Worker deployment, or client cutover is authorized by this decision or PR #2647.
 
 Accordingly, PR #2647 remains **CONTRACT-ONLY / NON-DEPLOYABLE**. The follow-up runtime implementation is a separate admission and review unit; this contract must not be represented as proof that registration has already moved from W01 to W02.
+
+
+## 12. Superseding decision: W02 owns all public identity and email ingress (2026-12-25)
+
+**Status: APPROVED PRODUCT ARCHITECTURE / IMPLEMENTATION AND PRODUCTION CUTOVER REQUIRED.** This section supersedes conflicting scope limitations and compatibility-retention clauses in §§1–10 above.
+
+LuckRead has never launched. No legacy production user, session, profile, registration-envelope or business-data migration is required. Current W01 callers are source dependencies to be migrated, not a compatibility obligation.
+
+- W02 is the sole public and terminal authority for all identity lifecycle operations and all email delivery: registration, login, logout, sessions, recovery, verification issue/resend/completion, Resend sending/webhooks, budgets, idempotency, retry and delivery state.
+- W01 is content-only. It must not provide a public auth/email ingress, forward identity/email requests to W02, own auth rate limits, or contain an email provider integration. It may use authenticated immutable W02 author IDs for content authorship.
+- W03 is content-only and has no identity/email ownership.
+- App/H5/Web call W02 directly at the designated identity origin, with `sso.luckread.com` as the target public hostname. No identity fallback through W01 is permitted.
+- W02 must expose LuckRead-owned, versioned API contracts and retain the current LuckRead registration protections. Raw Better Auth signup internals are not a replacement for the registration command.
+- W01's dedicated auth/email routes, proxy adapters, ingress gates, route-specific tests and auth-only bindings/configuration are to be removed after W02 API readiness and caller migration are proven. Shared or unrelated auth boundary code must be retained only where it protects content APIs or internal service calls.
+- The W02 public hostname/custom-domain route must be established and verified through the approved Cloudflare workflow before client cutover. This document does not authorize DNS, custom-domain, Worker route, binding, traffic, secret, provider or production deployment changes.
+- No legacy compatibility period or data migration is a prerequisite. Do not keep W01 email/auth proxies for hypothetical old clients.
+- Completion requires repository-wide proof that first-party auth callers target W02, W01 contains no email/auth ingress or provider integration, W02 alone sends email, focused CI passes, and production end-to-end registration, delivery, resend, verification and login pass through the W02 hostname.
+
+The decision is not complete merely because W02 already contains the Resend adapter: public ingress ownership and all client routes must also be moved. It is also not complete merely because W01 routes have been deleted: W02 public APIs and the hostname must be live and verified first.
