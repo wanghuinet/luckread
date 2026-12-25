@@ -16,7 +16,7 @@ contract_version: "1.0.0"
 status: VERIFIED
 branch: "docs/w02-email-ownership-contract"
 base_sha: "8be1dd0b555a054438b57aae49a443f6e49c918c"
-head_sha: "PENDING_E0_EVIDENCE_COMMIT"
+head_sha: "aa3dc880808f94fc8c2c0acf908703bab7ddb9cb"
 changed_paths:
   - "docs/architecture/AUTH-W02-EMAIL-OWNERSHIP-AND-W01-RETIREMENT-CONTRACT.md"
   - "docs/architecture/evidence/AUTH-W02-EMAIL-OWNERSHIP-STAGES.md"
