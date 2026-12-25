@@ -28,6 +28,8 @@ type SiteverifyResponse = {
 type GuardDependencies = {
   fetcher?: typeof fetch
   now?: () => Date
+  /** Bound the Cloudflare Rate Limit binding call; an unresolved binding must not hang the Worker invocation. */
+  rateLimitTimeoutMs?: number
 }
 
 const SITEVERIFY_URL = 'https://challenges.cloudflare.com/turnstile/v0/siteverify'
@@ -36,6 +38,7 @@ const POLICY_VERSION = 'registration-abuse-2026-12-20.v1'
 const DECISION_TTL_SECONDS = 900
 const TOKEN_MAX_AGE_MS = 5 * 60 * 1000
 const FUTURE_SKEW_MS = 30 * 1000
+const RATE_LIMIT_TIMEOUT_MS = 1500
 const TEST_SECRET_KEYS = new Set([
   '1x0000000000000000000000000000000AA',
   '2x0000000000000000000000000000000AA',
@@ -138,10 +141,36 @@ async function turnstileIdempotencyKey(secret: string, registrationKey: string, 
   return value.slice(0, 8) + '-' + value.slice(8, 12) + '-' + value.slice(12, 16) + '-' + value.slice(16, 20) + '-' + value.slice(20)
 }
 
-async function consumeLimit(binding: RateLimitBinding, key: string): Promise<'allowed' | 'limited'> {
-  const result = await binding.limit({ key })
-  if (!result || typeof result.success !== 'boolean') throw new Error('RATE_LIMIT_RESULT_INVALID')
-  return result.success ? 'allowed' : 'limited'
+async function consumeLimit(
+  binding: RateLimitBinding,
+  key: string,
+  dimension: 'ip' | 'network' | 'email',
+  timeoutMs: number,
+): Promise<'allowed' | 'limited'> {
+  console.info(JSON.stringify({ event: 'auth.registration.rate_limit.started', dimension }))
+  let timeout: ReturnType<typeof setTimeout> | undefined
+  try {
+    const result = await Promise.race([
+      binding.limit({ key }),
+      new Promise<never>((_resolve, reject) => {
+        timeout = setTimeout(() => reject(new Error('RATE_LIMIT_TIMEOUT')), timeoutMs)
+      }),
+    ])
+    if (!result || typeof result.success !== 'boolean') throw new Error('RATE_LIMIT_RESULT_INVALID')
+    console.info(JSON.stringify({ event: 'auth.registration.rate_limit.completed', dimension, allowed: result.success }))
+    return result.success ? 'allowed' : 'limited'
+  } catch (error) {
+    console.error(JSON.stringify({
+      event: 'auth.registration.rate_limit.failed',
+      dimension,
+      code: error instanceof Error && error.message === 'RATE_LIMIT_TIMEOUT'
+        ? 'RATE_LIMIT_TIMEOUT'
+        : 'RATE_LIMIT_ERROR',
+    }))
+    throw error
+  } finally {
+    if (timeout !== undefined) clearTimeout(timeout)
+  }
 }
 
 function readTrustedClientIp(request: Request): string {
@@ -162,6 +191,7 @@ export async function enforceRegistrationAbuseBudget(
   request: Request,
   env: IdentityProviderEnv,
   normalizedEmail: string,
+  dependencies: Pick<GuardDependencies, 'rateLimitTimeoutMs'> = {},
 ): Promise<void> {
   const secret = env.REGISTRATION_FINGERPRINT_KEY_K1
   const limiter = env.AUTH_REGISTRATION_LIMITER
@@ -189,14 +219,22 @@ export async function enforceRegistrationAbuseBudget(
   } catch {
     reject('unavailable', 'INDETERMINATE', 'CLIENT_NETWORK_SIGNAL_INVALID')
   }
-  for (const key of keys) {
+  const dimensions = ['ip', 'network', 'email'] as const
+  for (const [index, key] of keys.entries()) {
+    const dimension = dimensions[index] ?? 'ip'
     try {
-      if (await consumeLimit(limiter, key) === 'limited') {
+      if (await consumeLimit(limiter, key, dimension, dependencies.rateLimitTimeoutMs ?? RATE_LIMIT_TIMEOUT_MS) === 'limited') {
         reject('limited', 'DENY', 'REGISTRATION_RATE_BUDGET_EXCEEDED')
       }
     } catch (error) {
       if (error instanceof RegistrationAbuseGuardError) throw error
-      reject('unavailable', 'INDETERMINATE', 'REGISTRATION_RATE_LIMITER_UNAVAILABLE')
+      reject(
+        'unavailable',
+        'INDETERMINATE',
+        error instanceof Error && error.message === 'RATE_LIMIT_TIMEOUT'
+          ? 'REGISTRATION_RATE_LIMITER_TIMEOUT'
+          : 'REGISTRATION_RATE_LIMITER_UNAVAILABLE',
+      )
     }
   }
 }
@@ -267,6 +305,6 @@ export async function enforceRegistrationAbuseGuard(
   normalizedEmail: string,
   dependencies: GuardDependencies = {},
 ): Promise<RegistrationRiskDecision> {
-  await enforceRegistrationAbuseBudget(request, env, normalizedEmail)
+  await enforceRegistrationAbuseBudget(request, env, normalizedEmail, dependencies)
   return verifyRegistrationChallenge(request, env, normalizedEmail, dependencies)
 }
