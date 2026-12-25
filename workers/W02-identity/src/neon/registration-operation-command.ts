@@ -37,16 +37,22 @@ export type RegistrationOperationCommandInput = {
  * durable. W01 content stores only the stable W02 author user ID; no profile
  * projection is part of the registration transaction.
  */
+function logRegistrationOperationStage(stage: string, state: 'started' | 'completed'): void {
+  console.info(JSON.stringify({ event: 'auth.registration.operation_stage', stage, state }))
+}
+
 export async function executeRegistrationOperation(
   input: RegistrationOperationCommandInput,
 ): Promise<RegistrationOperationCommandResult> {
   const operationId = randomUUID()
   let reservation: RegistrationReservation
+  logRegistrationOperationStage('reserve', 'started')
   try {
     reservation = await input.store.reserve({
       ...input.reservation,
       operationId,
     })
+    logRegistrationOperationStage('reserve', 'completed')
   } catch (error) {
     if (error instanceof RegistrationOperationStoreError) throw error
     throw new RegistrationOperationStoreError('UNAVAILABLE', 'registration operation unavailable')
@@ -71,7 +77,9 @@ export async function executeRegistrationOperation(
     // Persist both allow and reject/indeterminate decisions before any identity
     // side effect. The journal is fenced to this operation lease generation.
     try {
+      logRegistrationOperationStage('risk_evaluation', 'started')
       const decision = await input.evaluateRisk()
+      logRegistrationOperationStage('risk_evaluation', 'completed')
       await input.store.recordRiskDecision({
         operationId: reservation.operationId,
         generation: reservation.generation,
@@ -99,9 +107,11 @@ export async function executeRegistrationOperation(
     // Better Auth identity materialization can approach its transport timeout.
     // Extend the initial reservation before starting that external operation.
     await renewLease()
+    logRegistrationOperationStage('identity_preparation', 'started')
     const identity = await input.prepareIdentity({
       existingIdentityId: reservation.identityId,
     })
+    logRegistrationOperationStage('identity_preparation', 'completed')
     if (!identity.userId || identity.accountState !== 'PENDING_VERIFICATION') {
       throw new RegistrationOperationStoreError('UNAVAILABLE', 'registration identity is not pending verification')
     }
@@ -125,9 +135,12 @@ export async function executeRegistrationOperation(
     })
 
     await renewLease()
+    logRegistrationOperationStage('consent_commit', 'started')
     await input.commitConsent({ userId: identity.userId, operationId: reservation.operationId, createdAt: reservation.createdAt })
+    logRegistrationOperationStage('consent_commit', 'completed')
     const body = { userId: identity.userId, accountState: 'PENDING_VERIFICATION' as const }
     await renewLease()
+    logRegistrationOperationStage('operation_complete', 'started')
     await input.store.complete({
       operationId: reservation.operationId,
       generation: reservation.generation,
@@ -135,6 +148,7 @@ export async function executeRegistrationOperation(
       responseStatus: 201,
       responseBody: body,
     })
+    logRegistrationOperationStage('operation_complete', 'completed')
     return { kind: 'COMPLETED', status: 201, body }
   } catch (error) {
     // A materialized identity must remain recoverable. Marking it FAILED would
