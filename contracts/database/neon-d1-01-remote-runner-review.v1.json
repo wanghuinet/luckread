@@ -518,7 +518,7 @@
       "This source-pin refresh performs no production Worker deployment and no remote Neon DDL; those remain separately authorized operations.",
       "The lifecycle order-870 migration is reviewed as append-only after the live-verified order-860 prefix; the temporary Neon branch rehearsal was discarded and production DDL remains unapplied.",
       "The order-870 PostgreSQL 18 runtime rehearsal uses synthetic identities on a disposable local database and is not evidence of production request handling or production account cleanup.",
-      "The 2026-12-25 W02 staging-origin isolation change was re-reviewed for D1-01 runner impact; only the W02 request host routing and CI test list changed, with no migration, schema generator, remote runner, or DDL behavior changes."
+      "The 2026-12-25 W02 staging-origin isolation change was re-reviewed for D1-01 runner impact. It changes W02 runtime origin selection, request host routing, Better Auth baseURL/trusted origins/cookie domain, verification/reset link construction, and CI test wiring; it does not change migration files, schema generators, the shared remote runner, or DDL behavior."
     ],
     "formalGitHubReviewSubmissions": 0,
     "followUpReview": {
