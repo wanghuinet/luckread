@@ -85,7 +85,7 @@ describe('public content detail', () => {
 
   it('hides self-follow on the viewer own content', () => {
     const page = read('src/app/(frontend)/content/[contentId]/ContentDetailClient.tsx')
-    expect(page).toContain("fetchJson<{ id?: string }>('/api/v1/users/me'")
+    expect(page).toContain("fetchJson<{ id?: string }>('https://sso.luckread.com/v1/users/me'")
     expect(page).toContain("setViewerUserId(typeof viewerData?.id === 'string' ? viewerData.id : null)")
     expect(page).toContain('viewerUserId === content.creatorId')
     expect(page).toContain('copy.detail.own')

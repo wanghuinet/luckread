@@ -100,7 +100,7 @@ export default function ContentDetailPage({
                 cache: 'no-store',
                 signal: controller.signal,
               }),
-              fetchJson<{ id?: string }>('/api/v1/users/me', {
+              fetchJson<{ id?: string }>('https://sso.luckread.com/v1/users/me', {
                 credentials: 'include',
                 headers: { accept: 'application/json' },
                 cache: 'no-store',
@@ -116,7 +116,7 @@ export default function ContentDetailPage({
             if (cancelled) return
             setContent(resolved)
           } else {
-            const viewerResult = await fetchJson<{ id?: string }>('/api/v1/users/me', {
+            const viewerResult = await fetchJson<{ id?: string }>('https://sso.luckread.com/v1/users/me', {
               credentials: 'include',
               headers: { accept: 'application/json' },
               cache: 'no-store',

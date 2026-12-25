@@ -44,7 +44,7 @@ export default function TwoFactorChallengePage() {
 
     setBusy(true)
     try {
-      const { response, data: payload } = await fetchJson<ChallengeResponse>('/api/v1/auth/mfa/challenge/verify', {
+      const { response, data: payload } = await fetchJson<ChallengeResponse>('https://sso.luckread.com/v1/auth/mfa/challenge/verify', {
         method: 'POST',
         credentials: 'include',
         headers: jsonHeaders({ 'Idempotency-Key': 'mfa-challenge:' + crypto.randomUUID() }),

@@ -1237,3 +1237,41 @@ Do not remove W01 content APIs, authenticated author-ID enforcement, or unrelate
 ### Completion evidence
 
 The work is complete only when all first-party identity callers target W02, W02 owns the entire email lifecycle, W01 has no identity/email ingress or provider implementation, focused CI is green, the W02 public hostname is verified, and deployed end-to-end registration/email/verification/login checks pass. A documentation-only change or a W01-to-W02 proxy is not completion.
+## 16.24 W02 public identity surface implementation record — 2026-12-25
+
+This section records source implementation progress under §16.23; it does not authorize or claim production hostname cutover.
+
+The W02 source now implements the direct SSO route families below:
+
+- Registration, login, verification resend and verification completion:
+  - POST /v1/auth/register
+  - POST /v1/auth/login
+  - POST /v1/auth/verification/send
+  - GET /v1/auth/verification/complete
+  - POST /webhooks/resend (signed provider callback; W02 validates Svix signature)
+- Password lifecycle:
+  - POST /v1/auth/password/reset/request
+  - POST /v1/auth/password/reset/confirm
+  - POST /v1/auth/password/change
+- Session and principal:
+  - GET /v1/auth/session
+  - POST /v1/auth/logout
+  - GET /v1/auth/sessions
+  - DELETE /v1/auth/sessions/{sessionId}
+  - GET /v1/auth/principal
+- Self-profile: GET/PATCH /v1/users/me (authenticated W02-owned profile fields with ETag concurrency guards).
+- MFA:
+  - GET /v1/auth/mfa/status
+  - POST /v1/auth/mfa/enrollment
+  - POST /v1/auth/mfa/enrollment/confirm
+  - POST /v1/auth/mfa/challenge/verify
+  - POST /v1/auth/mfa/disable
+  - POST /v1/auth/mfa/recovery-codes/rotate
+
+App and H5 source callers have been moved to the fixed https://sso.luckread.com origin for the operations inventoried in this implementation round. W02 adapters reuse the existing Better Auth identity authority and W02-owned lifecycle stores; browser Origin/CORS checks, bounded DTO parsing, no-store responses, safe DTO projection, and W02 rate-limit controls are applied at the public ingress.
+
+Source-level W01 retirement in this PR now removes the W01 app auth route tree, versioned auth API route tree, generic Better Auth catch-all proxy, Resend webhook proxy/route, registration-ingress gate, operator registration smoke client, W01 auth limiter helper, self-profile GET/PATCH adapters, and their route-specific tests. The W01-to-W02 client is reduced to internal content/business transport plus authenticated principal resolution and separately contracted account-state delegation; it no longer proxies Better Auth or sends verification email. W01 self-profile GET/PATCH adapters are also removed in favor of W02 /v1/users/me. The W01 username-change route remains only as a cross-worker W03 username-redirect workflow; W02 remains the final username state and mutation authority. Exact-head CI and disposable PostgreSQL 18 rehearsal remain mandatory, and repository-wide reference checks must still prove no hidden first-party W01 identity/email callsites or exclusive source dependencies remain. The W01 Wrangler custom-domain route for sso.luckread.com, Cloudflare rate-limit bindings, externally configured operator secret and Resend provider webhook URL are intentionally unchanged. The SSO hostname still requires a separately approved production route cutover, and the Resend webhook provider URL must be separately switched to the W02 SSO webhook endpoint before direct delivery is active. No production DNS/Worker route, binding, secret, deployment or traffic allocation is changed by this source PR.
+
+### W02-owned registration edge controls
+
+The registration deployment preflight and checked-in W01 Wrangler profiles must not require `REGISTRATION_INGRESS_MODE` or any W01 `AUTH_*` rate-limit binding. W02's `AUTH_REGISTRATION_LIMITER` and its approved Neon-backed global registration budget are the sole registration edge and global-budget controls. W01 retains only content/public-write rate limits and the internal W02 Service Binding needed to resolve authenticated content principals; removing W01's obsolete source declarations does not mutate deployed Cloudflare bindings or authorize deployment.

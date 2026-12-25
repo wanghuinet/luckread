@@ -8,6 +8,7 @@ let activeAccountId = null;
 let rejectSessionFor = null;
 const sessionRequests = [];
 const loginRequests = [];
+const loginAuthorities = [];
 const logoutRequests = [];
 const pushUnregisterCalls = [];
 let failPushUnregisterFor = null;
@@ -88,6 +89,7 @@ mock.module('../lib/api-client.ts', () => ({
     if (path === '/auth/login') {
       const email = JSON.parse(options.body).identity.toLowerCase();
       loginRequests.push(email);
+      loginAuthorities.push(options.identityAuthority === true);
       const user = userFromEmail(email);
       const result = {
         response: new Response(null, {
@@ -152,6 +154,7 @@ beforeEach(() => {
   rejectSessionFor = null;
   sessionRequests.length = 0;
   loginRequests.length = 0;
+  loginAuthorities.length = 0;
   logoutRequests.length = 0;
   pushUnregisterCalls.length = 0;
   failPushUnregisterFor = null;
@@ -168,6 +171,7 @@ test('login stores each new session separately and switching validates the selec
   await useAuthStore.getState().login('second@example.com', 'password-two');
 
   expect(useAuthStore.getState().user?.email).toBe('second@example.com');
+  expect(loginAuthorities).toEqual([true, true]);
   expect(useAuthStore.getState().accounts).toHaveLength(2);
   expect(storedTokens.get('user-first@example.com')).toBe('token-first@example.com');
   expect(storedTokens.get('user-second@example.com')).toBe('token-second@example.com');

@@ -132,7 +132,7 @@ export const useAuthStore = create<AuthStore>((set, get) => ({
     set({ status: 'authenticated', user: cachedUser, accounts });
 
     try {
-      const { response, data } = await apiRequest<SessionPayload>('/auth/session', { method: 'GET' });
+      const { response, data } = await apiRequest<SessionPayload>('/auth/session', { method: 'GET', identityAuthority: true });
       if (generation !== authLifecycleGeneration) return;
       if (response.status === 401) {
         // apiRequest has already delivered this 401 with its initiating
@@ -175,6 +175,7 @@ export const useAuthStore = create<AuthStore>((set, get) => ({
     const { response, data } = await apiRequest<LoginPayload>('/auth/login', {
       method: 'POST',
       auth: false,
+      identityAuthority: true,
       idempotencyKey: false,
       // Assign the freshly-issued credential to its own account slot below.
       persistSessionCredential: false,
@@ -328,7 +329,7 @@ export const useAuthStore = create<AuthStore>((set, get) => ({
 
     try {
       if (token) {
-        await apiRequest<unknown>('/auth/logout', { method: 'POST', idempotencyKey: false });
+        await apiRequest<unknown>('/auth/logout', { method: 'POST', idempotencyKey: false, identityAuthority: true });
         if (generation !== authLifecycleGeneration) return;
       }
     } finally {

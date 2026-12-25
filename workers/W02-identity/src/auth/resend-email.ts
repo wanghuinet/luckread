@@ -15,6 +15,23 @@ export type ResendEmailInput = {
   idempotencyKey?: string
 }
 
+/**
+ * Derives a deterministic provider key from the exact lifecycle operation.
+ * The raw recipient and token-bearing URL never leave this process as a key.
+ * Re-invoking the same Better Auth callback for the same token is therefore
+ * safe against duplicate provider acceptance within the provider key window.
+ */
+export async function deriveAuthEmailIdempotencyKey(
+  purpose: 'email_verification' | 'password_reset',
+  recipient: string,
+  lifecycleUrl: string,
+): Promise<string> {
+  const material = purpose + ':' + recipient.trim().toLowerCase() + ':' + lifecycleUrl
+  const digest = new Uint8Array(await crypto.subtle.digest('SHA-256', new TextEncoder().encode(material)))
+  const fingerprint = Array.from(digest, (value) => value.toString(16).padStart(2, '0')).join('')
+  return 'luckread-' + purpose.replaceAll('_', '-') + '/' + fingerprint
+}
+
 const safeProviderField = (value: unknown): string | undefined => {
   if (typeof value === 'number' && Number.isSafeInteger(value)) return String(value)
   if (typeof value !== 'string' || !/^[A-Za-z0-9_.-]{1,80}$/.test(value)) return undefined

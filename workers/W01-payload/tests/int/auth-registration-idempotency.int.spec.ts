@@ -1,56 +1,29 @@
 import { describe, expect, it } from 'vitest'
-import { readFileSync } from 'node:fs'
+import { readFileSync, existsSync } from 'node:fs'
 import { resolve } from 'node:path'
 
-describe('W01 registration ingress adapter', () => {
-  const route = () => readFileSync(resolve(process.cwd(), 'src/app/auth/register/route.ts'), 'utf8')
+const read = (path: string) => readFileSync(resolve(process.cwd(), path), 'utf8')
 
-  it('forwards the bounded registration request to the sole W02 registration command', () => {
-    const source = route()
-    expect(source).toContain("https://luckread-w02.internal/internal/auth/registration/execute")
-    expect(source).toContain("'x-luckread-caller': 'W01'")
-    expect(source).toContain("'x-luckread-transport-version': '1.0'")
-    expect(source).toContain("'idempotency-key': idempotencyKey")
-    expect(source).toContain("'x-captcha-response'")
-    expect(source).toContain("'cf-connecting-ip'")
-    expect(source).toContain('MAX_REGISTRATION_BODY_BYTES = 8192')
-    expect(source).toContain('AbortSignal.timeout(25_000)')
+describe('W02 registration authority', () => {
+  it('sends H5 registration directly to the fixed W02 SSO ingress', () => {
+    const page = read('src/app/(frontend)/register/RegisterForm.tsx')
+    expect(page).toContain('https://sso.luckread.com/v1/auth/register')
+    expect(page).toContain('Idempotency-Key')
+    expect(page).toContain('x-captcha-response')
+    expect(page).toContain('consent')
   })
 
-  it('does not own identity, consent, idempotency persistence or Payload user writes', () => {
-    const source = route()
-    expect(source).not.toContain('getPayload(')
-    expect(source).not.toContain('getW01RegistrationPersistenceStore')
-    expect(source).not.toContain('prepareRegistrationIdentity(')
-    expect(source).not.toContain('recoverExistingRegistrationIdentity(')
-    expect(source).not.toContain('INSERT INTO auth_registration_envelopes')
-    expect(source).not.toContain('INSERT INTO consents')
-    expect(source).not.toContain("collection: 'users'")
+  it('keeps the registration transaction and durable idempotency inside W02', () => {
+    const route = read('../W02-identity/src/auth/registration-operation-route.ts')
+    expect(route).toContain('handleRegistrationOperation')
+    expect(route).toContain('Idempotency-Key')
+    expect(route).toContain('REGISTRATION_FINGERPRINT_KEY_K1')
+    expect(existsSync(resolve(process.cwd(), 'src/app/auth/register/route.ts'))).toBe(false)
+    expect(existsSync(resolve(process.cwd(), 'src/app/api/v1/auth/register/route.ts'))).toBe(false)
   })
 
-  it('uses an explicit header allowlist and never forwards browser credentials', () => {
-    const source = route()
-    expect(source).toContain("for (const name of ['cf-connecting-ip', 'cf-ray', 'origin', 'referer', 'user-agent', 'x-captcha-response'])")
-    expect(source).toContain('Never forward browser cookies')
-    expect(source).not.toContain("request.headers.forEach(")
-    expect(source).not.toContain("headers.set('cookie'")
-    expect(source).not.toContain("headers.set('authorization'")
-  })
-
-  it('rejects malformed content type, idempotency keys and oversized bodies before the W02 call', () => {
-    const source = route()
-    expect(source).toContain("'UNSUPPORTED_MEDIA_TYPE'")
-    expect(source).toContain("'IDEMPOTENCY_KEY_REQUIRED'")
-    expect(source).toContain("'REQUEST_TOO_LARGE'")
-    expect(source).toContain("'REGISTRATION_BODY_TOO_LARGE'")
-  })
-
-  it('forwards only safe response headers and preserves W02 status/body semantics', () => {
-    const source = route()
-    expect(source).toContain("upstream.headers.get('content-type')")
-    expect(source).toContain("upstream.headers.get('retry-after')")
-    expect(source).toContain('await upstream.arrayBuffer()')
-    expect(source).not.toContain("upstream.headers.forEach(")
-    expect(source).not.toContain("set-cookie")
+  it('does not retain an operator-only W01 registration ingress or smoke client', () => {
+    expect(existsSync(resolve(process.cwd(), 'src/auth/registration-ingress-gate.ts'))).toBe(false)
+    expect(existsSync(resolve(process.cwd(), 'scripts/operator-registration-smoke.mjs'))).toBe(false)
   })
 })

@@ -74,7 +74,7 @@ export default function MeFollowList({ direction }: { direction: Direction }) {
   const requestIdRef = useRef(0)
 
   const loadProfile = useCallback(async (signal?: AbortSignal): Promise<string> => {
-    const { response, data } = await fetchJson<ProfileResponse>('/api/v1/users/me', {
+    const { response, data } = await fetchJson<ProfileResponse>('https://sso.luckread.com/v1/users/me', {
       credentials: 'include',
       cache: 'no-store',
       headers: { accept: 'application/json' },

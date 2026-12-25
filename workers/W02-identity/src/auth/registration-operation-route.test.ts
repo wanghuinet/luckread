@@ -339,6 +339,23 @@ describe('W02 registration operation command route', () => {
     expect(f.registrationOperationStore.reserve).not.toHaveBeenCalled()
   })
 
+  it('accepts the same fenced registration command through the W02 public SSO hostname', async () => {
+    const f = fixture()
+    const response = await handleRegistrationOperationRequest(
+      request({
+        url: 'https://sso.luckread.com/v1/auth/register',
+        headers: { 'X-LuckRead-Caller': 'untrusted-browser' },
+      }),
+      env,
+      f.runtime,
+      f.authHandler,
+    )
+    expect(response.status).toBe(201)
+    await expect(response.json()).resolves.toEqual({ userId: 'user-123', accountState: 'PENDING_VERIFICATION' })
+    expect(f.registrationOperationStore.reserve).toHaveBeenCalledOnce()
+    expect(f.authHandler).toHaveBeenCalledOnce()
+  })
+
   it('rejects malformed DTOs and weak/missing idempotency keys before persistence', async () => {
     const f = fixture()
     const response = await handleRegistrationOperationRequest(

@@ -58,7 +58,7 @@ describe('Twitter Clone profile UI reuse on LuckRead public profile', () => {
     expect(shell).toContain("import TwitterCloneSidebarPublicProfileLink from './TwitterCloneSidebarPublicProfileLink'")
     expect(shell).toContain('<TwitterCloneSidebarPublicProfileLink locale={locale} />')
     expect(shell).not.toContain("{ key: 'profile', href: '/me/profile', icon: 'user' }")
-    expect(profileLink).toContain("fetchJson<CurrentProfile>('/api/v1/users/me'")
+    expect(profileLink).toContain("fetchJson<CurrentProfile>('https://sso.luckread.com/v1/users/me'")
     expect(profileLink).toContain("setHref('/' + encodeURIComponent(data.username))")
     expect(profileLink).toContain("href={href}")
     expect(editor).toContain('active="editProfile"')

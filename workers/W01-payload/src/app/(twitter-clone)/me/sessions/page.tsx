@@ -115,7 +115,7 @@ export default function SessionsPage() {
     const params = new URLSearchParams({ limit: '20' })
     if (cursor) params.set('cursor', cursor)
 
-    const { response, data } = await fetchJson<SessionResponse | { error?: { message?: string } }>('/api/v1/auth/sessions?' + params.toString(), {
+    const { response, data } = await fetchJson<SessionResponse | { error?: { message?: string } }>('https://sso.luckread.com/v1/auth/sessions?' + params.toString(), {
       credentials: 'include',
       cache: 'no-store',
       headers: { accept: 'application/json' },
@@ -185,7 +185,7 @@ export default function SessionsPage() {
     setError('')
 
     try {
-      const { response, data } = await fetchJson<{ error?: { message?: string } }>('/api/v1/auth/sessions/' + encodeURIComponent(sessionId), {
+      const { response, data } = await fetchJson<{ error?: { message?: string } }>('https://sso.luckread.com/v1/auth/sessions/' + encodeURIComponent(sessionId), {
         method: 'DELETE',
         credentials: 'include',
         cache: 'no-store',

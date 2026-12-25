@@ -43,7 +43,7 @@ beforeEach(() => {
   };
 });
 
-test('uses the canonical W01 session-list endpoint with bounded pagination', async () => {
+test('uses the canonical W02 session-list endpoint with bounded pagination', async () => {
   const controller = new AbortController();
   await fetchSessionListPage({ cursor: 's1.next-page', signal: controller.signal });
 
@@ -51,6 +51,7 @@ test('uses the canonical W01 session-list endpoint with bounded pagination', asy
   expect(calls).toHaveLength(1);
   expect(calls[0].path).toBe('/auth/sessions?limit=20&cursor=s1.next-page');
   expect(calls[0].options.method).toBe('GET');
+  expect(calls[0].options.identityAuthority).toBe(true);
   expect(calls[0].options.signal).toBe(controller.signal);
 });
 
@@ -75,12 +76,13 @@ test('validates the server-owned session envelope and optional metadata', () => 
   expect(parseSessionListPage({ ...sessionPage, nextCursor: 42 })).toBeNull();
 });
 
-test('revokes a session through W01 DELETE and lets the shared API client supply idempotency', async () => {
+test('revokes a session through W02 DELETE and lets the shared API client supply idempotency', async () => {
   await revokeSession('session/other');
 
   expect(calls).toHaveLength(1);
   expect(calls[0].path).toBe('/auth/sessions/session%2Fother');
   expect(calls[0].options.method).toBe('DELETE');
+  expect(calls[0].options.identityAuthority).toBe(true);
   expect(calls[0].options.idempotencyKey).toBeUndefined();
 });
 

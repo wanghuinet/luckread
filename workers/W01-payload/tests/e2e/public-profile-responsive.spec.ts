@@ -22,6 +22,13 @@ test('keeps the public profile and timeline inside the responsive X-style center
   }
 
   let requestedCreatorId: string | null = null
+  await page.route('https://sso.luckread.com/v1/users/me', async (route) => {
+    await route.fulfill({
+      status: 200,
+      contentType: 'application/json',
+      body: JSON.stringify({ id: 'viewer-id' }),
+    })
+  })
   await page.route('**/api/v1/**', async (route) => {
     const url = new URL(route.request().url())
     const path = url.pathname
@@ -29,8 +36,6 @@ test('keeps the public profile and timeline inside the responsive X-style center
 
     if (path === '/api/v1/users/by-username/wanghui' || path === '/api/v1/users/profile-id') {
       body = profile
-    } else if (path === '/api/v1/users/me') {
-      body = { id: 'viewer-id' }
     } else if (path === '/api/v1/users/profile-id/followers' || path === '/api/v1/users/profile-id/following') {
       body = { data: { totalCount: 5 } }
     } else if (path === '/api/v1/users/profile-id/pinned-content') {

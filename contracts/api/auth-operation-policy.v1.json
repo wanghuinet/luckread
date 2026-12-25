@@ -15,10 +15,9 @@
       "capability": "account_registration",
       "contractStatus": "CONTRACTED_PARTIAL",
       "routing": {
-        "ingressWorker": "W01",
+        "ingressWorker": "W02",
         "terminalWorker": "W02",
-        "existingServiceBinding": "W02_AUTH",
-        "clientDirectToW02": false,
+        "clientDirectToW02": true,
         "registrationBusinessAuthority": "W02_ONLY",
         "w01SynchronousIdentityOrConsentWrites": false,
         "w01ProfileProjection": "NONE_REGISTRATION_TIME_AUTHOR_ID_ONLY"

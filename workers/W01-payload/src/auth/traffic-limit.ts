@@ -10,32 +10,6 @@ export class TrafficLimitError extends Error {
   }
 }
 
-export async function enforceAuthRateLimit(
-  request: Request,
-  bindingName: 'AUTH_REGISTER_LIMITER' | 'AUTH_LOGIN_LIMITER' | 'AUTH_REFRESH_LIMITER',
-  keyParts: string[],
-): Promise<void> {
-  let env: Record<string, unknown>
-  try {
-    const context = await getCloudflareContext({ async: true })
-    env = context.env as unknown as Record<string, unknown>
-  } catch {
-    throw new Error('RATE_LIMIT_CONTEXT_UNAVAILABLE:' + bindingName)
-  }
-  const globalLimiter = env.AUTH_ORIGIN_GLOBAL_LIMITER as RateLimitBinding | undefined
-  if (globalLimiter) {
-    const globalResult = await globalLimiter.limit({ key: bindingName + ':origin' })
-    if (!globalResult.success) throw new TrafficLimitError()
-  }
-
-  const limiter = env[bindingName] as RateLimitBinding | undefined
-  if (!limiter) throw new Error('RATE_LIMIT_BINDING_UNAVAILABLE:' + bindingName)
-
-  const key = [bindingName, ...keyParts.map((part) => part.trim()).filter(Boolean)].join(':')
-  const result = await limiter.limit({ key })
-  if (!result.success) throw new TrafficLimitError()
-}
-
 export const rateLimitResponse = (request: Request): Response =>
   Response.json(
     {

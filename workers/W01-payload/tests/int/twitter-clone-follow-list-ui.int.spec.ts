@@ -91,7 +91,7 @@ describe('Twitter Clone follow-list UI reuse with LuckRead social authority', ()
   it('preserves login redirects and idempotent unfollow mutations in the personal list', () => {
     const list = read('src/app/(frontend)/me/MeFollowList.tsx')
 
-    expect(list).toContain("fetchJson<ProfileResponse>('/api/v1/users/me'")
+    expect(list).toContain("fetchJson<ProfileResponse>('https://sso.luckread.com/v1/users/me'")
     expect(list).toContain("window.location.assign('/login?returnTo=' + encodeURIComponent(returnTo))")
     expect(list).toContain("'/api/v1/social/follows/' + encodeURIComponent(targetUserId)")
     expect(list).toContain("method: 'DELETE'")

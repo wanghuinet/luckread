@@ -32,7 +32,7 @@ async function installApiMocks(page: Page) {
       body: JSON.stringify(body),
     })
 
-    if (path === '/api/v1/users/me') {
+    if (path === '/v1/users/me') {
       return fulfillJson({
         id: 'reply-audience-viewer',
         username: 'reply-audience-viewer',

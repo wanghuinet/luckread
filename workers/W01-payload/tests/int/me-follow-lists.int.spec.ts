@@ -13,7 +13,7 @@ describe('personal social relationship pages', () => {
 
     expect(followers).toContain('<MeFollowList direction="followers" />')
     expect(following).toContain('<MeFollowList direction="following" />')
-    expect(component).toContain("fetchJson<ProfileResponse>('/api/v1/users/me'")
+    expect(component).toContain("fetchJson<ProfileResponse>('https://sso.luckread.com/v1/users/me'")
     expect(component).toContain("fetchJson<FollowListResponse>")
     expect(component).toContain("'/' + direction")
     expect(component).toContain('nextCursor')

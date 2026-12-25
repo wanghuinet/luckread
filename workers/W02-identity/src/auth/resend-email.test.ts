@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import { sendResendEmail } from './resend-email.js'
+import { deriveAuthEmailIdempotencyKey, sendResendEmail } from './resend-email.js'
 
 const fetchMock = vi.fn<typeof fetch>()
 
@@ -15,6 +15,21 @@ const verificationInput = {
   text: 'Open https://luckread.test/verify?token=verification-secret',
   html: '<a href="https://luckread.test/verify?token=verification-secret">Verify</a>',
 }
+
+describe('auth email idempotency keys', () => {
+  it('is stable for the same lifecycle token and does not expose recipient or token material', async () => {
+    const url = 'https://luckread.test/verify?token=high-entropy-secret'
+    const first = await deriveAuthEmailIdempotencyKey('email_verification', 'Reader@example.com', url)
+    const second = await deriveAuthEmailIdempotencyKey('email_verification', ' reader@example.com ', url)
+    expect(first).toBe(second)
+    expect(first.startsWith('luckread-email-verification/')).toBe(true)
+    expect(first.slice('luckread-email-verification/'.length)).toMatch(/^[a-f0-9]{64}$/)
+    expect(first).not.toContain('reader@example.com')
+    expect(first).not.toContain('high-entropy-secret')
+    await expect(deriveAuthEmailIdempotencyKey('password_reset', 'reader@example.com', url))
+      .resolves.not.toBe(first)
+  })
+})
 
 describe('shared Resend delivery helper', () => {
   beforeEach(() => {

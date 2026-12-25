@@ -46,7 +46,7 @@ export default function RegisterForm({ policyVersion }: RegisterFormProps) {
     setVerificationMessage('')
 
     try {
-      const { response, data: payload } = await fetchJson<ApiError | null>('/api/v1/auth/verification/send', {
+      const { response, data: payload } = await fetchJson<ApiError | null>('https://sso.luckread.com/v1/auth/verification/send', {
         method: 'POST',
         headers: { 'content-type': 'application/json' },
         body: JSON.stringify({ identity }),
@@ -143,7 +143,7 @@ export default function RegisterForm({ policyVersion }: RegisterFormProps) {
     setStatus('submitting')
 
     try {
-      const { response, data: payload } = await fetchJson<RegistrationResponse | ApiError>('/api/v1/auth/register', {
+      const { response, data: payload } = await fetchJson<RegistrationResponse | ApiError>('https://sso.luckread.com/v1/auth/register', {
         method: 'POST',
         headers: {
           'content-type': 'application/json',

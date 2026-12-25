@@ -105,7 +105,7 @@ export default function PasswordChangePage() {
 
     setBusy(true)
     try {
-      const { response, data } = await fetchJson<{ error?: { message?: string } }>('/api/v1/auth/password/change', {
+      const { response, data } = await fetchJson<{ error?: { message?: string } }>('https://sso.luckread.com/v1/auth/password/change', {
         method: 'POST',
         credentials: 'include',
         cache: 'no-store',

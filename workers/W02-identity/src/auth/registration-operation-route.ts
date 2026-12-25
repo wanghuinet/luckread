@@ -368,13 +368,15 @@ export async function handleRegistrationOperationRequest(
   authHandler: AuthHandler,
 ): Promise<Response> {
   const url = new URL(request.url)
-  if (
-    request.method !== 'POST' ||
-    url.hostname !== 'luckread-w02.internal' ||
-    request.headers.get('X-LuckRead-Caller') !== 'W01' ||
-    request.headers.get('X-LuckRead-Transport-Version') !== '1.0'
-  ) {
-    return json({ error: { code: 'FORBIDDEN', message: 'authorized W01 service boundary required' } }, 403)
+  const internalCaller =
+    url.hostname === 'luckread-w02.internal' &&
+    request.headers.get('X-LuckRead-Caller') === 'W01' &&
+    request.headers.get('X-LuckRead-Transport-Version') === '1.0'
+  const publicCaller =
+    url.hostname === 'sso.luckread.com' &&
+    url.pathname === '/v1/auth/register'
+  if (request.method !== 'POST' || (!internalCaller && !publicCaller)) {
+    return json({ error: { code: 'FORBIDDEN', message: 'authorized W02 registration ingress required' } }, 403)
   }
 
   const idempotencyKey = request.headers.get('Idempotency-Key')?.trim() ?? ''

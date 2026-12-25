@@ -36,7 +36,7 @@ export default function MfaSetupPage() {
 
     setBusy(true)
     try {
-      const { response, data: payload } = await fetchJson<EnrollmentStartResponse>('/api/v1/auth/mfa/enrollment', {
+      const { response, data: payload } = await fetchJson<EnrollmentStartResponse>('https://sso.luckread.com/v1/auth/mfa/enrollment', {
         method: 'POST',
         credentials: 'include',
         headers: jsonHeaders({ 'Idempotency-Key': 'mfa-enrollment:' + crypto.randomUUID() }),
@@ -79,7 +79,7 @@ export default function MfaSetupPage() {
     const key = confirmationKey || ('mfa-confirm:' + crypto.randomUUID())
     setConfirmationKey(key)
     try {
-      const { response, data: payload } = await fetchJson<EnrollmentConfirmResponse>('/api/v1/auth/mfa/enrollment/confirm', {
+      const { response, data: payload } = await fetchJson<EnrollmentConfirmResponse>('https://sso.luckread.com/v1/auth/mfa/enrollment/confirm', {
         method: 'POST',
         credentials: 'include',
         headers: jsonHeaders({ 'Idempotency-Key': key }),

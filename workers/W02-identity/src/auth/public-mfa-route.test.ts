@@ -1,0 +1,38 @@
+import { describe, expect, it, vi } from 'vitest'
+import type { IdentityProvider, IdentityProviderEnv } from './identity-provider-contract.js'
+import { handlePublicMfaRequest } from './public-mfa-route.js'
+
+const env = {} as IdentityProviderEnv
+const origin = 'https://luckread.com'
+const auth = (trusted = true) => ({
+  isTrustedOrigin: vi.fn(async () => trusted),
+  handleRequest: vi.fn(async () => new Response('{}')),
+}) as unknown as IdentityProvider
+
+describe('W02 public MFA ingress', () => {
+  it('allows only trusted origins through credentialed CORS preflight', async () => {
+    const provider = auth()
+    const request = new Request('https://sso.luckread.com/v1/auth/mfa/enrollment', {
+      method: 'OPTIONS',
+      headers: { origin },
+    })
+    const response = await handlePublicMfaRequest(request, env, { auth: provider })
+    expect(response.status).toBe(204)
+    expect(response.headers.get('access-control-allow-origin')).toBe(origin)
+    expect(response.headers.get('access-control-allow-credentials')).toBe('true')
+    expect(response.headers.get('access-control-allow-headers')).toContain('idempotency-key')
+    expect(provider.handleRequest).not.toHaveBeenCalled()
+  })
+
+  it('rejects untrusted origins before reaching MFA storage or Better Auth', async () => {
+    const provider = auth(false)
+    const request = new Request('https://sso.luckread.com/v1/auth/mfa/enrollment', {
+      method: 'POST',
+      headers: { origin: 'https://attacker.example', 'content-type': 'application/json' },
+      body: JSON.stringify({ currentPassword: 'x'.repeat(20) }),
+    })
+    const response = await handlePublicMfaRequest(request, env, { auth: provider })
+    expect(response.status).toBe(403)
+    expect(provider.handleRequest).not.toHaveBeenCalled()
+  })
+})

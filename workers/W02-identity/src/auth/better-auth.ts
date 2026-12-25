@@ -16,7 +16,7 @@ import { matchTotpTimeStep } from './totp-replay-guard.js'
 import type { MfaFactorStateStore } from './mfa-factor-state-store.js'
 import { isUnexpiredMfaChallengeRecord } from './mfa-challenge-verification.js'
 import { deriveMfaAuditEventIdForIdempotencyKey } from './mfa-audit-events.js'
-import { sendResendEmail } from './resend-email.js'
+import { deriveAuthEmailIdempotencyKey, sendResendEmail } from './resend-email.js'
 import { buildPasswordResetPageUrl } from './password-reset-link.js'
 import { buildEmailVerificationCompletionUrl } from './email-verification-link.js'
 import type { MfaAuditReceiptEvent } from './mfa-audit-receipts.js'
@@ -76,6 +76,7 @@ async function sendVerificationEmail(
   await sendResendEmail(env, {
     purpose: 'email_verification',
     to: input.user.email,
+    idempotencyKey: await deriveAuthEmailIdempotencyKey('email_verification', input.user.email, input.url),
     subject: 'Verify your LuckRead email',
     text: 'Verify your LuckRead email by opening this link: ' + completionUrl,
     html: '<p>Welcome to LuckRead.</p><p>Verify your email address to activate your account:</p><p><a href="' + safeUrl + '">Verify email address</a></p>',
@@ -93,6 +94,7 @@ async function sendPasswordResetEmail(
   await sendResendEmail(env, {
     purpose: 'password_reset',
     to: input.user.email,
+    idempotencyKey: await deriveAuthEmailIdempotencyKey('password_reset', input.user.email, input.url),
     subject: 'Reset your LuckRead password',
     text: 'Reset your LuckRead password by opening this link: ' + resetPageUrl,
     html: '<p>We received a request to reset your password.</p><p>If you requested this, use the link below to choose a new password:</p><p><a href="' + safeUrl + '">Reset password</a></p><p>If you did not request this, you can ignore this email.</p>',
@@ -584,9 +586,11 @@ export const buildLuckReadAuth = (
       },
     },
     emailVerification: {
-      // W01 commits registration and its idempotency envelope before invoking
-      // the public resend endpoint; this avoids a mail failure orphaning an
-      // identity before W01 has created its profile projection.
+      // W02 commits the identity, registration idempotency and consent before
+      // dispatching verification mail. Keep automatic sign-in disabled and
+      // route delivery through the explicit W02 budget-gated operation so a
+      // provider failure leaves a recoverable pending identity, not a partial
+      // W01 profile projection.
       sendOnSignUp: false,
       sendOnSignIn: false,
       autoSignInAfterVerification: false,

@@ -77,6 +77,7 @@ test('registers by email with the canonical consent policy and a stable idempote
   expect(calls[0].path).toBe('/auth/register');
   expect(calls[0].options.method).toBe('POST');
   expect(calls[0].options.auth).toBe(false);
+  expect(calls[0].options.identityAuthority).toBe(true);
   expect(calls[0].options.idempotencyKey).toBe('registration-retry-key');
   expect(calls[0].options.headers).toEqual({ 'x-captcha-response': 'turnstile-native-test-token' });
   expect(JSON.parse(calls[0].options.body)).toEqual({
@@ -108,6 +109,7 @@ test('requests email verification through the public rate-limited endpoint witho
   expect(calls[0].path).toBe('/auth/verification/send');
   expect(calls[0].options.method).toBe('POST');
   expect(calls[0].options.auth).toBe(false);
+  expect(calls[0].options.identityAuthority).toBe(true);
   expect(calls[0].options.idempotencyKey).toBe(false);
   expect(JSON.parse(calls[0].options.body)).toEqual({ identity: 'reader@example.com' });
 });
@@ -118,6 +120,7 @@ test('requests password recovery without disclosing whether an account exists', 
   expect(calls).toHaveLength(1);
   expect(calls[0].path).toBe('/auth/password/reset/request');
   expect(calls[0].options.auth).toBe(false);
+  expect(calls[0].options.identityAuthority).toBe(true);
   expect(calls[0].options.idempotencyKey).toBe(false);
   expect(JSON.parse(calls[0].options.body)).toEqual({ identifier: 'reader@example.com' });
 });

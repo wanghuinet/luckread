@@ -74,6 +74,7 @@ export async function fetchSessionListPage(options: {
 
   return apiRequest<unknown>('/auth/sessions?' + params.toString(), {
     method: 'GET',
+    identityAuthority: true,
     signal: options.signal,
   });
 }
@@ -88,5 +89,6 @@ export async function revokeSession(sessionId: string): Promise<ApiResult<unknow
   // retries, matching the existing W01 session-revocation contract.
   return apiRequest<unknown>('/auth/sessions/' + encodeURIComponent(targetId), {
     method: 'DELETE',
+    identityAuthority: true,
   });
 }

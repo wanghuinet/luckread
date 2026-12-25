@@ -100,6 +100,21 @@ test('adds the secure bearer session and an idempotency key to JSON writes at th
   expect(capturedInit.cache).toBe('no-store');
 });
 
+test('routes explicitly selected identity operations to the W02 SSO origin', async () => {
+  let capturedInput;
+  pendingFetch = async (input) => {
+    capturedInput = String(input);
+    return new Response(JSON.stringify({ userId: 'user-123' }), { status: 201 });
+  };
+  await apiRequest('/auth/register', {
+    method: 'POST',
+    auth: false,
+    identityAuthority: true,
+    body: JSON.stringify({ identityType: 'email' }),
+  });
+  expect(capturedInput).toBe('https://sso.luckread.com/v1/auth/register');
+});
+
 test('binds authenticated requests to the account that initiated the operation', async () => {
   let fetchCalls = 0;
   pendingFetch = async (_input, init) => {

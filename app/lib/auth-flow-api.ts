@@ -55,6 +55,7 @@ export function registerWithEmail(input: RegistrationInput) {
   return apiRequest<RegistrationResponse | AuthFlowApiError>('/auth/register', {
     method: 'POST',
     auth: false,
+    identityAuthority: true,
     idempotencyKey,
     headers: { 'x-captcha-response': input.challengeToken },
     body: JSON.stringify({
@@ -75,6 +76,7 @@ export function requestEmailVerification(identity: string) {
   return apiRequest<null | AuthFlowApiError>('/auth/verification/send', {
     method: 'POST',
     auth: false,
+    identityAuthority: true,
     idempotencyKey: false,
     body: JSON.stringify({ identity: normalizeAuthEmail(identity) }),
   });
@@ -85,6 +87,7 @@ export function requestPasswordRecovery(identifier: string) {
   return apiRequest<null | AuthFlowApiError>('/auth/password/reset/request', {
     method: 'POST',
     auth: false,
+    identityAuthority: true,
     idempotencyKey: false,
     body: JSON.stringify({ identifier: normalizeAuthEmail(identifier) }),
   });

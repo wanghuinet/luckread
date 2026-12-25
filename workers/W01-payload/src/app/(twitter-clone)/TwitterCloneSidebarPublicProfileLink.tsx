@@ -26,7 +26,7 @@ export default function TwitterCloneSidebarPublicProfileLink({
 
   useEffect(() => {
     const controller = new AbortController()
-    void fetchJson<CurrentProfile>('/api/v1/users/me', {
+    void fetchJson<CurrentProfile>('https://sso.luckread.com/v1/users/me', {
       credentials: 'include',
       cache: 'no-store',
       headers: { accept: 'application/json' },

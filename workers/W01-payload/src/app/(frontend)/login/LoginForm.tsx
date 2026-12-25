@@ -46,7 +46,7 @@ export default function LoginForm() {
     setVerificationBusy(true)
     setVerificationMessage('')
     try {
-      const { response, data } = await fetchJson<ApiError | null>('/api/v1/auth/verification/send', {
+      const { response, data } = await fetchJson<ApiError | null>('https://sso.luckread.com/v1/auth/verification/send', {
         method: 'POST',
         headers: jsonHeaders(),
         body: JSON.stringify({ identity: normalizedEmail }),
@@ -100,7 +100,7 @@ export default function LoginForm() {
     const loginHeaders = jsonHeaders()
     if (challengeToken) loginHeaders.set('x-captcha-response', challengeToken)
     try {
-      const { response, data } = await fetchJson<ApiError | null>('/api/v1/auth/login', {
+      const { response, data } = await fetchJson<ApiError | null>('https://sso.luckread.com/v1/auth/login', {
         method: 'POST',
         headers: loginHeaders,
         credentials: 'include',

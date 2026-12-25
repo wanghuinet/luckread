@@ -35,7 +35,7 @@ export default function VerifyEmailForm() {
 
     setStatus('sending')
     try {
-      const { response, data } = await fetchJson<ApiError | null>('/api/v1/auth/verification/send', {
+      const { response, data } = await fetchJson<ApiError | null>('https://sso.luckread.com/v1/auth/verification/send', {
         method: 'POST',
         headers: jsonHeaders(),
         body: JSON.stringify({ identity: normalizedEmail }),

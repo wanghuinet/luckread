@@ -9,7 +9,7 @@ describe('standalone email verification page', () => {
       'utf8',
     )
 
-    expect(form).toContain("'/api/v1/auth/verification/send'")
+    expect(form).toContain("'https://sso.luckread.com/v1/auth/verification/send'")
     expect(form).toContain('body: JSON.stringify({ identity: normalizedEmail })')
     expect(form).toContain('normalizedEmail.length > 254')
     expect(form).toContain('.toLowerCase()')

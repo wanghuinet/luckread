@@ -35,7 +35,13 @@ if (!content || content.ingressWorker !== 'W01' || content.terminalWorker !== 'W
 if (!moderation || moderation.ingressWorker !== 'W01' || moderation.terminalWorker !== 'W06') {
   throw new Error('Moderation terminal routing mismatch')
 }
-if (!auth || auth.ingressWorker !== 'W01') throw new Error('Auth ingress routing missing')
+if (!auth || auth.ingressWorker !== 'W02' || auth.terminalWorker !== 'W02') {
+  throw new Error('Auth identity ingress must terminate directly in W02')
+}
+const authRegistration = route('authRegistration')
+if (!authRegistration || authRegistration.ingressWorker !== 'W02' || authRegistration.terminalWorker !== 'W02') {
+  throw new Error('Registration ingress must terminate directly in W02')
+}
 if (!creator || creator.ingressWorker !== 'W01' || creator.terminalWorker !== 'W08') {
   throw new Error('Creator terminal routing mismatch')
 }
