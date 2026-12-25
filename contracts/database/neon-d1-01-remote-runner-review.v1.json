@@ -147,7 +147,7 @@
       },
       {
         "path": "scripts/neon/d1-01/verify-combined-local-rehearsal.mjs",
-        "gitBlobSha1": "b34d2a7dc4f90ad19fc95b49b8909ad3888ab85c"
+        "gitBlobSha1": "af9a2d4656da270db20da58cc2e5ae3b85133c5c"
       },
       {
         "path": "scripts/neon/plan-d1-01-schema-migrations.mjs",
@@ -167,7 +167,7 @@
       },
       {
         "path": "scripts/neon/run-schema-migrations.mjs",
-        "gitBlobSha1": "c2870018225479e18ac79f9e84da6460195122eb"
+        "gitBlobSha1": "d99b5159cd4cc123273f1cc5ac5f3dd486ae23c1"
       },
       {
         "path": "scripts/neon/run-schema-migrations.test.mjs",
@@ -715,6 +715,24 @@
         "previousTestBlobSha1": "9fab5426c43824e8505176a4ee7c2146474a8659",
         "currentTestBlobSha1": "42378dede2301b43a6b1ecd256d4c4d2f97b5023",
         "result": "FOCUSED_REVIEWED_SOURCE_PINS_REFRESHED_CURRENT_HEAD_CI_REQUIRED",
+        "formalGitHubReviewSubmissions": 0,
+        "findings": [],
+        "limitations": "Focused GPT-6 code-path review and source-pin refresh only; not an independent third-party review or formal GitHub approval. Exact-head PostgreSQL 18 rehearsal and all required CI remain mandatory. Remote Neon DDL remains unexecuted.",
+        "productionMutation": false,
+        "workerDeployment": false,
+        "remoteApplyAuthorized": false
+      },
+      {
+        "reviewedAt": "2026-12-25",
+        "reviewer": "GPT-6",
+        "reviewedPullRequestNumber": 2826,
+        "reviewedPullRequestHeadSha": "dee1f4ed01dbff7554de6ef592c2550e71ec8b55",
+        "scope": "CI failure triage for the reviewed order-870 runner fix. The current branch changes the combined rehearsal verifier only to consume the canonical exported runnerVersion, and changes the shared runner to include the exact reviewed [855, 860, 870] remote execution allowlist. Refreshed the two stale reviewedFiles blob pins to the exact current branch blobs after inspecting both files against main. No migration SQL, manifest entry, ledger DDL, production database, credentials, Worker deployment, or feature flag changed.",
+        "previousCombinedVerifierBlobSha1": "b34d2a7dc4f90ad19fc95b49b8909ad3888ab85c",
+        "currentCombinedVerifierBlobSha1": "af9a2d4656da270db20da58cc2e5ae3b85133c5c",
+        "previousRunnerBlobSha1": "15f4b13e55a39ab73c68a9fce81489a849a3214e",
+        "currentRunnerBlobSha1": "d99b5159cd4cc123273f1cc5ac5f3dd486ae23c1",
+        "result": "FOCUSED_SOURCE_PIN_REFRESH_AFTER_CI_DRIFT_TRIAGE_CURRENT_HEAD_CI_REQUIRED",
         "formalGitHubReviewSubmissions": 0,
         "findings": [],
         "limitations": "Focused GPT-6 code-path review and source-pin refresh only; not an independent third-party review or formal GitHub approval. Exact-head PostgreSQL 18 rehearsal and all required CI remain mandatory. Remote Neon DDL remains unexecuted.",
