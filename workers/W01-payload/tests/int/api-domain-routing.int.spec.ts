@@ -30,6 +30,7 @@ describe('canonical public API domain routing', () => {
   it('allows credentialed CORS only from the known LuckRead browser hosts', () => {
     const config = read('next.config.ts')
     const auth = read('../W02-identity/src/auth/better-auth.ts')
+    const runtimeOrigins = read('../W02-identity/src/auth/runtime-origins.ts')
 
     for (const origin of [
       'https://luckread.com',
@@ -46,7 +47,8 @@ describe('canonical public API domain routing', () => {
     expect(config).toContain('X-Captcha-Response')
     expect(config).not.toContain("key: 'Access-Control-Allow-Origin', value: '*'")
     expect(auth).toContain('crossSubDomainCookies: {')
-    expect(auth).toContain("domain: '.luckread.com'")
+    expect(auth).toContain('domain: runtimeUrls.cookieDomain')
+    expect(runtimeOrigins).toContain("cookieDomain: '.luckread.com'")
   })
 
   it('converts production browser API calls without changing local/staging same-origin calls', () => {

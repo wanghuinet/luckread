@@ -44,7 +44,8 @@ describe('W02 terminal identity authority boundary', () => {
     expect(exists('src/app/api/webhooks/resend/route.ts')).toBe(false)
     expect(exists('src/auth/resend-webhook-proxy.ts')).toBe(false)
     const w02 = read('../W02-identity/src/index.ts')
-    expect(w02).toContain("url.hostname !== 'luckread-w02.internal' && url.hostname !== 'sso.luckread.com'")
+    expect(w02).toContain('runtimeUrls.internalHost')
+    expect(w02).toContain('runtimeUrls.publicHost')
     expect(w02).toContain('handleResendWebhookRequest(request, env.RESEND_WEBHOOK_SECRET)')
   })
 
@@ -94,8 +95,12 @@ describe('W02 terminal identity authority boundary', () => {
 
   it('keeps Better Auth email delivery and account activation inside W02', () => {
     const auth = read('../W02-identity/src/auth/better-auth.ts')
+    const runtimeOrigins = read('../W02-identity/src/auth/runtime-origins.ts')
     const sender = read('../W02-identity/src/auth/resend-email.ts')
-    expect(auth).toContain("baseURL: 'https://luckread.com'")
+    expect(auth).toContain('baseURL: runtimeUrls.authBaseUrl')
+    expect(auth).toContain('domain: runtimeUrls.cookieDomain')
+    expect(runtimeOrigins).toContain("authBaseUrl: 'https://luckread.com'")
+    expect(runtimeOrigins).toContain("cookieDomain: '.luckread.com'")
     expect(auth).toContain('sendVerificationEmail: async ({ user, url })')
     expect(auth).toContain('afterEmailVerification: async (user)')
     expect(auth).toContain('afterEmailVerified: async (userId, now) =>')
