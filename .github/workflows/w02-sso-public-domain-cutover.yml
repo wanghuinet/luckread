@@ -55,7 +55,7 @@ jobs:
           console.log('W01_SSO_DOMAIN=ABSENT; W02_SSO_DOMAIN=DECLARED')
           NODE
 
-      - name: Transfer the existing Worker domain from W01 to W02
+      - name: Transfer or recover the SSO Worker domain on W02
         env:
           CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
@@ -65,31 +65,55 @@ jobs:
           test -n "$CLOUDFLARE_API_TOKEN"
           api="https://api.cloudflare.com/client/v4/accounts/$CLOUDFLARE_ACCOUNT_ID/workers/domains"
           headers=(-H "Authorization: Bearer $CLOUDFLARE_API_TOKEN" -H "Content-Type: application/json")
-          current="$(curl --fail-with-body --silent --show-error --get "$api" --data-urlencode "hostname=sso.luckread.com" "${headers[@]}")"
+          fetch_domains() {
+            curl --fail-with-body --silent --show-error "$api" "${headers[@]}"
+          }
+          current="$(fetch_domains)"
           count="$(printf '%s' "$current" | jq '[.result[] | select(.hostname == "sso.luckread.com")] | length')"
-          if [ "$count" -ne 1 ]; then
-            echo "Expected exactly one existing sso.luckread.com Worker-domain mapping; found $count"
+          if [ "$count" -gt 1 ]; then
+            echo "Refusing cutover: found $count mappings for sso.luckread.com"
             exit 1
           fi
-          service="$(printf '%s' "$current" | jq -r '.result[] | select(.hostname == "sso.luckread.com") | .service')"
-          domain_id="$(printf '%s' "$current" | jq -r '.result[] | select(.hostname == "sso.luckread.com") | .id')"
-          if [ "$service" = "luckread-w01-payload" ]; then
-            detach="$(curl --fail-with-body --silent --show-error -X DELETE "$api/$domain_id" "${headers[@]}")"
-            printf '%s' "$detach" | jq -e '.success == true' >/dev/null
-            echo "DETACHED sso.luckread.com from luckread-w01-payload"
-          elif [ "$service" = "luckread-w02" ]; then
-            echo "ALREADY_BOUND sso.luckread.com -> luckread-w02"
+
+          if [ "$count" -eq 1 ]; then
+            service="$(printf '%s' "$current" | jq -r '.result[] | select(.hostname == "sso.luckread.com") | .service')"
+            domain_id="$(printf '%s' "$current" | jq -r '.result[] | select(.hostname == "sso.luckread.com") | .id')"
+            if [ "$service" = "luckread-w02" ]; then
+              echo "ALREADY_BOUND sso.luckread.com -> luckread-w02"
+            elif [ "$service" = "luckread-w01-payload" ]; then
+              detach_body="$(mktemp)"
+              detach_status="$(curl --silent --show-error --max-time 30 -X DELETE "$api/$domain_id" "${headers[@]}" -o "$detach_body" -w '%{http_code}')"
+              case "$detach_status" in 200|204) ;; *) cat "$detach_body"; echo "Detach failed with HTTP $detach_status"; exit 1 ;; esac
+              if [ -s "$detach_body" ]; then
+                jq -e '.success == true' "$detach_body" >/dev/null
+              fi
+              echo "DETACHED sso.luckread.com from luckread-w01-payload (HTTP $detach_status)"
+              current="$(fetch_domains)"
+              remaining="$(printf '%s' "$current" | jq '[.result[] | select(.hostname == "sso.luckread.com")] | length')"
+              if [ "$remaining" -ne 0 ]; then
+                echo "Refusing attach: SSO domain still has $remaining mapping(s) after detach"
+                exit 1
+              fi
+            else
+              echo "Refusing to reassign sso.luckread.com from unexpected Worker: $service"
+              exit 1
+            fi
           else
-            echo "Refusing to reassign sso.luckread.com from unexpected Worker: $service"
-            exit 1
+            echo "RECOVERY_STATE: sso.luckread.com currently has no Worker-domain mapping; attaching only to W02"
           fi
-          if [ "$service" != "luckread-w02" ]; then
-            attached="$(curl --fail-with-body --silent --show-error -X PUT "$api" "${headers[@]}" --data '{"hostname":"sso.luckread.com","service":"luckread-w02","zone_name":"luckread.com"}')"
-            printf '%s' "$attached" | jq -e '.success == true and .result.hostname == "sso.luckread.com" and .result.service == "luckread-w02"' >/dev/null
-            echo "ATTACHED sso.luckread.com -> luckread-w02"
+
+          if [ "$count" -eq 0 ] || [ "${service:-}" = "luckread-w01-payload" ]; then
+            attach_body="$(mktemp)"
+            attach_status="$(curl --silent --show-error --max-time 30 -X PUT "$api" "${headers[@]}" --data '{"hostname":"sso.luckread.com","service":"luckread-w02","zone_name":"luckread.com"}' -o "$attach_body" -w '%{http_code}')"
+            case "$attach_status" in 200) ;; *) cat "$attach_body"; echo "Attach failed with HTTP $attach_status"; exit 1 ;; esac
+            if [ -s "$attach_body" ]; then
+              jq -e '.success == true and .result.hostname == "sso.luckread.com" and .result.service == "luckread-w02"' "$attach_body" >/dev/null
+            fi
+            echo "ATTACH_REQUEST_ACCEPTED sso.luckread.com -> luckread-w02 (HTTP $attach_status)"
           fi
-          verified="$(curl --fail-with-body --silent --show-error --get "$api" --data-urlencode "hostname=sso.luckread.com" "${headers[@]}")"
-          printf '%s' "$verified" | jq -e '[.result[] | select(.hostname == "sso.luckread.com" and .service == "luckread-w02")] | length == 1' >/dev/null
+
+          verified="$(fetch_domains)"
+          printf '%s' "$verified" | jq -e '[.result[] | select(.hostname == "sso.luckread.com" and .service == "luckread-w02" and .enabled == true)] | length == 1' >/dev/null
           printf '%s' "$verified" | jq '[.result[] | select(.hostname == "sso.luckread.com") | {hostname,service,zone_name,enabled}]'
 
       - name: Verify browser CORS preflight reaches W02
