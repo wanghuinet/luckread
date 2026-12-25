@@ -7,6 +7,10 @@ export type BoundedJsonErrorMessages = Readonly<{
   tooLarge?: string
   required?: string
   invalid?: string
+  contentType?: string
+  invalidLength?: string
+  requireJsonContentType?: boolean
+  strictContentLength?: boolean
 }>
 
 /** Read a JSON request body with a streaming byte cap and route-owned error responses. */
@@ -19,9 +23,24 @@ export async function readBoundedJson(
   const tooLargeMessage = messages.tooLarge ?? 'Request body is too large'
   const requiredMessage = messages.required ?? 'A JSON body is required'
   const invalidMessage = messages.invalid ?? 'A valid JSON body is required'
-  const declaredLength = Number(request.headers.get('content-length') ?? '0')
-  if (Number.isFinite(declaredLength) && declaredLength > maxBytes) {
-    return { ok: false, response: jsonError(400, 'VALIDATION_FAILED', tooLargeMessage) }
+  if (messages.requireJsonContentType) {
+    const contentType = request.headers.get('content-type') ?? ''
+    const mediaType = contentType.split(';', 1)[0]?.trim().toLowerCase()
+    if (mediaType !== 'application/json') {
+      return { ok: false, response: jsonError(400, 'VALIDATION_FAILED', messages.contentType ?? requiredMessage) }
+    }
+  }
+  const declaredLengthHeader = request.headers.get('content-length')
+  if (messages.strictContentLength && declaredLengthHeader !== null) {
+    const declaredLength = Number(declaredLengthHeader)
+    if (!/^\\d+$/.test(declaredLengthHeader) || !Number.isSafeInteger(declaredLength) || declaredLength > maxBytes) {
+      return { ok: false, response: jsonError(400, 'VALIDATION_FAILED', messages.invalidLength ?? tooLargeMessage) }
+    }
+  } else {
+    const declaredLength = Number(declaredLengthHeader ?? '0')
+    if (Number.isFinite(declaredLength) && declaredLength > maxBytes) {
+      return { ok: false, response: jsonError(400, 'VALIDATION_FAILED', tooLargeMessage) }
+    }
   }
   if (!request.body) return { ok: false, response: jsonError(400, 'VALIDATION_FAILED', requiredMessage) }
   const reader = request.body.getReader()
