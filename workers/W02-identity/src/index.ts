@@ -121,11 +121,29 @@ export default {
       }
 
       if (request.method === 'POST' && url.pathname === '/api/auth/send-verification-email') {
-        return handleEmailVerificationSendBudgetGate(
-          request,
-          () => enforceEmailVerificationSendBudget(request, env, postgres.pool),
-          forwardToBetterAuth,
-        )
+        try {
+          return await handleEmailVerificationSendBudgetGate(
+            request,
+            () => enforceEmailVerificationSendBudget(request, env, postgres.pool),
+            forwardToBetterAuth,
+          )
+        } catch (error) {
+          // Keep an unexpected resend-path rejection observable without logging
+          // the recipient, verification URL, request body, or provider secret.
+          const record = error && typeof error === 'object'
+            ? error as { name?: unknown; code?: unknown; message?: unknown }
+            : {}
+          const safeCode = [record.code, record.message].find((value): value is string =>
+            typeof value === 'string' && /^[A-Z][A-Z0-9_]{1,79}$/.test(value),
+          )
+          console.error(JSON.stringify({
+            event: 'auth.email_verification.request_exception',
+            diagnosticCode: 'AUTH_EMAIL_VERIFICATION_REQUEST_EXCEPTION',
+            errorName: typeof record.name === 'string' ? record.name : 'UNKNOWN',
+            ...(safeCode ? { failureCode: safeCode } : {}),
+          }))
+          return json({ error: { code: 'SERVICE_UNAVAILABLE', message: 'verification email service unavailable' } }, 503)
+        }
       }
       return forwardToBetterAuth()
     }
