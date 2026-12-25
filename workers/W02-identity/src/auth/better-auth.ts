@@ -38,6 +38,7 @@ import {
   recordFailedEmailPasswordLogin,
 } from '../neon/login-account-spray-budget-postgres.js'
 import { verifyLoginTurnstile } from './login-turnstile.js'
+import { getW02RuntimeUrls } from './runtime-origins.js'
 
 const loginSprayHookStates = new WeakMap<object, { accountKey: string }>()
 function returnedErrorCode(value: unknown): string | null {
@@ -71,7 +72,7 @@ async function sendVerificationEmail(
   env: BetterAuthEnv,
   input: { user: { email: string }; url: string },
 ): Promise<void> {
-  const completionUrl = buildEmailVerificationCompletionUrl(input.url)
+  const completionUrl = buildEmailVerificationCompletionUrl(input.url, getW02RuntimeUrls(env))
   const safeUrl = escapeHtml(completionUrl)
   await sendResendEmail(env, {
     purpose: 'email_verification',
@@ -89,7 +90,7 @@ async function sendPasswordResetEmail(
 ): Promise<void> {
   // Better Auth generates an API URL for consuming the token. Public clients
   // must enter through W01's reset page and versioned confirmation endpoint.
-  const resetPageUrl = buildPasswordResetPageUrl(input.url)
+  const resetPageUrl = buildPasswordResetPageUrl(input.url, getW02RuntimeUrls(env))
   const safeUrl = escapeHtml(resetPageUrl)
   await sendResendEmail(env, {
     purpose: 'password_reset',
@@ -178,18 +179,7 @@ export const buildLuckReadAuth = (
   const postgresEmailVerifiedCallback = postgresLifecycleAdapters?.afterEmailVerified
   // Receipt persistence is injected by the Neon runtime; schema-only profiles omit MFA hooks.
   const effectiveMfaAuditReceiptStore = mfaAuditOperationReceiptStore
-  // Keep local origins available only to the local evidence/runtime profile.
-  // Production must never inherit localhost trust from a shared config.
-  const trustedOrigins = [
-    'https://luckread-w02.internal',
-    'https://luckread.com',
-    'https://www.luckread.com',
-    'https://mp.luckread.com',
-    'https://sso.luckread.com',
-    ...(env.CLOUDFLARE_ENV?.trim().toLowerCase() === 'development'
-      ? ['http://127.0.0.1:8787', 'http://localhost:8787']
-      : []),
-  ]
+  const runtimeUrls = getW02RuntimeUrls(env)
 
   return betterAuth({
     ...(effectiveMfaAuditReceiptStore ? {
@@ -563,9 +553,9 @@ export const buildLuckReadAuth = (
     // W02 is the platform identity authority. Production Better Auth uses the
     // Neon PostgreSQL pool supplied by createLuckReadAuth; Payload is not an adapter.
     database,
-    baseURL: 'https://luckread.com',
+    baseURL: runtimeUrls.authBaseUrl,
     basePath: '/api/auth',
-    trustedOrigins,
+    trustedOrigins: runtimeUrls.trustedOrigins,
     disabledPaths: [...LUCKREAD_DISABLED_USERNAME_ENDPOINTS],
     rateLimit: {
       customRules: LUCKREAD_BETTER_AUTH_RATE_LIMIT_CUSTOM_RULES,
@@ -768,7 +758,7 @@ export const buildLuckReadAuth = (
       // H5/PC and the canonical API hostname must share the same W02 session.
       crossSubDomainCookies: {
         enabled: true,
-        domain: '.luckread.com',
+        domain: runtimeUrls.cookieDomain,
       },
       database: {
         // Fail closed and log actionable schema drift before it degrades
