@@ -154,3 +154,44 @@ The E0 requirement to inspect open PRs found an existing implementation that sub
 - The Resend webhook handler is already W02-owned and signature-verifies events. The PR removes W01's webhook proxy source, but the external Resend dashboard target and later public route activation remain separate runtime checks.
 
 E0 disposition is unchanged: repository-source inventory is VERIFIED. E1/E2/E3 must reconcile with PR #2830 first and reuse its code; do not duplicate its public W02 handlers or W01 route deletions. The remaining route reassignment and provider-dashboard changes are separately gated production operations.
+
+
+## 8. E1 — W02 email capability reconciliation (implementation in progress)
+
+- Stage: E1 — W02 email capability completion
+- Status: FIXED (implementation change committed; verification and operational alert gate remain open)
+- Governing implementation PR: [#2830](https://github.com/wanghuinet/luckread/pull/2830)
+- Implementation branch: `feat/w02-public-registration-ingress`
+- E1 implementation commit (latest change): `cb6c02fd95b6f4f0b959e91c7cd34629b2b7aa9e`
+- Changed paths:
+  - `workers/W02-identity/src/auth/resend-email.ts`
+  - `workers/W02-identity/src/auth/resend-email.test.ts`
+  - `workers/W02-identity/src/auth/better-auth.ts`
+
+### Reuse decisions
+
+| Capability | Decision | Evidence / disposition |
+|---|---|---|
+| Signup verification email | USE_NATIVE + ADAPT_IN_W02 | Better Auth `emailVerification.sendVerificationEmail` callback calls the single W02 Resend adapter. |
+| Verification resend | USE_NATIVE + ADAPT_IN_W02 | W02 public verification-send adapter and pre-provider resend budget in PR #2830; no W01 sender required. |
+| Password reset email | USE_NATIVE + ADAPT_IN_W02 | Better Auth `emailAndPassword.sendResetPassword` callback calls the same W02 Resend adapter. |
+| Email change verification | NOT_APPLICABLE | No active product route/callback was found; do not invent an unused flow. |
+| Registration reminders | KEEP_EXISTING_W02 | Existing W02 scheduled dispatcher has durable action claims, bounded retries, recipient budget and stable provider idempotency keys. |
+| Provider delivery/suppression events | ADAPT_IN_W02 | Svix signature, timestamp, payload bounds and privacy-safe telemetry are implemented. Handler acknowledges verified events but does not persist a durable message ledger or configure alert destinations. |
+
+### E1 code change
+
+- Added `deriveAuthEmailIdempotencyKey` to the shared W02 Resend adapter. It derives a deterministic SHA-256 fingerprint from the lifecycle purpose, normalized recipient and exact token-bearing lifecycle URL; the raw recipient and token-bearing URL are not sent as the provider key or logged.
+- Better Auth verification and password-reset callbacks now pass this deterministic key to the existing Resend adapter. Replays of the same callback/token use the same provider key; a newly issued lifecycle token produces a different key.
+- Added a focused test for determinism, purpose separation and absence of raw recipient/token material.
+- Existing scheduled reminder delivery/retry code is reused; no second queue, database, microservice, provider SDK or Better Auth fork was introduced.
+
+### Verification and remaining E1 gates
+
+- Exact latest implementation commit: `cb6c02fd95b6f4f0b959e91c7cd34629b2b7aa9e`.
+- PR #2830 Actions were observed queued for this exact head at evidence capture; no green result is claimed. The W02 Better Auth Boundary CI run is `51750135858`; the full PR check set is still pending.
+- No local test command was executed in this connector-only pass. The new focused test is committed for CI execution.
+- The current webhook handler emits privacy-safe event telemetry only. Repository search did not establish an actionable notification destination, alert rule, durable provider-event ledger, or tested operator recovery notification. Provider dashboard configuration is external and was not inspected or changed.
+- Therefore E1 is `FIXED`, not `VERIFIED`. Required remaining acceptance: exact-head W02/package and required PR CI green; demonstrate bounded retry/recovery behavior for callback failures; establish and exercise actionable provider failure/bounce/complaint alerting using the approved operational channel; record provider webhook configuration evidence without exposing secret values.
+- No production route, secret, provider dashboard, DNS, binding, database, deployment or traffic mutation was performed.
+- Next stage remains E1 verification; do not advance to E2 until E1 is VERIFIED.
