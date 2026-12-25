@@ -8,7 +8,7 @@ on:
         required: true
         type: string
       confirm:
-        description: Type CUTOVER_SSO_TO_W02 to move sso.luckread.com from W01 to W02
+        description: Type CUTOVER_SSO_TO_W02 to transfer only sso.luckread.com from W01 to W02; DNS is unchanged
         required: true
         type: choice
         options:
