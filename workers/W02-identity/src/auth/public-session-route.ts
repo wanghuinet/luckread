@@ -5,7 +5,7 @@ import { handleCurrentUserSessionList } from './session-list.js'
 import { handleCurrentUserSessionRevoke } from './session-revoke.js'
 import { handleCurrentUserSessionLogout } from './session-logout.js'
 import { resolveBetterAuthPrincipal } from './principal.js'
-import { isRecord, readBoundedJson, readSetCookies } from './public-route-utils.js'
+import { isRecord, readSetCookies } from './public-route-utils.js'
 import { withCredentialedCors } from './public-cors.js'
 
 type PublicSessionRouteDependencies = {
