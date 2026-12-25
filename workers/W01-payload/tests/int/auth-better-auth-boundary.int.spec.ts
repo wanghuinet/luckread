@@ -1,9 +1,15 @@
-import { existsSync, readFileSync } from 'node:fs'
+import { existsSync, readFileSync, readdirSync, statSync } from 'node:fs'
 import { resolve } from 'node:path'
 import { describe, expect, it } from 'vitest'
 
 const read = (path: string) => readFileSync(resolve(process.cwd(), path), 'utf8')
 const exists = (path: string) => existsSync(resolve(process.cwd(), path))
+const collectSourceFiles = (directory: string): string[] =>
+  readdirSync(directory).flatMap((entry) => {
+    const path = resolve(directory, entry)
+    if (statSync(path).isDirectory()) return collectSourceFiles(path)
+    return /\\.(?:[cm]?[jt]sx?)$/.test(entry) ? [path] : []
+  })
 
 describe('W02 terminal identity authority boundary', () => {
   it('removes all W01 public identity, email and generic Better Auth proxy routes', () => {
@@ -96,6 +102,24 @@ describe('W02 terminal identity authority boundary', () => {
     expect(auth).toContain('sendResendEmail')
     expect(sender).toContain('AbortSignal.timeout(10_000)')
     expect(sender).toContain('providerMessageId')
+  })
+
+  it('prevents W01 runtime source from regaining account-email providers or Better Auth ownership', () => {
+    const sourceRoot = resolve(process.cwd(), 'src')
+    const source = collectSourceFiles(sourceRoot)
+      .filter((path) => !/\\.test\\.[cm]?[jt]sx?$/.test(path))
+      .map((path) => readFileSync(path, 'utf8'))
+      .join('\\n')
+    for (const forbidden of [
+      /\\bRESEND_API_KEY\\b/,
+      /\\bRESEND_WEBHOOK_SECRET\\b/,
+      /\\bsendResendEmail\\b/,
+      /\\bhandleResendWebhookRequest\\b/,
+      /https:\\/\\/api\\.resend\\.com\\b/,
+      /from\\s+['"]better-auth(?:\\/|['"])/,
+      /from\\s+['"]@resend\\//,
+      /\\bproxyBetterAuth\\b/,
+    ]) expect(source).not.toMatch(forbidden)
   })
 
   it('keeps W01 content principal resolution without an identity or email proxy', () => {
