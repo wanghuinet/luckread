@@ -106,7 +106,7 @@ The registration contract's §16.23 is the controlling final W02 identity/email 
 
 This stage adds `docs/operations/W02-ACCOUNT-EMAIL-DELIVERY-RUNBOOK.md`, documenting safe operational events, triage, recovery, and the missing alerting evidence. PR #2835 additionally marks the original W02 terminal-authority proposal as superseded, classifies old W01 ingress codes as historical-only, and adds a W01 runtime-source regression guard in the existing boundary integration suite.
 
-Cross-document reconciliation found and corrected two stale statements in the W02 error catalog: a 2026-12-24 section still described W01 as the current public registration/resend proxy, and a verification-token note still referred to W01 forwarding. Both are historical-only after PR #2830. The current source path is App/H5 → W02.
+Repository-wide targeted reference reconciliation found and corrected two stale statements in the W02 error catalog: a 2026-12-24 section still described W01 as the current public registration/resend proxy, and a verification-token note still referred to W01 forwarding. Both are historical-only after PR #2830. The current source path is App/H5 → W02.
 
 Existing W02 source tests already cover provider acceptance, safe logs, idempotency, malformed idempotency keys, provider rejection (including 429/500/503), non-JSON failures, timeout, network failure, missing credentials, signed delivery/suppression webhooks, signature rejection, payload bounds, and telemetry-only webhook redelivery. These are deterministic mocked tests; they are not live Resend, mailbox, alert-channel or operator-recovery evidence.
 
