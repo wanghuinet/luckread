@@ -3,6 +3,7 @@
 - Contract: [AUTH-W02-EMAIL-OWNERSHIP](../AUTH-W02-EMAIL-OWNERSHIP-AND-W01-RETIREMENT-CONTRACT.md)
 - Contract version: 1.1.0
 - Evidence updated: 2026-12-25
+- Latest documentation reconciliation base: `ea4f8c1c07a944f41833246ae8533a3dc4ad1e39` (PR #2835).
 - Product baseline: LuckRead has never launched; no legacy production account/business data migration is required.
 - Current main baseline: `ea4f8c1c07a944f41833246ae8533a3dc4ad1e39` (PR #2835 merge commit).
 - This record distinguishes merged source evidence from production runtime evidence.
@@ -16,7 +17,7 @@
 | E2 — caller and route ownership | VERIFIED for source implementation only | PR #2830 merged; App/H5 callers use W02 SSO source boundary. Cloudflare public route and Resend dashboard cutover remain separate runtime work |
 | E3 — W01 email retirement | VERIFIED for account-email source retirement | PR #2830 removed W01 account-email proxies; documented non-email exceptions remain |
 | E4 — end-to-end / operational | OPEN | Requires non-production provider integration, actual receipt and failure/recovery evidence; production evidence is separate |
-| E5 — documentation closure | PARTIALLY VERIFIED | PR #2835 superseded the historical authority proposal, reclassified retired W01 ingress errors, and added a W01 source regression guard; this PR expands W02 provider/webhook failure-matrix tests. Cross-document stale-reference audit remains open |
+| E5 — documentation closure | IN_PROGRESS | PR #2835 merged the superseded-proposal disposition, historical W01 ingress classification and W01 source regression guard. This follow-up reconciles stale operational/error-catalog statements and records existing W02 provider/webhook failure-matrix coverage. Full E5 cannot close until E0–E4 are verified and all architecture references are consistent |
 
 ## 1. E0 — repository source inventory
 
@@ -103,13 +104,17 @@ Automated CI is not proof of provider delivery or inbox receipt. A provider API 
 
 The registration contract's §16.23 is the controlling final W02 identity/email ownership decision and explicitly supersedes earlier W01 public identity/email ingress and compatibility clauses. The App API transport maps `identityAuthority: true` requests to the fixed `https://sso.luckread.com/v1` origin. The W02 Worker implements the versioned registration, verification, resend and password-reset routes. Earlier historical clauses remain in the long registration contract but are subordinate to §16.23; future cleanup should consolidate them without weakening the controlling decision.
 
-This stage adds `docs/operations/W02-ACCOUNT-EMAIL-DELIVERY-RUNBOOK.md`, documenting safe operational events, triage, recovery, and the missing alerting evidence.
+This stage adds `docs/operations/W02-ACCOUNT-EMAIL-DELIVERY-RUNBOOK.md`, documenting safe operational events, triage, recovery, and the missing alerting evidence. PR #2835 additionally marks the original W02 terminal-authority proposal as superseded, classifies old W01 ingress codes as historical-only, and adds a W01 runtime-source regression guard in the existing boundary integration suite.
+
+Repository-wide targeted reference reconciliation found and corrected two stale statements in the W02 error catalog: a 2026-12-24 section still described W01 as the current public registration/resend proxy, and a verification-token note still referred to W01 forwarding. Both are historical-only after PR #2830. The current source path is App/H5 → W02.
+
+Existing W02 source tests already cover provider acceptance, safe logs, idempotency, malformed idempotency keys, provider rejection (including 429/500/503), non-JSON failures, timeout, network failure, missing credentials, signed delivery/suppression webhooks, signature rejection, payload bounds, and telemetry-only webhook redelivery. These are deterministic mocked tests; they are not live Resend, mailbox, alert-channel or operator-recovery evidence.
 
 Remaining:
-- review ownership diagrams, environment inventories and runbooks for stale W01 email references;
-- ensure a CI regression guard prevents W01 account-email dependencies from returning;
+- reconcile any additional active ownership diagrams, environment inventories and runbooks with W02-only email ownership; historical incident records may retain old topology only when clearly labeled;
 - configure and test a W02-specific actionable alert destination with an accountable owner in a separately controlled account-configuration stage;
-- close E1/E4 evidence gates before declaring final architecture closure.
+- complete non-production Resend delivery, inbox receipt, failure/recovery and alert acknowledgement evidence for E1/E4;
+- close E5 only after E0–E4 are VERIFIED and no contradictory active architecture statement remains.
 
 ## 7. Release boundary
 
