@@ -163,7 +163,7 @@ test('requires the canonical W02 runtime schema for coordinated W01/W02 deployme
 test('D1-01 production runtime deployment workflows require their stage-specific reviewed schema prefixes', () => {
   const cases = [
     ['.github/workflows/w02-deploy.yml', 'node scripts/neon/assert-d1-01-runtime-schema-ready.mjs W02 870'],
-    ['.github/workflows/w01-payload-app-deploy.yml', 'node scripts/neon/assert-d1-01-runtime-schema-ready.mjs W01_W02 860'],
+    ['.github/workflows/w01-payload-app-deploy.yml', 'node scripts/neon/assert-d1-01-runtime-schema-ready.mjs W01_W02 870'],
     ['.github/workflows/w01-w02-binding-deploy.yml', 'node scripts/neon/assert-d1-01-runtime-schema-ready.mjs W01_W02 870'],
   ]
   for (const [workflowPath, command] of cases) {
