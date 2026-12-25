@@ -107,7 +107,7 @@ describe('shared Resend delivery helper', () => {
     }))
 
     await expect(sendResendEmail(configuredEnv, verificationInput))
-      .rejects.toThrow('AUTH_EMAIL_DELIVERY_REJECTED')
+      .rejects.toMatchObject({ code: 'AUTH_EMAIL_DELIVERY_REJECTED', retryable: false, status: 422 })
 
     const log = error.mock.calls.flat().join(' ')
     expect(log).toContain('AUTH_EMAIL_DELIVERY_REJECTED')
@@ -126,7 +126,11 @@ describe('shared Resend delivery helper', () => {
     ))
 
     await expect(sendResendEmail(configuredEnv, verificationInput))
-      .rejects.toThrow('AUTH_EMAIL_DELIVERY_REJECTED')
+      .rejects.toMatchObject({
+        code: 'AUTH_EMAIL_DELIVERY_REJECTED',
+        retryable: status === 429 || status >= 500,
+        status,
+      })
 
     const log = error.mock.calls.flat().join(' ')
     expect(log).toContain(String(status))
@@ -161,7 +165,7 @@ describe('shared Resend delivery helper', () => {
     }))
 
     await expect(sendResendEmail(configuredEnv, verificationInput))
-      .rejects.toThrow('AUTH_EMAIL_DELIVERY_TIMEOUT')
+      .rejects.toMatchObject({ code: 'AUTH_EMAIL_DELIVERY_TIMEOUT', retryable: true })
 
     const log = error.mock.calls.flat().join(' ')
     expect(log).toContain('AUTH_EMAIL_DELIVERY_TIMEOUT')
@@ -176,7 +180,7 @@ describe('shared Resend delivery helper', () => {
     fetchMock.mockRejectedValueOnce(new Error('network failure for reader@example.com'))
 
     await expect(sendResendEmail(configuredEnv, verificationInput))
-      .rejects.toThrow('AUTH_EMAIL_DELIVERY_NETWORK_FAILURE')
+      .rejects.toMatchObject({ code: 'AUTH_EMAIL_DELIVERY_NETWORK_FAILURE', retryable: true })
 
     const log = error.mock.calls.flat().join(' ')
     expect(log).toContain('AUTH_EMAIL_DELIVERY_NETWORK_FAILURE')
@@ -188,7 +192,7 @@ describe('shared Resend delivery helper', () => {
     const error = vi.spyOn(console, 'error').mockImplementation(() => {})
 
     await expect(sendResendEmail({}, verificationInput))
-      .rejects.toThrow('AUTH_EMAIL_DELIVERY_UNCONFIGURED')
+      .rejects.toMatchObject({ code: 'AUTH_EMAIL_DELIVERY_UNCONFIGURED', retryable: false })
 
     expect(fetchMock).not.toHaveBeenCalled()
     expect(error.mock.calls.flat().join(' ')).toContain('AUTH_EMAIL_DELIVERY_UNCONFIGURED')

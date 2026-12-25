@@ -4,6 +4,7 @@
 - Scope: verification, password-reset and registration-reminder delivery through the W02 Resend adapter
 - Status: OPERATIONAL RUNBOOK / ALERTING CONFIGURATION NOT YET VERIFIED
 - Related contract: `docs/architecture/AUTH-W02-EMAIL-OWNERSHIP-AND-W01-RETIREMENT-CONTRACT.md`
+- Sending policy: `docs/operations/W02-EMAIL-SENDING-MANAGEMENT-POLICY.md`
 - Last source review: 2026-12-25
 - Product baseline: LuckRead has not launched; do not create legacy migration or compatibility procedures.
 

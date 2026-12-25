@@ -447,7 +447,7 @@
       },
       {
         "path": "workers/W02-identity/src/neon/unverified-registration-lifecycle-postgres.ts",
-        "gitBlobSha1": "b71d06c70c093842eb8ffa9f0d28d40663f42ec7"
+        "gitBlobSha1": "c1aa0bfef7250920b97b93c76a1a7f747a50597b"
       },
       {
         "path": "workers/W02-identity/src/auth/public-route-utils.ts",

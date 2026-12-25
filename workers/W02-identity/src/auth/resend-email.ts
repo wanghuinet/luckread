@@ -5,6 +5,18 @@ export interface ResendEmailEnv {
 
 export type ResendEmailPurpose = 'email_verification' | 'password_reset' | 'registration_reminder'
 
+/** Typed provider failure so durable background work retries only transient outcomes. */
+export class ResendEmailDeliveryError extends Error {
+  constructor(
+    readonly code: string,
+    readonly retryable: boolean,
+    readonly status?: number,
+  ) {
+    super(code)
+    this.name = 'ResendEmailDeliveryError'
+  }
+}
+
 export type ResendEmailInput = {
   purpose: ResendEmailPurpose
   to: string
@@ -67,7 +79,7 @@ export async function sendResendEmail(env: ResendEmailEnv, input: ResendEmailInp
       diagnosticCode: diagnosticPrefix + '_UNCONFIGURED',
       deliveryAttemptId,
     }))
-    throw new Error(diagnosticPrefix + '_UNCONFIGURED')
+    throw new ResendEmailDeliveryError(diagnosticPrefix + '_UNCONFIGURED', false)
   }
 
   let response: Response
@@ -96,7 +108,7 @@ export async function sendResendEmail(env: ResendEmailEnv, input: ResendEmailInp
       deliveryAttemptId,
       errorName: error instanceof Error ? error.name : typeof error,
     }))
-    throw new Error(diagnosticPrefix + (timedOut ? '_TIMEOUT' : '_NETWORK_FAILURE'))
+    throw new ResendEmailDeliveryError(diagnosticPrefix + (timedOut ? '_TIMEOUT' : '_NETWORK_FAILURE'), true)
   }
 
   let providerPayload: unknown = null
@@ -120,7 +132,7 @@ export async function sendResendEmail(env: ResendEmailEnv, input: ResendEmailInp
         ?? safeProviderField(providerRecord.code)
         ?? null,
     }))
-    throw new Error(diagnosticPrefix + '_REJECTED')
+    throw new ResendEmailDeliveryError(diagnosticPrefix + '_REJECTED', response.status === 408 || response.status === 429 || response.status >= 500, response.status)
   }
 
   console.info(JSON.stringify({

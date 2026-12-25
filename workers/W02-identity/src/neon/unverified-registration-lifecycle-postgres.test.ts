@@ -3,6 +3,7 @@ import {
   cancelUnverifiedRegistrationLifecycleActionsPostgres,
   claimDueUnverifiedRegistrationLifecycleActionsPostgres,
   completeClaimedUnverifiedRegistrationLifecycleActionPostgres,
+  failClaimedUnverifiedRegistrationLifecycleActionPostgres,
   retryClaimedUnverifiedRegistrationLifecycleActionPostgres,
   scheduleUnverifiedRegistrationLifecycleActionsPostgres,
 } from './unverified-registration-lifecycle-postgres.js'
@@ -76,6 +77,19 @@ describe('W02 unverified registration lifecycle persistence', () => {
     })
     expect(result).toBe(false)
     expect(query.mock.calls[0][0]).toContain('claim_token = $2 AND claim_generation = $3')
+  })
+
+  it('dead-letters a non-retryable action only for the current lease owner', async () => {
+    const query = vi.fn().mockResolvedValue({ rowCount: 1 })
+    const result = await failClaimedUnverifiedRegistrationLifecycleActionPostgres({ query } as never, {
+      actionId: 'a1', claimToken: 'current-token', claimGeneration: 2, errorCode: 'AUTH_EMAIL_DELIVERY_REJECTED',
+    })
+    expect(result).toBe(true)
+    expect(query.mock.calls[0][0]).toContain("status = 'DEAD'")
+    expect(query.mock.calls[0][0]).toContain('claim_token = $2 AND claim_generation = $3')
+    await expect(failClaimedUnverifiedRegistrationLifecycleActionPostgres({ query } as never, {
+      actionId: 'a1', claimToken: 'current-token', claimGeneration: 2, errorCode: 'invalid code',
+    })).rejects.toMatchObject({ code: 'INVALID_INPUT' })
   })
 
   it('retries only the current lease owner and validates backoff/error codes', async () => {
