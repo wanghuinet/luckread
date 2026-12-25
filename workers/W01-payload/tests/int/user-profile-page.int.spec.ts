@@ -7,7 +7,7 @@ const read = (path: string) => readFileSync(resolve(process.cwd(), path), 'utf8'
 describe('user profile page', () => {
   it('uses the canonical versioned self-profile API and optimistic concurrency', () => {
     const page = read('src/app/(twitter-clone)/me/profile/page.tsx')
-    expect(page).toContain("fetchJson<Profile & { error?: { message?: string } }>('/api/v1/users/me'")
+    expect(page).toContain("fetchJson<Profile & { error?: { message?: string } }>('https://sso.luckread.com/v1/users/me'")
     expect(page).toContain("method: 'PATCH'")
     expect(page).toContain("'If-Match': etag")
     expect(page).toContain("fetchJson<{ data?: { username?: string; canChangeAt?: string | null }; error?: { message?: string } }>('/api/v1/users/me/username'")
@@ -29,7 +29,7 @@ describe('user profile page', () => {
 
   it('loads the viewer profile and hides self-follow on the public profile', () => {
     const page = read('src/app/(frontend)/users/[userId]/UserProfilePage.tsx')
-    expect(page).toContain("fetchJson<{ id?: string; identityId?: string | null }>('/api/v1/users/me'")
+    expect(page).toContain("fetchJson<{ id?: string; identityId?: string | null }>('https://sso.luckread.com/v1/users/me'")
     expect(page).toContain('setViewerUserId(typeof viewerData?.identityId === \'string\' ? viewerData.identityId : typeof viewerData?.id === \'string\' ? viewerData.id : null)')
     expect(page).toContain('viewerUserId !== (profile.identityId || profile.id)')
     expect(page).toContain('viewerUserId !== (profile.identityId || profile.id)')
@@ -38,7 +38,7 @@ describe('user profile page', () => {
   it('uses the existing authenticated logout API and returns to the public homepage', () => {
     const page = read('src/app/(twitter-clone)/me/profile/page.tsx')
 
-    expect(page).toContain("fetchJson('/api/v1/auth/logout'")
+    expect(page).toContain("fetchJson('https://sso.luckread.com/v1/auth/logout'")
     expect(page).toContain("method: 'POST'")
     expect(page).toContain("credentials: 'include'")
     expect(page).toContain("response.status !== 401")
@@ -66,7 +66,7 @@ describe('user profile page', () => {
 describe('password change page', () => {
   it('uses the versioned password-change API and existing session lifecycle', () => {
     const page = read('src/app/(twitter-clone)/me/password/page.tsx')
-    expect(page).toContain("fetchJson<{ error?: { message?: string } }>('/api/v1/auth/password/change'")
+    expect(page).toContain("fetchJson<{ error?: { message?: string } }>('https://sso.luckread.com/v1/auth/password/change'")
     expect(page).toContain("method: 'POST'")
     expect(page).toContain("'Idempotency-Key'")
     expect(page).toContain('crypto.randomUUID()')

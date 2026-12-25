@@ -6,7 +6,6 @@ vi.mock('@opennextjs/cloudflare', () => ({
 
 import { getCloudflareContext } from '@opennextjs/cloudflare'
 import {
-  enforceAuthRateLimit,
   enforcePublicReadRateLimit,
   enforceW01WriteRateLimit,
   enforceW01WriteAccountRateLimit,
@@ -23,63 +22,6 @@ afterEach(() => {
 })
 
 describe('traffic limits', () => {
-  it('checks the auth origin breaker before the actor limiter', async () => {
-    const calls: string[] = []
-    const globalLimiter = { limit: vi.fn(async ({ key }: { key: string }) => { calls.push(key); return { success: true } }) }
-    const actorLimiter = { limit: vi.fn(async ({ key }: { key: string }) => { calls.push(key); return { success: true } }) }
-    contextMock.mockResolvedValue({
-      env: {
-        AUTH_ORIGIN_GLOBAL_LIMITER: globalLimiter,
-        AUTH_LOGIN_LIMITER: actorLimiter,
-      },
-    } as never)
-
-    await expect(
-      enforceAuthRateLimit(
-        new Request('https://luckread.com/auth/login'),
-        'AUTH_LOGIN_LIMITER',
-        ['ip:127.0.0.1'],
-      ),
-    ).resolves.toBeUndefined()
-
-    expect(calls).toEqual(['AUTH_LOGIN_LIMITER:origin', 'AUTH_LOGIN_LIMITER:ip:127.0.0.1'])
-  })
-
-  it('fails closed when the actor limiter binding is absent', async () => {
-    contextMock.mockResolvedValue({ env: { AUTH_ORIGIN_GLOBAL_LIMITER: { limit: vi.fn(async () => ({ success: true })) } } } as never)
-    await expect(
-      enforceAuthRateLimit(new Request('https://luckread.com/auth/login'), 'AUTH_LOGIN_LIMITER', ['ip:127.0.0.1']),
-    ).rejects.toThrow('RATE_LIMIT_BINDING_UNAVAILABLE:AUTH_LOGIN_LIMITER')
-  })
-
-  it('fails closed when the auth limiter Cloudflare context is unavailable', async () => {
-    contextMock.mockRejectedValue(new Error('Cloudflare context unavailable'))
-
-    await expect(
-      enforceAuthRateLimit(
-        new Request('https://luckread.com/auth/login'),
-        'AUTH_LOGIN_LIMITER',
-        ['ip:127.0.0.1'],
-      ),
-    ).rejects.toThrow('RATE_LIMIT_CONTEXT_UNAVAILABLE:AUTH_LOGIN_LIMITER')
-  })
-
-  it('rejects auth traffic when the origin breaker is exhausted', async () => {
-    const globalLimiter = { limit: vi.fn(async () => ({ success: false })) }
-    const actorLimiter = { limit: vi.fn(async () => ({ success: true })) }
-    contextMock.mockResolvedValue({
-      env: {
-        AUTH_ORIGIN_GLOBAL_LIMITER: globalLimiter,
-        AUTH_LOGIN_LIMITER: actorLimiter,
-      },
-    } as never)
-
-    await expect(
-      enforceAuthRateLimit(new Request('https://luckread.com/auth/login'), 'AUTH_LOGIN_LIMITER', ['ip:127.0.0.1']),
-    ).rejects.toBeInstanceOf(TrafficLimitError)
-    expect(actorLimiter.limit).not.toHaveBeenCalled()
-  })
-
   it('checks public-read origin and IP limits', async () => {
     const calls: string[] = []
     const globalLimiter = { limit: vi.fn(async ({ key }: { key: string }) => { calls.push(key); return { success: true } }) }

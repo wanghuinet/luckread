@@ -55,6 +55,8 @@ export function registerUnauthorizedSessionHandler(handler: UnauthorizedSessionH
 }
 
 export type ApiRequestOptions = RequestInit & {
+  /** Route this identity operation to the fixed W02 SSO authority. */
+  identityAuthority?: boolean;
   /** Called with native multipart upload progress; uses the shared auth/idempotency boundary. */
   onUploadProgress?: (progress: ApiUploadProgress) => void;
   /** Set false only where the API contract does not use idempotency keys. */
@@ -493,6 +495,7 @@ export async function apiRequest<T>(
     persistSessionCredential = true,
     expectedAccountId,
     timeoutMs = 30_000,
+    identityAuthority = false,
     headers: inputHeaders,
     ...init
   } = options;
@@ -525,6 +528,7 @@ export async function apiRequest<T>(
 
   const normalizedPath = path.startsWith('/') ? path : '/' + path;
   const requestUrl = getApiBaseUrl() + '/v1' + normalizedPath;
+  const targetUrl = identityAuthority ? 'https://sso.luckread.com/v1' + normalizedPath : requestUrl;
   let mutationLease: PendingMutationLease | null = null;
 
   // Retry the exact same mutation with the same key after a network error,
@@ -533,7 +537,7 @@ export async function apiRequest<T>(
   if (MUTATING_METHODS.has(method) && idempotencyKey !== false) {
     const signature = mutationSignature(
       method,
-      requestUrl,
+      targetUrl,
       init.body,
       headers.get('If-Match'),
       headers.get('X-LuckRead-Upload-Fingerprint'),
@@ -584,11 +588,11 @@ export async function apiRequest<T>(
     };
     response = onUploadProgress && isFormDataBody(init.body)
       ? await xhrRequestWithUploadProgress(
-          requestUrl,
+          targetUrl,
           { ...requestInit, method, headers, body: init.body as FormData },
           onUploadProgress,
         )
-      : await fetch(requestUrl, requestInit);
+      : await fetch(targetUrl, requestInit);
   } catch (error) {
     releaseMutationKey(mutationLease, 'transient');
     // Preserve intentional cancellation so query/navigation code can distinguish

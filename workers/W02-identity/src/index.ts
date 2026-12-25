@@ -11,6 +11,12 @@ import { grantCreatorBusinessRoleWithStore, RoleAssignmentCommandError } from '.
 import { mayApproveRoleGrant } from './authz/role-grant-approval-policy.js'
 import { AccountStateTransitionError, type AccountState } from './account/account-state-transition.js'
 import { handleRegistrationOperationRequest } from './auth/registration-operation-route.js'
+import { handlePublicLoginRequest } from './auth/public-login-route.js'
+import { handlePublicSessionRequest } from './auth/public-session-route.js'
+import { handlePublicVerificationCompletion } from './auth/public-verification-route.js'
+import { handlePublicPasswordRequest } from './auth/public-password-route.js'
+import { handlePublicMfaRequest } from './auth/public-mfa-route.js'
+import { handlePublicSelfProfileRequest } from './auth/public-self-profile-route.js'
 import { enforceEmailVerificationSendBudget } from './auth/email-verification-send-budget.js'
 import { handleEmailVerificationSendBudgetGate } from './auth/email-verification-send-budget-gate.js'
 import { createVerificationEmailExceptionDiagnostic } from './auth/verification-email-exception.js'
@@ -19,17 +25,12 @@ import { runUnverifiedRegistrationLifecycleDryRun } from './auth/unverified-regi
 import { runUnverifiedRegistrationReminderDispatch } from './auth/unverified-registration-lifecycle-reminders.js'
 import { handleResendWebhookRequest } from './auth/resend-webhook.js'
 import { resolveBetterAuthPrincipal } from './auth/principal.js'
-import { handleCurrentUserSessionList } from './auth/session-list.js'
-import { handleCurrentUserSessionRevoke } from './auth/session-revoke.js'
 import { handleCurrentUserSessionLogout } from './auth/session-logout.js'
 import { handleUsernameChangeRequest, handleUsernameStateRequest } from './auth/username-change.js'
 import { normalizeMentionHandles, resolveCanonicalMentionTargets } from './auth/mention-identity.js'
 import { resolveUsernameRedirectTarget } from './auth/username-redirects.js'
 import { normalizePublicProfileUserIds, readAuthoritativeAccountState, readPublicIdentityProfile, readPublicIdentityProfileByUsername, readPublicIdentityProfiles } from './auth/public-profile.js'
 import { readSelfIdentityProfile, selfProfileEtag, updateSelfIdentityProfile } from './auth/self-profile.js'
-import { handleMfaStatusRequest } from './auth/mfa-status.js'
-import { handleMfaEnrollmentStartRequest } from './auth/mfa-enrollment-start.js'
-import { handleMfaEnrollmentConfirmRequest } from './auth/mfa-enrollment-confirm.js'
 import { verifyTargetBoundSingleApproval, L8BootstrapApprovalError } from './authz/l8-genesis-bootstrap-approval.js'
 import { L8BootstrapCommandError } from './authz/l8-genesis-bootstrap-command.js'
 import { L8BootstrapReadinessError } from './authz/l8-genesis-bootstrap-readiness.js'
@@ -54,6 +55,43 @@ const readJsonBody = async <T>(request: Request): Promise<T | null> => {
   }
 }
 
+const readBoundedJson = async (request: Request, maxBytes: number): Promise<unknown | null> => {
+  const declaredLength = request.headers.get('content-length')
+  if (declaredLength !== null) {
+    const parsedLength = Number(declaredLength)
+    if (!Number.isSafeInteger(parsedLength) || parsedLength < 0 || parsedLength > maxBytes) return null
+  }
+  if (!request.body) return null
+  const reader = request.body.getReader()
+  const chunks: Uint8Array[] = []
+  let total = 0
+  try {
+    while (true) {
+      const { done, value } = await reader.read()
+      if (done) break
+      total += value.byteLength
+      if (total > maxBytes) {
+        try { await reader.cancel() } catch {}
+        return null
+      }
+      chunks.push(value)
+    }
+  } finally {
+    reader.releaseLock()
+  }
+  const bytes = new Uint8Array(total)
+  let offset = 0
+  for (const chunk of chunks) {
+    bytes.set(chunk, offset)
+    offset += chunk.byteLength
+  }
+  try {
+    return JSON.parse(new TextDecoder('utf-8', { fatal: true }).decode(bytes))
+  } catch {
+    return null
+  }
+}
+
 const json = (body: unknown, status = 200) => new Response(JSON.stringify(body), {
   status,
   headers: {
@@ -69,8 +107,8 @@ export default {
     // This provider callback is signature-authenticated and deliberately does
     // not depend on Neon availability; Resend can retry when W02 is unavailable.
     if (url.pathname === '/webhooks/resend') {
-      if (url.hostname !== 'luckread-w02.internal') {
-        return json({ error: { code: 'FORBIDDEN', message: 'authorized W01 ingress required' } }, 403)
+      if (url.hostname !== 'luckread-w02.internal' && url.hostname !== 'sso.luckread.com') {
+        return json({ error: { code: 'FORBIDDEN', message: 'authorized W02 webhook ingress required' } }, 403)
       }
       return handleResendWebhookRequest(request, env.RESEND_WEBHOOK_SECRET)
     }
@@ -129,8 +167,7 @@ export default {
             forwardToBetterAuth,
           )
         } catch (error) {
-          // Keep an unexpected resend-path rejection observable without logging
-          // the recipient, verification URL, request body, or provider secret.
+          // Never log recipient, verification URL/token, request body or provider secret.
           console.error(JSON.stringify(createVerificationEmailExceptionDiagnostic(error)))
           return json({ error: { code: 'SERVICE_UNAVAILABLE', message: 'verification email service unavailable' } }, 503)
         }
@@ -405,33 +442,202 @@ export default {
     }
 
 
-    if (request.method === 'POST' && url.pathname === '/internal/auth/registration/execute') {
-      return handleRegistrationOperationRequest(
+    if (url.hostname === 'sso.luckread.com' && url.pathname === '/v1/users/me') {
+      return handlePublicSelfProfileRequest(new Request(request), env)
+    }
+
+    if (url.hostname === 'sso.luckread.com' && url.pathname.startsWith('/v1/auth/mfa/')) {
+      return handlePublicMfaRequest(new Request(request), env)
+    }
+
+    if (url.hostname === 'sso.luckread.com' && (
+      url.pathname === '/v1/auth/password/reset/confirm' ||
+      url.pathname === '/v1/auth/password/change'
+    )) {
+      return handlePublicPasswordRequest(new Request(request), env)
+    }
+
+    if (url.hostname === 'sso.luckread.com' && url.pathname === '/v1/auth/verification/complete') {
+      return handlePublicVerificationCompletion(new Request(request), env)
+    }
+
+    if (url.hostname === 'sso.luckread.com' && (
+      url.pathname === '/v1/auth/session' ||
+      url.pathname === '/v1/auth/principal' ||
+      url.pathname === '/v1/auth/logout' ||
+      url.pathname === '/v1/auth/sessions' ||
+      url.pathname.startsWith('/v1/auth/sessions/')
+    )) {
+      return handlePublicSessionRequest(new Request(request), env)
+    }
+
+    if (url.hostname === 'sso.luckread.com' && url.pathname === '/v1/auth/login') {
+      return handlePublicLoginRequest(new Request(request) as unknown as Request, createIdentityProvider(env))
+    }
+
+    if (url.hostname === 'sso.luckread.com' && url.pathname === '/v1/auth/verification/send') {
+      const provider = createIdentityProvider(env)
+      const origin = request.headers.get('origin')
+      const corsHeaders = (response: Response) => {
+        if (!origin) return response
+        const headers = new Headers(response.headers)
+        headers.set('access-control-allow-origin', origin)
+        headers.set('vary', 'Origin')
+        return new Response(response.body, { status: response.status, statusText: response.statusText, headers })
+      }
+      if (request.method === 'OPTIONS') {
+        if (!origin || !(await provider.isTrustedOrigin(origin))) {
+          return json({ error: { code: 'INVALID_ORIGIN', message: 'origin is not trusted' } }, 403)
+        }
+        return new Response(null, { status: 204, headers: {
+          'access-control-allow-origin': origin,
+          'access-control-allow-methods': 'POST, OPTIONS',
+          'access-control-allow-headers': 'content-type',
+          'access-control-max-age': '600',
+          'cache-control': 'no-store',
+          'vary': 'Origin',
+        } })
+      }
+      if (request.method !== 'POST') return json({ error: { code: 'METHOD_NOT_ALLOWED', message: 'method not allowed' } }, 405)
+      if (origin && !(await provider.isTrustedOrigin(origin))) {
+        return json({ error: { code: 'INVALID_ORIGIN', message: 'origin is not trusted' } }, 403)
+      }
+      const contentType = request.headers.get('content-type')?.split(';', 1)[0].trim().toLowerCase()
+      if (contentType !== 'application/json') {
+        return corsHeaders(json({ error: { code: 'UNSUPPORTED_MEDIA_TYPE', message: 'application/json is required' } }, 415))
+      }
+      const body = await readBoundedJson(request, 2048)
+      if (body === null) return corsHeaders(json({ error: { code: 'VALIDATION_FAILED', message: 'invalid verification request' } }, 422))
+      const identity = body && typeof body === 'object' && !Array.isArray(body)
+        ? (body as { identity?: unknown }).identity
+        : undefined
+      if (typeof identity !== 'string' || identity.trim().length < 3 || identity.trim().length > 254 ||
+          !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(identity.trim())) {
+        return corsHeaders(json({ error: { code: 'VALIDATION_FAILED', message: 'invalid verification request' } }, 422))
+      }
+      const upstreamHeaders = new Headers()
+      upstreamHeaders.set('content-type', 'application/json')
+      upstreamHeaders.set('origin', origin ?? 'https://sso.luckread.com')
+      for (const name of ['cf-connecting-ip', 'cf-ray', 'user-agent', 'accept-language']) {
+        const value = request.headers.get(name)
+        if (value) upstreamHeaders.set(name, value)
+      }
+      const upstreamRequest = new Request('https://luckread-w02.internal/api/auth/send-verification-email', {
+        method: 'POST',
+        headers: upstreamHeaders,
+        body: JSON.stringify({
+          email: identity.trim().toLowerCase(),
+          callbackURL: 'https://luckread.com/login?verified=1',
+        }),
+      })
+      const budgetRequest = upstreamRequest.clone() as unknown as Request
+      const forwardToBetterAuth = () => provider.handleRequest(upstreamRequest as unknown as Request)
+      const response = await handleEmailVerificationSendBudgetGate(
+        budgetRequest,
+        () => enforceEmailVerificationSendBudget(budgetRequest, env, postgres.pool),
+        forwardToBetterAuth,
+      )
+      if (response.status >= 500) return corsHeaders(json({ error: { code: 'SERVICE_UNAVAILABLE', message: 'verification email service unavailable' } }, 503))
+      if (response.status === 429) return corsHeaders(json({ error: { code: 'RATE_LIMITED', message: 'verification email request rate limited' } }, 429))
+      if (response.ok || response.status === 202) return corsHeaders(new Response(null, { status: 202, headers: { 'cache-control': 'no-store' } }))
+      return corsHeaders(json({ error: { code: 'SERVICE_UNAVAILABLE', message: 'verification email service unavailable' } }, 503))
+    }
+
+    if (url.hostname === 'sso.luckread.com' && url.pathname === '/v1/auth/password/reset/request') {
+      const provider = createIdentityProvider(env)
+      const origin = request.headers.get('origin')
+      const withCors = (response: Response) => {
+        if (!origin) return response
+        const headers = new Headers(response.headers)
+        headers.set('access-control-allow-origin', origin)
+        headers.set('vary', 'Origin')
+        return new Response(response.body, { status: response.status, statusText: response.statusText, headers })
+      }
+      if (request.method === 'OPTIONS') {
+        if (!origin || !(await provider.isTrustedOrigin(origin))) return json({ error: { code: 'INVALID_ORIGIN', message: 'origin is not trusted' } }, 403)
+        return new Response(null, { status: 204, headers: {
+          'access-control-allow-origin': origin,
+          'access-control-allow-methods': 'POST, OPTIONS',
+          'access-control-allow-headers': 'content-type',
+          'access-control-max-age': '600',
+          'cache-control': 'no-store',
+          'vary': 'Origin',
+        } })
+      }
+      if (request.method !== 'POST') return json({ error: { code: 'METHOD_NOT_ALLOWED', message: 'method not allowed' } }, 405)
+      if (origin && !(await provider.isTrustedOrigin(origin))) return json({ error: { code: 'INVALID_ORIGIN', message: 'origin is not trusted' } }, 403)
+      if (request.headers.get('content-type')?.split(';', 1)[0].trim().toLowerCase() !== 'application/json') {
+        return withCors(json({ error: { code: 'UNSUPPORTED_MEDIA_TYPE', message: 'application/json is required' } }, 415))
+      }
+      const body = await readBoundedJson(request, 2048)
+      if (body === null) return withCors(json({ error: { code: 'VALIDATION_FAILED', message: 'invalid password recovery request' } }, 422))
+      const identifier = body && typeof body === 'object' && !Array.isArray(body)
+        ? (body as { identifier?: unknown }).identifier
+        : undefined
+      if (typeof identifier !== 'string' || identifier.trim().length < 3 || identifier.trim().length > 254 ||
+          !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(identifier.trim())) {
+        return withCors(json({ error: { code: 'VALIDATION_FAILED', message: 'invalid password recovery request' } }, 422))
+      }
+      const headers = new Headers({
+        'content-type': 'application/json',
+        origin: origin ?? 'https://sso.luckread.com',
+      })
+      const clientIp = request.headers.get('cf-connecting-ip')
+      if (clientIp) headers.set('cf-connecting-ip', clientIp)
+      const upstreamRequest = new Request('https://luckread-w02.internal/api/auth/request-password-reset', {
+        method: 'POST',
+        headers,
+        body: JSON.stringify({
+          email: identifier.trim().toLowerCase(),
+          redirectTo: 'https://luckread.com/reset-password',
+        }),
+      })
+      try {
+        const upstream = await provider.handleRequest(upstreamRequest)
+        if (upstream.status === 429) return withCors(json({ error: { code: 'RATE_LIMITED', message: 'password recovery request rate limited' } }, 429))
+        if (upstream.status >= 500) return withCors(json({ error: { code: 'SERVICE_UNAVAILABLE', message: 'password recovery service unavailable' } }, 503))
+        if (!upstream.ok) return withCors(json({ error: { code: 'SERVICE_UNAVAILABLE', message: 'password recovery service unavailable' } }, 503))
+        // Normalize all accepted responses to the same body/status so account existence is not disclosed.
+        return withCors(new Response(null, { status: 202, headers: { 'cache-control': 'no-store' } }))
+      } catch {
+        return withCors(json({ error: { code: 'SERVICE_UNAVAILABLE', message: 'password recovery service unavailable' } }, 503))
+      }
+    }
+
+    if (url.hostname === 'sso.luckread.com' && url.pathname === '/v1/auth/register') {
+      const provider = createIdentityProvider(env)
+      const origin = request.headers.get('origin')
+      if (request.method === 'OPTIONS') {
+        if (!origin || !(await provider.isTrustedOrigin(origin))) {
+          return json({ error: { code: 'INVALID_ORIGIN', message: 'origin is not trusted' } }, 403)
+        }
+        return new Response(null, {
+          status: 204,
+          headers: {
+            'access-control-allow-origin': origin,
+            'access-control-allow-methods': 'POST, OPTIONS',
+            'access-control-allow-headers': 'content-type, idempotency-key, x-captcha-response',
+            'access-control-max-age': '600',
+            'cache-control': 'no-store',
+            'vary': 'Origin',
+          },
+        })
+      }
+      if (request.method !== 'POST') return json({ error: { code: 'METHOD_NOT_ALLOWED', message: 'method not allowed' } }, 405)
+      if (origin && !(await provider.isTrustedOrigin(origin))) {
+        return json({ error: { code: 'INVALID_ORIGIN', message: 'origin is not trusted' } }, 403)
+      }
+      const response = await handleRegistrationOperationRequest(
         request,
         env,
         postgres,
-        (authRequest) => createIdentityProvider(env).handleRequest(authRequest),
+        (authRequest) => provider.handleRequest(authRequest),
       )
-    }
-
-    if (request.method === 'POST' && url.pathname === '/internal/auth/mfa/enrollment/start') {
-      return handleMfaEnrollmentStartRequest(env, request, {
-        store: postgres.mfaEnrollmentStartStore,
-        auth: createIdentityProvider(env),
-      })
-    }
-
-    if (request.method === 'POST' && url.pathname === '/internal/auth/mfa/enrollment/confirm') {
-      return handleMfaEnrollmentConfirmRequest(env, request, {
-        store: postgres.mfaEnrollmentConfirmStore,
-        receiptStore: postgres.mfaAuditOperationReceiptStore,
-        statusStore: postgres.mfaStatusStore,
-        auth: createIdentityProvider(env),
-      })
-    }
-
-    if (request.method === 'POST' && url.pathname === '/internal/auth/mfa/status') {
-      return handleMfaStatusRequest(env, request, { store: postgres.mfaStatusStore })
+      if (!origin) return response
+      const headers = new Headers(response.headers)
+      headers.set('access-control-allow-origin', origin)
+      headers.set('vary', 'Origin')
+      return new Response(response.body, { status: response.status, statusText: response.statusText, headers })
     }
 
     if (url.pathname === '/internal/auth/username/state' && request.method === 'GET') {
@@ -440,14 +646,6 @@ export default {
 
     if (url.pathname === '/internal/auth/username/change' && request.method === 'POST') {
       return handleUsernameChangeRequest(env, request, new Date(), postgres.usernameChangeStore)
-    }
-
-    if (request.method === 'POST' && url.pathname === '/internal/auth/session/list') {
-      return handleCurrentUserSessionList(env, request, { store: postgres.sessionListStore })
-    }
-
-    if (request.method === 'POST' && url.pathname === '/internal/auth/session/revoke-by-id') {
-      return handleCurrentUserSessionRevoke(env, request, { store: postgres.sessionRevocationStore })
     }
 
     if (request.method === 'POST' && url.pathname === '/internal/auth/session/logout') {

@@ -21,7 +21,7 @@ export default function TwitterCloneSidebarProfile({ locale }: { locale: PublicL
 
   useEffect(() => {
     let cancelled = false
-    void fetchJson<CurrentProfile>('/api/v1/users/me', {
+    void fetchJson<CurrentProfile>('https://sso.luckread.com/v1/users/me', {
       credentials: 'include',
       cache: 'no-store',
       headers: { accept: 'application/json' },

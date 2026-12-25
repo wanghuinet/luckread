@@ -56,7 +56,8 @@ function isCanonicalApiRequest(input: RequestInfo | URL): boolean {
       ? input.href
       : input.url
   try {
-    return new URL(raw, typeof window === 'undefined' ? 'https://luckread.com' : window.location.origin).hostname === CANONICAL_API_HOST
+    const hostname = new URL(raw, typeof window === 'undefined' ? 'https://luckread.com' : window.location.origin).hostname
+    return hostname === CANONICAL_API_HOST || hostname === 'sso.luckread.com'
   } catch {
     return false
   }

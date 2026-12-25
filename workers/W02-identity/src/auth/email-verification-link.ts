@@ -1,6 +1,7 @@
 const BETTER_AUTH_VERIFICATION_PATH = '/api/auth/verify-email'
-const VERSIONED_VERIFICATION_PATH = '/api/v1/auth/verification/complete'
+const VERSIONED_VERIFICATION_PATH = '/v1/auth/verification/complete'
 const PUBLIC_ORIGIN = 'https://luckread.com'
+const IDENTITY_ORIGIN = 'https://sso.luckread.com'
 
 /**
  * Better Auth's internal verify-email endpoint is not publicly exposed by W01.
@@ -23,7 +24,7 @@ export function buildEmailVerificationCompletionUrl(betterAuthUrl: string): stri
       !/^[A-Za-z0-9._~-]+$/.test(token)) {
     throw new Error('EMAIL_VERIFICATION_TOKEN_INVALID')
   }
-  const completion = new URL(VERSIONED_VERIFICATION_PATH, PUBLIC_ORIGIN)
+  const completion = new URL(VERSIONED_VERIFICATION_PATH, IDENTITY_ORIGIN)
   completion.searchParams.set('token', token)
   return completion.toString()
 }

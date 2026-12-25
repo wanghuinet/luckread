@@ -450,7 +450,7 @@ try {
   )
   assert.equal(Number(sessionRows.rows[0]?.count), 1, 'sign-in must persist exactly one session')
 
-  // Exercise the private W01 -> W02 MFA status handler with a PostgreSQL
+  // Exercise the W02-owned MFA status handler with a PostgreSQL
   // read store and a real Better Auth PostgreSQL session. The response is
   // restricted to the public status DTO and does not touch D1.
   const mfaStatusEnv = {} as Parameters<typeof handleMfaStatusRequest>[0]
@@ -460,7 +460,7 @@ try {
       method: 'POST',
       headers: {
         cookie: cookieHeader,
-        'X-LuckRead-Caller': 'W01',
+        'X-LuckRead-Caller': 'W02-PUBLIC',
         'X-LuckRead-Transport-Version': '1.0',
       },
     },
@@ -765,7 +765,7 @@ try {
   )
   assert.equal(Number(afterSignOut.rows[0]?.count), 0)
 
-  // Exercise the actual W01 -> W02 MFA enrollment-start HTTP handler against
+  // Exercise the W02-owned MFA enrollment-start handler against
   // Better Auth's native PostgreSQL adapter. This happens after the logout
   // assertion so the factor lifecycle cannot interfere with AUTH-010 evidence.
   const enrollmentSignIn = await withTimeout('mfa-enrollment-start-sign-in', () =>
@@ -797,7 +797,7 @@ try {
         cookie: enrollmentCookieHeader,
         origin: 'https://luckread.com',
         'content-type': 'application/json',
-        'X-LuckRead-Caller': 'W01',
+        'X-LuckRead-Caller': 'W02-PUBLIC',
         'X-LuckRead-Transport-Version': '1.0',
         'Idempotency-Key': 'mfa-enrollment-start-' + nonce,
         'X-LuckRead-Correlation-Id': 'mfa-enrollment-trace-' + nonce,
@@ -933,7 +933,7 @@ try {
         cookie: cookieHeader,
         origin: 'https://luckread.com',
         'content-type': 'application/json',
-        'X-LuckRead-Caller': 'W01',
+        'X-LuckRead-Caller': 'W02-PUBLIC',
         'X-LuckRead-Transport-Version': '1.0',
         'Idempotency-Key': confirmKey,
         'X-LuckRead-Correlation-Id': 'mfa-enrollment-confirm-trace-' + nonce,
@@ -1273,9 +1273,9 @@ try {
       assert.deepEqual(mail.to, [workerEntryEmail])
       assert.equal(mail.from, 'LuckRead PostgreSQL Rehearsal <no-reply@example.test>')
       const match = (mail.text ?? '').match(
-        /https:\/\/luckread\.com\/api\/v1\/auth\/verification\/complete\?token=[A-Za-z0-9._~-]+/,
+        /https:\/\/sso\.luckread\.com\/v1\/auth\/verification\/complete\?token=[A-Za-z0-9._~-]+/,
       )
-      assert.ok(match?.[0], 'W02 must send the versioned W01 email verification completion URL')
+      assert.ok(match?.[0], 'W02 must send the canonical W02 SSO email verification completion URL')
       capturedVerificationUrl = match[0]
       return new Response(JSON.stringify({ id: 're_w02_pg18_' + nonce }), {
         status: 200,
@@ -1284,19 +1284,16 @@ try {
     }) as typeof fetch
 
     verificationSendResponse = await w02Worker.fetch(
-      new Request('https://luckread.com/api/auth/send-verification-email', {
+      new Request('https://sso.luckread.com/v1/auth/verification/send', {
         method: 'POST',
         headers: {
           origin: 'https://luckread.com',
           'content-type': 'application/json',
           'cf-connecting-ip': '203.0.113.42',
-          'X-LuckRead-Caller': 'W01',
-          'X-LuckRead-Transport-Version': '1.0',
           'X-LuckRead-Correlation-Id': 'w02-worker-verification-' + nonce,
         },
         body: JSON.stringify({
-          email: workerEntryEmail,
-          callbackURL: 'https://luckread.com/login?verified=1',
+          identity: workerEntryEmail,
         }),
       }),
       workerEnv,
@@ -1310,10 +1307,11 @@ try {
   workerEntryEmailDeliveryAccepted = true
 
   const versionedVerificationLink = new URL(capturedVerificationUrl!)
-  assert.equal(versionedVerificationLink.pathname, '/api/v1/auth/verification/complete')
+  assert.equal(versionedVerificationLink.origin, 'https://sso.luckread.com')
+  assert.equal(versionedVerificationLink.pathname, '/v1/auth/verification/complete')
   const verificationToken = versionedVerificationLink.searchParams.get('token')
   assert.ok(verificationToken)
-  const w02VerificationUrl = new URL('/api/auth/verify-email', 'https://luckread-w02.internal')
+  const w02VerificationUrl = new URL('/v1/auth/verification/complete', 'https://sso.luckread.com')
   w02VerificationUrl.searchParams.set('token', verificationToken)
   w02VerificationUrl.searchParams.set('callbackURL', 'https://luckread.com/login?verified=1')
   const verificationResponse = await withTimeout('worker-entry-email-verification', () =>
@@ -1322,8 +1320,6 @@ try {
         method: 'GET',
         headers: {
           origin: 'https://luckread.com',
-          'X-LuckRead-Caller': 'W01',
-          'X-LuckRead-Transport-Version': '1.0',
           'X-LuckRead-Correlation-Id': 'w02-worker-verify-' + nonce,
         },
       }),
@@ -1364,21 +1360,18 @@ try {
 
   const postWorkerSignIn = (passwordValue: string, challengeToken?: string, clientIp = '203.0.113.42') =>
     w02Worker.fetch(
-      new Request('https://luckread.com/api/auth/sign-in/email', {
+      new Request('https://sso.luckread.com/v1/auth/login', {
         method: 'POST',
         headers: {
           origin: 'https://luckread.com',
           'content-type': 'application/json',
           'cf-connecting-ip': clientIp,
-          'X-LuckRead-Caller': 'W01',
-          'X-LuckRead-Transport-Version': '1.0',
           'X-LuckRead-Correlation-Id': 'w02-worker-sign-in-' + nonce,
           ...(challengeToken ? { 'x-captcha-response': challengeToken } : {}),
         },
         body: JSON.stringify({
-          email: workerEntryEmail,
-          password: passwordValue,
-          rememberMe: true,
+          identity: workerEntryEmail,
+          credential: passwordValue,
         }),
       }),
       workerEnv,
@@ -1487,7 +1480,7 @@ try {
   assert.ok(workerCookieHeader.length > 0)
 
   const workerSessionResponse = await w02Worker.fetch(
-    new Request('https://luckread.com/api/auth/get-session', {
+    new Request('https://sso.luckread.com/v1/auth/session', {
       method: 'GET',
       headers: {
         origin: 'https://luckread.com',
@@ -1509,35 +1502,24 @@ try {
   const workerSessionId = String(workerSession?.id)
 
   const workerPrincipalResponse = await w02Worker.fetch(
-    new Request('https://luckread-w02.internal/internal/auth/principal', {
-      method: 'POST',
+    new Request('https://sso.luckread.com/v1/auth/principal', {
+      method: 'GET',
       headers: {
         origin: 'https://luckread.com',
         cookie: workerCookieHeader,
-        'X-LuckRead-Caller': 'W01',
-        'X-LuckRead-Transport-Version': '1.0',
         'X-LuckRead-Correlation-Id': 'w02-worker-principal-' + nonce,
       },
     }),
     workerEnv,
   )
   assert.equal(workerPrincipalResponse.status, 200)
-  const workerPrincipal = await workerPrincipalResponse.json() as {
-    active: boolean
-    userId: string
-    email: string
-    sessionId: string
-    accountState: string
-    accountStateVersion: number
-    layer: string
+  const workerPrincipalPayload = await workerPrincipalResponse.json() as {
+    data?: { active?: boolean; userId?: string; accountState?: string }
   }
-  assert.equal(workerPrincipal.active, true)
-  assert.equal(workerPrincipal.userId, workerEntryUserId)
-  assert.equal(workerPrincipal.email, workerEntryEmail)
-  assert.equal(workerPrincipal.sessionId, workerSessionId)
-  assert.equal(workerPrincipal.accountState, 'ACTIVE')
-  assert.equal(workerPrincipal.accountStateVersion, 2)
-  assert.equal(workerPrincipal.layer, 'L2')
+  const workerPrincipal = workerPrincipalPayload.data
+  assert.equal(workerPrincipal?.active, true)
+  assert.equal(workerPrincipal?.userId, workerEntryUserId)
+  assert.equal(workerPrincipal?.accountState, 'ACTIVE')
 
   const workerSessionRows = await workerRuntimePool.query(
     'SELECT COUNT(*)::integer AS count FROM "session" WHERE user_id = $1',

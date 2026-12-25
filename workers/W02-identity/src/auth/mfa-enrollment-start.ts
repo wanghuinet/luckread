@@ -35,7 +35,7 @@ export async function handleMfaEnrollmentStartRequest(
   dependencies: MfaEnrollmentStartHandlerDependencies = {},
 ): Promise<Response> {
   if (
-    request.headers.get('X-LuckRead-Caller') !== 'W01' ||
+    request.headers.get('X-LuckRead-Caller') !== 'W02-PUBLIC' ||
     request.headers.get('X-LuckRead-Transport-Version') !== '1.0'
   ) {
     return json({ error: { code: 'FORBIDDEN', message: 'authorized W01 service boundary required' } }, 403)

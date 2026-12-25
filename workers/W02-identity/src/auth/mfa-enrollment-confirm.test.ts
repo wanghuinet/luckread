@@ -45,7 +45,7 @@ const makeRequest = (
     'content-type': 'application/json',
     ...(key ? { 'Idempotency-Key': key } : {}),
     ...(w01 ? {
-      'X-LuckRead-Caller': 'W01',
+      'X-LuckRead-Caller': 'W02-PUBLIC',
       'X-LuckRead-Transport-Version': '1.0',
     } : {}),
   },

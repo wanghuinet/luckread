@@ -56,7 +56,7 @@ export function MembershipGiftsClient() {
     setError('')
     try {
       const auth = await fetchJson<{ data?: { active?: boolean; userId?: string } }>(
-        '/api/v1/auth/principal', { credentials: 'include', cache: 'no-store' },
+        'https://sso.luckread.com/v1/auth/principal', { credentials: 'include', cache: 'no-store' },
       )
       if (auth.response.status === 401) {
         router.push('/login?returnTo=' + encodeURIComponent('/membership-gifts'))
@@ -82,7 +82,7 @@ export function MembershipGiftsClient() {
         throw new Error(getApiErrorMessage(result.data, '赠礼列表读取失败。'))
       }
       const after = await fetchJson<{ data?: { active?: boolean; userId?: string } }>(
-        '/api/v1/auth/principal', { credentials: 'include', cache: 'no-store' },
+        'https://sso.luckread.com/v1/auth/principal', { credentials: 'include', cache: 'no-store' },
       )
       if (after.data?.data?.userId !== userId || after.data?.data?.active !== true) {
         setItems([])
@@ -111,7 +111,7 @@ export function MembershipGiftsClient() {
     setBusy(true); setError(''); setMessage('')
     try {
       const before = await fetchJson<{ data?: { active?: boolean; userId?: string } }>(
-        '/api/v1/auth/principal', { credentials: 'include', cache: 'no-store' },
+        'https://sso.luckread.com/v1/auth/principal', { credentials: 'include', cache: 'no-store' },
       )
       if (before.data?.data?.active !== true || before.data?.data?.userId !== principalId) {
         setItems([]); setPrincipalId(null)

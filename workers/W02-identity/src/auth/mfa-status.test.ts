@@ -19,7 +19,7 @@ const internalRequest = (includeW01Marker = true) => new Request(
     headers: {
       cookie: 'better-auth.session_token=opaque-session',
       ...(includeW01Marker ? {
-        'X-LuckRead-Caller': 'W01',
+        'X-LuckRead-Caller': 'W02-PUBLIC',
         'X-LuckRead-Transport-Version': '1.0',
       } : {}),
     },

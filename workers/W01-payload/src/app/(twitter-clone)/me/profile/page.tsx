@@ -89,7 +89,7 @@ export default function ProfilePage() {
 
     async function load() {
       try {
-        const { response, data } = await fetchJson<Profile & { error?: { message?: string } }>('/api/v1/users/me', {
+        const { response, data } = await fetchJson<Profile & { error?: { message?: string } }>('https://sso.luckread.com/v1/users/me', {
           credentials: 'include',
           headers: { accept: 'application/json' },
         })
@@ -142,7 +142,7 @@ export default function ProfilePage() {
     setLoggingOut(true)
     setError('')
     try {
-      const { response } = await fetchJson('/api/v1/auth/logout', {
+      const { response } = await fetchJson('https://sso.luckread.com/v1/auth/logout', {
         method: 'POST',
         credentials: 'include',
         cache: 'no-store',
@@ -229,7 +229,7 @@ export default function ProfilePage() {
       setProfile((current) => current ? { ...current, username: savedUsername } : current)
       // The profile ETag includes username. Refresh only the ETag while preserving
       // any unsaved edits in the other profile fields.
-      const refreshed = await fetchJson<Profile>('/api/v1/users/me', {
+      const refreshed = await fetchJson<Profile>('https://sso.luckread.com/v1/users/me', {
         credentials: 'include', cache: 'no-store', headers: { accept: 'application/json' },
       })
       if (refreshed.response.ok && refreshed.data?.id) setEtag(refreshed.response.headers.get('ETag') ?? etag)
@@ -254,7 +254,7 @@ export default function ProfilePage() {
     )
 
     try {
-      const { response, data } = await fetchJson<Profile & { error?: { message?: string } }>('/api/v1/users/me', {
+      const { response, data } = await fetchJson<Profile & { error?: { message?: string } }>('https://sso.luckread.com/v1/users/me', {
         method: 'PATCH',
         credentials: 'include',
         headers: {

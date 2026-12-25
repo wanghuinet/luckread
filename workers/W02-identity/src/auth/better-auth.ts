@@ -16,7 +16,7 @@ import { matchTotpTimeStep } from './totp-replay-guard.js'
 import type { MfaFactorStateStore } from './mfa-factor-state-store.js'
 import { isUnexpiredMfaChallengeRecord } from './mfa-challenge-verification.js'
 import { deriveMfaAuditEventIdForIdempotencyKey } from './mfa-audit-events.js'
-import { sendResendEmail } from './resend-email.js'
+import { deriveAuthEmailIdempotencyKey, sendResendEmail } from './resend-email.js'
 import { buildPasswordResetPageUrl } from './password-reset-link.js'
 import { buildEmailVerificationCompletionUrl } from './email-verification-link.js'
 import type { MfaAuditReceiptEvent } from './mfa-audit-receipts.js'
@@ -76,6 +76,7 @@ async function sendVerificationEmail(
   await sendResendEmail(env, {
     purpose: 'email_verification',
     to: input.user.email,
+    idempotencyKey: await deriveAuthEmailIdempotencyKey('email_verification', input.user.email, input.url),
     subject: 'Verify your LuckRead email',
     text: 'Verify your LuckRead email by opening this link: ' + completionUrl,
     html: '<p>Welcome to LuckRead.</p><p>Verify your email address to activate your account:</p><p><a href="' + safeUrl + '">Verify email address</a></p>',
@@ -93,6 +94,7 @@ async function sendPasswordResetEmail(
   await sendResendEmail(env, {
     purpose: 'password_reset',
     to: input.user.email,
+    idempotencyKey: await deriveAuthEmailIdempotencyKey('password_reset', input.user.email, input.url),
     subject: 'Reset your LuckRead password',
     text: 'Reset your LuckRead password by opening this link: ' + resetPageUrl,
     html: '<p>We received a request to reset your password.</p><p>If you requested this, use the link below to choose a new password:</p><p><a href="' + safeUrl + '">Reset password</a></p><p>If you did not request this, you can ignore this email.</p>',

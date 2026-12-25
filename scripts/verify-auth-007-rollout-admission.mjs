@@ -183,7 +183,6 @@ const mfaAuditOutboxPostgresPath = 'workers/W02-identity/src/neon/mfa-audit-publ
 const replayGuardPath = 'workers/W02-identity/src/neon/mfa-factor-state-postgres.ts'
 const policyPath = 'contracts/api/auth-operation-policy.v1.json'
 const rawAuthProxyRoutePath = 'workers/W01-payload/src/app/api/auth/[...segments]/route.ts'
-const rawAuthProxyTestPath = 'workers/W01-payload/tests/int/auth-raw-better-auth-proxy.int.spec.ts'
 
 for (const file of [
   mfaMigrationPath,
@@ -202,7 +201,6 @@ for (const file of [
   replayGuardPath,
   mfaReceiptPostgresStorePath,
   mfaAuditOutboxPostgresPath,
-  rawAuthProxyRoutePath,
   'workers/W02-identity/src/auth/mfa-challenge-verification.ts',
   'workers/W02-identity/src/auth/mfa-challenge-verification.test.ts',
   policyPath,
@@ -249,18 +247,9 @@ if (blockers.length === 0) {
   const standaloneW01Workflow = read('.github/workflows/w01-payload-app-deploy.yml')
   const readOnlyPreflightWorkflow = read('.github/workflows/auth-mfa-rollout-preflight.yml')
   const w06DeployWorkflow = read('.github/workflows/w06-deploy.yml')
-  const rawAuthProxySource = read(rawAuthProxyRoutePath).replace(/\s+/g, ' ')
-  const rawAuthProxyTest = exists(rawAuthProxyTestPath) ? read(rawAuthProxyTestPath) : ''
-  // Static-only PR checks can run before the separate W01 route-hardening PR is
-  // merged. Any real rollout/preflight must prove the native catch-all is closed
-  // by default and has negative tests that prove W02 is never invoked.
-  const w01RawAuthProxyClosedByDefault = staticOnly || (
-    /const publicBetterAuthEndpointMethods: ReadonlyMap<string, ReadonlySet<string>> = new Map\(\)/.test(rawAuthProxySource) &&
-    /if \(!allowedMethods\?\.has\(request\.method\)\)/.test(rawAuthProxySource) &&
-    /fails closed for raw endpoint/.test(rawAuthProxyTest) &&
-    rawAuthProxyTest.includes('two-factor/verify-totp') &&
-    /mocks\.w02Fetch\)\.not\.toHaveBeenCalled\(\)/.test(rawAuthProxyTest)
-  )
+  // The W01 generic Better Auth proxy is retired, not merely deny-listed.
+  // Static PR validation can proceed while production hostname cutover remains separately gated.
+  const w01RawAuthProxyClosedByDefault = staticOnly || !exists(rawAuthProxyRoutePath)
   const protectedRefCallSitesConfigured = protectedRefWorkflowPaths.every((file) =>
     /GITHUB_REF_PROTECTED:\s*\$\{\{\s*github\.ref_protected\s*\}\}/.test(read(file))
   )
@@ -302,12 +291,12 @@ if (blockers.length === 0) {
   const receiptStatusConstraintPresent =
     /CHECK\s*\(\s*status\s+IN\s*\(\s*'STARTED'\s*,\s*'READY'\s*,\s*'EMITTED'\s*,\s*'RESOLVED'\s*,\s*'UNKNOWN'\s*\)\s*\)/.test(mfaAuditReceiptMigration)
   const operations = [
-    { id: 'authMfaStatus', route: 'workers/W01-payload/src/app/api/v1/auth/mfa/route.ts', test: 'workers/W01-payload/tests/int/mfa-status-route.int.spec.ts' },
-    { id: 'authMfaEnrollmentStart', route: 'workers/W01-payload/src/app/api/v1/auth/mfa/enrollment/route.ts', test: 'workers/W01-payload/tests/int/mfa-enrollment-start-route.int.spec.ts' },
-    { id: 'authMfaEnrollmentConfirm', route: 'workers/W01-payload/src/app/api/v1/auth/mfa/enrollment/confirm/route.ts', test: 'workers/W01-payload/tests/int/mfa-enrollment-confirm-route.int.spec.ts' },
-    { id: 'authMfaChallengeVerify', route: 'workers/W01-payload/src/app/api/v1/auth/mfa/challenge/verify/route.ts', test: 'workers/W01-payload/tests/int/mfa-challenge-verify-route.int.spec.ts' },
-    { id: 'authMfaDisable', route: 'workers/W01-payload/src/app/api/v1/auth/mfa/disable/route.ts', test: 'workers/W01-payload/tests/int/mfa-factor-management-route.int.spec.ts' },
-    { id: 'authMfaRecoveryCodesRotate', route: 'workers/W01-payload/src/app/api/v1/auth/mfa/recovery-codes/rotate/route.ts', test: 'workers/W01-payload/tests/int/mfa-factor-management-route.int.spec.ts' },
+    { id: 'authMfaStatus', route: 'workers/W02-identity/src/auth/public-mfa-route.ts', test: 'workers/W02-identity/src/auth/public-mfa-route.test.ts' },
+    { id: 'authMfaEnrollmentStart', route: 'workers/W02-identity/src/auth/public-mfa-route.ts', test: 'workers/W02-identity/src/auth/public-mfa-route.test.ts' },
+    { id: 'authMfaEnrollmentConfirm', route: 'workers/W02-identity/src/auth/public-mfa-route.ts', test: 'workers/W02-identity/src/auth/public-mfa-route.test.ts' },
+    { id: 'authMfaChallengeVerify', route: 'workers/W02-identity/src/auth/public-mfa-route.ts', test: 'workers/W02-identity/src/auth/public-mfa-route.test.ts' },
+    { id: 'authMfaDisable', route: 'workers/W02-identity/src/auth/public-mfa-route.ts', test: 'workers/W02-identity/src/auth/public-mfa-route.test.ts' },
+    { id: 'authMfaRecoveryCodesRotate', route: 'workers/W02-identity/src/auth/public-mfa-route.ts', test: 'workers/W02-identity/src/auth/public-mfa-route.test.ts' },
   ]
   const policyIds = new Set((policy.operations ?? []).map((operation) => operation.operationId))
   const canonicalOperationIds = new Set((apiContract.operations ?? []).map((operation) => operation.operationId))

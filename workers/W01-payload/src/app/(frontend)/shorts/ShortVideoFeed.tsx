@@ -179,7 +179,7 @@ export default function ShortVideoFeed() {
 
     void (async () => {
       try {
-        const { data } = await fetchJson<{ id?: string }>('/api/v1/users/me', {
+        const { data } = await fetchJson<{ id?: string }>('https://sso.luckread.com/v1/users/me', {
           credentials: 'include',
           headers: { accept: 'application/json' },
           cache: 'no-store',

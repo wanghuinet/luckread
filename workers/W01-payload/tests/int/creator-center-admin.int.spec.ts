@@ -38,7 +38,7 @@ describe('Creator Center admin extension', () => {
     expect(modal).toContain('quoteContentId={quoteContentId ?? undefined}')
     expect(modal).toContain('onClose={() => {')
     expect(publisher).toContain("presentation?: 'workspace' | 'tweet-modal' | 'x-workspace'")
-    expect(publisher).toContain("fetchJson<CurrentProfile>('/api/v1/users/me'")
+    expect(publisher).toContain("fetchJson<CurrentProfile>('https://sso.luckread.com/v1/users/me'")
     expect(publisher).toContain('谁可以回复？')
     expect(publisher).toContain('REPLY_AUDIENCE_OPTIONS.map((option) => (')
     expect(publisher).toContain('min-h-[42dvh]')
@@ -1041,7 +1041,7 @@ describe('Creator Center admin extension', () => {
     const loginForm = read('src/app/(frontend)/login/LoginForm.tsx')
 
     expect(registerForm).toContain('<form aria-busy={status === \'submitting\'} className="grid gap-4" onSubmit={handleSubmit} noValidate>')
-    expect(registerForm).toContain("fetchJson<RegistrationResponse | ApiError>('/api/v1/auth/register'")
+    expect(registerForm).toContain("fetchJson<RegistrationResponse | ApiError>('https://sso.luckread.com/v1/auth/register'")
     expect(registerForm).not.toContain("fetch('/auth/register'")
     expect(loginForm).toContain('<form className="grid gap-4" onSubmit={submit} aria-busy={busy} noValidate>')
     expect(loginForm).toContain('role="alert" aria-live="assertive">{error}</div>')

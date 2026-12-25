@@ -26,6 +26,26 @@ describe('client API primitives', () => {
     }
   })
 
+  it('includes browser credentials for direct W02 SSO identity calls', async () => {
+    vi.stubGlobal('window', {
+      location: {
+        hostname: 'luckread.com',
+        origin: 'https://luckread.com',
+      },
+    })
+    const fetchMock = vi.fn(async () => new Response(JSON.stringify({ ok: true }), { status: 200 }))
+    vi.stubGlobal('fetch', fetchMock)
+    try {
+      await fetchJson('https://sso.luckread.com/v1/auth/login', { method: 'POST' })
+      expect(fetchMock).toHaveBeenCalledWith('https://sso.luckread.com/v1/auth/login', {
+        method: 'POST',
+        credentials: 'include',
+      })
+    } finally {
+      vi.unstubAllGlobals()
+    }
+  })
+
   it('reads JSON responses without failing on non-JSON bodies', async () => {
     await expect(readJson(new Response(JSON.stringify({ ok: true })))).resolves.toEqual({ ok: true })
     await expect(readJson(new Response('not-json'))).resolves.toBeNull()

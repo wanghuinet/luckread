@@ -9,7 +9,7 @@ describe('login frontend', () => {
       'utf8',
     )
 
-    expect(page).toContain("fetchJson<ApiError | null>('/api/v1/auth/login'")
+    expect(page).toContain("fetchJson<ApiError | null>('https://sso.luckread.com/v1/auth/login'")
     expect(page).toContain("errorCode === 'EMAIL_NOT_VERIFIED'")
     expect(page).toContain("errorCode === 'LOGIN_CHALLENGE_REQUIRED'")
     expect(page).toContain("loginHeaders.set('x-captcha-response', challengeToken)")
@@ -26,7 +26,7 @@ describe('login frontend', () => {
     expect(challenge).toContain('aria-atomic="true"')
     expect(challenge).toContain('安全验证已完成，可以继续登录。')
     expect(challenge).toContain('安全验证已过期，请重新完成验证。')
-    expect(page).toContain("'/api/v1/auth/verification/send'")
+    expect(page).toContain("'https://sso.luckread.com/v1/auth/verification/send'")
     expect(page).toContain("get('verified') === '1'")
     expect(page).not.toContain("fetch('/auth/login'")
     expect(page).not.toContain('deviceId')

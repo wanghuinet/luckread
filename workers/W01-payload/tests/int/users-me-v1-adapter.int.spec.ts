@@ -1,43 +1,26 @@
-import { describe, expect, it } from 'vitest'
 import { readFileSync } from 'node:fs'
 import { resolve } from 'node:path'
+import { describe, expect, it } from 'vitest'
 
-const routePath = 'src/app/(payload)/api/users/me/route.ts'
-const readRoute = () => readFileSync(resolve(process.cwd(), routePath), 'utf8')
+const read = (path: string) => readFileSync(resolve(process.cwd(), path), 'utf8')
 
-describe('versioned users/me adapter', () => {
-  it('exposes the W02-backed self-profile handler under /api/v1/users/me', () => {
-    const route = readFileSync(resolve(process.cwd(), 'src/app/api/v1/users/me/route.ts'), 'utf8')
-    expect(route).toContain("export { GET, PATCH } from '../../../../(payload)/api/users/me/route'")
-    expect(route).not.toContain('getPayload(')
-    expect(route).not.toContain('validateSession(')
+describe('direct W02 self-profile API', () => {
+  it('routes H5 profile reads and optimistic-concurrency updates to W02', () => {
+    const page = read('src/app/(twitter-clone)/me/profile/page.tsx')
+    expect(page).toContain("fetchJson<Profile & { error?: { message?: string } }>('https://sso.luckread.com/v1/users/me'")
+    expect(page).toContain("method: 'PATCH'")
+    expect(page).toContain("'If-Match': etag")
+    expect(page).toContain("fetchJson<{ data?: { username?: string; canChangeAt?: string | null }; error?: { message?: string } }>('/api/v1/users/me/username'")
+    expect(page).toContain("'If-Match': usernameEtag")
   })
-})
 
-it('rejects username changes through the generic profile PATCH route', () => {
-  const route = readRoute()
-  expect(route).toContain("'USERNAME_CHANGE_ENDPOINT_REQUIRED'")
-})
-
-it('distinguishes unauthenticated profile access from W02 service failure', () => {
-  const route = readRoute()
-  expect(route).toContain('error instanceof W02AuthClientError && error.status === 401')
-  expect(route).toContain("errorResponse(503, 'SERVICE_UNAVAILABLE'")
-})
-
-it('uses canonical self-profile error envelopes and request IDs', () => {
-  const route = readRoute()
-  expect(route).toContain("errorResponse(401, 'UNAUTHENTICATED', 'Authentication required')")
-  expect(route).toContain('requestId: requestId()')
-  expect(route).toContain("'USERNAME_CHANGE_ENDPOINT_REQUIRED'")
-})
-
-it('guards profile reads and writes with their existing rate limits', () => {
-  const route = readRoute()
-  const getIndex = route.indexOf('export async function GET')
-  const getGuard = route.indexOf('await enforcePublicReadRateLimit(request)', getIndex)
-  const patchIndex = route.indexOf('export async function PATCH')
-  const patchGuard = route.indexOf('await enforceW01WriteRateLimit(request)', patchIndex)
-  expect(getGuard).toBeGreaterThan(getIndex)
-  expect(patchGuard).toBeGreaterThan(patchIndex)
+  it('returns ETags and enforces a field allowlist at the W02 public boundary', () => {
+    const route = read('../W02-identity/src/auth/public-self-profile-route.ts')
+    const profile = read('../W02-identity/src/auth/self-profile.ts')
+    expect(route).toContain("request.headers.get('If-Match')")
+    expect(route).toContain('updateSelfIdentityProfile')
+    expect(route).toContain('ETag')
+    expect(profile).toContain("Object.keys(input).some(key => !fields.includes(key as MutableField))")
+    expect(profile).toContain('PROFILE_PRECONDITION_FAILED')
+  })
 })

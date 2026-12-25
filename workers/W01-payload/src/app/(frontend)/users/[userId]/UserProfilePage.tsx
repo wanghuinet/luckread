@@ -232,7 +232,7 @@ export default function PublicProfilePage({
             cache: 'no-store',
             signal: controller.signal,
           }),
-          fetchJson<{ id?: string; identityId?: string | null }>('/api/v1/users/me', {
+          fetchJson<{ id?: string; identityId?: string | null }>('https://sso.luckread.com/v1/users/me', {
             credentials: 'include',
             headers: { accept: 'application/json' },
             cache: 'no-store',

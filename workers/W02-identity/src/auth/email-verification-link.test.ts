@@ -2,11 +2,11 @@ import { describe, expect, it } from 'vitest'
 import { buildEmailVerificationCompletionUrl } from './email-verification-link.js'
 
 describe('Better Auth email verification link adapter', () => {
-  it('rewrites the private Better Auth endpoint to the versioned W01 completion route', () => {
+  it('rewrites the private Better Auth endpoint to the canonical W02 completion route', () => {
     const url = buildEmailVerificationCompletionUrl(
       'https://luckread.com/api/auth/verify-email?token=abcdefghijklmnopqrstuvwxyz0123456789&callbackURL=https%3A%2F%2Fluckread.com%2Flogin',
     )
-    expect(url).toBe('https://luckread.com/api/v1/auth/verification/complete?token=abcdefghijklmnopqrstuvwxyz0123456789')
+    expect(url).toBe('https://sso.luckread.com/v1/auth/verification/complete?token=abcdefghijklmnopqrstuvwxyz0123456789')
     expect(url).not.toContain('/api/auth/verify-email')
   })
 

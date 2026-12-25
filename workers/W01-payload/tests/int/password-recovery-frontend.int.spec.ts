@@ -10,7 +10,7 @@ describe('password recovery frontend', () => {
     const page = read('src/app/(frontend)/forgot-password/page.tsx')
 
     expect(login).toContain('href="/forgot-password"')
-    expect(page).toContain("fetchJson<{ error?: { code?: string; message?: string } }>('/api/v1/auth/password/reset/request'")
+    expect(page).toContain("fetchJson<{ error?: { code?: string; message?: string } }>('https://sso.luckread.com/v1/auth/password/reset/request'")
     expect(page).toContain("method: 'POST'")
     expect(page).toContain('identifier')
     expect(page).toContain('如果该邮箱对应 LuckRead 账号')
@@ -22,7 +22,7 @@ describe('password recovery frontend', () => {
   it('submits password reset confirmation through the versioned recovery API', () => {
     const page = read('src/app/(frontend)/reset-password/page.tsx')
 
-    expect(page).toContain("fetchJson<{ error?: { code?: string; message?: string } }>('/api/v1/auth/password/reset/confirm'")
+    expect(page).toContain("fetchJson<{ error?: { code?: string; message?: string } }>('https://sso.luckread.com/v1/auth/password/reset/confirm'")
     expect(page).toContain("method: 'POST'")
     expect(page).toContain('recoveryToken')
     expect(page).toContain('newPassword')
@@ -37,16 +37,16 @@ describe('password recovery frontend', () => {
     expect(page).toContain("window.history.replaceState(null, '', '/reset-password')")
   })
 
-  it('rejects malformed JSON bodies safely at auth route boundaries', () => {
-    const loginRoute = read('src/app/auth/login/route.ts')
-    const requestRoute = read('src/app/auth/password/reset/request/route.ts')
-    const confirmRoute = read('src/app/auth/password/reset/confirm/route.ts')
+  it('keeps malformed JSON and oversized auth requests guarded at the W02 public boundary', () => {
+    const loginRoute = read('../W02-identity/src/auth/public-login-route.ts')
+    const passwordRoute = read('../W02-identity/src/auth/public-password-route.ts')
+    const index = read('../W02-identity/src/index.ts')
 
-    for (const source of [loginRoute, requestRoute, confirmRoute]) {
-      expect(source).toContain("if (!body || typeof body !== 'object' || Array.isArray(body))")
-    }
-    expect(loginRoute).toContain("'EMAIL_REQUIRED'")
-    expect(loginRoute).toContain("'EMAIL_INVALID'")
-    expect(loginRoute).toContain("'PASSWORD_REQUIRED'")
+    expect(loginRoute).toContain('readBoundedJson(request, 4096)')
+    expect(loginRoute).toContain('if (!isRecord(body))')
+    expect(passwordRoute).toContain('readBoundedJson')
+    expect(passwordRoute).toContain('if (!isRecord(body))')
+    expect(index).toContain('readBoundedJson(request, 2048)')
+    expect(index).toContain('invalid verification request')
   })
 })
