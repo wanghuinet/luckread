@@ -365,12 +365,12 @@ export async function handleCommerceOrderRequest(
   try {
     if (route.operation === 'create') {
       const contentType = request.headers.get('content-type') ?? '';
-      if (!/^application\\/json(?:\\s*;|$)/i.test(contentType)) {
+      if (!/^application\/json(?:\s*;|$)/i.test(contentType)) {
         return errorResponse(400, 'VALIDATION_FAILED', 'A JSON order body is required');
       }
       const declaredLengthHeader = request.headers.get('content-length');
       if (declaredLengthHeader !== null &&
-          (!/^\\d+$/.test(declaredLengthHeader) || Number(declaredLengthHeader) > MAX_ORDER_BODY_BYTES)) {
+          (!/^\d+$/.test(declaredLengthHeader) || Number(declaredLengthHeader) > MAX_ORDER_BODY_BYTES)) {
         return errorResponse(400, 'VALIDATION_FAILED', 'Order request is too large or malformed');
       }
       const parsedBody = await readBoundedJsonBody(request, MAX_ORDER_BODY_BYTES);
