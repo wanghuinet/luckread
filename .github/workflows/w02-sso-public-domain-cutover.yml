@@ -1,0 +1,112 @@
+name: W02 SSO Public Domain Cutover
+
+on:
+  workflow_dispatch:
+    inputs:
+      source_sha:
+        description: Exact source commit already contained in protected main
+        required: true
+        type: string
+      confirm:
+        description: Type CUTOVER_SSO_TO_W02 to transfer only sso.luckread.com from W01 to W02; DNS is unchanged
+        required: true
+        type: choice
+        options:
+          - CUTOVER_SSO_TO_W02
+
+permissions:
+  contents: read
+
+concurrency:
+  group: w02-sso-public-domain-cutover
+  cancel-in-progress: false
+
+jobs:
+  cutover:
+    if: ${{ github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main' && github.ref_protected == true && inputs.confirm == 'CUTOVER_SSO_TO_W02' }}
+    runs-on: ubuntu-latest
+    environment: auth-mfa-rollout
+    timeout-minutes: 10
+    steps:
+      - name: Checkout exact protected-main source
+        uses: actions/checkout@v4
+        with:
+          ref: ${{ inputs.source_sha }}
+          fetch-depth: 0
+
+      - name: Verify source provenance and exclusive W02 domain declaration
+        env:
+          SOURCE_SHA: ${{ inputs.source_sha }}
+        run: |
+          set -euo pipefail
+          test "$GITHUB_REF" = "refs/heads/main"
+          test "$GITHUB_REF_PROTECTED" = "true"
+          [[ "$SOURCE_SHA" =~ ^[0-9a-f]{40}$ ]]
+          git fetch origin main --no-tags
+          git cat-file -e "$SOURCE_SHA^{commit}"
+          git merge-base --is-ancestor "$SOURCE_SHA" origin/main
+          node --input-type=module <<'NODE'
+          import fs from 'node:fs'
+          const w01 = JSON.parse(fs.readFileSync('workers/W01-payload/wrangler.neon.jsonc', 'utf8'))
+          const w02 = JSON.parse(fs.readFileSync('workers/W02-identity/wrangler.neon.jsonc', 'utf8'))
+          const hasSso = (c) => (c.routes || []).some((r) => r.custom_domain === true && r.pattern === 'sso.luckread.com')
+          if (hasSso(w01)) throw new Error('W01 still declares sso.luckread.com; refusing production cutover')
+          if (!hasSso(w02)) throw new Error('W02 does not declare sso.luckread.com as a custom domain')
+          console.log('W01_SSO_DOMAIN=ABSENT; W02_SSO_DOMAIN=DECLARED')
+          NODE
+
+      - name: Transfer the existing Worker domain from W01 to W02
+        env:
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+        run: |
+          set -euo pipefail
+          test -n "$CLOUDFLARE_ACCOUNT_ID"
+          test -n "$CLOUDFLARE_API_TOKEN"
+          api="https://api.cloudflare.com/client/v4/accounts/$CLOUDFLARE_ACCOUNT_ID/workers/domains"
+          headers=(-H "Authorization: Bearer $CLOUDFLARE_API_TOKEN" -H "Content-Type: application/json")
+          current="$(curl --fail-with-body --silent --show-error --get "$api" --data-urlencode "hostname=sso.luckread.com" "${headers[@]}")"
+          count="$(printf '%s' "$current" | jq '[.result[] | select(.hostname == "sso.luckread.com")] | length')"
+          if [ "$count" -ne 1 ]; then
+            echo "Expected exactly one existing sso.luckread.com Worker-domain mapping; found $count"
+            exit 1
+          fi
+          service="$(printf '%s' "$current" | jq -r '.result[] | select(.hostname == "sso.luckread.com") | .service')"
+          domain_id="$(printf '%s' "$current" | jq -r '.result[] | select(.hostname == "sso.luckread.com") | .id')"
+          if [ "$service" = "luckread-w01-payload" ]; then
+            detach="$(curl --fail-with-body --silent --show-error -X DELETE "$api/$domain_id" "${headers[@]}")"
+            printf '%s' "$detach" | jq -e '.success == true' >/dev/null
+            echo "DETACHED sso.luckread.com from luckread-w01-payload"
+          elif [ "$service" = "luckread-w02" ]; then
+            echo "ALREADY_BOUND sso.luckread.com -> luckread-w02"
+          else
+            echo "Refusing to reassign sso.luckread.com from unexpected Worker: $service"
+            exit 1
+          fi
+          if [ "$service" != "luckread-w02" ]; then
+            attached="$(curl --fail-with-body --silent --show-error -X PUT "$api" "${headers[@]}" --data '{"hostname":"sso.luckread.com","service":"luckread-w02","zone_name":"luckread.com"}')"
+            printf '%s' "$attached" | jq -e '.success == true and .result.hostname == "sso.luckread.com" and .result.service == "luckread-w02"' >/dev/null
+            echo "ATTACHED sso.luckread.com -> luckread-w02"
+          fi
+          verified="$(curl --fail-with-body --silent --show-error --get "$api" --data-urlencode "hostname=sso.luckread.com" "${headers[@]}")"
+          printf '%s' "$verified" | jq -e '[.result[] | select(.hostname == "sso.luckread.com" and .service == "luckread-w02")] | length == 1' >/dev/null
+          printf '%s' "$verified" | jq '[.result[] | select(.hostname == "sso.luckread.com") | {hostname,service,zone_name,enabled}]'
+
+      - name: Verify browser CORS preflight reaches W02
+        run: |
+          set -euo pipefail
+          headers="$(mktemp)"
+          body="$(mktemp)"
+          status="$(curl --silent --show-error --max-time 20 -X OPTIONS \
+            -H 'Origin: https://luckread.com' \
+            -H 'Access-Control-Request-Method: POST' \
+            -H 'Access-Control-Request-Headers: content-type' \
+            -D "$headers" -o "$body" -w '%{http_code}' \
+            'https://sso.luckread.com/v1/auth/register')"
+          cat "$headers"
+          echo "HTTP_STATUS=$status"
+          case "$status" in 200|204) ;; *) cat "$body"; exit 1 ;; esac
+          tr -d '\r' < "$headers" | grep -i -F 'access-control-allow-origin: https://luckread.com' >/dev/null
+          tr -d '\r' < "$headers" | grep -i -F 'access-control-allow-credentials: true' >/dev/null
+          tr -d '\r' < "$headers" | grep -i -E '^access-control-allow-methods:.*POST' >/dev/null
+          echo "W02_SSO_CORS_PREFLIGHT=PASS"
