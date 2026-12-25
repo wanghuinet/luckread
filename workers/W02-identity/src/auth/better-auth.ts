@@ -586,9 +586,11 @@ export const buildLuckReadAuth = (
       },
     },
     emailVerification: {
-      // W01 commits registration and its idempotency envelope before invoking
-      // the public resend endpoint; this avoids a mail failure orphaning an
-      // identity before W01 has created its profile projection.
+      // W02 commits the identity, registration idempotency and consent before
+      // dispatching verification mail. Keep automatic sign-in disabled and
+      // route delivery through the explicit W02 budget-gated operation so a
+      // provider failure leaves a recoverable pending identity, not a partial
+      // W01 profile projection.
       sendOnSignUp: false,
       sendOnSignIn: false,
       autoSignInAfterVerification: false,
