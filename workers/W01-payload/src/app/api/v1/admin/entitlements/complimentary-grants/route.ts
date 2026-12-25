@@ -6,6 +6,7 @@ import {
   callW08Creator,
   creatorServiceUnavailable,
 } from '../../../../../../auth/w08-creator-client.js'
+import { readBoundedJson } from '../../../../../../platform/http/bounded-json.js'
 import { resolveCookieContentPrincipal } from '../../../../../../content/w03-content-client.js'
 
 const jsonError = (status: number, code: string, message: string) =>
@@ -13,41 +14,6 @@ const jsonError = (status: number, code: string, message: string) =>
     { error: { code, message, details: {} }, requestId: `req_${crypto.randomUUID()}` },
     { status, headers: { 'cache-control': 'no-store' } },
   )
-
-type BoundedBodyResult = { ok: true; value: unknown } | { ok: false; response: Response }
-
-async function readBoundedJson(request: Request, maxBytes: number): Promise<BoundedBodyResult> {
-  const declaredLength = Number(request.headers.get('content-length') ?? '0')
-  if (Number.isFinite(declaredLength) && declaredLength > maxBytes) {
-    return { ok: false, response: jsonError(400, 'VALIDATION_FAILED', 'Request body is too large') }
-  }
-  if (!request.body) return { ok: false, response: jsonError(400, 'VALIDATION_FAILED', 'A JSON body is required') }
-  const reader = request.body.getReader()
-  const chunks: Uint8Array[] = []
-  let byteLength = 0
-  try {
-    while (true) {
-      const part = await reader.read()
-      if (part.done) break
-      byteLength += part.value.byteLength
-      if (byteLength > maxBytes) {
-        await reader.cancel()
-        return { ok: false, response: jsonError(400, 'VALIDATION_FAILED', 'Request body is too large') }
-      }
-      chunks.push(part.value)
-    }
-  } catch {
-    return { ok: false, response: jsonError(400, 'VALIDATION_FAILED', 'A valid JSON body is required') }
-  }
-  const bytes = new Uint8Array(byteLength)
-  let offset = 0
-  for (const chunk of chunks) { bytes.set(chunk, offset); offset += chunk.byteLength }
-  try {
-    return { ok: true, value: JSON.parse(new TextDecoder('utf-8', { fatal: true }).decode(bytes)) as unknown }
-  } catch {
-    return { ok: false, response: jsonError(400, 'VALIDATION_FAILED', 'A valid JSON body is required') }
-  }
-}
 
 async function post(request: Request): Promise<Response> {
   const principal = await resolveCookieContentPrincipal(request)
