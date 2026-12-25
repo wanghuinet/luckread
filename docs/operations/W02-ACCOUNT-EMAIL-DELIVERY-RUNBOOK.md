@@ -99,6 +99,21 @@ The current `.github/workflows/w02-deploy.yml` is production-only and hard-check
 
 Before live email/failure drills, provision a separate W02 staging Worker and Hyperdrive connection, dedicated staging credentials, a non-production Resend API key and webhook signing secret, a staging Turnstile secret, and a separate Resend webhook destination. Do not reuse production secrets, deployment or routes. The production version metadata did not include a source commit SHA annotation; do not infer exact deployed source parity from the version number.
 
+### 6.1 W02 staging runtime origin contract
+
+The W02 runtime now treats `CLOUDFLARE_ENV=staging` as a fail-closed isolated mode. It requires all of the following non-secret Worker variables; omission or malformed values returns the generic identity-service-unavailable response before request routing:
+
+- `W02_PUBLIC_BASE_URL=https://sso.staging.luckread.com`
+- `W02_INTERNAL_BASE_URL=https://luckread-w02-staging.internal`
+- `W02_AUTH_BASE_URL=https://staging.luckread.com`
+- `W02_APP_BASE_URL=https://staging.luckread.com`
+- `W02_COOKIE_DOMAIN=.staging.luckread.com`
+- `W02_TRUSTED_ORIGINS=https://staging.luckread.com,https://sso.staging.luckread.com`
+
+These are the intended isolated hostname values, not proof that DNS, Worker routes, or service bindings exist. Staging trusted origins must remain within the staging cookie scope; canonical production origins are rejected. Verification and password-reset links are generated against the configured staging origins, never the production app/SSO hosts. The staging Worker must use its own internal service hostname, Hyperdrive, database role, rate-limit namespaces, queues, Turnstile secret, Resend API key and webhook secret.
+
+Production behavior remains pinned to the existing canonical LuckRead origins and cookie domain; the staging variables do not override production settings. Do not add production hosts to staging trusted origins or use a production email callback URL.
+
 ## 7. Current alerting configuration assessment
 
 Read-only Cloudflare account inspection on 2026-12-25 found:

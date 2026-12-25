@@ -47,7 +47,7 @@
       },
       {
         "path": ".github/workflows/w02-better-auth-validation.yml",
-        "gitBlobSha1": "0c4688668e066cabc53f08dbeee287bf1465c393"
+        "gitBlobSha1": "06270033031feb3709e8ddbadf2e31cefade4cab"
       },
       {
         "path": ".github/workflows/w02-session-runtime-ci.yml",
@@ -331,7 +331,7 @@
       },
       {
         "path": "workers/W02-identity/src/index.ts",
-        "gitBlobSha1": "1141e5976f4dc09f6643fc64f76d2407dad6a608"
+        "gitBlobSha1": "bbfa60a3f533204f1d5723ba11ebb3d5c8b5f1b3"
       },
       {
         "path": "workers/W02-identity/src/neon-postgres-migrations/0011_auth_username_redirect_eligibility.sql",
@@ -517,7 +517,8 @@
       "PR #2818 source refresh reviewed the W01 deploy preflight/post-deploy readback and the W02 deploy/validation Wrangler 4.128.0 pins; D1-01 schema runner, manifest, remote-apply authorization and database artifacts are unchanged.",
       "This source-pin refresh performs no production Worker deployment and no remote Neon DDL; those remain separately authorized operations.",
       "The lifecycle order-870 migration is reviewed as append-only after the live-verified order-860 prefix; the temporary Neon branch rehearsal was discarded and production DDL remains unapplied.",
-      "The order-870 PostgreSQL 18 runtime rehearsal uses synthetic identities on a disposable local database and is not evidence of production request handling or production account cleanup."
+      "The order-870 PostgreSQL 18 runtime rehearsal uses synthetic identities on a disposable local database and is not evidence of production request handling or production account cleanup.",
+      "The 2026-12-25 W02 staging-origin isolation change was re-reviewed for D1-01 runner impact. It changes W02 runtime origin selection, request host routing, Better Auth baseURL/trusted origins/cookie domain, verification/reset link construction, and CI test wiring; it does not change migration files, schema generators, the shared remote runner, or DDL behavior."
     ],
     "formalGitHubReviewSubmissions": 0,
     "followUpReview": {
