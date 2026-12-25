@@ -22,6 +22,12 @@ export interface IdentityProviderEnv {
   REGISTRATION_GLOBAL_BUDGET_PER_HOUR?: string
   REGISTRATION_GLOBAL_BUDGET_PER_DAY?: string
   CLOUDFLARE_ENV?: string
+  W02_PUBLIC_BASE_URL?: string
+  W02_INTERNAL_BASE_URL?: string
+  W02_AUTH_BASE_URL?: string
+  W02_APP_BASE_URL?: string
+  W02_COOKIE_DOMAIN?: string
+  W02_TRUSTED_ORIGINS?: string
   AUTH_SESSION_READ_LIMITER?: RateLimitBinding
   AUTH_SESSION_WRITE_LIMITER?: RateLimitBinding
   /** Dedicated W02 registration abuse budget; never shared with session writes. */
