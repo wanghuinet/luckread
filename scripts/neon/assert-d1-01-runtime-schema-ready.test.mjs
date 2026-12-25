@@ -49,11 +49,12 @@ const order860 = manifest.entries.find((entry) => entry.order === 860)
 const order870 = manifest.entries.find((entry) => entry.order === 870)
 assert.ok(order840 && order850 && order855 && order860 && order870, 'the applied prefix and deferred lifecycle migration must remain in the manifest')
 
-test('current production evidence admits applied prefix through 860 and defers lifecycle persistence order 870', () => {
-  const result = evaluateD101RuntimeReadiness({ manifest, audit: currentAudit, owners: ['W02'], throughOrder: 860 })
+test('current production evidence admits the fully applied prefix through order 870', () => {
+  const result = evaluateD101RuntimeReadiness({ manifest, audit: currentAudit, owners: ['W02'], throughOrder: 870 })
   assert.equal(result.ready, true, result.errors.join('; '))
-  assert.equal(result.expectedMigrationRows, 40)
-  assert.deepEqual(result.deferredMigrationIds, [order870.migrationId])
+  assert.equal(result.expectedMigrationRows, 41)
+  assert.deepEqual(result.expectedOwnerRows, { W01: 2, W02: 21, W07: 14, W08: 4 })
+  assert.deepEqual(result.deferredMigrationIds, [])
 })
 
 test('rejects an unapplied migration ordered before the applied ledger maximum', () => {
