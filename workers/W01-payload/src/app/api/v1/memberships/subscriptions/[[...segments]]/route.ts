@@ -31,51 +31,6 @@ const resolveOperation = (method: string, segments: string[] | undefined): { pat
 }
 
 
-async function readBoundedJson(request: Request): Promise<unknown | Response> {
-  const contentType = request.headers.get('content-type') ?? ''
-  const mediaType = contentType.split(';', 1)[0]?.trim().toLowerCase()
-  if (mediaType !== 'application/json') {
-    return errorResponse(400, 'VALIDATION_FAILED', 'A JSON request body is required')
-  }
-  const declaredLength = request.headers.get('content-length')
-  if (declaredLength !== null) {
-    const hasNonDigit = Array.from(declaredLength).some((character) => character < '0' || character > '9')
-    const length = Number(declaredLength)
-    if (!declaredLength || hasNonDigit || !Number.isSafeInteger(length) || length > 16_384) {
-      return errorResponse(400, 'VALIDATION_FAILED', 'Request body is too large or malformed')
-    }
-  }
-  if (!request.body) return errorResponse(400, 'VALIDATION_FAILED', 'A JSON request body is required')
-  const reader = request.body.getReader()
-  const chunks: Uint8Array[] = []
-  let length = 0
-  try {
-    while (true) {
-      const part = await reader.read()
-      if (part.done) break
-      length += part.value.byteLength
-      if (length > 16_384) {
-        await reader.cancel()
-        return errorResponse(400, 'VALIDATION_FAILED', 'Request body is too large')
-      }
-      chunks.push(part.value)
-    }
-  } catch {
-    return errorResponse(400, 'VALIDATION_FAILED', 'A valid JSON request body is required')
-  }
-  const bytes = new Uint8Array(length)
-  let offset = 0
-  for (const chunk of chunks) {
-    bytes.set(chunk, offset)
-    offset += chunk.byteLength
-  }
-  try {
-    return JSON.parse(new TextDecoder('utf-8', { fatal: true }).decode(bytes)) as unknown
-  } catch {
-    return errorResponse(400, 'VALIDATION_FAILED', 'A valid JSON request body is required')
-  }
-}
-
 const PLAN_ID_PATTERN = /^plan_[a-f0-9]{64}$/
 
 async function authorizeSubscriptionPlanChange(
