@@ -33,7 +33,7 @@ export async function readBoundedJson(
   const declaredLengthHeader = request.headers.get('content-length')
   if (messages.strictContentLength && declaredLengthHeader !== null) {
     const declaredLength = Number(declaredLengthHeader)
-    if (!/^\\d+$/.test(declaredLengthHeader) || !Number.isSafeInteger(declaredLength) || declaredLength > maxBytes) {
+    if (!/^\d+$/.test(declaredLengthHeader) || !Number.isSafeInteger(declaredLength) || declaredLength > maxBytes) {
       return { ok: false, response: jsonError(400, 'VALIDATION_FAILED', messages.invalidLength ?? tooLargeMessage) }
     }
   } else {
