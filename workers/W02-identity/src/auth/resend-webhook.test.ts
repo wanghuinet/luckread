@@ -64,6 +64,59 @@ describe('Resend webhook signature and privacy boundary', () => {
     expect(log).not.toContain('reader@example.com')
   })
 
+  it('records verified delivery events without exposing recipient addresses', async () => {
+    const info = vi.spyOn(console, 'info').mockImplementation(() => {})
+    const body = JSON.stringify({ type: 'email.delivered', data: { to: ['reader@example.com'] } })
+    const headers = await signedHeaders(body)
+    const response = await handleResendWebhookRequest(
+      new Request('https://luckread-w02.internal/webhooks/resend', { method: 'POST', headers, body }),
+      signingSecret,
+      { now: () => now },
+    )
+
+    expect(response.status).toBe(200)
+    const log = info.mock.calls.flat().join(' ')
+    expect(log).toContain('w02.email.delivery.provider_event')
+    expect(log).toContain('email.delivered')
+    expect(log).toContain(eventId)
+    expect(log).not.toContain('reader@example.com')
+  })
+
+  it('acknowledges unknown signed event types without logging provider payload data', async () => {
+    const info = vi.spyOn(console, 'info').mockImplementation(() => {})
+    const body = JSON.stringify({
+      type: 'email.opened',
+      data: { to: ['reader@example.com'], custom: 'private-value' },
+    })
+    const headers = await signedHeaders(body)
+    const response = await handleResendWebhookRequest(
+      new Request('https://luckread-w02.internal/webhooks/resend', { method: 'POST', headers, body }),
+      signingSecret,
+      { now: () => now },
+    )
+
+    expect(response.status).toBe(200)
+    expect(info).not.toHaveBeenCalled()
+  })
+
+  it('accepts provider webhook redelivery as telemetry-only and creates no durable side effects', async () => {
+    const info = vi.spyOn(console, 'info').mockImplementation(() => {})
+    const body = JSON.stringify({ type: 'email.delivered', data: { email: 'reader@example.com' } })
+    const headers = await signedHeaders(body)
+    const request = () => new Request(
+      'https://luckread-w02.internal/webhooks/resend',
+      { method: 'POST', headers: new Headers(headers), body },
+    )
+
+    const first = await handleResendWebhookRequest(request(), signingSecret, { now: () => now })
+    const redelivery = await handleResendWebhookRequest(request(), signingSecret, { now: () => now })
+
+    expect(first.status).toBe(200)
+    expect(redelivery.status).toBe(200)
+    expect(info).toHaveBeenCalledTimes(2)
+    expect(info.mock.calls.flat().join(' ')).not.toContain('reader@example.com')
+  })
+
   it('rejects malformed suppression recipients and never acknowledges them', async () => {
     const body = JSON.stringify({ type: 'email.bounced', data: { to: ['not-an-email'] } })
     const headers = await signedHeaders(body)
