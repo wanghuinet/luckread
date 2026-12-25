@@ -1,4 +1,4 @@
-import { describe, expect, it, vi } from 'vitest'
+import { beforeEach, describe, expect, it, vi } from 'vitest'
 import type { IdentityProvider, IdentityProviderEnv } from './identity-provider-contract.js'
 import { handlePublicPasswordRequest } from './public-password-route.js'
 
@@ -14,6 +14,7 @@ const makeAuth = (response = new Response(null, { status: 200 })) => ({
 }) as unknown as IdentityProvider
 
 describe('W02 public password lifecycle', () => {
+  beforeEach(() => vi.clearAllMocks())
   it('maps a bounded reset confirmation DTO to Better Auth without exposing its raw response', async () => {
     const provider = makeAuth()
     const request = new Request('https://sso.luckread.com/v1/auth/password/reset/confirm', {
