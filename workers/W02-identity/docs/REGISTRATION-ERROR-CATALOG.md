@@ -2,8 +2,8 @@
 
 - Contract: `AUTH-REGISTRATION-DIRECT-W02`
 - Owner: W02 Identity
-- Status: Initial catalog; implementation alignment is required before REG-S7 acceptance.
-- Reviewed source base: `5effd432d052383315a6d153039e7b6d06ceae6a` (2026-12-23)
+- Status: HISTORICAL SOURCE-TRACED CATALOG — not current runtime or REG-S7 acceptance evidence; revalidate every public mapping against the current W02 route before reuse.
+- Historical reviewed source base: `5effd432d052383315a6d153039e7b6d06ceae6a` (2026-12-23)
 - Normative response format: RFC 9457 Problem Details for HTTP APIs.
 - Compatibility: the current registration endpoint still emits the legacy `{ "error": { "code", "message" } }` envelope in several paths. This catalog records observed codes; it does **not** claim that every path has already migrated to `application/problem+json`.
 
@@ -12,7 +12,7 @@
 1. Every public registration failure has a stable, documented, machine-readable `code`.
 2. HTTP status is semantically correct and equals the RFC 9457 `status` member.
 3. Client copy is localized independently of the stable code.
-4. W02 owns registration-domain codes. W01 may emit transport/ingress errors, but must not invent identity outcomes.
+4. W02 owns all current public identity-domain and transport outcomes. W01 no longer provides public identity/email ingress; historical W01 edge codes below are retained only to explain old diagnostic records.
 5. Better Auth codes are translated at the W02 provider adapter boundary; clients must not depend on raw Better Auth messages or undocumented upstream codes.
 6. Never expose raw exception text, SQL/database details, table/constraint names, internal hostnames, secrets, tokens, Turnstile response bodies, cookies, credentials, or risk-engine internals.
 7. Include a non-secret `requestId`/correlation identifier where available. It must not contain identity data.
@@ -90,18 +90,18 @@ The following codes are present in the W02 registration operation route at the r
 - Risk guard limited/challenge/unavailable maps to `RATE_LIMITED` (429), `CHALLENGE_REQUIRED` (403), and `SERVICE_UNAVAILABLE` (503).
 - Raw Better Auth provider errors must be normalized by the W02 provider adapter. For example, the currently handled upstream username conflict `USERNAME_IS_ALREADY_TAKEN` becomes LuckRead's `USERNAME_TAKEN`. Do not expose the upstream string to clients.
 
-## 4. W01 ingress and transport codes (not W02 identity outcomes)
+## 4. Retired W01 ingress and transport codes — historical only
 
-These are edge/adapter outcomes and must be distinguished from W02 registration execution:
+The following entries describe the former W01 registration proxy architecture. They are retained only to interpret old logs and historical incident records; they are **not** current supported public API outcomes and must not be used as a reason to restore W01 auth/email ingress.
 
-| Code | HTTP | Meaning |
+| Historical code | HTTP | Historical meaning |
 |---|---:|---|
-| `NOT_FOUND` | 404 | W01 registration ingress gate intentionally hides a disabled/internal-only route from unauthorized public callers. This is not proof that W02 registration execution failed. |
-| `SERVICE_UNAVAILABLE` | 503 | W01 cannot safely complete the proxy/transport operation. |
-| `RATE_LIMITED` | 429 | W01 ingress limiter rejected the request before W02 execution. |
-| `VALIDATION_FAILED` | 400/422 as implemented | W01 request adapter rejected malformed input before forwarding. |
+| `NOT_FOUND` | 404 | Former W01 registration ingress gate concealed a disabled/internal-only route. |
+| `SERVICE_UNAVAILABLE` | 503 | Former W01 proxy/transport could not complete the W02 call. |
+| `RATE_LIMITED` | 429 | Former W01 ingress limiter rejected a request before W02 execution. |
+| `VALIDATION_FAILED` | 400/422 | Former W01 request adapter rejected malformed input before forwarding. |
 
-The current production W01 ingress readback (2026-12-24) reports `REGISTRATION_INGRESS_MODE=public`. Ordinary supported browser requests pass the W01 ingress gate and are forwarded to W02; they do not send the operator-only internal test token. In `internal` or `disabled` mode, an ordinary browser request without the operator token is intentionally concealed as `NOT_FOUND`. Do not switch the live browser-facing ingress to `internal` as a cleanup or test shortcut. The public W01 edge mode does not bypass W02's registration security controls or waive V1 release gates.
+As of the merged W02 authority migration (PR #2830), first-party App/H5 identity requests target W02 directly and the W01 public registration, verification, password, session, profile and Resend proxy routes have been removed from source. W01 is content-side only. Do not interpret the old 2026-12-24 `REGISTRATION_INGRESS_MODE=public` observation as current desired architecture or as a current release prerequisite. Production SSO route ownership and deployment remain a separate runtime cutover gate.
 
 ## 5. Email verification and resend
 
@@ -139,7 +139,7 @@ This document is a source-backed initial catalog, not a claim that error handlin
 2. Add one shared W02 problem-response builder and stable problem-type registry.
 3. Normalize Better Auth/provider, Neon/store, Turnstile, and W02 internal exceptions at the W02 boundary.
 4. Preserve existing stable codes where clients already depend on them; version any breaking semantic change.
-5. Ensure W01 forwards W02 status and safe error body without replacing a W02 domain code with a generic transport code.
+5. Keep W01 out of the public identity/email path. Add/retain regression coverage that fails if W01 auth/email proxy routes or provider integrations return.
 6. Align Web, H5, and Expo clients to the same code catalog and localized message mapping.
 7. Add contract tests asserting code, HTTP status, content type, redaction, retry headers, and unknown-code fallback.
 8. Add tests proving no secrets, credentials, raw email, SQL errors, provider bodies, or internal hostnames appear in public errors.

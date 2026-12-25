@@ -1,13 +1,18 @@
 # AUTH-REGISTRATION-W02 — Registration terminal-authority decision
 
 - Feature: `AUTH-REGISTRATION-DIRECT-W02`
-- Decision version: 1.1.0
-- Status: PROPOSED — architecture review required
-- Baseline: `ff3522b11a9ba91799fca94b319a14a2cdb68a38` (PR #2646 merged)
-- Scope: registration and registration-verification request authority only
+- Decision version: 1.2.0 (historical record)
+- Status: SUPERSEDED — the approved, implemented authority is recorded in §12 and `AUTH-W02-EMAIL-OWNERSHIP-AND-W01-RETIREMENT-CONTRACT.md` §16.23–16.24
+- Historical baseline: `ff3522b11a9ba91799fca94b319a14a2cdb68a38` (PR #2646 merged)
+- Historical scope: registration and registration-verification request authority only
+- Current rule: W02 owns all public identity and account-email ingress; W01 is content-side only, with explicitly retained non-email internal coordination
 - Non-authorization: no production DDL, secret changes, Cloudflare resource/binding mutation, DNS change, Worker deployment, or client cutover.
 
-## 1. Decision requested
+## Historical proposal (superseded)
+
+The sections below preserve the original Gate A/B proposal and its contemporaneous blockers for audit history. They are not current implementation instructions. The controlling current decision is §12, followed by the merged source implementation recorded in the AUTH-W02 email-ownership contract and stage evidence.
+
+## 1. Original decision requested
 
 Make W02 Identity + Better Auth the sole public and terminal authority for registration and registration verification. App, H5 and Web will call a LuckRead-owned, versioned W02 registration API. W02 will validate the request, enforce consent and anti-abuse policy, own durable idempotency/recovery, create the Better Auth identity, and persist durable intent to project the profile.
 
