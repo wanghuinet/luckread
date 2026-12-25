@@ -31,6 +31,7 @@ import { handleUsernameChangeRequest, handleUsernameStateRequest } from './auth/
 import { normalizeMentionHandles, resolveCanonicalMentionTargets } from './auth/mention-identity.js'
 import { resolveUsernameRedirectTarget } from './auth/username-redirects.js'
 import { getW02RuntimeUrls } from './auth/runtime-origins.js'
+import { readBoundedJson } from './auth/public-route-utils.js'
 import { normalizePublicProfileUserIds, readAuthoritativeAccountState, readPublicIdentityProfile, readPublicIdentityProfileByUsername, readPublicIdentityProfiles } from './auth/public-profile.js'
 import { readSelfIdentityProfile, selfProfileEtag, updateSelfIdentityProfile } from './auth/self-profile.js'
 import { verifyTargetBoundSingleApproval, L8BootstrapApprovalError } from './authz/l8-genesis-bootstrap-approval.js'
@@ -52,43 +53,6 @@ const readJsonBody = async <T>(request: Request): Promise<T | null> => {
   try {
     const body = await request.json<T>()
     return body && typeof body === 'object' ? body : null
-  } catch {
-    return null
-  }
-}
-
-const readBoundedJson = async (request: Request, maxBytes: number): Promise<unknown | null> => {
-  const declaredLength = request.headers.get('content-length')
-  if (declaredLength !== null) {
-    const parsedLength = Number(declaredLength)
-    if (!Number.isSafeInteger(parsedLength) || parsedLength < 0 || parsedLength > maxBytes) return null
-  }
-  if (!request.body) return null
-  const reader = request.body.getReader()
-  const chunks: Uint8Array[] = []
-  let total = 0
-  try {
-    while (true) {
-      const { done, value } = await reader.read()
-      if (done) break
-      total += value.byteLength
-      if (total > maxBytes) {
-        try { await reader.cancel() } catch {}
-        return null
-      }
-      chunks.push(value)
-    }
-  } finally {
-    reader.releaseLock()
-  }
-  const bytes = new Uint8Array(total)
-  let offset = 0
-  for (const chunk of chunks) {
-    bytes.set(chunk, offset)
-    offset += chunk.byteLength
-  }
-  try {
-    return JSON.parse(new TextDecoder('utf-8', { fatal: true }).decode(bytes))
   } catch {
     return null
   }
