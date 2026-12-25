@@ -94,7 +94,9 @@ Interpretation rules:
 
 - Below 100 sends in a review window, inspect absolute event counts and individual provider events; percentages are statistically volatile.
 - Resend's current acceptable-use limits require bounce rate below 4% and complaint rate below 0.08%. Treat these as hard provider boundaries, not operating targets.
-- Set internal warning thresholds below provider limits and pause non-essential reminder sends for investigation when a threshold is crossed. Verification and password-reset flows must remain secure; do not weaken identity controls to preserve volume.
+- Recommended internal warning thresholds: bounce rate >=2% or complaint rate >=0.04%; critical thresholds: bounce rate >=3% or complaint rate >=0.06%. Evaluate both rolling 7-day and 30-day windows when there are at least 100 sends in the denominator. These are conservative operating thresholds, not observed LuckRead metrics or provider guarantees.
+- Below 100 sends, do not let percentages hide individual incidents: any complaint, hard bounce, suppression, or repeated provider rejection requires review. Any complaint should trigger immediate investigation regardless of volume.
+- At warning, pause non-essential registration reminders and investigate sender/domain/provider health. At critical, keep reminders paused and escalate to the provider/operator. Do not weaken verification or password-reset security controls; transactional flows remain subject to provider availability and account status.
 - Any complaint, hard bounce, provider suppression, or sudden cluster of failures should be investigated even when aggregate percentages are low.
 - A provider `delivered` event is not proof that the message appeared in the primary inbox. User-confirmed receipt is a separate evidence class.
 
