@@ -76,10 +76,13 @@ export function getW02RuntimeUrls(env: W02RuntimeEnv): W02RuntimeUrls {
   const authUrl = httpsOrigin(env.W02_AUTH_BASE_URL, 'W02_AUTH_BASE_URL')
   const appUrl = httpsOrigin(env.W02_APP_BASE_URL, 'W02_APP_BASE_URL')
   const cookieDomain = env.W02_COOKIE_DOMAIN?.trim()
-  if (!cookieDomain || !/^\.[a-z0-9.-]+$/.test(cookieDomain) ||
-      !authUrl.hostname.endsWith(cookieDomain.slice(1)) ||
-      !appUrl.hostname.endsWith(cookieDomain.slice(1)) ||
-      !publicUrl.hostname.endsWith(cookieDomain.slice(1))) {
+  const cookieSuffix = cookieDomain?.replace(/^\\./, '')
+  const isCookieScopedHost = (hostname: string) => Boolean(cookieSuffix &&
+    (hostname === cookieSuffix || hostname.endsWith(`.${cookieSuffix}`)))
+  if (!cookieDomain || !/^\\.[a-z0-9.-]+$/.test(cookieDomain) ||
+      !isCookieScopedHost(authUrl.hostname) ||
+      !isCookieScopedHost(appUrl.hostname) ||
+      !isCookieScopedHost(publicUrl.hostname)) {
     throw new Error('W02_STAGING_COOKIE_DOMAIN_INVALID')
   }
 
