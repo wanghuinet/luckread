@@ -1,5 +1,6 @@
 import React, { type ReactNode } from 'react';
 import { useColorScheme } from 'nativewind';
+import LuckReadWordmark from '../LuckReadWordmark';
 import {
   ActivityIndicator,
   KeyboardAvoidingView,
@@ -50,7 +51,7 @@ export function AuthScreen({
           keyboardShouldPersistTaps="handled"
         >
           <View style={styles.container}>
-            <Text accessibilityRole="header" style={[styles.brand, isDark && { color: '#f9fafb' }]}>LuckRead</Text>
+            <LuckReadWordmark fontSize={22} />
             <Text accessibilityRole="header" style={[styles.title, isDark && { color: '#f9fafb' }]}>{title}</Text>
             <Text style={[styles.subtitle, isDark && { color: '#9ca3af' }]}>{subtitle}</Text>
             {children}
@@ -211,7 +212,6 @@ const styles = StyleSheet.create({
   flex: { flex: 1 },
   scrollContent: { flexGrow: 1, justifyContent: 'center', paddingVertical: 24 },
   container: { width: '100%', maxWidth: 460, alignSelf: 'center', paddingHorizontal: 24 },
-  brand: { color: AUTH_COLORS.text, fontSize: 22, fontWeight: '900', letterSpacing: -0.5, marginBottom: 28 },
   title: { color: AUTH_COLORS.text, fontSize: 29, lineHeight: 36, fontWeight: '800', letterSpacing: -0.6, marginBottom: 8 },
   subtitle: { color: AUTH_COLORS.secondary, fontSize: 15, lineHeight: 22, marginBottom: 24 },
   fieldContainer: { marginBottom: 16 },
