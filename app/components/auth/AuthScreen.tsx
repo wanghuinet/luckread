@@ -51,7 +51,7 @@ export function AuthScreen({
           keyboardShouldPersistTaps="handled"
         >
           <View style={styles.container}>
-            <LuckReadWordmark fontSize={22} />
+            <LuckReadWordmark fontSize={22} marginBottom={28} />
             <Text accessibilityRole="header" style={[styles.title, isDark && { color: '#f9fafb' }]}>{title}</Text>
             <Text style={[styles.subtitle, isDark && { color: '#9ca3af' }]}>{subtitle}</Text>
             {children}
