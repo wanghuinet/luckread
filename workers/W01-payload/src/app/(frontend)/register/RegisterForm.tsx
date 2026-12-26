@@ -4,6 +4,7 @@ import Link from 'next/link'
 import { FormEvent, useState } from 'react'
 
 import RegisterTurnstile from './RegisterTurnstile'
+import LuckReadWordmark from '../../../components/LuckReadWordmark'
 
 import { fetchJson, getApiErrorMessage } from '../../../lib/client-api.js'
 
@@ -248,7 +249,7 @@ export default function RegisterForm({ policyVersion }: RegisterFormProps) {
 
         <section className="flex flex-1 flex-col px-4 py-6 sm:px-8" aria-labelledby="register-title">
           <div className="mb-6 flex items-center justify-between">
-            <span className="flex items-center gap-2 font-bold"><span className="grid h-8 w-8 place-items-center rounded-lg bg-main-accent font-bold text-white" aria-hidden="true">L</span> LuckRead</span>
+            <LuckReadWordmark className="text-2xl text-light-primary dark:text-dark-primary" />
             <span className="text-xs text-light-secondary dark:text-dark-secondary"><span aria-hidden="true">✦</span> 安全注册</span>
           </div>
 
