@@ -4,5 +4,7 @@
   "common.creators": "创作者",
   "common.signIn": "登录",
   "common.createNow": "立即创作",
-  "brand.tagline": "世界，触手可及。"
+  "brand.tagline": "世界，触手可及。",
+  "common.chooseLanguage": "选择语言",
+  "common.languageMenuLabel": "选择界面语言"
 }
