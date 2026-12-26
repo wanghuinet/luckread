@@ -3,6 +3,7 @@
 import Link from 'next/link'
 import '../../../styles/account-auth.css'
 import LuckReadWordmark from '../../../components/LuckReadWordmark'
+import LuckReadWordmark from '../../../components/LuckReadWordmark'
 import { useSearchParams } from 'next/navigation'
 import { FormEvent, Suspense, useEffect, useState } from 'react'
 import { fetchJson, getApiErrorMessage } from '../../../lib/client-api.js'
@@ -176,7 +177,7 @@ export default function ResetPasswordPage() {
     <Suspense fallback={
       <main className="lr-account-auth-page min-h-screen bg-main-background px-4 py-10 text-light-primary dark:text-dark-primary">
         <section className="mx-auto flex w-full max-w-xl flex-col gap-5 border-x border-light-border px-6 py-8 dark:border-dark-border">
-          <div className="text-2xl font-bold">LuckRead</div>
+          <LuckReadWordmark className="text-2xl text-light-primary dark:text-dark-primary" />
           <p className="text-sm text-light-secondary dark:text-dark-secondary" role="status">正在加载密码重置…</p>
         </section>
       </main>
