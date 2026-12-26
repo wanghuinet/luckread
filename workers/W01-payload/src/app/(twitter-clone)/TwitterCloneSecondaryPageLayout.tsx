@@ -7,7 +7,7 @@ import type { PublicLocale } from '../(frontend)/i18n/public-locale'
 import TwitterClonePostComposerModal, { TwitterClonePostComposerTrigger } from './TwitterClonePostComposerModal'
 import TwitterCloneSidebarProfile from './TwitterCloneSidebarProfile'
 import TwitterCloneSidebarPublicProfileLink from './TwitterCloneSidebarPublicProfileLink'
-import { TwitterLogo } from './TwitterCloneLanding'
+import LuckReadWordmark from '../../components/LuckReadWordmark'
 
 type PageNavKey = 'home' | 'search' | 'explore' | 'trends' | 'notifications' | 'connections' | 'following' | 'bookmarks' | 'videos' | 'profile'
 
@@ -76,7 +76,7 @@ export default function TwitterCloneSecondaryPageLayout({ locale, title, active,
         <header id="sidebar" className="flex w-0 shrink-0 transition-opacity duration-200 xs:w-20 md:w-24 lg:max-w-none xl:-mr-4 xl:w-full xl:max-w-xs">
           <div className="fixed bottom-0 z-20 flex w-full flex-col justify-between border-t border-light-border bg-main-background py-0 dark:border-dark-border xs:top-0 xs:h-full xs:w-auto xs:border-0 xs:bg-transparent xs:px-2 xs:py-3 xs:pt-2 md:px-4 xl:w-72">
             <section className="flex flex-col justify-center gap-2 xs:items-center xl:items-stretch">
-              <h1 className="hidden xs:flex"><Link className="custom-button main-tab text-accent-blue dark:text-twitter-icon" href="/home" aria-label={copy.home}><TwitterLogo className="h-7 w-7" /></Link></h1>
+              <h1 className="hidden xs:flex"><Link className="custom-button main-tab text-accent-blue dark:text-twitter-icon" href="/home" aria-label={copy.home}><LuckReadWordmark className="text-[11px] text-accent-blue dark:text-twitter-icon xl:text-xl" /></Link></h1>
               <nav className="lr-mobile-bottom-nav flex items-center justify-around xs:flex-col xs:justify-center xl:block" aria-label={locale === 'en' ? 'Main navigation' : locale === 'tw' ? '主要導覽' : '主导航'}>
                 {links.map((item) => (
                   <Link key={item.key} aria-current={active === item.key ? 'page' : undefined} aria-label={copy[item.key]} className={'custom-button main-tab flex items-center gap-5 rounded-full hover:bg-light-primary/10 dark:hover:bg-dark-primary/10 xl:justify-start' + (active === item.key ? ' font-bold' : '')} data-umami-event={item.key === 'bookmarks' ? 'bookmarks-open' : undefined} href={item.href}>

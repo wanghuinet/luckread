@@ -3,6 +3,7 @@
 import Link from 'next/link'
 import { useCallback, useEffect, useState } from 'react'
 import { fetchJson, getApiErrorMessage } from '../../../lib/client-api.js'
+import LuckReadWordmark from '../../../components/LuckReadWordmark'
 
 type Decision = 'APPROVED' | 'REJECTED'
 type CreatorApplication = {
@@ -121,8 +122,7 @@ export default function CreatorReviewClient({ displayName }: { displayName: stri
     <main className="min-h-screen bg-main-background px-4 pb-8 text-light-primary dark:text-dark-primary">
       <header className="mx-auto flex min-h-[76px] w-full max-w-[1000px] flex-wrap items-center justify-between gap-4 border-b border-light-border py-3 dark:border-dark-border">
         <Link className="flex items-center gap-2.5 text-inherit no-underline" href="/">
-          <span className="grid h-10 w-10 place-items-center rounded-xl bg-main-accent font-extrabold text-white">LR</span>
-          <span><strong className="block font-bold">LuckRead</strong><small className="mt-0.5 block text-xs text-light-secondary dark:text-dark-secondary">创作者审核</small></span>
+          <span><LuckReadWordmark className="text-2xl text-light-primary dark:text-dark-primary" /><small className="mt-1 block text-xs text-light-secondary dark:text-dark-secondary">创作者审核</small></span>
         </Link>
         <nav className="flex flex-wrap items-center gap-4 text-xs text-light-secondary dark:text-dark-secondary" aria-label="审核导航">
           <span>审核人：{displayName}</span>

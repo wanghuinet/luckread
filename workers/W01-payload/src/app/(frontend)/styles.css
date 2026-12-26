@@ -446,17 +446,15 @@ html.frontend-legacy-root a { color: inherit; }
 }
 .mp-entry-sidebar > span.active { color: #fff; background: #2b67e8; }
 .mp-entry-mini-logo {
-  width: 34px;
-  height: 34px;
+  width: auto;
+  height: auto;
   margin: 2px 12px 16px;
-  display: grid;
-  place-items: center;
-  border-radius: 8px;
-  background: #2458e6;
-  color: #fff;
-  font-size: 12px;
-  font-weight: 800;
+  color: #1f2329;
+  font-size: 10px;
+  font-weight: 850;
+  letter-spacing: -0.7px;
 }
+.mp-entry-mini-logo span { color: #3b82f6; }
 .mp-entry-dashboard { padding: 28px; background: #f7f8fa; }
 .mp-entry-dashboard-top {
   display: flex;
