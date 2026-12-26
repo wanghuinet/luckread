@@ -1,7 +1,6 @@
 import Link from 'next/link'
 import '../../../styles/account-auth.css'
 import LuckReadWordmark from '../../../components/LuckReadWordmark'
-import LuckReadWordmark from '../../../components/LuckReadWordmark'
 
 import VerifyEmailForm from './VerifyEmailForm'
 
