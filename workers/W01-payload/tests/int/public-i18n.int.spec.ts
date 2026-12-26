@@ -5,15 +5,15 @@ import { resolve } from 'node:path'
 const read = (relativePath: string) => readFileSync(resolve(process.cwd(), relativePath), 'utf8')
 
 describe('public frontend i18n', () => {
-  it('defines one shared locale resource for zh, en and tw', () => {
+  it('defines one shared 15-locale resource with English as the default', () => {
     const locale = read('src/app/(frontend)/i18n/public-locale.ts')
 
-    expect(locale).toContain("export type PublicLocale = 'zh' | 'en' | 'tw'")
+    expect(locale).toContain("export type PublicLocale = 'en' | 'zh' | 'tw' | 'es' | 'fr' | 'de' | 'pt' | 'ja' | 'ko' | 'ar' | 'hi' | 'id' | 'tr' | 'ru' | 'vi'")
     expect(locale).toContain("value: 'zh'")
     expect(locale).toContain("value: 'en'")
     expect(locale).toContain("value: 'tw'")
-    expect(locale).toContain("case 'en-US':")
-    expect(locale).toContain("case 'zh-TW':")
+    expect(locale).toContain("if (!normalized) return 'en'")
+    expect(locale).toContain("normalized === 'zh-tw'")
   })
 
   it('shows a globe-only language selector without activating page translation yet', () => {
@@ -34,11 +34,15 @@ describe('public frontend i18n', () => {
     expect(toggle).toContain('GlobeLanguageMenu')
     expect(toggle).not.toContain('setPublicLocaleCookie')
     expect(globeMenu).toContain("value: 'en'")
+    expect(globeMenu).toContain('normalizePublicLocale')
     expect(globeMenu).toContain("value: 'tw'")
-    expect((globeMenu.match(/value: '/g) ?? []).length).toBe(3)
+    expect(globeMenu).toContain('PUBLIC_LOCALES')
+    expect(locale).toContain("{ value: 'vi', label: 'Tiếng Việt' }")
+    expect(locale).toContain("{ value: 'ar', label: 'العربية' }")
     expect(globeMenu).toContain('document.cookie')
     expect(globeMenu).toContain('window.location.reload()')
     expect(landing).toContain('normalizePublicLocale(localeCookie)')
+    expect(locale).toContain("export const getPublicCopy = (locale: PublicLocale): Copy => copy[locale] ?? copy.en!")
     expect(landingView).toContain('<PublicLanguageToggle locale={locale} />')
     expect(landingView).toContain('copy.landing.happeningNow')
     expect(cloneCopy).toContain('zh: {')
