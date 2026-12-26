@@ -1,18 +1,23 @@
 import type { Metadata } from 'next'
 import React from 'react'
+import { cookies } from 'next/headers'
+import { getPublicLocaleTag, isPublicLocaleRtl, normalizePublicLocale } from './i18n/public-locale'
 
 import UmamiAnalytics from './UmamiAnalytics'
 import './styles.css'
 
 export const metadata: Metadata = {
-  description: 'LuckRead 是面向新一代创作者与读者的内容平台，让好内容被看见，让阅读、表达与连接产生长期价值。',
-  title: 'LuckRead · 让好内容被看见',
+  description: 'LuckRead is a global platform for creators and readers. Discover ideas, share your work, and connect through content.',
+  title: 'LuckRead · The World, Within Reach.',
 }
 
-export default function RootLayout(props: { children: React.ReactNode }) {
+export default async function RootLayout(props: { children: React.ReactNode }) {
   const { children } = props
+  const locale = normalizePublicLocale((await cookies()).get('luckread-ui-locale')?.value)
+  const language = getPublicLocaleTag(locale)
+  const direction = isPublicLocaleRtl(locale) ? 'rtl' : 'ltr'
   return (
-    <html className="frontend-legacy-root" lang="zh-CN">
+    <html className="frontend-legacy-root" lang={language} dir={direction}>
       <body>
         <UmamiAnalytics />
         <main>{children}</main>
