@@ -1,6 +1,7 @@
 import Image from 'next/image'
 import Link from 'next/link'
 import LuckReadWordmark from '../../components/LuckReadWordmark'
+import LuckReadWordmark from '../../components/LuckReadWordmark'
 import PublicLanguageToggle from '../(frontend)/i18n/PublicLanguageToggle'
 import TwitterCloneThemeToggle from './TwitterCloneThemeToggle'
 import type { PublicLocale } from '../(frontend)/i18n/public-locale'
