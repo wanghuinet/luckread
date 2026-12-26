@@ -36,9 +36,11 @@ export function validateLocaleSource(source, canonicalManifest = null) {
   const rtlLocales = canonicalManifest?.locales?.filter((item) => item.direction === 'rtl').map((item) => item.id) ?? []
   for (const locale of REQUIRED_RTL) if (!rtlLocales.includes(locale)) errors.push(`Required RTL locale ${locale} is missing`)
 
-  const copyMatch = source.match(/const copy: Partial<Record<PublicLocale, Copy>> = \\{([\\s\\S]*?)\\n\\}/)
-  const translatedLocales = copyMatch ? [...copyMatch[1].matchAll(/^  ([a-z]{2,3}): \\{/gm)].map((match) => match[1]) : []
-  if (!copyMatch) errors.push('Public copy dictionary was not found')
+  const copyStart = source.indexOf('const copy: Partial<Record<PublicLocale, Copy>> = {')
+  const copyEnd = copyStart >= 0 ? source.indexOf('\\n}', copyStart) : -1
+  const copySource = copyStart >= 0 && copyEnd >= 0 ? source.slice(copyStart, copyEnd) : ''
+  const translatedLocales = [...copySource.matchAll(/^  ([a-z]{2,3}): {/gm)].map((match) => match[1])
+  if (!copySource) errors.push('Public copy dictionary was not found')
   const missingCatalogLocales = locales.filter((locale) => !translatedLocales.includes(locale))
 
   return {
