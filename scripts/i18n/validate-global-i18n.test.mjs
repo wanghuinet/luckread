@@ -5,10 +5,12 @@ import { resolve } from 'node:path'
 import { validateLocaleSource } from './validate-global-i18n.mjs'
 
 const sourcePath = resolve('workers/W01-payload/src/app/(frontend)/i18n/public-locale.ts')
+const manifestPath = resolve('packages/i18n/locales.json')
 
 test('public locale registry is synchronized, English-first, and includes required RTL locales', async () => {
   const source = await readFile(sourcePath, 'utf8')
-  const report = validateLocaleSource(source)
+  const manifest = JSON.parse(await readFile(manifestPath, 'utf8'))
+  const report = validateLocaleSource(source, manifest)
 
   assert.equal(report.ok, true, report.errors.join('\n'))
   assert.equal(report.locales.length, 53)
@@ -19,7 +21,8 @@ test('public locale registry is synchronized, English-first, and includes requir
 
 test('coverage report does not count English fallback as translated resources', async () => {
   const source = await readFile(sourcePath, 'utf8')
-  const report = validateLocaleSource(source)
+  const manifest = JSON.parse(await readFile(manifestPath, 'utf8'))
+  const report = validateLocaleSource(source, manifest)
 
   assert.equal(report.translatedLocales.includes('en'), true)
   assert.equal(report.coverage.explicitCopyDictionaries, report.translatedLocales.length)
@@ -27,10 +30,22 @@ test('coverage report does not count English fallback as translated resources', 
   assert.equal(report.missingCatalogLocales.includes('es'), true)
 })
 
+test('canonical manifest defines 53 display labels, BCP 47 tags, and direction metadata', async () => {
+  const manifest = JSON.parse(await readFile(manifestPath, 'utf8'))
+  assert.equal(manifest.schemaVersion, 1)
+  assert.equal(manifest.defaultLocale, 'en')
+  assert.equal(manifest.locales.length, 53)
+  assert.equal(new Set(manifest.locales.map((item) => item.id)).size, 53)
+  assert.deepEqual(manifest.locales.filter((item) => item.direction === 'rtl').map((item) => item.id), ['ar', 'fa', 'ur', 'he'])
+  assert.equal(manifest.locales.find((item) => item.id === 'tw').tag, 'zh-TW')
+  assert.equal(manifest.locales.find((item) => item.id === 'no').tag, 'nb-NO')
+})
+
 test('validator rejects a broken registry', async () => {
   const source = await readFile(sourcePath, 'utf8')
   const broken = source.replace("if (!normalized) return 'en'", "if (!normalized) return 'zh'")
-  const report = validateLocaleSource(broken)
+  const manifest = JSON.parse(await readFile(manifestPath, 'utf8'))
+  const report = validateLocaleSource(broken, manifest)
 
   assert.equal(report.ok, false)
   assert.ok(report.errors.some((error) => error.includes('English must remain the default locale')))
