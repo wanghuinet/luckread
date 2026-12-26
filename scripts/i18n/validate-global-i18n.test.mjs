@@ -92,3 +92,12 @@ test('shared message catalogs have matching keys and explicit locale coverage', 
   assert.match(runtime, /return catalog\?\.\[key\] \?\? en\[key\]/)
   assert.match(runtime, /does not implement a partial MessageFormat parser/)
 })
+
+
+test('W01 language menu uses shared localized accessibility messages', async () => {
+  const menu = await readFile(resolve('workers/W01-payload/src/app/(frontend)/i18n/GlobeLanguageMenu.tsx'), 'utf8')
+  const localeModule = await readFile(resolve('workers/W01-payload/src/app/(frontend)/i18n/public-locale.ts'), 'utf8')
+  assert.match(menu, /getPublicMessage\(selectedLanguage, 'common\.chooseLanguage'\)/)
+  assert.match(menu, /getPublicMessage\(selectedLanguage, 'common\.languageMenuLabel'\)/)
+  assert.match(localeModule, /getPublicMessage = \(locale: PublicLocale, key: MessageKey\)/)
+})
