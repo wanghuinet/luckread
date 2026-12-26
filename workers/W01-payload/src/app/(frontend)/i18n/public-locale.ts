@@ -1,76 +1,21 @@
-export type PublicLocale = 'en' | 'zh' | 'tw' | 'es' | 'fr' | 'de' | 'pt' | 'ja' | 'ko' | 'ar' | 'hi' | 'id' | 'tr' | 'ru' | 'vi' | 'it' | 'pl' | 'nl' | 'th' | 'fa' | 'bn' | 'ur' | 'ms' | 'fil' | 'sv' | 'no' | 'he' | 'el' | 'sq' | 'az' | 'bg' | 'my' | 'km' | 'ca' | 'ceb' | 'hr' | 'cs' | 'da' | 'et' | 'fi' | 'hu' | 'is' | 'ga' | 'jv' | 'kk' | 'lv' | 'lt' | 'ro' | 'sk' | 'sl' | 'sw' | 'uk' | 'uz'
+import {
+  getLocaleDirection,
+  getLocaleTag,
+  isLocaleRtl,
+  LOCALE_MANIFEST,
+  normalizeLocale,
+  type LocaleId,
+} from '../../../../../../packages/i18n/src'
+
+export type PublicLocale = LocaleId
+export { LOCALE_MANIFEST }
 
 export const PUBLIC_LOCALE_COOKIE = 'luckread-ui-locale'
+export const PUBLIC_LOCALES = LOCALE_MANIFEST.locales.map(({ id, label }) => ({ value: id, label })) as ReadonlyArray<{ value: PublicLocale; label: string }>
 
-export const PUBLIC_LOCALES: ReadonlyArray<{ value: PublicLocale; label: string }> = [
-  { value: 'en', label: 'English' },
-  { value: 'zh', label: '简体中文' },
-  { value: 'tw', label: '繁體中文' },
-  { value: 'es', label: 'Español' },
-  { value: 'fr', label: 'Français' },
-  { value: 'de', label: 'Deutsch' },
-  { value: 'pt', label: 'Português' },
-  { value: 'ja', label: '日本語' },
-  { value: 'ko', label: '한국어' },
-  { value: 'ar', label: 'العربية' },
-  { value: 'hi', label: 'हिन्दी' },
-  { value: 'id', label: 'Bahasa Indonesia' },
-  { value: 'tr', label: 'Türkçe' },
-  { value: 'ru', label: 'Русский' },
-  { value: 'vi', label: 'Tiếng Việt' },
-  { value: 'it', label: 'Italiano' },
-  { value: 'pl', label: 'Polski' },
-  { value: 'nl', label: 'Nederlands' },
-  { value: 'th', label: 'ไทย' },
-  { value: 'fa', label: 'فارسی' },
-  { value: 'bn', label: 'বাংলা' },
-  { value: 'ur', label: 'اردو' },
-  { value: 'ms', label: 'Bahasa Melayu' },
-  { value: 'fil', label: 'Filipino' },
-  { value: 'sv', label: 'Svenska' },
-  { value: 'no', label: 'Norsk' },
-  { value: 'he', label: 'עברית' },
-  { value: 'el', label: 'Ελληνικά' },
-  { value: 'sq', label: 'Shqip' },
-  { value: 'az', label: 'Azərbaycan dili' },
-  { value: 'bg', label: 'Български' },
-  { value: 'my', label: 'မြန်မာ' },
-  { value: 'km', label: 'ខ្មែរ' },
-  { value: 'ca', label: 'Català' },
-  { value: 'ceb', label: 'Cebuano' },
-  { value: 'hr', label: 'Hrvatski' },
-  { value: 'cs', label: 'Čeština' },
-  { value: 'da', label: 'Dansk' },
-  { value: 'et', label: 'Eesti' },
-  { value: 'fi', label: 'Suomi' },
-  { value: 'hu', label: 'Magyar' },
-  { value: 'is', label: 'Íslenska' },
-  { value: 'ga', label: 'Gaeilge' },
-  { value: 'jv', label: 'Basa Jawa' },
-  { value: 'kk', label: 'Қазақша' },
-  { value: 'lv', label: 'Latviešu' },
-  { value: 'lt', label: 'Lietuvių' },
-  { value: 'ro', label: 'Română' },
-  { value: 'sk', label: 'Slovenčina' },
-  { value: 'sl', label: 'Slovenščina' },
-  { value: 'sw', label: 'Kiswahili' },
-  { value: 'uk', label: 'Українська' },
-  { value: 'uz', label: 'O‘zbek' },
-]
-
-export const normalizePublicLocale = (value: string | undefined | null): PublicLocale => {
-  const normalized = value?.trim().toLowerCase()
-  if (!normalized) return 'en'
-  if (normalized === 'zh-tw' || normalized === 'zh-hant' || normalized === 'tw') return 'tw'
-  if (normalized === 'zh' || normalized === 'zh-cn' || normalized === 'zh-hans') return 'zh'
-  const base = normalized.split('-')[0] as PublicLocale
-  return PUBLIC_LOCALES.some((item) => item.value === base) ? base : 'en'
-}
-
-export const getPublicLocaleTag = (locale: PublicLocale): string =>
-  locale === 'zh' ? 'zh-CN' : locale === 'tw' ? 'zh-TW' : locale === 'fa' ? 'fa-IR' : locale === 'ur' ? 'ur-PK' : locale === 'he' ? 'he-IL' : locale === 'bn' ? 'bn-BD' : locale === 'ms' ? 'ms-MY' : locale === 'fil' ? 'fil-PH' : locale === 'no' ? 'nb-NO' : locale
-
-export const isPublicLocaleRtl = (locale: PublicLocale): boolean => locale === 'ar' || locale === 'fa' || locale === 'ur' || locale === 'he'
+export const normalizePublicLocale = normalizeLocale
+export const getPublicLocaleTag = getLocaleTag
+export const isPublicLocaleRtl = isLocaleRtl
 
 export const readPublicLocaleCookie = (): PublicLocale => {
   if (typeof document === 'undefined') return 'en'
