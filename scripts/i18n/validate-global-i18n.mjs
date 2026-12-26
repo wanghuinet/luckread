@@ -68,7 +68,9 @@ export function validateLocaleSource(source, canonicalManifest = null, messageCa
     defaultLocale,
     coverage: {
       registered: locales.length,
-      explicitCopyDictionaries: translatedLocales.length,\n      sharedMessageCatalogs: messageCatalogLocales.length,\n      sharedMessageCatalogPercent: locales.length ? Number((messageCatalogLocales.length / locales.length * 100).toFixed(2)) : 0,
+      explicitCopyDictionaries: translatedLocales.length,
+      sharedMessageCatalogs: messageCatalogLocales.length,
+      sharedMessageCatalogPercent: locales.length ? Number((messageCatalogLocales.length / locales.length * 100).toFixed(2)) : 0,
       missingCopyDictionaries: missingCatalogLocales.length,
       percent: locales.length ? Number((translatedLocales.length / locales.length * 100).toFixed(2)) : 0,
     },
