@@ -1,21 +1,15 @@
 'use client'
 
 import { useEffect, useId, useRef, useState } from 'react'
+import { normalizePublicLocale, PUBLIC_LOCALES } from './public-locale'
 
-const LANGUAGES: ReadonlyArray<{ value: string; label: string }> = [
-  { value: 'zh', label: '简体中文' },
-  { value: 'en', label: 'English' },
-  { value: 'tw', label: '繁體中文' },
-]
+const LANGUAGES = PUBLIC_LOCALES
 
 function normalizeInitialLanguage(locale: string): string {
-  if (locale === 'zh-CN') return 'zh'
-  if (locale === 'zh-TW') return 'tw'
-  if (locale === 'en-US') return 'en'
-  return LANGUAGES.some((language) => language.value === locale) ? locale : 'zh'
+  return normalizePublicLocale(locale)
 }
 
-export default function GlobeLanguageMenu({ initialLocale = 'zh-CN' }: { initialLocale?: string }) {
+export default function GlobeLanguageMenu({ initialLocale = 'en' }: { initialLocale?: string }) {
   const [open, setOpen] = useState(false)
   const [selectedLanguage, setSelectedLanguage] = useState(() => normalizeInitialLanguage(initialLocale))
   const containerRef = useRef<HTMLDivElement>(null)
@@ -45,17 +39,17 @@ export default function GlobeLanguageMenu({ initialLocale = 'zh-CN' }: { initial
     }
   }, [open])
 
-  // Persist only the three locales that the public Web interface currently translates.
+  // Persist the user's explicit locale choice; unknown values normalize to English.
   return (
     <div className="relative z-30 inline-flex shrink-0" ref={containerRef}>
       <button
-        aria-label="选择语言 / Choose language"
+        aria-label="Choose language"
         aria-expanded={open}
         aria-controls={menuId}
         className="inline-flex h-10 w-10 items-center justify-center rounded-full border border-light-border bg-transparent p-0 text-light-primary transition-colors hover:bg-light-primary/10 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#878a8c] dark:border-dark-border dark:text-dark-primary dark:hover:bg-dark-primary/10 dark:focus-visible:ring-white max-[760px]:h-9 max-[760px]:w-9"
         onClick={() => setOpen((value) => !value)}
         ref={triggerRef}
-        title="选择语言 / Choose language"
+        title="Choose language"
         type="button"
       >
         <svg aria-hidden="true" fill="none" height="20" viewBox="0 0 24 24" width="20" stroke="currentColor" strokeLinecap="round" strokeLinejoin="round" strokeWidth="1.7">
