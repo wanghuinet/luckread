@@ -68,3 +68,6 @@ export const getLocaleDirection = (locale: LocaleId): LocaleDirection =>
 
 export const getLocaleMetadata = (locale: LocaleId): LocaleMetadata =>
   localeById.get(locale) ?? localeById.get(LOCALE_MANIFEST.defaultLocale)!
+
+export { getMessage, getMessageCatalogCoverage, MESSAGE_CATALOGS } from './catalogs'
+export type { MessageCatalogLocale, MessageKey } from './catalogs'
