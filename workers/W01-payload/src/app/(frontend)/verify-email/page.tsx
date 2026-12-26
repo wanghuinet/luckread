@@ -3,9 +3,15 @@ import '../../../styles/account-auth.css'
 import LuckReadWordmark from '../../../components/LuckReadWordmark'
 
 import VerifyEmailForm from './VerifyEmailForm'
+import { cookies } from 'next/headers'
+import PublicLanguageToggle from '../i18n/PublicLanguageToggle'
+import { normalizePublicLocale } from '../i18n/public-locale'
 
-export default function VerifyEmailPage() {
+export default async function VerifyEmailPage() {
+  const locale = normalizePublicLocale((await cookies()).get('luckread-ui-locale')?.value)
   return (
+    <>
+      <div className="fixed right-4 top-4 z-50"><PublicLanguageToggle locale={locale} /></div>
     <main className="lr-account-auth-page min-h-screen bg-main-background px-4 py-10 text-light-primary dark:text-dark-primary">
       <section className="mx-auto flex w-full max-w-xl flex-col gap-5 border-x border-light-border px-6 py-8 dark:border-dark-border" aria-labelledby="verify-email-title">
         <Link className="mb-2 inline-flex" href="/" aria-label="LuckRead 首页"><LuckReadWordmark className="text-2xl text-light-primary dark:text-dark-primary" /></Link>
@@ -20,5 +26,5 @@ export default function VerifyEmailPage() {
         </div>
       </section>
     </main>
-  )
+    </>
 }
