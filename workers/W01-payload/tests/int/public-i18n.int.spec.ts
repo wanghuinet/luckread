@@ -5,14 +5,15 @@ import { resolve } from 'node:path'
 const read = (relativePath: string) => readFileSync(resolve(process.cwd(), relativePath), 'utf8')
 
 describe('public frontend i18n', () => {
-  it('defines one shared 15-locale resource with English as the default', () => {
+  it('defines one shared 20-locale resource with English as the default', () => {
     const locale = read('src/app/(frontend)/i18n/public-locale.ts')
 
-    expect(locale).toContain("export type PublicLocale = 'en' | 'zh' | 'tw' | 'es' | 'fr' | 'de' | 'pt' | 'ja' | 'ko' | 'ar' | 'hi' | 'id' | 'tr' | 'ru' | 'vi'")
+    expect(locale).toContain("export type PublicLocale = 'en' | 'zh' | 'tw' | 'es' | 'fr' | 'de' | 'pt' | 'ja' | 'ko' | 'ar' | 'hi' | 'id' | 'tr' | 'ru' | 'vi' | 'it' | 'pl' | 'nl' | 'th' | 'fa'")
     expect(locale).toContain("value: 'zh'")
     expect(locale).toContain("value: 'en'")
     expect(locale).toContain("value: 'tw'")
     expect(locale).toContain("if (!normalized) return 'en'")
+    expect(locale).toContain("normalized.split('-')[0] as PublicLocale")
     expect(locale).toContain("normalized === 'zh-tw'")
   })
 
@@ -37,8 +38,17 @@ describe('public frontend i18n', () => {
     expect(globeMenu).toContain('normalizePublicLocale')
     expect(globeMenu).toContain("value: 'tw'")
     expect(globeMenu).toContain('PUBLIC_LOCALES')
+    const layout = read('src/app/(twitter-clone)/layout.tsx')
+    expect(layout).toContain('isPublicLocaleRtl(locale)')
+    expect(layout).toContain('dir={direction}')
     expect(locale).toContain("{ value: 'vi', label: 'Tiếng Việt' }")
     expect(locale).toContain("{ value: 'ar', label: 'العربية' }")
+    expect(locale).toContain("{ value: 'it', label: 'Italiano' }")
+    expect(locale).toContain("{ value: 'pl', label: 'Polski' }")
+    expect(locale).toContain("{ value: 'nl', label: 'Nederlands' }")
+    expect(locale).toContain("{ value: 'th', label: 'ไทย' }")
+    expect(locale).toContain("{ value: 'fa', label: 'فارسی' }")
+    expect(locale).toContain("export const isPublicLocaleRtl = (locale: PublicLocale): boolean => locale === 'ar' || locale === 'fa'")
     expect(globeMenu).toContain('document.cookie')
     expect(globeMenu).toContain('window.location.reload()')
     expect(landing).toContain('normalizePublicLocale(localeCookie)')
