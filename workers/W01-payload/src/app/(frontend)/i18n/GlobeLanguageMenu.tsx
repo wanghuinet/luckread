@@ -1,11 +1,11 @@
 'use client'
 
 import { useEffect, useId, useRef, useState } from 'react'
-import { normalizePublicLocale, PUBLIC_LOCALES } from './public-locale'
+import { getPublicMessage, normalizePublicLocale, PUBLIC_LOCALES, type PublicLocale } from './public-locale'
 
 const LANGUAGES = PUBLIC_LOCALES
 
-function normalizeInitialLanguage(locale: string): string {
+function normalizeInitialLanguage(locale: string): PublicLocale {
   return normalizePublicLocale(locale)
 }
 
@@ -43,13 +43,13 @@ export default function GlobeLanguageMenu({ initialLocale = 'en' }: { initialLoc
   return (
     <div className="relative z-30 inline-flex shrink-0" ref={containerRef}>
       <button
-        aria-label="Choose language"
+        aria-label={getPublicMessage(selectedLanguage, 'common.chooseLanguage')}
         aria-expanded={open}
         aria-controls={menuId}
         className="inline-flex h-10 w-10 items-center justify-center rounded-full border border-light-border bg-transparent p-0 text-light-primary transition-colors hover:bg-light-primary/10 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#878a8c] dark:border-dark-border dark:text-dark-primary dark:hover:bg-dark-primary/10 dark:focus-visible:ring-white max-[760px]:h-9 max-[760px]:w-9"
         onClick={() => setOpen((value) => !value)}
         ref={triggerRef}
-        title="Choose language"
+        title={getPublicMessage(selectedLanguage, 'common.chooseLanguage')}
         type="button"
       >
         <svg aria-hidden="true" fill="none" height="20" viewBox="0 0 24 24" width="20" stroke="currentColor" strokeLinecap="round" strokeLinejoin="round" strokeWidth="1.7">
@@ -58,7 +58,7 @@ export default function GlobeLanguageMenu({ initialLocale = 'en' }: { initialLoc
         </svg>
       </button>
       {open ? (
-        <div aria-label="选择语言 / Choose language" className="absolute right-0 top-[calc(100%+8px)] z-[1000] grid max-h-[min(360px,calc(100vh-96px))] w-[min(320px,calc(100vw-24px))] grid-cols-2 gap-1 overflow-y-auto rounded-[14px] border border-[#e4e7ec] bg-white p-2 text-[#101828] shadow-[0_12px_32px_rgba(16,24,40,.16)] dark:border-[#38444d] dark:bg-[#15202b] dark:text-[#e7e9ea] max-[760px]:max-h-[min(320px,calc(100vh-80px))]" id={menuId} role="group">
+        <div aria-label={getPublicMessage(selectedLanguage, 'common.languageMenuLabel')} className="absolute right-0 top-[calc(100%+8px)] z-[1000] grid max-h-[min(360px,calc(100vh-96px))] w-[min(320px,calc(100vw-24px))] grid-cols-2 gap-1 overflow-y-auto rounded-[14px] border border-[#e4e7ec] bg-white p-2 text-[#101828] shadow-[0_12px_32px_rgba(16,24,40,.16)] dark:border-[#38444d] dark:bg-[#15202b] dark:text-[#e7e9ea] max-[760px]:max-h-[min(320px,calc(100vh-80px))]" id={menuId} role="group">
           {LANGUAGES.map((language) => (
             <button
               aria-pressed={selectedLanguage === language.value}
