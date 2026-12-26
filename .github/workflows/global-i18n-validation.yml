@@ -5,6 +5,8 @@ on:
     paths:
       - 'workers/W01-payload/src/app/(frontend)/i18n/**'
       - 'scripts/i18n/**'
+      - 'packages/i18n/**'
+      - 'packages/i18n/**'
       - '.github/workflows/global-i18n-validation.yml'
       - 'docs/architecture/GLOBAL-I18N-*.md'
   push:
