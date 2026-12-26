@@ -1,7 +1,7 @@
 import type { Metadata } from 'next'
 import React from 'react'
 import { cookies } from 'next/headers'
-import { normalizePublicLocale } from '../(frontend)/i18n/public-locale'
+import { getPublicLocaleTag, normalizePublicLocale } from '../(frontend)/i18n/public-locale'
 import '../(frontend)/styles.css'
 import '../../styles/twitter-clone-globals.scss'
 import UmamiAnalytics from '../(frontend)/UmamiAnalytics'
@@ -15,7 +15,7 @@ export default async function TwitterCloneLayout(props: { children: React.ReactN
   const cookieStore = await cookies()
   const theme = cookieStore.get('luckread-ui-theme')?.value === 'light' ? 'light' : 'dark'
   const locale = normalizePublicLocale(cookieStore.get('luckread-ui-locale')?.value)
-  const language = locale === 'en' ? 'en' : locale === 'tw' ? 'zh-TW' : 'zh-CN'
+  const language = getPublicLocaleTag(locale)
 
   return <html className={theme === 'dark' ? 'dark' : undefined} lang={language}><body><UmamiAnalytics />{props.children}</body></html>
 }
