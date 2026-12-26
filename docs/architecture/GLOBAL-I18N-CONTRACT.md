@@ -1,0 +1,258 @@
+# LuckRead Global Internationalization Contract
+
+**Status:** Approved product direction / implementation plan  
+**Version:** 1.0  
+**Date:** 2026-12-27  
+**Repository scope:** `wanghuinet/luckread`  
+**Primary implementation surface:** W01 presentation layer, React Native app, and H5  
+**Related PR:** [#2856 — 53-locale public language foundation](https://github.com/wanghuinet/luckread/pull/2856)
+
+## 1. Product decision
+
+LuckRead adopts an X-style, English-first global internationalization model.
+
+- English is the default interface language.
+- The product internationalization target is the existing set of 53 locales.
+- Users can explicitly choose their interface language; the selection must persist.
+- Interface language, content-language preferences, and content translation are three independent capabilities.
+- The platform must not represent an English fallback as a completed translation.
+- Locale coverage is expanded through shared resources and components, never by maintaining 53 separate page implementations.
+
+This decision explicitly rejects a launch restriction to 10 languages.
+
+## 2. Three independent language systems
+
+### 2.1 Display Language
+
+Controls the language of LuckRead-owned product UI: navigation, menus, labels, buttons, settings, forms, accessibility labels, validation, errors, empty/loading states, and success feedback.
+
+Requirements:
+
+- Default to `en` when no valid preference exists.
+- Support explicit user selection from the 53-locale registry.
+- Apply consistently across Web, React Native, and H5.
+- Preserve the selection for signed-out users using the existing locale cookie mechanism where applicable.
+- For signed-in users, synchronize the preference through the existing account-preference ownership model; do not create a second identity/profile authority.
+- Changing display language must not change account identity, content, post language, or content-language preferences.
+- Use locale-aware formatting for dates, times, numbers, currencies, and plural rules.
+
+### 2.2 Content Languages
+
+Controls which languages a user prefers to read and discover.
+
+Requirements:
+
+- Allow multiple language preferences.
+- Keep this setting independent from Display Language.
+- Use it as a recommendation, discovery, search, and feed-ranking signal.
+- Do not treat it as a mandatory hard filter by default; preserve cross-language discovery.
+- Preserve the original language and original content.
+- Language detection is advisory and must allow explicit user correction where product UX supports it.
+
+### 2.3 Translation Preferences
+
+Controls whether and how user-generated content is translated.
+
+Requirements:
+
+- Translation is separate from interface localization.
+- Preserve the original post/comment/profile text; never overwrite it with a translation.
+- Provide user-triggered translation as the initial behavior.
+- Clearly identify source and target languages and provide a way to show the original.
+- Translation failure, unsupported language, or provider outage must leave the original content readable.
+- Support excluded/do-not-translate languages.
+- Build a provider-neutral adapter so translation vendors can be replaced without changing product surfaces.
+- Cache translations by content identity/version, source language, target language, and provider/model version as appropriate.
+- Invalidate or supersede cached translations when source content changes.
+- Apply quotas, rate limits, abuse controls, observability, and cost controls before enabling broad automatic translation.
+
+## 3. Locale registry
+
+The current target registry contains these 53 locale identifiers:
+
+`en, zh, tw, es, fr, de, pt, ja, ko, ar, hi, id, tr, ru, vi, it, pl, nl, th, fa, bn, ur, ms, fil, sv, no, he, el, sq, az, bg, my, km, ca, ceb, hr, cs, da, et, fi, hu, is, ga, jv, kk, lv, lt, ro, sk, sl, sw, uk, uz`
+
+The registry is a capability catalogue, not proof that every screen has been translated or reviewed.
+
+Requirements:
+
+- Maintain one canonical locale registry and stable locale identifiers.
+- Maintain explicit language display names and correct BCP 47 locale tags.
+- Normalize supported regional variants consistently.
+- Default to English.
+- Support RTL direction for Arabic (`ar`), Persian (`fa`), Urdu (`ur`), and Hebrew (`he`).
+- Use locale-aware text direction and layout primitives rather than scattered per-page conditionals.
+- Do not silently map an unsupported or invalid locale to a misleading language.
+
+## 4. Translation coverage and quality rules
+
+The long-term target is complete localization of LuckRead-owned product UI for all 53 locales, including:
+
+- Public landing and entry surfaces.
+- Registration, login, email verification, forgot/reset password.
+- Main navigation, menus, and settings.
+- Feed, post composer, post actions, follow/unfollow, likes, comments/replies, repost/share.
+- Search, notifications, messaging entry points.
+- Public profiles and profile editing.
+- Creator and content surfaces.
+- Help, privacy, security, and system feedback.
+- Accessibility labels, placeholders, validation, empty/loading/error/success states.
+
+Rules:
+
+1. Translation keys must be centralized, namespaced, typed where supported, and reused.
+2. Do not add page-specific translation forks when a shared component/resource is appropriate.
+3. Missing keys must be detected by automated checks.
+4. English fallback may keep an incomplete locale usable during development, but must be reported as missing coverage and must not pass completeness gates.
+5. Translation completeness and linguistic quality are separate acceptance dimensions.
+6. Human/native review is required for release-critical strings and high-impact languages; machine-generated translations must be labeled as needing review until accepted.
+7. Brand assets and the slogan **“The World, Within Reach.”** remain unchanged unless a separate brand decision explicitly changes them.
+
+## 5. Cross-platform architecture
+
+A single localization contract must govern:
+
+- React Native application.
+- W01 Web application.
+- H5 pages and embedded public surfaces.
+
+Implementation principles:
+
+- Prefer mature localization libraries and ICU MessageFormat support over custom translation engines.
+- Share locale identifiers, translation key conventions, message semantics, and validation tooling.
+- Platform-specific rendering adapters are allowed; divergent translation meaning or locale behavior is not.
+- Avoid server/client locale disagreement, hydration mismatch, and visible language flashes.
+- Language changes must update the active UI without corrupting in-progress form state or causing duplicate requests.
+- Persist preferences through existing storage/account boundaries; do not add a new database or identity authority solely for locale selection.
+- Keep content-language preference data separate from display-language preference data.
+
+## 6. RTL and international text
+
+RTL acceptance covers more than setting `dir="rtl"`.
+
+Verify:
+
+- Page and component direction.
+- Navigation, menus, drawers, dialogs, and popovers.
+- Icons and directional affordances.
+- Form fields, cursor movement, placeholders, and mixed-direction input.
+- Numbers, dates, URLs, usernames, email addresses, and punctuation in mixed RTL/LTR text.
+- Feed cards, profile layouts, and responsive behavior.
+- React Native and H5 behavior independently.
+
+Required RTL locales: `ar`, `fa`, `ur`, `he`.
+
+## 7. Phased implementation plan
+
+### Phase 0 — Audit and contract
+
+- Inspect current locale registry, selectors, cookies, layouts, and translation resources.
+- Inventory Web, React Native, and H5 localization entry points.
+- Identify hard-coded strings and duplicated locale logic.
+- Map existing account preference ownership and content-language capabilities.
+- Produce a baseline coverage report by locale, platform, route, and namespace.
+
+**Exit criteria:** documented inventory, agreed key/namespace convention, no conflicting locale authority.
+
+### Phase 1 — Shared locale infrastructure
+
+- Finalize the 53-locale registry and BCP 47 mapping.
+- Establish shared resource organization and typed translation APIs.
+- Standardize locale resolution, persistence, and cross-platform synchronization.
+- Add ICU formatting, pluralization, date/time/number formatting.
+- Implement shared RTL primitives and locale-aware layout behavior.
+- Add missing-key and fallback telemetry.
+
+**Exit criteria:** all clients resolve and persist the same selected locale; English default and RTL foundations pass tests.
+
+### Phase 2 — Product UI localization
+
+- Migrate product-owned strings into shared/localized resources.
+- Localize all core routes and interaction states.
+- Expand through remaining app, web, and H5 surfaces.
+- Populate and review all 53 locale resources.
+- Remove obsolete hard-coded language conditionals and duplicate dictionaries.
+
+**Exit criteria:** route/key coverage report shows no missing required keys for the release scope in any of the 53 locales; UI regression checks pass.
+
+### Phase 3 — Content-language preferences
+
+- Add multi-select content-language preferences.
+- Keep preferences independent from display language.
+- Integrate language signals into feed, search, discovery, and recommendation interfaces.
+- Preserve cross-language discovery and user control.
+- Add preference persistence and cross-device synchronization through existing account settings.
+
+**Exit criteria:** preference changes do not alter display language or source content; feed/search integration is tested.
+
+### Phase 4 — On-demand content translation
+
+- Define a provider-neutral translation interface.
+- Add post translation with original/translated toggle and language labels.
+- Extend to comments and other content types after post translation is stable.
+- Add version-aware caching, cost controls, quotas, abuse protections, and monitoring.
+- Define fallback behavior for unsupported languages and provider failures.
+
+**Exit criteria:** source text is immutable; cache invalidation, provider failure, and cost controls are tested.
+
+### Phase 5 — Global quality and release acceptance
+
+- Run locale completeness tests across all 53 locales.
+- Run Web, React Native, and H5 regression suites.
+- Run RTL visual/interaction tests for all four RTL locales.
+- Validate accessibility labels and screen-reader output.
+- Review typography, truncation, text expansion, mixed scripts, and locale formatting.
+- Verify performance and translation-provider cost budgets.
+
+**Exit criteria:** all required CI checks green, release coverage report approved, no critical locale/RTL regressions.
+
+## 8. Automated quality gates
+
+The implementation must provide machine-verifiable reports for:
+
+- Registry count and duplicate locale identifiers.
+- Translation key parity by namespace and locale.
+- Missing, empty, and invalid message values.
+- Accidental untranslated source-language strings where detectable.
+- English fallback usage by route/namespace/locale.
+- RTL direction and critical layout behavior.
+- Locale persistence across refresh, navigation, and authentication transitions.
+- Cross-platform key and behavior parity.
+- Translation cache versioning and failure handling.
+
+A locale is not considered complete merely because it appears in a selector or resolves to English fallback.
+
+## 9. Ownership and boundaries
+
+- W01 owns public presentation and its localization behavior.
+- W02 Better Auth remains the identity authority; do not modify Better Auth core or registration APIs for this work.
+- Do not create a parallel account/profile authority for language preferences.
+- Reuse existing account settings ownership for signed-in preference synchronization.
+- Content language and translation must not alter author identity or original content.
+- No unrelated project, billing, or infrastructure redesign is included.
+
+## 10. Delivery and deployment policy
+
+- Implement in coherent phases with reviewable PRs.
+- Do not merge a phase until its required CI and acceptance checks are green.
+- Do not deploy incomplete global localization as if 53-language coverage were complete.
+- Keep the existing 53-locale foundation; do not discard it or reduce the target to 10 locales.
+- Update this contract when a deliberate product/architecture decision changes scope.
+- Report completed work, incomplete coverage, test evidence, and next phase separately.
+
+## 11. Definition of done
+
+LuckRead's global internationalization is complete when:
+
+1. English is the default and all 53 locales are selectable.
+2. Display Language works consistently across App, Web, and H5.
+3. All required product UI strings have complete, reviewed translations for the 53-locale target.
+4. Content Languages is independent and usable for discovery/recommendation.
+5. On-demand translation preserves original content and degrades safely.
+6. RTL works correctly for Arabic, Persian, Urdu, and Hebrew.
+7. Automated completeness, regression, and release gates pass.
+8. No parallel identity authority or unnecessary translation infrastructure has been introduced.
+
+---
+
+**Product summary:** English-first, 53-locale global UI target, independent content-language preferences, and user-controlled on-demand translation — following the core language separation model used by X.
