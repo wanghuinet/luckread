@@ -8,7 +8,7 @@ import {
 } from '../../../../../../packages/i18n/src'
 
 export type PublicLocale = LocaleId
-export { LOCALE_MANIFEST }
+export { getLocaleDirection, LOCALE_MANIFEST }
 
 export const PUBLIC_LOCALE_COOKIE = 'luckread-ui-locale'
 export const PUBLIC_LOCALES = LOCALE_MANIFEST.locales.map(({ id, label }) => ({ value: id, label })) as ReadonlyArray<{ value: PublicLocale; label: string }>
