@@ -4,6 +4,7 @@ import Link from 'next/link'
 import { useCallback, useEffect, useMemo, useRef, useState, type MouseEvent } from 'react'
 
 import { fetchJson, getApiErrorMessage } from '../../../lib/client-api.js'
+import LuckReadWordmark from '../../../components/LuckReadWordmark'
 import { buildPublicContentHref } from '../../../lib/public-content-url.js'
 import ContentComments from '../content/[contentId]/ContentComments'
 import { usePublicLocale } from '../i18n/PublicLanguageToggle'
@@ -696,7 +697,7 @@ export default function ShortVideoFeed() {
     return (
       <main className="fixed inset-0 overflow-hidden bg-black text-white">
         <header className="pointer-events-none fixed inset-x-0 top-0 z-30 flex h-16 items-center justify-between gap-4 bg-gradient-to-b from-black/60 to-transparent px-6 text-white [&>*]:pointer-events-auto max-[640px]:h-14 max-[640px]:px-3">
-          <Link href="/" className="text-xl font-extrabold tracking-tight text-white no-underline">LuckRead</Link>
+          <Link href="/" className="inline-flex no-underline" aria-label="LuckRead 首页"><LuckReadWordmark className="text-xl text-white" /></Link>
           <Link href="/publish?type=video" className="inline-flex min-h-[38px] items-center justify-center rounded-full bg-white px-[15px] py-2 text-sm font-extrabold text-[#111827] no-underline max-[640px]:px-[11px]">发视频</Link>
         </header>
         <div className="grid min-h-full content-center place-items-center gap-3 bg-[#0b0f17] p-8 text-center [&>span]:max-w-[34rem] [&>span]:text-white/70 [&_h1]:text-xl [&_h1]:font-bold [&_p]:max-w-[34rem] [&_p]:text-white/70">
