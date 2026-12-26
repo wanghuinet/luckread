@@ -50,3 +50,25 @@ test('validator rejects a broken registry', async () => {
   assert.equal(report.ok, false)
   assert.ok(report.errors.some((error) => error.includes('English must remain the default locale')))
 })
+
+
+test('shared runtime handles canonical regional tags and RTL metadata', async () => {
+  const runtime = await readFile(resolve('packages/i18n/src/index.ts'), 'utf8')
+  assert.match(runtime, /'zh-hant-tw': 'tw'/)
+  assert.match(runtime, /'zh-hans-cn': 'zh'/)
+  assert.match(runtime, /'nb-no': 'no'/)
+  assert.match(runtime, /localeByTag\.get\(normalized\)/)
+  assert.match(runtime, /export const getLocaleDirection/)
+  assert.match(runtime, /export const getLocaleMetadata/)
+  assert.match(runtime, /export type LocaleId =/)
+  for (const locale of ['ar', 'fa', 'ur', 'he']) {
+    assert.match(runtime, new RegExp(`id: '${locale}'`))
+  }
+})
+
+test('Expo adapter consumes the shared runtime and reads the device language tag', async () => {
+  const adapter = await readFile(resolve('app/lib/i18n/locale.ts'), 'utf8')
+  assert.match(adapter, /from 'expo-localization'/)
+  assert.match(adapter, /from '\.\.\/\.\.\/\.\.\/packages\/i18n\/src'/)
+  assert.match(adapter, /normalizeLocale\(getLocales\(\)\[0\]\?\.languageTag\)/)
+})
