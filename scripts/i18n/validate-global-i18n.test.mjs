@@ -43,9 +43,9 @@ test('canonical manifest defines 53 display labels, BCP 47 tags, and direction m
 
 test('validator rejects a broken registry', async () => {
   const source = await readFile(sourcePath, 'utf8')
-  const broken = source.replace("if (!normalized) return 'en'", "if (!normalized) return 'zh'")
   const manifest = JSON.parse(await readFile(manifestPath, 'utf8'))
-  const report = validateLocaleSource(broken, manifest)
+  const brokenManifest = { ...manifest, defaultLocale: 'zh' }
+  const report = validateLocaleSource(source, brokenManifest)
 
   assert.equal(report.ok, false)
   assert.ok(report.errors.some((error) => error.includes('English must remain the default locale')))
