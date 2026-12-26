@@ -1,13 +1,16 @@
 import {
   getLocaleDirection,
+  getMessage,
   getLocaleTag,
   isLocaleRtl,
   LOCALE_MANIFEST,
   normalizeLocale,
   type LocaleId,
+  type MessageKey,
 } from '../../../../../../packages/i18n/src'
 
 export type PublicLocale = LocaleId
+export const getPublicMessage = (locale: PublicLocale, key: MessageKey): string => getMessage(locale, key)
 export { getLocaleDirection, LOCALE_MANIFEST }
 
 export const PUBLIC_LOCALE_COOKIE = 'luckread-ui-locale'
