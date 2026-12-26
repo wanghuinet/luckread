@@ -17,7 +17,7 @@ describe('public frontend i18n', () => {
     expect(locale).toContain("normalized === 'zh-tw'")
   })
 
-  it('shows a globe-only language selector without activating page translation yet', () => {
+  it('wires the selected locale through the public shells and account entry points', () => {
     const toggle = read('src/app/(frontend)/i18n/PublicLanguageToggle.tsx')
     const globeMenu = read('src/app/(frontend)/i18n/GlobeLanguageMenu.tsx')
     const landing = read('src/app/(twitter-clone)/page.tsx')
@@ -31,6 +31,12 @@ describe('public frontend i18n', () => {
     const detail = read('src/app/(frontend)/content/[contentId]/ContentDetailClient.tsx')
     const detailPage = read('src/app/(twitter-clone)/content/[contentId]/page.tsx')
     const comments = read('src/app/(frontend)/content/[contentId]/ContentComments.tsx')
+    const frontendLayout = read('src/app/(frontend)/layout.tsx')
+    const registerPage = read('src/app/(frontend)/register/page.tsx')
+    const loginPage = read('src/app/(twitter-clone)/login/page.tsx')
+    const verifyEmailPage = read('src/app/(frontend)/verify-email/page.tsx')
+    const forgotPasswordPage = read('src/app/(frontend)/forgot-password/page.tsx')
+    const resetPasswordPage = read('src/app/(frontend)/reset-password/page.tsx')
 
     expect(toggle).toContain('GlobeLanguageMenu')
     expect(toggle).not.toContain('setPublicLocaleCookie')
@@ -41,6 +47,13 @@ describe('public frontend i18n', () => {
     const layout = read('src/app/(twitter-clone)/layout.tsx')
     expect(layout).toContain('isPublicLocaleRtl(locale)')
     expect(layout).toContain('dir={direction}')
+    expect(frontendLayout).toContain('getPublicLocaleTag(locale)')
+    expect(frontendLayout).toContain('dir={direction}')
+    expect(registerPage).toContain('<PublicLanguageToggle locale={locale} />')
+    expect(loginPage).toContain('<PublicLanguageToggle locale={locale} />')
+    expect(verifyEmailPage).toContain('<PublicLanguageToggle locale={locale} />')
+    expect(forgotPasswordPage).toContain('<PublicLanguageToggle locale={locale} />')
+    expect(resetPasswordPage).toContain('<PublicLanguageToggle locale={locale} />')
     expect(locale).toContain("{ value: 'vi', label: 'Tiếng Việt' }")
     expect(locale).toContain("{ value: 'ar', label: 'العربية' }")
     expect(locale).toContain("{ value: 'it', label: 'Italiano' }")
@@ -67,6 +80,7 @@ describe('public frontend i18n', () => {
     expect(feed).toContain('locale={locale}')
     expect(feed).not.toContain('locale="en"')
     expect(home).toContain('async function loadInitialContent(requestHeaders: Headers, locale: PublicLocale)')
+    expect(home).toContain('getPublicLocaleTag(locale)')
     expect(home).toContain('await loadInitialContent(await headers(), locale)')
     expect(home).toContain("forwarded.set('accept-language', language)")
     expect(home).toContain("normalizePublicLocale((await cookies()).get('luckread-ui-locale')?.value)")
