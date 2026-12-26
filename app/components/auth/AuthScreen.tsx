@@ -1,6 +1,7 @@
 import React, { type ReactNode } from 'react';
 import { useColorScheme } from 'nativewind';
 import LuckReadWordmark from '../LuckReadWordmark';
+import LuckReadWordmark from '../LuckReadWordmark';
 import {
   ActivityIndicator,
   KeyboardAvoidingView,
