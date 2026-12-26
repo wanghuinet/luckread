@@ -55,6 +55,8 @@ test('validator rejects a broken registry', async () => {
 test('shared runtime handles canonical regional tags and RTL metadata', async () => {
   const runtime = await readFile(resolve('packages/i18n/src/index.ts'), 'utf8')
   assert.match(runtime, /'zh-hant-tw': 'tw'/)
+  assert.match(runtime, /subtags\.includes\('hant'\)/)
+  assert.match(runtime, /subtags\.includes\('hans'\)/)
   assert.match(runtime, /'zh-hans-cn': 'zh'/)
   assert.match(runtime, /'nb-no': 'no'/)
   assert.match(runtime, /localeByTag\.get\(normalized\)/)
