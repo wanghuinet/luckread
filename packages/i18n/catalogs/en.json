@@ -4,5 +4,7 @@
   "common.creators": "Creators",
   "common.signIn": "Sign in",
   "common.createNow": "Create now",
-  "brand.tagline": "The World, Within Reach."
+  "brand.tagline": "The World, Within Reach.",
+  "common.chooseLanguage": "Choose language",
+  "common.languageMenuLabel": "Choose your interface language"
 }
