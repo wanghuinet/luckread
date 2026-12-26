@@ -91,3 +91,29 @@ To avoid creating three divergent localization systems:
 **Phase 1 — Shared locale infrastructure** begins with a dependency/build compatibility check and a canonical resource schema. It must deliver a shared locale contract consumed by Web/H5 and React Native, typed translation APIs, ICU message validation, and tests proving English default, all 53 locale IDs, locale normalization, persistence boundaries, and RTL metadata.
 
 No production deployment or claim of complete 53-language UI coverage is authorized by this baseline audit.
+
+
+## 7. Phase 1 implementation update (2026-12-27)
+
+The following changes are now present on the feature branch (PR #2856); they are implementation evidence, not release acceptance:
+
+- `packages/i18n/locales.json` is the canonical 53-locale manifest.
+- `packages/i18n/src/index.ts` provides the shared locale ID type, BCP 47 normalization, script-aware Simplified/Traditional Chinese matching, locale metadata, and RTL direction helpers.
+- W01's `public-locale.ts` delegates locale normalization and metadata to the shared package.
+- `app/lib/i18n/locale.ts` provides an Expo Localization adapter; Metro watches the shared `packages/` directory and Expo TypeScript enables JSON module imports.
+- `packages/i18n/catalogs/{en,zh,tw}.json` provide a deliberately small starter catalog for common navigation, the brand tagline, and language-menu accessibility labels. `getMessage` provides English fallback for absent locale resources.
+- W01's language menu now reads its trigger, title, and menu accessibility labels from the shared catalog. This is the first real W01 UI consumer, not a full route migration.
+- The i18n validator checks catalog key parity and reports explicit shared-catalog coverage separately from legacy W01 copy dictionaries. It never counts English fallback as translation coverage.
+
+### Current measurable coverage
+
+- Registered locales: 53.
+- Legacy W01 explicit copy dictionaries: 3 (en, zh, tw).
+- Shared starter message catalogs: 3 (en, zh, tw).
+- Fully localized UI routes: not yet measured or certified.
+- ICU MessageFormat runtime and validation: not yet integrated. The current catalog API intentionally does not implement a custom ICU parser.
+- Source revision/hash and stale-translation tracking: not yet implemented.
+- React Native UI adoption: adapter exists; screens are not yet migrated.
+- H5 route ownership and route-level adoption: still requires mapping.
+
+The shared catalog is an initial slice. Presence of a locale JSON file does not mean that locale is fully translated. Linguistic review, route coverage, ICU plural/select behavior, RTL visual QA, and end-to-end platform acceptance remain open.
