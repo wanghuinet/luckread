@@ -1,0 +1,42 @@
+name: Global i18n registry validation
+
+on:
+  pull_request:
+    paths:
+      - 'workers/W01-payload/src/app/(frontend)/i18n/**'
+      - 'scripts/i18n/**'
+      - '.github/workflows/global-i18n-validation.yml'
+      - 'docs/architecture/GLOBAL-I18N-*.md'
+  push:
+    branches:
+      - main
+    paths:
+      - 'workers/W01-payload/src/app/(frontend)/i18n/**'
+      - 'scripts/i18n/**'
+      - '.github/workflows/global-i18n-validation.yml'
+
+permissions:
+  contents: read
+
+jobs:
+  validate-locale-registry:
+    name: Validate 53-locale registry and publish coverage report
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - name: Validate locale registry
+        run: node scripts/i18n/validate-global-i18n.mjs --report artifacts/i18n/coverage-report.json
+      - name: Test validator
+        run: node --test scripts/i18n/validate-global-i18n.test.mjs
+      - name: Upload i18n coverage report
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: global-i18n-coverage-report
+          path: artifacts/i18n/coverage-report.json
+          if-no-files-found: warn
