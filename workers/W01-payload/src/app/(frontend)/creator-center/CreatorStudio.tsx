@@ -2,6 +2,7 @@ import Link from 'next/link'
 import React from 'react'
 
 import CreatorLanguageToggle from './CreatorLanguageToggle'
+import LuckReadWordmark from '../../../components/LuckReadWordmark'
 import CreatorMembershipPlans from './CreatorMembershipPlans'
 import CreatorCoupons from './CreatorCoupons'
 
@@ -134,9 +135,8 @@ export function CreatorStudio({
     <div className={styles.creatorLayout + ' ' + styles.studioLayout}>
         <aside className={styles.sidebar} aria-label={locale === "en-US" ? "LuckRead Creator Studio navigation" : "LuckRead 创作者中心导航"}>
           <div className={styles.sidebarBrand}>
-            <span className={styles.brandMark}>LR</span>
+            <LuckReadWordmark className="text-xl text-neutral-900 dark:text-white" />
             <span className={styles.sidebarBrandCopy}>
-              <span>LUCKREAD</span>
               <strong>{locale === 'en-US' ? 'Creator Studio' : '创作者中心'}</strong>
             </span>
           </div>
