@@ -50,6 +50,10 @@ export const normalizeLocale = (value?: string | null): LocaleId => {
   const alias = aliases[normalized]
   if (alias) return alias
 
+  const subtags = normalized.split('-')
+  if (subtags[0] === 'zh' && subtags.includes('hant')) return 'tw'
+  if (subtags[0] === 'zh' && subtags.includes('hans')) return 'zh'
+
   const exactTag = localeByTag.get(normalized)
   if (exactTag) return exactTag
 
