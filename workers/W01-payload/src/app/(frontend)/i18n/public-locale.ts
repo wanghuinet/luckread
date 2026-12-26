@@ -1,4 +1,4 @@
-export type PublicLocale = 'en' | 'zh' | 'tw' | 'es' | 'fr' | 'de' | 'pt' | 'ja' | 'ko' | 'ar' | 'hi' | 'id' | 'tr' | 'ru' | 'vi'
+export type PublicLocale = 'en' | 'zh' | 'tw' | 'es' | 'fr' | 'de' | 'pt' | 'ja' | 'ko' | 'ar' | 'hi' | 'id' | 'tr' | 'ru' | 'vi' | 'it' | 'pl' | 'nl' | 'th' | 'fa'
 
 export const PUBLIC_LOCALE_COOKIE = 'luckread-ui-locale'
 
@@ -18,6 +18,11 @@ export const PUBLIC_LOCALES: ReadonlyArray<{ value: PublicLocale; label: string 
   { value: 'tr', label: 'Türkçe' },
   { value: 'ru', label: 'Русский' },
   { value: 'vi', label: 'Tiếng Việt' },
+  { value: 'it', label: 'Italiano' },
+  { value: 'pl', label: 'Polski' },
+  { value: 'nl', label: 'Nederlands' },
+  { value: 'th', label: 'ไทย' },
+  { value: 'fa', label: 'فارسی' },
 ]
 
 export const normalizePublicLocale = (value: string | undefined | null): PublicLocale => {
@@ -30,7 +35,9 @@ export const normalizePublicLocale = (value: string | undefined | null): PublicL
 }
 
 export const getPublicLocaleTag = (locale: PublicLocale): string =>
-  locale === 'zh' ? 'zh-CN' : locale === 'tw' ? 'zh-TW' : locale
+  locale === 'zh' ? 'zh-CN' : locale === 'tw' ? 'zh-TW' : locale === 'fa' ? 'fa-IR' : locale
+
+export const isPublicLocaleRtl = (locale: PublicLocale): boolean => locale === 'ar' || locale === 'fa'
 
 export const readPublicLocaleCookie = (): PublicLocale => {
   if (typeof document === 'undefined') return 'en'
