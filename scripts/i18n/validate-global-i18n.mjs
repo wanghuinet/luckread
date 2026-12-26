@@ -6,8 +6,9 @@ import { fileURLToPath } from 'node:url'
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '../..')
 const LOCALE_SOURCE = 'workers/W01-payload/src/app/(frontend)/i18n/public-locale.ts'
 const REQUIRED_RTL = ['ar', 'fa', 'ur', 'he']
+const CANONICAL_LOCALE_SOURCE = 'packages/i18n/locales.json'
 
-export function validateLocaleSource(source) {
+export function validateLocaleSource(source, canonicalManifest = null) {
   const errors = []
   const typeMatch = source.match(/export type PublicLocale = ([^\n]+)/)
   if (!typeMatch) {
@@ -32,6 +33,20 @@ export function validateLocaleSource(source) {
   for (const locale of registryLocales) if (!typeSet.has(locale)) errors.push(`Registry locale ${locale} is missing from PublicLocale type`)
 
   const defaultLocale = source.includes("if (!normalized) return 'en'") ? 'en' : null
+
+  if (!canonicalManifest || canonicalManifest.schemaVersion !== 1 || !Array.isArray(canonicalManifest.locales)) {
+    errors.push('Canonical locale manifest (schemaVersion 1) was not provided')
+  } else {
+    const canonicalIds = canonicalManifest.locales.map((item) => item.id)
+    if (canonicalManifest.defaultLocale !== 'en') errors.push('Canonical manifest default locale must be en')
+    if (canonicalIds.length !== 53 || new Set(canonicalIds).size !== canonicalIds.length) errors.push('Canonical manifest must contain 53 unique locale IDs')
+    if (JSON.stringify(canonicalIds) !== JSON.stringify(locales)) errors.push('W01 locale order/IDs differ from canonical manifest')
+    const canonicalRtl = canonicalManifest.locales.filter((item) => item.direction === 'rtl').map((item) => item.id)
+    if (JSON.stringify(canonicalRtl) !== JSON.stringify(REQUIRED_RTL)) errors.push('Canonical manifest RTL metadata must match ar, fa, ur, he in registry order')
+    for (const item of canonicalManifest.locales) {
+      if (!item.label || !item.tag || !['ltr', 'rtl'].includes(item.direction)) errors.push(`Canonical locale ${item.id} has incomplete label/tag/direction metadata`)
+    }
+  }
   if (defaultLocale !== 'en') errors.push('English must remain the default locale')
 
   const rtlMatch = source.match(/export const isPublicLocaleRtl = \(locale: PublicLocale\): boolean => ([^\n]+)/)
@@ -68,11 +83,13 @@ async function main() {
   const reportIndex = args.indexOf('--report')
   const reportPath = reportIndex >= 0 ? args[reportIndex + 1] : null
   const source = await readFile(resolve(ROOT, LOCALE_SOURCE), 'utf8')
-  const report = validateLocaleSource(source)
+  const canonicalManifest = JSON.parse(await readFile(resolve(ROOT, CANONICAL_LOCALE_SOURCE), 'utf8'))
+  const report = validateLocaleSource(source, canonicalManifest)
   const output = {
     schemaVersion: 1,
     generatedAt: new Date().toISOString(),
     source: LOCALE_SOURCE,
+    canonicalManifest: CANONICAL_LOCALE_SOURCE,
     status: report.ok ? 'valid-registry' : 'invalid-registry',
     ...report,
     note: 'Explicit copy-dictionary presence is structural coverage only. It does not certify translation quality or runtime route coverage. English fallback is never counted as a translated locale.',
