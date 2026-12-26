@@ -1,36 +1,45 @@
-export type PublicLocale = 'zh' | 'en' | 'tw'
+export type PublicLocale = 'en' | 'zh' | 'tw' | 'es' | 'fr' | 'de' | 'pt' | 'ja' | 'ko' | 'ar' | 'hi' | 'id' | 'tr' | 'ru' | 'vi'
 
 export const PUBLIC_LOCALE_COOKIE = 'luckread-ui-locale'
 
 export const PUBLIC_LOCALES: ReadonlyArray<{ value: PublicLocale; label: string }> = [
-  { value: 'zh', label: '中文' },
   { value: 'en', label: 'English' },
-  { value: 'tw', label: '繁中' },
+  { value: 'zh', label: '简体中文' },
+  { value: 'tw', label: '繁體中文' },
+  { value: 'es', label: 'Español' },
+  { value: 'fr', label: 'Français' },
+  { value: 'de', label: 'Deutsch' },
+  { value: 'pt', label: 'Português' },
+  { value: 'ja', label: '日本語' },
+  { value: 'ko', label: '한국어' },
+  { value: 'ar', label: 'العربية' },
+  { value: 'hi', label: 'हिन्दी' },
+  { value: 'id', label: 'Bahasa Indonesia' },
+  { value: 'tr', label: 'Türkçe' },
+  { value: 'ru', label: 'Русский' },
+  { value: 'vi', label: 'Tiếng Việt' },
 ]
 
 export const normalizePublicLocale = (value: string | undefined | null): PublicLocale => {
-  switch (value) {
-    case 'en':
-    case 'en-US':
-      return 'en'
-    case 'tw':
-    case 'zh-TW':
-      return 'tw'
-    case 'zh':
-    case 'zh-CN':
-    default:
-      return 'zh'
-  }
+  const normalized = value?.trim().toLowerCase()
+  if (!normalized) return 'en'
+  if (normalized === 'zh-tw' || normalized === 'zh-hant' || normalized === 'tw') return 'tw'
+  if (normalized === 'zh' || normalized === 'zh-cn' || normalized === 'zh-hans') return 'zh'
+  const base = normalized.split('-')[0] as PublicLocale
+  return PUBLIC_LOCALES.some((item) => item.value === base) ? base : 'en'
 }
 
+export const getPublicLocaleTag = (locale: PublicLocale): string =>
+  locale === 'zh' ? 'zh-CN' : locale === 'tw' ? 'zh-TW' : locale
+
 export const readPublicLocaleCookie = (): PublicLocale => {
-  if (typeof document === 'undefined') return 'zh'
+  if (typeof document === 'undefined') return 'en'
   const match = document.cookie.match(/(?:^|; )luckread-ui-locale=([^;]*)/)
-  if (!match) return 'zh'
+  if (!match) return 'en'
   try {
     return normalizePublicLocale(decodeURIComponent(match[1]))
   } catch {
-    return 'zh'
+    return 'en'
   }
 }
 
@@ -151,7 +160,7 @@ type Copy = {
   }
 }
 
-const copy: Record<PublicLocale, Copy> = {
+const copy: Partial<Record<PublicLocale, Copy>> = {
   zh: {
     common: { home: '首页', discover: '发现', creators: '创作者', about: '关于 LuckRead', profile: '我的资料', subscriptions: '我的订阅', login: '登录', creatorCenter: '创作者中心', createNow: '立即创作', explore: '探索内容', backHome: '返回首页', startCreating: '开始创作' },
     home: {
@@ -237,4 +246,4 @@ export const setPublicLocaleCookie = (locale: PublicLocale): void => {
   document.cookie = PUBLIC_LOCALE_COOKIE + '=' + locale + '; Path=/; Max-Age=31536000; SameSite=Lax'
 }
 
-export const getPublicCopy = (locale: PublicLocale): Copy => copy[locale]
+export const getPublicCopy = (locale: PublicLocale): Copy => copy[locale] ?? copy.en!
