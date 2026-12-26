@@ -62,6 +62,7 @@ export function validateLocaleSource(source, canonicalManifest = null, messageCa
     locales,
     registryLocales,
     translatedLocales,
+    messageCatalogLocales,
     rtlLocales,
     missingCatalogLocales,
     defaultLocale,
@@ -80,7 +81,10 @@ async function main() {
   const reportPath = reportIndex >= 0 ? args[reportIndex + 1] : null
   const source = await readFile(resolve(ROOT, LOCALE_SOURCE), 'utf8')
   const canonicalManifest = JSON.parse(await readFile(resolve(ROOT, CANONICAL_LOCALE_SOURCE), 'utf8'))
-  const report = validateLocaleSource(source, canonicalManifest)
+  const catalogDirectory = resolve(ROOT, 'packages/i18n/catalogs')
+  const catalogFiles = await readdir(catalogDirectory)
+  const messageCatalogs = Object.fromEntries(await Promise.all(catalogFiles.filter((name) => name.endsWith('.json')).map(async (name) => [name.slice(0, -5), JSON.parse(await readFile(resolve(catalogDirectory, name), 'utf8'))])))
+  const report = validateLocaleSource(source, canonicalManifest, messageCatalogs)
   const output = {
     schemaVersion: 1,
     generatedAt: new Date().toISOString(),
