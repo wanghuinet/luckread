@@ -8,7 +8,7 @@ import { readPublicLocaleCookie, type PublicLocale } from './public-locale'
 export const usePublicLocale = (): PublicLocale => useSyncExternalStore(
   () => () => undefined,
   readPublicLocaleCookie,
-  () => 'zh',
+  () => 'en',
 )
 
 export default function PublicLanguageToggle({ locale }: { locale: PublicLocale }) {
