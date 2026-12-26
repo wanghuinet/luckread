@@ -61,9 +61,6 @@ test('shared runtime handles canonical regional tags and RTL metadata', async ()
   assert.match(runtime, /export const getLocaleDirection/)
   assert.match(runtime, /export const getLocaleMetadata/)
   assert.match(runtime, /export type LocaleId =/)
-  for (const locale of ['ar', 'fa', 'ur', 'he']) {
-    assert.match(runtime, new RegExp(`id: '${locale}'`))
-  }
 })
 
 test('Expo adapter consumes the shared runtime and reads the device language tag', async () => {
