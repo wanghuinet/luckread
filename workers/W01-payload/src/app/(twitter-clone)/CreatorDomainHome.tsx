@@ -4,7 +4,6 @@ import { fetchJson } from '../../lib/client-api.js'
 import CreatorLanguageToggle from '../(frontend)/creator-center/CreatorLanguageToggle'
 import { CreatorStudio } from '../(frontend)/creator-center/CreatorStudio'
 import LuckReadWordmark from '../../components/LuckReadWordmark'
-import LuckReadWordmark from '../../components/LuckReadWordmark'
 
 const PUBLIC_API_ORIGIN = 'https://api.luckread.com'
 
