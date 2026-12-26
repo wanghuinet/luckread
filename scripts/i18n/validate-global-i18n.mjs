@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-import { mkdir, readFile, writeFile } from 'node:fs/promises'
+import { mkdir, readFile, readdir, writeFile } from 'node:fs/promises'
 import { dirname, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
 
@@ -8,7 +8,7 @@ const LOCALE_SOURCE = 'workers/W01-payload/src/app/(frontend)/i18n/public-locale
 const REQUIRED_RTL = ['ar', 'fa', 'ur', 'he']
 const CANONICAL_LOCALE_SOURCE = 'packages/i18n/locales.json'
 
-export function validateLocaleSource(source, canonicalManifest = null) {
+export function validateLocaleSource(source, canonicalManifest = null, messageCatalogs = {}) {
   const errors = []
   const locales = Array.isArray(canonicalManifest?.locales) ? canonicalManifest.locales.map((item) => item.id) : []
   const registryLocales = source.includes('LOCALE_MANIFEST.locales.map') ? [...locales] : []
@@ -41,6 +41,19 @@ export function validateLocaleSource(source, canonicalManifest = null) {
   const copySource = copyStart >= 0 && copyEnd >= 0 ? source.slice(copyStart, copyEnd) : ''
   const translatedLocales = [...copySource.matchAll(/^  ([a-z]{2,3}): {/gm)].map((match) => match[1])
   if (!copySource) errors.push('Public copy dictionary was not found')
+  const messageCatalogLocales = Object.keys(messageCatalogs).filter((locale) => locales.includes(locale))
+  const englishMessages = messageCatalogs.en ?? null
+  const messageKeys = englishMessages ? Object.keys(englishMessages).sort() : []
+  if (Object.keys(messageCatalogs).length && !englishMessages) errors.push('Shared message catalogs must include the English source catalog')
+  for (const [locale, catalog] of Object.entries(messageCatalogs)) {
+    if (!locales.includes(locale)) errors.push(`Message catalog ${locale} is not in the canonical locale manifest`)
+    if (!catalog || typeof catalog !== 'object' || Array.isArray(catalog)) {
+      errors.push(`Message catalog ${locale} must be a JSON object`)
+      continue
+    }
+    if (locale !== 'en' && JSON.stringify(Object.keys(catalog).sort()) !== JSON.stringify(messageKeys)) errors.push(`Message catalog ${locale} keys must match English`)
+    for (const [key, value] of Object.entries(catalog)) if (typeof value !== 'string' || !value.trim()) errors.push(`Message catalog ${locale}:${key} must be a non-empty string`)
+  }
   const missingCatalogLocales = locales.filter((locale) => !translatedLocales.includes(locale))
 
   return {
@@ -54,7 +67,7 @@ export function validateLocaleSource(source, canonicalManifest = null) {
     defaultLocale,
     coverage: {
       registered: locales.length,
-      explicitCopyDictionaries: translatedLocales.length,
+      explicitCopyDictionaries: translatedLocales.length,\n      sharedMessageCatalogs: messageCatalogLocales.length,\n      sharedMessageCatalogPercent: locales.length ? Number((messageCatalogLocales.length / locales.length * 100).toFixed(2)) : 0,
       missingCopyDictionaries: missingCatalogLocales.length,
       percent: locales.length ? Number((translatedLocales.length / locales.length * 100).toFixed(2)) : 0,
     },
@@ -75,7 +88,7 @@ async function main() {
     canonicalManifest: CANONICAL_LOCALE_SOURCE,
     status: report.ok ? 'valid-registry' : 'invalid-registry',
     ...report,
-    note: 'Explicit copy-dictionary presence is structural coverage only. It does not certify translation quality or runtime route coverage. English fallback is never counted as a translated locale.',
+    note: 'Explicit copy-dictionary and shared message-catalog presence are structural coverage only. They do not certify translation quality or runtime route coverage. English fallback is never counted as a translated locale. ICU MessageFormat coverage is not yet implemented.',
   }
 
   if (reportPath) {
