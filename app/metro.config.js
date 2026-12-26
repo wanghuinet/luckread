@@ -1,4 +1,5 @@
 
+const path = require('node:path');
 const { getPostHogExpoConfig } = require('posthog-react-native/metro');
 const { withNativeWind } = require('nativewind/metro');
 
@@ -7,6 +8,9 @@ const { withNativeWind } = require('nativewind/metro');
 // Inject PostHog debug IDs into Expo/Hermes bundles so uploaded source maps
 // can be matched to runtime exceptions in Error Tracking.
 const config = getPostHogExpoConfig(__dirname);
+
+// The shared locale contract lives at the repository root, outside app/.
+config.watchFolders = [...(config.watchFolders || []), path.resolve(__dirname, '../packages')];
 
 const { transformer, resolver } = config;
 
