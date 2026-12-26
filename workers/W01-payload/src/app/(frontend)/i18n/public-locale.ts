@@ -1,4 +1,4 @@
-export type PublicLocale = 'en' | 'zh' | 'tw' | 'es' | 'fr' | 'de' | 'pt' | 'ja' | 'ko' | 'ar' | 'hi' | 'id' | 'tr' | 'ru' | 'vi' | 'it' | 'pl' | 'nl' | 'th' | 'fa'
+export type PublicLocale = 'en' | 'zh' | 'tw' | 'es' | 'fr' | 'de' | 'pt' | 'ja' | 'ko' | 'ar' | 'hi' | 'id' | 'tr' | 'ru' | 'vi' | 'it' | 'pl' | 'nl' | 'th' | 'fa' | 'bn' | 'ur' | 'ms' | 'fil' | 'sv' | 'no' | 'he' | 'el' | 'sq' | 'az' | 'bg' | 'my' | 'km' | 'ca' | 'ceb' | 'hr' | 'cs' | 'da' | 'et' | 'fi' | 'hu' | 'is' | 'ga' | 'jv' | 'kk' | 'lv' | 'lt' | 'ro' | 'sk' | 'sl' | 'sw' | 'uk' | 'uz'
 
 export const PUBLIC_LOCALE_COOKIE = 'luckread-ui-locale'
 
@@ -23,6 +23,39 @@ export const PUBLIC_LOCALES: ReadonlyArray<{ value: PublicLocale; label: string 
   { value: 'nl', label: 'Nederlands' },
   { value: 'th', label: 'ไทย' },
   { value: 'fa', label: 'فارسی' },
+  { value: 'bn', label: 'বাংলা' },
+  { value: 'ur', label: 'اردو' },
+  { value: 'ms', label: 'Bahasa Melayu' },
+  { value: 'fil', label: 'Filipino' },
+  { value: 'sv', label: 'Svenska' },
+  { value: 'no', label: 'Norsk' },
+  { value: 'he', label: 'עברית' },
+  { value: 'el', label: 'Ελληνικά' },
+  { value: 'sq', label: 'Shqip' },
+  { value: 'az', label: 'Azərbaycan dili' },
+  { value: 'bg', label: 'Български' },
+  { value: 'my', label: 'မြန်မာ' },
+  { value: 'km', label: 'ខ្មែរ' },
+  { value: 'ca', label: 'Català' },
+  { value: 'ceb', label: 'Cebuano' },
+  { value: 'hr', label: 'Hrvatski' },
+  { value: 'cs', label: 'Čeština' },
+  { value: 'da', label: 'Dansk' },
+  { value: 'et', label: 'Eesti' },
+  { value: 'fi', label: 'Suomi' },
+  { value: 'hu', label: 'Magyar' },
+  { value: 'is', label: 'Íslenska' },
+  { value: 'ga', label: 'Gaeilge' },
+  { value: 'jv', label: 'Basa Jawa' },
+  { value: 'kk', label: 'Қазақша' },
+  { value: 'lv', label: 'Latviešu' },
+  { value: 'lt', label: 'Lietuvių' },
+  { value: 'ro', label: 'Română' },
+  { value: 'sk', label: 'Slovenčina' },
+  { value: 'sl', label: 'Slovenščina' },
+  { value: 'sw', label: 'Kiswahili' },
+  { value: 'uk', label: 'Українська' },
+  { value: 'uz', label: 'O‘zbek' },
 ]
 
 export const normalizePublicLocale = (value: string | undefined | null): PublicLocale => {
@@ -35,9 +68,9 @@ export const normalizePublicLocale = (value: string | undefined | null): PublicL
 }
 
 export const getPublicLocaleTag = (locale: PublicLocale): string =>
-  locale === 'zh' ? 'zh-CN' : locale === 'tw' ? 'zh-TW' : locale === 'fa' ? 'fa-IR' : locale
+  locale === 'zh' ? 'zh-CN' : locale === 'tw' ? 'zh-TW' : locale === 'fa' ? 'fa-IR' : locale === 'ur' ? 'ur-PK' : locale === 'he' ? 'he-IL' : locale === 'bn' ? 'bn-BD' : locale === 'ms' ? 'ms-MY' : locale === 'fil' ? 'fil-PH' : locale === 'no' ? 'nb-NO' : locale
 
-export const isPublicLocaleRtl = (locale: PublicLocale): boolean => locale === 'ar' || locale === 'fa'
+export const isPublicLocaleRtl = (locale: PublicLocale): boolean => locale === 'ar' || locale === 'fa' || locale === 'ur' || locale === 'he'
 
 export const readPublicLocaleCookie = (): PublicLocale => {
   if (typeof document === 'undefined') return 'en'
