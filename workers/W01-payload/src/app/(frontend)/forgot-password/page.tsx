@@ -3,6 +3,7 @@
 import Link from 'next/link'
 import '../../../styles/account-auth.css'
 import LuckReadWordmark from '../../../components/LuckReadWordmark'
+import LuckReadWordmark from '../../../components/LuckReadWordmark'
 import { FormEvent, useState } from 'react'
 import { fetchJson, getApiErrorMessage } from '../../../lib/client-api.js'
 
