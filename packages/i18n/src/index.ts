@@ -1,6 +1,11 @@
 import manifest from './locales.json'
 
-export type LocaleId = string
+export type LocaleId =
+  | 'en' | 'zh' | 'tw' | 'es' | 'fr' | 'de' | 'pt' | 'ja' | 'ko' | 'ar' | 'hi' | 'id'
+  | 'tr' | 'ru' | 'vi' | 'it' | 'pl' | 'nl' | 'th' | 'fa' | 'bn' | 'ur' | 'ms' | 'fil'
+  | 'sv' | 'no' | 'he' | 'el' | 'sq' | 'az' | 'bg' | 'my' | 'km' | 'ca' | 'ceb' | 'hr'
+  | 'cs' | 'da' | 'et' | 'fi' | 'hu' | 'is' | 'ga' | 'jv' | 'kk' | 'lv' | 'lt' | 'ro'
+  | 'sk' | 'sl' | 'sw' | 'uk' | 'uz'
 export type LocaleDirection = 'ltr' | 'rtl'
 export type LocaleMetadata = {
   id: LocaleId
@@ -16,29 +21,39 @@ export const LOCALE_MANIFEST: {
   locales: LocaleMetadata[]
 } = manifest
 
-const localeIds = new Set(LOCALE_MANIFEST.locales.map(({ id }) => id))
-const localeById = new Map(LOCALE_MANIFEST.locales.map((locale) => [locale.id, locale]))
+const localeIds = new Set<string>(LOCALE_MANIFEST.locales.map(({ id }) => id))
+const localeById = new Map<string, LocaleMetadata>(LOCALE_MANIFEST.locales.map((locale) => [locale.id, locale]))
+const localeByTag = new Map<string, LocaleId>(LOCALE_MANIFEST.locales.map(({ id, tag }) => [tag.toLowerCase(), id]))
 
 const aliases: Record<string, LocaleId> = {
   'zh-hant': 'tw',
+  'zh-hant-tw': 'tw',
   'zh-tw': 'tw',
   'zh-hans': 'zh',
+  'zh-hans-cn': 'zh',
   'zh-cn': 'zh',
+  'nb': 'no',
   'nb-no': 'no',
   'no-no': 'no',
 }
 
+/** Normalize a BCP 47 language tag or product locale ID to the canonical product ID. */
 export const normalizeLocale = (value?: string | null): LocaleId => {
   const normalized = value?.trim().replace(/_/g, '-').toLowerCase()
   if (!normalized) return LOCALE_MANIFEST.defaultLocale
+
   const alias = aliases[normalized]
   if (alias) return alias
+
+  const exactTag = localeByTag.get(normalized)
+  if (exactTag) return exactTag
+
   const base = normalized.split('-')[0]
-  return localeIds.has(base) ? base : LOCALE_MANIFEST.defaultLocale
+  return localeIds.has(base) ? (base as LocaleId) : LOCALE_MANIFEST.defaultLocale
 }
 
 export const getLocaleTag = (locale: LocaleId): string =>
-  localeById.get(locale)?.tag ?? LOCALE_MANIFEST.locales[0].tag
+  localeById.get(locale)?.tag ?? localeById.get(LOCALE_MANIFEST.defaultLocale)!.tag
 
 export const isLocaleRtl = (locale: LocaleId): boolean =>
   localeById.get(locale)?.direction === 'rtl'
@@ -47,4 +62,4 @@ export const getLocaleDirection = (locale: LocaleId): LocaleDirection =>
   isLocaleRtl(locale) ? 'rtl' : 'ltr'
 
 export const getLocaleMetadata = (locale: LocaleId): LocaleMetadata =>
-  localeById.get(locale) ?? LOCALE_MANIFEST.locales[0]
+  localeById.get(locale) ?? localeById.get(LOCALE_MANIFEST.defaultLocale)!
