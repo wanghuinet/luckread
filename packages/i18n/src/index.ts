@@ -19,7 +19,12 @@ export const LOCALE_MANIFEST: {
   defaultLocale: LocaleId
   rtlLocales: LocaleId[]
   locales: LocaleMetadata[]
-} = manifest
+} = manifest as unknown as {
+  schemaVersion: number
+  defaultLocale: LocaleId
+  rtlLocales: LocaleId[]
+  locales: LocaleMetadata[]
+}
 
 const localeIds = new Set<string>(LOCALE_MANIFEST.locales.map(({ id }) => id))
 const localeById = new Map<string, LocaleMetadata>(LOCALE_MANIFEST.locales.map((locale) => [locale.id, locale]))
