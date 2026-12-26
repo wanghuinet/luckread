@@ -253,6 +253,54 @@ LuckRead's global internationalization is complete when:
 7. Automated completeness, regression, and release gates pass.
 8. No parallel identity authority or unnecessary translation infrastructure has been introduced.
 
+
+## 12. Continuous localization for every product change
+
+Localization is part of feature completion, not a follow-up translation task.
+
+### 12.1 Required behavior for new and changed UI
+
+- Every new or modified LuckRead-owned user-visible string in React Native, W01 Web, and H5 must use a stable, semantic translation key.
+- Hard-coded UI copy is prohibited except proper nouns, user-generated content, brand strings, technical identifiers, and explicitly documented exceptions.
+- New pages, components, and settings options must include keys for visible labels, descriptions, placeholders, accessibility names, validation, loading, empty, error, and success states as applicable.
+- Keys must be namespaced by product domain and must not be derived from the English sentence itself.
+- Reuse a key only when its meaning and usage context are genuinely identical. Do not reuse ambiguous strings merely to reduce key count.
+
+### 12.2 Source revisions and stale translation detection
+
+- English (`en`) is the canonical source locale.
+- Every source-message change must update a deterministic source revision/hash for that key.
+- A non-English translation whose recorded source revision differs from the current English source is stale until updated and reviewed.
+- Key rename or semantic change is treated as a new key; do not silently reinterpret an existing translation.
+- Deleted source keys require a reference scan and removal/reporting of orphaned locale entries.
+
+### 12.3 Automated extraction and validation
+
+CI tooling must extract and validate localization usage and detect, at minimum:
+
+- Missing keys, empty translations, duplicate keys, orphaned/unused keys, and unregistered namespaces.
+- Stale translations whose source revision/hash no longer matches English.
+- ICU placeholder/interpolation mismatches, plural/select branch mismatches, and malformed message syntax.
+- Hard-coded user-visible strings in supported source files where static analysis can identify them.
+- Coverage by locale, platform, route, and namespace; English fallback usage must be reported separately and never counted as translated coverage.
+
+The tooling must emit a machine-readable report and a translation task artifact containing locale, platform/scope, namespace, key, English source, translator context, source revision/hash, and status. Automated translation may propose draft values, but must never mark them reviewed or accepted.
+
+### 12.4 Merge and release gates
+
+- A feature PR that adds or changes user-visible copy must update the canonical English source and all required locale resources, or explicitly record unresolved translation tasks.
+- Required release scope must have zero missing and zero stale required keys across all 53 locales before release acceptance.
+- An experimental route may be excluded only through a documented exception with an owner, reason, affected keys/locales, and expiry date. No silent English fallback is allowed to satisfy the gate.
+- Release-critical and machine-generated translations require the required linguistic review before being marked accepted.
+- Translation completeness is part of the feature's own Definition of Done; it cannot be deferred invisibly to a later phase.
+
+### 12.5 Automation ownership
+
+- Translation extraction, source hashing, parity checks, stale detection, report generation, and CI enforcement are shared tooling responsibilities.
+- Translation vendor integration is optional and replaceable; no provider may become the source of truth for English messages or review status.
+- The canonical message resources and review metadata remain version-controlled with the product code.
+- The baseline audit is recorded in [GLOBAL-I18N-BASELINE-AUDIT.md](./GLOBAL-I18N-BASELINE-AUDIT.md) and must be refreshed as implementation phases migrate additional routes.
+
 ---
 
 **Product summary:** English-first, 53-locale global UI target, independent content-language preferences, and user-controlled on-demand translation — following the core language separation model used by X.
