@@ -69,3 +69,24 @@ test('Expo adapter consumes the shared runtime and reads the device language tag
   assert.match(adapter, /from '\.\.\/\.\.\/\.\.\/packages\/i18n\/src'/)
   assert.match(adapter, /normalizeLocale\(getLocales\(\)\[0\]\?\.languageTag\)/)
 })
+
+
+test('shared message catalogs have matching keys and explicit locale coverage', async () => {
+  const { readFile } = await import('node:fs/promises')
+  const root = resolve('.')
+  const english = JSON.parse(await readFile(resolve(root, 'packages/i18n/catalogs/en.json'), 'utf8'))
+  const catalogs = ['zh', 'tw']
+  assert.ok(Object.keys(english).length > 0)
+  for (const locale of catalogs) {
+    const catalog = JSON.parse(await readFile(resolve(root, `packages/i18n/catalogs/${locale}.json`), 'utf8'))
+    assert.deepEqual(Object.keys(catalog).sort(), Object.keys(english).sort(), `${locale} catalog keys must match English`)
+    for (const [key, value] of Object.entries(catalog)) {
+      assert.equal(typeof value, 'string', `${locale}:${key} must be a string`)
+      assert.ok(value.trim().length > 0, `${locale}:${key} must not be empty`)
+    }
+  }
+  const runtime = await readFile(resolve(root, 'packages/i18n/src/catalogs.ts'), 'utf8')
+  assert.match(runtime, /export const getMessage/)
+  assert.match(runtime, /return catalog\?\.\[key\] \?\? en\[key\]/)
+  assert.match(runtime, /does not implement a partial MessageFormat parser/)
+})
