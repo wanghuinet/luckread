@@ -2,7 +2,6 @@ import { Suspense } from 'react'
 import Link from 'next/link'
 import LoginForm from '../../(frontend)/login/LoginForm'
 import LuckReadWordmark from '../../../components/LuckReadWordmark'
-import LuckReadWordmark from '../../../components/LuckReadWordmark'
 
 export default function LoginPage() {
   return <div className="min-h-screen bg-main-background text-light-primary dark:text-dark-primary">
