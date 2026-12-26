@@ -5,10 +5,10 @@ import { resolve } from 'node:path'
 const read = (relativePath: string) => readFileSync(resolve(process.cwd(), relativePath), 'utf8')
 
 describe('public frontend i18n', () => {
-  it('defines one shared 20-locale resource with English as the default', () => {
+  it('defines one shared 53-locale registry with English as the default', () => {
     const locale = read('src/app/(frontend)/i18n/public-locale.ts')
 
-    expect(locale).toContain("export type PublicLocale = 'en' | 'zh' | 'tw' | 'es' | 'fr' | 'de' | 'pt' | 'ja' | 'ko' | 'ar' | 'hi' | 'id' | 'tr' | 'ru' | 'vi' | 'it' | 'pl' | 'nl' | 'th' | 'fa'")
+    expect(locale).toContain("export type PublicLocale = 'en' | 'zh' | 'tw' | 'es' | 'fr' | 'de' | 'pt' | 'ja' | 'ko' | 'ar' | 'hi' | 'id' | 'tr' | 'ru' | 'vi' | 'it' | 'pl' | 'nl' | 'th' | 'fa' | 'bn' | 'ur' | 'ms' | 'fil' | 'sv' | 'no' | 'he' | 'el' | 'sq' | 'az' | 'bg' | 'my' | 'km' | 'ca' | 'ceb' | 'hr' | 'cs' | 'da' | 'et' | 'fi' | 'hu' | 'is' | 'ga' | 'jv' | 'kk' | 'lv' | 'lt' | 'ro' | 'sk' | 'sl' | 'sw' | 'uk' | 'uz'")
     expect(locale).toContain("value: 'zh'")
     expect(locale).toContain("value: 'en'")
     expect(locale).toContain("value: 'tw'")
@@ -48,7 +48,12 @@ describe('public frontend i18n', () => {
     expect(locale).toContain("{ value: 'nl', label: 'Nederlands' }")
     expect(locale).toContain("{ value: 'th', label: 'ไทย' }")
     expect(locale).toContain("{ value: 'fa', label: 'فارسی' }")
-    expect(locale).toContain("export const isPublicLocaleRtl = (locale: PublicLocale): boolean => locale === 'ar' || locale === 'fa'")
+    expect(locale).toContain("export const isPublicLocaleRtl = (locale: PublicLocale): boolean => locale === 'ar' || locale === 'fa' || locale === 'ur' || locale === 'he'")
+    expect(locale).toContain("{ value: 'bn', label: 'বাংলা' }")
+    expect(locale).toContain("{ value: 'ur', label: 'اردو' }")
+    expect(locale).toContain("{ value: 'he', label: 'עברית' }")
+    expect(locale).toContain("{ value: 'uz', label: 'O‘zbek' }")
+    expect((locale.match(/\{ value: '/g) ?? []).length).toBe(53)
     expect(globeMenu).toContain('document.cookie')
     expect(globeMenu).toContain('window.location.reload()')
     expect(landing).toContain('normalizePublicLocale(localeCookie)')
