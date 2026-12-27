@@ -26,6 +26,7 @@ import {
 import { readSessionToken } from '~/lib/secure-session';
 import { useContentBookmark } from '~/lib/content-bookmark-state';
 import { useAuthStore } from '~/store/auth-store';
+import { useTranslation } from '~/lib/i18n/use-translation';
 
 const PRIMARY = '#1d9bf0';
 
@@ -68,6 +69,7 @@ function BookmarkFeedRow({
 }
 
 export default function Bookmarks() {
+  const t = useTranslation();
   const { colorScheme } = useColorScheme();
   const isDark = colorScheme === 'dark';
   const router = useRouter();
@@ -110,7 +112,7 @@ export default function Bookmarks() {
     setLoadingMore(false);
     setError('');
     setAuthRequired(authStatus !== 'authenticated' || !viewerId);
-  }, [authStatus, viewerId]);
+  }, [authStatus, t, viewerId]);
 
   const isCurrentViewerData = Boolean(viewerId) && dataViewerId === viewerId;
   const visibleItems = isCurrentViewerData ? items : [];
@@ -178,10 +180,10 @@ export default function Bookmarks() {
         return;
       }
       if (!result.response.ok) {
-        throw new Error(getApiErrorMessage(result.data, '无法加载收藏内容。', result.response.status));
+        throw new Error(getApiErrorMessage(result.data, t('bookmarks.loadError'), result.response.status));
       }
       const page = unwrapApiData<ApiContentPage>(result.data);
-      if (!page || !Array.isArray(page.items)) throw new Error('收藏接口返回的数据格式无效。');
+      if (!page || !Array.isArray(page.items)) throw new Error(t('bookmarks.invalidResponse'));
 
       const sessionToken = await readSessionToken().catch(() => null);
       if (!isCurrentRequest()) return;
@@ -206,7 +208,7 @@ export default function Bookmarks() {
       setHasMore(page.hasMore === true);
       setAuthRequired(false);
     } catch (cause) {
-      if (isCurrentRequest()) setError(cause instanceof Error ? cause.message : '无法加载收藏内容。');
+      if (isCurrentRequest()) setError(cause instanceof Error ? cause.message : t('bookmarks.loadError'));
     } finally {
       if (isCurrentRequest()) {
         setLoading(false);
@@ -244,10 +246,10 @@ export default function Bookmarks() {
       <View className="flex-1 items-center justify-center bg-white px-6 dark:bg-black">
         <StatusBar style={isDark ? 'light' : 'dark'} />
         <Feather name="bookmark" size={34} color={PRIMARY} />
-        <Text className="mt-4 text-lg font-bold text-neutral-900 dark:text-white">登录后查看收藏</Text>
-        <Text className="mt-2 text-center text-sm text-neutral-500">收藏列表来自你的账号，不展示示例内容。</Text>
+        <Text className="mt-4 text-lg font-bold text-neutral-900 dark:text-white">{t('bookmarks.signInTitle')}</Text>
+        <Text className="mt-2 text-center text-sm text-neutral-500">{t('bookmarks.signInDescription')}</Text>
         <Pressable onPress={() => router.push('/login' as never)} className="mt-5 rounded-full bg-sky-500 px-6 py-3">
-          <Text className="font-bold text-white">登录</Text>
+          <Text className="font-bold text-white">{t('common.signIn')}</Text>
         </Pressable>
       </View>
     );
@@ -257,15 +259,15 @@ export default function Bookmarks() {
     <View className="flex-1 bg-white dark:bg-black">
       <StatusBar style={isDark ? 'light' : 'dark'} />
       <View className="flex-row items-center justify-between border-b border-neutral-100 px-4 py-3 dark:border-neutral-800">
-        <Text className="text-xl font-bold text-neutral-900 dark:text-white">收藏</Text>
-        <Pressable accessibilityRole="button" onPress={() => void loadPage(null, false)} disabled={currentLoading} className="p-2">
+        <Text className="text-xl font-bold text-neutral-900 dark:text-white">{t('bookmarks.title')}</Text>
+        <Pressable accessibilityRole="button" accessibilityLabel={t('common.refresh')} onPress={() => void loadPage(null, false)} disabled={currentLoading} className="p-2">
           <Feather name="refresh-cw" size={19} color={PRIMARY} />
         </Pressable>
       </View>
       {error ? (
         <View className="flex-row items-center justify-between px-4 py-3">
           <Text className="mr-3 flex-1 text-sm text-red-600">{error}</Text>
-          <Pressable onPress={() => void loadPage(null, false)}><Text className="font-semibold text-sky-600">重试</Text></Pressable>
+          <Pressable onPress={() => void loadPage(null, false)}><Text className="font-semibold text-sky-600">{t('common.retry')}</Text></Pressable>
         </View>
       ) : null}
       <FlatList
@@ -285,10 +287,10 @@ export default function Bookmarks() {
               <>
                 <Feather name="bookmark" size={32} color="#9ca3af" />
                 <Text className="mt-4 text-base font-semibold text-neutral-800 dark:text-neutral-100">
-                  {error ? '暂时无法显示收藏' : '暂无收藏内容'}
+                  {error ? t('bookmarks.unavailable') : t('bookmarks.emptyTitle')}
                 </Text>
                 <Text className="mt-2 text-center text-sm text-neutral-500">
-                  {error ? '请检查网络后重试。' : '收藏的真实内容会显示在这里。'}
+                  {error ? t('common.networkRetryHint') : t('bookmarks.emptyDescription')}
                 </Text>
               </>
             )}
@@ -298,7 +300,7 @@ export default function Bookmarks() {
           <ActivityIndicator className="py-5" color={PRIMARY} />
         ) : visibleHasMore ? (
           <Pressable onPress={() => void loadPage(visibleCursor, true)} className="items-center py-5">
-            <Text className="font-semibold text-sky-600">加载更多</Text>
+            <Text className="font-semibold text-sky-600">{t('common.loadMore')}</Text>
           </Pressable>
         ) : <View className="h-6" />}
       />
