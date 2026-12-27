@@ -20,23 +20,23 @@ type Props = {
 }
 
 const labels = (locale: PublicLocale) => ({
-  home: locale === 'en' ? 'Home' : locale === 'tw' ? '首頁' : '首页',
-  explore: locale === 'en' ? 'Explore' : locale === 'tw' ? '探索' : '发现',
-  trends: locale === 'en' ? 'Trending topics' : locale === 'tw' ? '熱門話題' : '热门话题',
-  notifications: locale === 'en' ? 'Notifications' : '通知',
-  connections: locale === 'en' ? 'Connections' : locale === 'tw' ? '關係' : '关系',
-  following: locale === 'en' ? 'Following' : locale === 'tw' ? '追蹤中' : '关注中',
-  bookmarks: locale === 'en' ? 'Bookmarks' : locale === 'tw' ? '書籤' : '收藏',
-  videos: locale === 'en' ? 'Videos' : locale === 'tw' ? '影片' : '视频',
-  profile: locale === 'en' ? 'Edit profile' : locale === 'tw' ? '編輯個人資料' : '编辑个人资料',
-  post: locale === 'en' ? 'Post' : locale === 'tw' ? '發布' : '发布',
-  search: locale === 'en' ? 'Search LuckRead' : locale === 'tw' ? '搜尋 LuckRead' : '搜索 LuckRead',
-  exploreContent: locale === 'en' ? 'Articles and discussions' : locale === 'tw' ? '文章與討論' : '文章与讨论',
-  shorts: locale === 'en' ? 'Short videos' : locale === 'tw' ? '短影片' : '短视频',
-  subscriptions: locale === 'en' ? 'Subscriptions' : locale === 'tw' ? '訂閱' : '订阅',
-  forCreators: locale === 'en' ? 'For creators' : locale === 'tw' ? '創作者入口' : '创作者入口',
+  home: locale === 'zh' ? '首页' : locale === 'tw' ? '首頁' : 'Home',
+  explore: locale === 'zh' ? '发现' : locale === 'tw' ? '探索' : 'Explore',
+  trends: locale === 'zh' ? '热门话题' : locale === 'tw' ? '熱門話題' : 'Trending topics',
+  notifications: locale === 'zh' || locale === 'tw' ? '通知' : 'Notifications',
+  connections: locale === 'zh' ? '关系' : locale === 'tw' ? '關係' : 'Connections',
+  following: locale === 'zh' ? '关注中' : locale === 'tw' ? '追蹤中' : 'Following',
+  bookmarks: locale === 'zh' ? '收藏' : locale === 'tw' ? '書籤' : 'Bookmarks',
+  videos: locale === 'zh' ? '视频' : locale === 'tw' ? '影片' : 'Videos',
+  profile: locale === 'zh' ? '编辑个人资料' : locale === 'tw' ? '編輯個人資料' : 'Edit profile',
+  post: locale === 'zh' ? '发布' : locale === 'tw' ? '發布' : 'Post',
+  search: locale === 'zh' ? '搜索 LuckRead' : locale === 'tw' ? '搜尋 LuckRead' : 'Search LuckRead',
+  exploreContent: locale === 'zh' ? '文章与讨论' : locale === 'tw' ? '文章與討論' : 'Articles and discussions',
+  shorts: locale === 'zh' ? '短视频' : locale === 'tw' ? '短影片' : 'Short videos',
+  subscriptions: locale === 'zh' ? '订阅' : locale === 'tw' ? '訂閱' : 'Subscriptions',
+  forCreators: locale === 'zh' ? '创作者入口' : locale === 'tw' ? '創作者入口' : 'For creators',
   creatorDescription: locale === 'en' ? 'Publish articles, posts, and videos through LuckRead.' : locale === 'tw' ? '透過 LuckRead 發布文章、動態和影片。' : '通过 LuckRead 发布文章、动态和视频。',
-  openCreatorStudio: locale === 'en' ? 'Open Creator Studio' : locale === 'tw' ? '進入創作者中心' : '进入创作者中心',
+  openCreatorStudio: locale === 'zh' ? '进入创作者中心' : locale === 'tw' ? '進入創作者中心' : 'Open Creator Studio',
 })
 
 function SidebarIcon({ name }: { name: 'home' | 'search' | 'trending' | 'users' | 'bookmark' | 'user' | 'video' | 'write' | 'bell' }) {
@@ -70,14 +70,14 @@ export default function TwitterCloneSecondaryPageLayout({ locale, title, active,
 
   return (
     <div className="min-h-screen bg-main-background text-light-primary dark:text-dark-primary">
-      <a className="lr-skip-link" href="#main-content">{locale === 'en' ? 'Skip to main content' : locale === 'tw' ? '跳至主要內容' : '跳转到主要内容'}</a>
+      <a className="lr-skip-link" href="#main-content">{locale === 'zh' ? '跳转到主要内容' : locale === 'tw' ? '跳至主要內容' : 'Skip to main content'}</a>
       <TwitterClonePostComposerModal />
       <div className="mx-auto flex min-h-screen w-full max-w-[1265px] justify-center gap-0 lg:gap-4">
         <header id="sidebar" className="flex w-0 shrink-0 transition-opacity duration-200 xs:w-20 md:w-24 lg:max-w-none xl:-mr-4 xl:w-full xl:max-w-xs">
           <div className="fixed bottom-0 z-20 flex w-full flex-col justify-between border-t border-light-border bg-main-background py-0 dark:border-dark-border xs:top-0 xs:h-full xs:w-auto xs:border-0 xs:bg-transparent xs:px-2 xs:py-3 xs:pt-2 md:px-4 xl:w-72">
             <section className="flex flex-col justify-center gap-2 xs:items-center xl:items-stretch">
               <h1 className="hidden xs:flex"><Link className="custom-button main-tab text-accent-blue dark:text-twitter-icon" href="/home" aria-label={copy.home}><LuckReadWordmark className="text-[11px] text-accent-blue dark:text-twitter-icon xl:text-xl" /></Link></h1>
-              <nav className="lr-mobile-bottom-nav flex items-center justify-around xs:flex-col xs:justify-center xl:block" aria-label={locale === 'en' ? 'Main navigation' : locale === 'tw' ? '主要導覽' : '主导航'}>
+              <nav className="lr-mobile-bottom-nav flex items-center justify-around xs:flex-col xs:justify-center xl:block" aria-label={locale === 'zh' ? '主导航' : locale === 'tw' ? '主要導覽' : 'Main navigation'}>
                 {links.map((item) => (
                   <Link key={item.key} aria-current={active === item.key ? 'page' : undefined} aria-label={copy[item.key]} className={'custom-button main-tab flex items-center gap-5 rounded-full hover:bg-light-primary/10 dark:hover:bg-dark-primary/10 xl:justify-start' + (active === item.key ? ' font-bold' : '')} data-umami-event={item.key === 'bookmarks' ? 'bookmarks-open' : undefined} href={item.href}>
                     <SidebarIcon name={item.icon} /><span className="hidden text-xl xl:inline">{copy[item.key]}</span>
@@ -105,7 +105,7 @@ export default function TwitterCloneSecondaryPageLayout({ locale, title, active,
         <aside className="hidden w-96 shrink-0 flex-col gap-4 px-4 py-3 pt-1 lg:flex">
           <Link className="flex items-center gap-3 rounded-full bg-main-search-background px-4 py-3 text-light-secondary hover:ring-1 hover:ring-main-accent dark:text-dark-secondary" href="/search"><SidebarIcon name="search" /><span>{copy.search}</span></Link>
           <section className="rounded-2xl bg-main-sidebar-background p-4">
-            <h2 className="mb-4 text-xl font-bold">{locale === 'en' ? 'What to explore' : locale === 'tw' ? '探索內容' : '探索内容'}</h2>
+            <h2 className="mb-4 text-xl font-bold">{locale === 'zh' ? '探索内容' : locale === 'tw' ? '探索內容' : 'What to explore'}</h2>
             <Link className="flex justify-between border-b border-light-border py-3 text-sm dark:border-dark-border" href="/trends">{copy.trends}<span>›</span></Link>
             <Link className="flex justify-between border-b border-light-border py-3 text-sm dark:border-dark-border" href="/content">{copy.exploreContent}<span>›</span></Link>
             <Link className="flex justify-between border-b border-light-border py-3 text-sm dark:border-dark-border" href="/shorts">{copy.shorts}<span>›</span></Link>

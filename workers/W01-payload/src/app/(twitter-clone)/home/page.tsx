@@ -5,14 +5,14 @@ import { fetchJson } from '../../../lib/client-api.js'
 import TwitterCloneHomeFeed, { type HomeContentPage, type HomeFeedMode } from '../TwitterCloneHomeFeed'
 import TwitterCloneSecondaryPageLayout from '../TwitterCloneSecondaryPageLayout'
 import { TwitterClonePostComposerTrigger } from '../TwitterClonePostComposerModal'
-import { normalizePublicLocale, type PublicLocale } from '../../(frontend)/i18n/public-locale'
+import { getPublicLocaleTag, normalizePublicLocale, type PublicLocale } from '../../(frontend)/i18n/public-locale'
 import { getTwitterCloneCopy } from '../twitter-clone-copy'
 
 export const dynamic = 'force-dynamic'
 
 async function loadInitialContent(requestHeaders: Headers, locale: PublicLocale): Promise<HomeContentPage> {
   const forwarded = new Headers({ accept: 'application/json' })
-  const language = locale === 'en' ? 'en-US' : locale === 'tw' ? 'zh-TW' : 'zh-CN'
+  const language = getPublicLocaleTag(locale)
   const ip = requestHeaders.get('cf-connecting-ip')
   forwarded.set('accept-language', language)
   if (ip) forwarded.set('cf-connecting-ip', ip)

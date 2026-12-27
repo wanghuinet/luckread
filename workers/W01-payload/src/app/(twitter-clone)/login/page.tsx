@@ -2,9 +2,14 @@ import { Suspense } from 'react'
 import Link from 'next/link'
 import LoginForm from '../../(frontend)/login/LoginForm'
 import LuckReadWordmark from '../../../components/LuckReadWordmark'
+import { cookies } from 'next/headers'
+import PublicLanguageToggle from '../../(frontend)/i18n/PublicLanguageToggle'
+import { normalizePublicLocale } from '../../(frontend)/i18n/public-locale'
 
-export default function LoginPage() {
+export default async function LoginPage() {
+  const locale = normalizePublicLocale((await cookies()).get('luckread-ui-locale')?.value)
   return <div className="min-h-screen bg-main-background text-light-primary dark:text-dark-primary">
+    <div className="fixed right-4 top-4 z-50"><PublicLanguageToggle locale={locale} /></div>
     <main className="mx-auto flex min-h-screen w-full max-w-xl flex-col border-x border-light-border dark:border-dark-border">
       <header className="sticky top-0 z-10 flex items-center gap-6 bg-main-background/60 px-4 py-3 backdrop-blur-md">
         <Link aria-label="LuckRead home" className="custom-button main-tab text-accent-blue dark:text-twitter-icon" href="/"><LuckReadWordmark className="text-2xl text-accent-blue dark:text-twitter-icon" /></Link><h1 className="text-xl font-bold">Sign in to LuckRead</h1>
