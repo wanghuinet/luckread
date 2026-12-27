@@ -146,7 +146,7 @@ export default function BlockedMutedScreen() {
         setRefreshing(false);
       }
     }
-  }, [accountId, authStatus, authUser, kind, router]);
+  }, [accountId, authStatus, authUser, kind, router, t]);
 
   useEffect(() => {
     setRows([]);
