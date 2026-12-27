@@ -5,7 +5,7 @@ import { useRouter } from 'next/navigation'
 import { ChangeEvent, FormEvent, useEffect, useState } from 'react'
 import { fetchJson, getApiErrorMessage } from '../../../../lib/client-api.js'
 import { usePublicLocale } from '../../../(frontend)/i18n/PublicLanguageToggle'
-import type { PublicLocale } from '../../../(frontend)/i18n/public-locale'
+import { getPublicLocaleTag, normalizePublicLocale, PUBLIC_LOCALES, type PublicLocale } from '../../../(frontend)/i18n/public-locale'
 import TwitterCloneSecondaryPageLayout from '../../TwitterCloneSecondaryPageLayout'
 
 type Profile = {
@@ -272,7 +272,10 @@ export default function ProfilePage() {
       }
       setProfile(data as Profile)
       setEtag(response.headers.get('ETag') ?? etag)
+      const savedLocale = normalizePublicLocale(data.locale)
+      document.cookie = 'luckread-ui-locale=' + savedLocale + '; Path=/; Max-Age=31536000; SameSite=Lax' + (window.location.protocol === 'https:' ? '; Secure' : '')
       setMessage(copy.saved)
+      window.location.reload()
     } catch (cause) {
       setError(cause instanceof Error ? cause.message : '个人资料保存失败')
     } finally {
@@ -341,7 +344,9 @@ export default function ProfilePage() {
           <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
             <label className="flex flex-col gap-1 text-sm font-medium">
               <span>{copy.locale}</span>
-              <input className={fieldClass} value={profile.locale ?? ''} onChange={(event) => updateField('locale', event.target.value)} maxLength={64} />
+              <select className={fieldClass} value={normalizePublicLocale(profile.locale)} onChange={(event) => updateField('locale', getPublicLocaleTag(event.target.value as PublicLocale))}>
+                {PUBLIC_LOCALES.map((language) => <option key={language.value} value={language.value}>{language.label}</option>)}
+              </select>
             </label>
             <label className="flex flex-col gap-1 text-sm font-medium">
               <span>{copy.timezone}</span>

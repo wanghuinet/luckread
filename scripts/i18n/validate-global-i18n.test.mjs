@@ -128,3 +128,23 @@ test('notification preferences page uses shared catalog messages with explicit E
     assert.ok(traditional[key].trim().length > 0)
   }
 })
+
+
+test('signed-in display language selection persists through W02 and keeps anonymous cookie fallback', async () => {
+  const menu = await readFile(resolve('workers/W01-payload/src/app/(frontend)/i18n/GlobeLanguageMenu.tsx'), 'utf8')
+  assert.ok(menu.includes("https://sso.luckread.com/v1/users/me"))
+  assert.ok(menu.includes("credentials: 'include'"))
+  assert.ok(menu.includes("'If-Match': etag"))
+  assert.ok(menu.includes("locale: getPublicLocaleTag(language.value)"))
+  assert.ok(menu.includes("current.status === 401"))
+  assert.ok(menu.includes("luckread-ui-locale="))
+  assert.ok(menu.includes("saved.status === 412"))
+})
+
+test('profile language selector is restricted to the canonical 53-locale registry', async () => {
+  const page = await readFile(resolve('workers/W01-payload/src/app/(twitter-clone)/me/profile/page.tsx'), 'utf8')
+  assert.ok(page.includes('PUBLIC_LOCALES.map'))
+  assert.ok(page.includes('normalizePublicLocale(profile.locale)'))
+  assert.ok(page.includes('getPublicLocaleTag(event.target.value as PublicLocale)'))
+  assert.doesNotMatch(page, /value=\{profile\.locale \?\? ''\} onChange=/)
+})
