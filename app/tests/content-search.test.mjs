@@ -21,9 +21,9 @@ describe('native public content search', () => {
     expect(screen).toContain('<FeedItem');
     expect(screen).toContain('runContentSearch(false)');
     expect(screen).toContain('runContentSearch(true)');
-    expect(screen).toContain('加载更多搜索结果');
+    expect(screen).toContain("t('search.loadMore')");
     expect(screen).toContain('没有找到匹配的公开内容');
-    expect(screen).toContain('近期热门搜索');
+    expect(screen).toContain("t('search.trending')");
     expect(screen).toContain('W04 聚合趋势');
     expect(screen).toContain('runContentSearch(false, term)');
   });
@@ -67,7 +67,7 @@ describe('native X-style search center', () => {
     const screen = read('../app/(drawer)/(tabs)/(search)/search.tsx');
     expect(screen).toContain('runContentSearch(false, term)');
     expect(screen).toContain('runContentSearch(false, item.term)');
-    expect(screen).toContain('accessibilityLabel="清空搜索输入"');
+    expect(screen).toContain("accessibilityLabel={t('search.clearInput')}");
     expect(screen).toContain('fetchContentSearchPage(query');
     expect(screen).toContain('runContentSearch(true)');
   });
