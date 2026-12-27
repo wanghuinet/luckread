@@ -273,5 +273,15 @@
   "post.sortReplies": "排序回复",
   "post.sortRelevant": "最相关的回复",
   "post.sortRecent": "最新回复",
-  "post.sortLiked": "最受欢迎的回复"
+  "post.sortLiked": "最受欢迎的回复",
+  "drawer.switchAccountFallback": "账号切换暂时无法完成，请重试。",
+  "drawer.removeActiveDescription": "移除后将切换到最近使用的其他账号。此操作只移除此设备保存的凭证，不会撤销其他账号。",
+  "drawer.removeDescription": "这只会删除此设备保存的账号凭证，不会影响其他已保存账号。",
+  "drawer.removeAccountAction": "移除账号",
+  "drawer.removeAccountFailed": "移除账号失败",
+  "drawer.removeAccountFallback": "移除账号暂时无法完成，请重试。",
+  "drawer.syncingProfile": "正在同步资料…",
+  "drawer.currentAccountA11y": "当前账号：{email}",
+  "drawer.switchToAccountA11y": "切换到：{email}",
+  "drawer.removeFromDeviceA11y": "从此设备移除：{email}"
 }
