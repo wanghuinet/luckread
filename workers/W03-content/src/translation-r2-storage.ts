@@ -1,5 +1,8 @@
+import { AwsClient } from 'aws4fetch'
+
 export const TRANSLATION_SOURCE_BODY_MAX_BYTES = 16_384
 export const TRANSLATION_ARTIFACT_MAX_BYTES = 512_000
+const R2_REQUEST_TIMEOUT_MS = 5_000
 
 export type TranslationR2Object = Readonly<{
   bytes: Uint8Array
@@ -7,23 +10,14 @@ export type TranslationR2Object = Readonly<{
   sha256: string
 }>
 
-export type TranslationR2BucketObject = Readonly<{
-  size: number
-  httpMetadata?: Readonly<{ contentType?: string }>
-  arrayBuffer(): Promise<ArrayBuffer>
-}>
-
-export type TranslationR2Bucket = Readonly<{
-  get(key: string): Promise<TranslationR2BucketObject | null>
-  put(key: string, value: ArrayBuffer, options: {
-    httpMetadata: { contentType: string }
-  }): Promise<unknown>
-}>
-
 export type TranslationR2Environment = Readonly<{
-  TRANSLATION_R2?: TranslationR2Bucket
-  CONTENT_SOURCE_R2?: TranslationR2Bucket
+  R2_ACCOUNT_ID?: string
+  SOURCE_R2_BUCKET_NAME?: string
+  SOURCE_R2_ACCESS_KEY_ID?: string
+  SOURCE_R2_SECRET_ACCESS_KEY?: string
   TRANSLATION_R2_BUCKET_NAME?: string
+  TRANSLATION_R2_ACCESS_KEY_ID?: string
+  TRANSLATION_R2_SECRET_ACCESS_KEY?: string
 }>
 
 export type TranslationR2Storage = Readonly<{
@@ -89,66 +83,137 @@ const validateTranslationObjectKey = (value: unknown): string => {
   return value
 }
 
-const toBytes = async (
-  object: TranslationR2BucketObject | null,
+const digest = async (bytes: Uint8Array): Promise<string> => {
+  const input = new ArrayBuffer(bytes.byteLength)
+  new Uint8Array(input).set(bytes)
+  const value = await crypto.subtle.digest('SHA-256', input)
+  return [...new Uint8Array(value)].map((byte) => byte.toString(16).padStart(2, '0')).join('')
+}
+
+const encodeObjectKey = (key: string): string =>
+  key.split('/').map((segment) => encodeURIComponent(segment)).join('/')
+
+const readBoundedResponse = async (
+  response: Response,
   maxBytes: number,
   expectedMime: string,
 ): Promise<TranslationR2Object> => {
-  if (!object) throw new TranslationR2StorageError('OBJECT_NOT_FOUND')
-  if (!Number.isSafeInteger(object.size) || object.size < 0 || object.size > maxBytes) {
-    throw new TranslationR2StorageError('OBJECT_TOO_LARGE')
-  }
-  const contentType = object.httpMetadata?.contentType ?? ''
+  const contentType = response.headers.get('content-type') ?? ''
   if (contentType.split(';', 1)[0]!.trim().toLowerCase() !== expectedMime) {
     throw new TranslationR2StorageError('INVALID_CONTENT_TYPE')
   }
-  let bytes: Uint8Array
+  const declaredLength = response.headers.get('content-length')
+  if (declaredLength !== null) {
+    const size = Number(declaredLength)
+    if (!Number.isSafeInteger(size) || size < 0 || size > maxBytes) {
+      throw new TranslationR2StorageError('OBJECT_TOO_LARGE')
+    }
+  }
+  if (!response.body) throw new TranslationR2StorageError('OBJECT_NOT_FOUND')
+  const reader = response.body.getReader()
+  const chunks: Uint8Array[] = []
+  let total = 0
   try {
-    bytes = new Uint8Array(await object.arrayBuffer())
-  } catch {
+    while (true) {
+      const part = await reader.read()
+      if (part.done) break
+      total += part.value.byteLength
+      if (total > maxBytes) {
+        await reader.cancel()
+        throw new TranslationR2StorageError('OBJECT_TOO_LARGE')
+      }
+      chunks.push(part.value)
+    }
+  } catch (error) {
+    if (error instanceof TranslationR2StorageError) throw error
     throw new TranslationR2StorageError('STORAGE_UNAVAILABLE')
   }
-  if (bytes.byteLength !== object.size || bytes.byteLength > maxBytes) {
-    throw new TranslationR2StorageError('OBJECT_TOO_LARGE')
+  const bytes = new Uint8Array(total)
+  let offset = 0
+  for (const chunk of chunks) {
+    bytes.set(chunk, offset)
+    offset += chunk.byteLength
   }
-  const digestInput = new ArrayBuffer(bytes.byteLength)
-  new Uint8Array(digestInput).set(bytes)
-  const digest = await crypto.subtle.digest('SHA-256', digestInput)
-  const sha256 = [...new Uint8Array(digest)].map((byte) => byte.toString(16).padStart(2, '0')).join('')
-  return { bytes, contentType, sha256 }
+  return { bytes, contentType, sha256: await digest(bytes) }
 }
 
+type R2Client = Readonly<{ fetch(input: RequestInfo | URL, init?: RequestInit): Promise<Response> }>
+
+const createR2Client = (accessKeyId: string, secretAccessKey: string): R2Client =>
+  new AwsClient({
+    accessKeyId,
+    secretAccessKey,
+    service: 's3',
+    region: 'auto',
+    retries: 0,
+  })
+
 export function createTranslationR2Storage(env: TranslationR2Environment): TranslationR2Storage {
+  const accountId = env.R2_ACCOUNT_ID?.trim() ?? ''
+  const sourceBucketName = env.SOURCE_R2_BUCKET_NAME?.trim() ?? ''
   const targetBucketName = env.TRANSLATION_R2_BUCKET_NAME?.trim() ?? ''
-  const targetBucket = env.TRANSLATION_R2
-  const sourceBucket = env.CONTENT_SOURCE_R2
+  const sourceAccessKeyId = env.SOURCE_R2_ACCESS_KEY_ID?.trim() ?? ''
+  const sourceSecretAccessKey = env.SOURCE_R2_SECRET_ACCESS_KEY ?? ''
+  const targetAccessKeyId = env.TRANSLATION_R2_ACCESS_KEY_ID?.trim() ?? ''
+  const targetSecretAccessKey = env.TRANSLATION_R2_SECRET_ACCESS_KEY ?? ''
+
+  const validBucket = (value: string): boolean =>
+    /^[a-z0-9](?:[a-z0-9-]{1,61}[a-z0-9])$/.test(value)
   if (
-    !targetBucket ||
-    !sourceBucket ||
-    !/^[a-z0-9](?:[a-z0-9-]{1,61}[a-z0-9])$/.test(targetBucketName) ||
+    !/^[a-f0-9]{32}$/i.test(accountId) ||
+    !validBucket(sourceBucketName) ||
+    !validBucket(targetBucketName) ||
+    sourceBucketName === targetBucketName ||
+    sourceBucketName.includes('placeholder') === false ||
     targetBucketName.includes('placeholder') ||
-    typeof targetBucket.get !== 'function' ||
-    typeof targetBucket.put !== 'function' ||
-    typeof sourceBucket.get !== 'function'
+    !sourceAccessKeyId || !sourceSecretAccessKey ||
+    !targetAccessKeyId || !targetSecretAccessKey
   ) throw new TranslationR2StorageError('NOT_CONFIGURED')
 
+  const endpoint = 'https://' + accountId + '.r2.cloudflarestorage.com'
+  const sourceClient = createR2Client(sourceAccessKeyId, sourceSecretAccessKey)
+  const targetClient = createR2Client(targetAccessKeyId, targetSecretAccessKey)
+
+  const request = async (
+    client: R2Client,
+    bucket: string,
+    key: string,
+    method: 'GET' | 'PUT',
+    body?: Uint8Array,
+    headers?: Record<string, string>,
+  ): Promise<Response> => {
+    try {
+      return await client.fetch(
+        endpoint + '/' + bucket + '/' + encodeObjectKey(key),
+        {
+          method,
+          headers,
+          ...(body ? { body } : {}),
+          signal: AbortSignal.timeout(R2_REQUEST_TIMEOUT_MS),
+        },
+      )
+    } catch {
+      throw new TranslationR2StorageError('STORAGE_UNAVAILABLE')
+    }
+  }
+
   const read = async (
-    bucket: TranslationR2Bucket,
+    client: R2Client,
+    bucket: string,
     key: string,
     maxBytes: number,
     expectedMime: string,
   ): Promise<TranslationR2Object> => {
-    let object: TranslationR2BucketObject | null
-    try { object = await bucket.get(key) } catch {
-      throw new TranslationR2StorageError('STORAGE_UNAVAILABLE')
-    }
-    return toBytes(object, maxBytes, expectedMime)
+    const response = await request(client, bucket, key, 'GET')
+    if (response.status === 404) throw new TranslationR2StorageError('OBJECT_NOT_FOUND')
+    if (!response.ok) throw new TranslationR2StorageError('STORAGE_UNAVAILABLE')
+    return readBoundedResponse(response, maxBytes, expectedMime)
   }
 
   return {
     async readCanonicalSourceBody(bodyRef) {
       const key = decodeCanonicalBodyKey(bodyRef)
-      const object = await read(sourceBucket, key, TRANSLATION_SOURCE_BODY_MAX_BYTES, 'text/plain')
+      const object = await read(sourceClient, sourceBucketName, key, TRANSLATION_SOURCE_BODY_MAX_BYTES, 'text/plain')
       try {
         const body = new TextDecoder('utf-8', { fatal: true }).decode(object.bytes)
         if (!body.trim()) throw new Error('empty')
@@ -160,7 +225,7 @@ export function createTranslationR2Storage(env: TranslationR2Environment): Trans
 
     async readArtifact(objectKey, expectedSha256) {
       const key = validateTranslationObjectKey(objectKey)
-      const object = await read(targetBucket, key, TRANSLATION_ARTIFACT_MAX_BYTES, 'application/json')
+      const object = await read(targetClient, targetBucketName, key, TRANSLATION_ARTIFACT_MAX_BYTES, 'application/json')
       if (expectedSha256 && object.sha256 !== expectedSha256) {
         throw new TranslationR2StorageError('INTEGRITY_MISMATCH')
       }
@@ -173,20 +238,28 @@ export function createTranslationR2Storage(env: TranslationR2Environment): Trans
       if (bytes.length < 1 || bytes.length > TRANSLATION_ARTIFACT_MAX_BYTES) {
         throw new TranslationR2StorageError('OBJECT_TOO_LARGE')
       }
-      const body = new ArrayBuffer(bytes.byteLength)
-      new Uint8Array(body).set(bytes)
-      try {
-        await targetBucket.put(key, body, {
-          httpMetadata: { contentType: 'application/json; charset=utf-8' },
-        })
-      } catch {
-        throw new TranslationR2StorageError('STORAGE_UNAVAILABLE')
+      const expectedSha256 = await digest(bytes)
+      const response = await request(
+        targetClient,
+        targetBucketName,
+        key,
+        'PUT',
+        bytes,
+        {
+          'content-type': 'application/json; charset=utf-8',
+          'if-none-match': '*',
+        },
+      )
+      if (response.status === 412) {
+        const existing = await read(targetClient, targetBucketName, key, TRANSLATION_ARTIFACT_MAX_BYTES, 'application/json')
+        if (existing.sha256 !== expectedSha256 || existing.bytes.byteLength !== bytes.byteLength) {
+          throw new TranslationR2StorageError('INTEGRITY_MISMATCH')
+        }
+        return existing
       }
-      const verified = await read(targetBucket, key, TRANSLATION_ARTIFACT_MAX_BYTES, 'application/json')
-      const expectedDigestInput = new ArrayBuffer(bytes.byteLength)
-      new Uint8Array(expectedDigestInput).set(bytes)
-      const expectedDigest = await crypto.subtle.digest('SHA-256', expectedDigestInput)
-      const expectedSha256 = [...new Uint8Array(expectedDigest)].map((byte) => byte.toString(16).padStart(2, '0')).join('')
+      if (!response.ok) throw new TranslationR2StorageError('STORAGE_UNAVAILABLE')
+
+      const verified = await read(targetClient, targetBucketName, key, TRANSLATION_ARTIFACT_MAX_BYTES, 'application/json')
       if (verified.sha256 !== expectedSha256 || verified.bytes.byteLength !== bytes.byteLength) {
         throw new TranslationR2StorageError('INTEGRITY_MISMATCH')
       }
