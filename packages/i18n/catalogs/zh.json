@@ -179,7 +179,7 @@
   "notifications.unavailable": "暂时无法显示通知",
   "notifications.noMentions": "暂无提及通知",
   "notifications.empty": "暂无通知",
-  "notifications.networkHint": "当有人关注、点赞、评论或提及你时，会显示在这里。",
+  "notifications.networkHint": "请检查网络后重试。",
   "common.loadMore": "加载更多",
   "common.user": "LuckRead 用户",
   "messages.group": "群聊",
@@ -207,5 +207,7 @@
   "messages.loadingError": "暂时无法加载私信",
   "messages.networkHint": "请检查网络后重试。",
   "messages.emptyTitle": "还没有私信",
-  "messages.emptyDescription": "从用户主页发起对话后，聊天记录会显示在这里。"
+  "messages.emptyDescription": "从用户主页发起对话后，聊天记录会显示在这里。",
+  "notifications.emptyHint": "当有人关注、点赞、评论或提及你时，会显示在这里。",
+  "messages.memberCount": "{count} 人"
 }
