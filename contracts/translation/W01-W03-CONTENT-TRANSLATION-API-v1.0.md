@@ -1,0 +1,95 @@
+# W01 → W03 Content Translation API Contract v1.0
+
+> Status: **CONTRACTED PARTIAL — implementation and runtime evidence pending**
+>
+> Authority: Worker Master → Worker × D1 Mapping → `contracts/transport/W01-W03-content-http-binding.v1.json`.
+>
+> Terminal business owner: **W03-content**. Public ingress: **W01**. Persistence: W03's existing D1-02 logical content domain, currently hosted on its verified Neon target.
+
+## 1. Purpose
+
+Define the only admitted public ingress and internal transport for translating canonical LuckRead content. This contract adds no Worker, no new database, and no independent preference/profile authority.
+
+## 2. Ownership
+
+- W03 is the terminal authority for content access checks, canonical source text resolution, source revision/hash, language detection, provider selection, translation records, cache identity, and translation response correctness.
+- W01 exposes the public API through its existing gateway and renders controls/results. W01 does not call translation providers, store translation rows, decide content visibility, or hold provider credentials.
+- W02 remains identity/session authority. W01 forwards the authenticated W02 principal using the existing trusted transport headers.
+- User translation preferences are resolved by the already-approved settings owner. W01 passes the resolved target language; W03 does not create a second user-preference store.
+- W04 may consume explicitly authorized language/translation metadata for existing Feed/Search projections only. It is not a translation executor or content-distribution owner.
+
+## 3. Public and internal operations
+
+| Operation | Public W01 route | Internal W03 route | Method |
+|---|---|---|---|
+| Request / generate translation | `/api/v1/contents/{contentId}/translations` | `/internal/content/contents/{contentId}/translations` | POST |
+| Read current translation | `/api/v1/contents/{contentId}/translations/{targetLanguage}` | `/internal/content/contents/{contentId}/translations/{targetLanguage}` | GET |
+
+W03 remains private. The existing `W03_CONTENT` Service Binding is reused. The updated machine-readable operation definitions are in `W01-W03-content-http-binding.v1.json`.
+
+## 4. Request semantics
+
+POST body:
+
+```json
+{
+  "targetLanguage": "fr",
+  "sourceLanguage": "en",
+  "mode": "MANUAL",
+  "expectedContentVersion": 7
+}
+```
+
+- `targetLanguage` is required and must be a supported BCP-47 language tag.
+- `sourceLanguage` is optional. W03 detects the source language when omitted or when the supplied hint is not trustworthy.
+- `mode` is `MANUAL` or `AUTO`. AUTO means W01 has resolved the target from the user's existing preferences; it does not authorize W03 to read or mutate account preferences.
+- `expectedContentVersion` is optional for read-only public content but, when supplied, must match the canonical W03 content version.
+- The caller cannot submit source text, ownerUserId, provider, model, or source hash as authoritative input.
+- POST requires `Idempotency-Key`, authenticated principal, correlation ID, caller marker, and transport version.
+
+## 5. Authorization and source integrity
+
+1. W03 loads the content by contentId from its canonical store.
+2. W03 applies the same visibility and membership/owner rules as the corresponding content read. Unpublished drafts are translatable only by an authorized owner/editor; public content is available under its normal read rules.
+3. W03 resolves the title and body from the canonical content aggregate and the existing approved bodyRef storage adapter. If the bodyRef cannot be resolved safely, translation is unavailable; W01 must not fetch arbitrary storage or pass client-provided text.
+4. W03 calculates the source hash itself and binds the translation to the exact source revision/version and hash.
+5. Before persisting the result, W03 verifies that the source version/hash has not changed during generation. A stale result is rejected and must not be served as current.
+6. W03 returns only the current translation matching contentId, source revision/hash, target language, and provider/model identity.
+
+## 6. Response and failure behavior
+
+A successful response contains the translation identity, content identity/version, source and target language, status, translated title/body, provider/model identifiers, and creation time. Provider secrets and raw upstream credentials are never returned.
+
+- A translation provider timeout, invalid response, unsupported language pair, or unavailable bodyRef does not alter or hide the original content.
+- The presentation layer fails open to the original content and may show a non-blocking translation-unavailable state.
+- No automatic retry is performed inside the W01→W03 request. A client retry must reuse the same Idempotency-Key.
+- Initial transport timeout budget: 8 seconds; no automatic transport retries.
+- Internal and public responses use no-store until a separately reviewed privacy-safe cache policy exists.
+
+## 7. Provider boundary
+
+- Provider adapters execute only in W03.
+- Provider selection is server-side and replaceable.
+- Provider API keys/secrets are W03-only bindings.
+- Provider/model/version are recorded with each translation so model upgrades do not silently overwrite history.
+- No provider is selected or deployed by this contract; implementation must verify supported languages, data retention/training terms, regional processing, latency, cost, and error semantics before enabling it.
+
+## 8. Non-goals
+
+- No translation of private messages/DMs by default.
+- No independent translation-preference persistence in W01, W02, or W03.
+- No W04 translation execution or distribution ownership.
+- No new Worker, Neon project, database, queue, cache service, or public W03 route.
+- No production provider secret or rollout change.
+
+## 9. Acceptance evidence required
+
+- W01 route forwards only the authenticated W02 principal and validated target language.
+- W03 rejects missing caller marker, invalid transport version, missing principal, inaccessible content, invalid language, and stale source version.
+- W03 never accepts client-supplied source text or owner identity as authority.
+- Idempotency replay returns the same logical result without duplicate provider billing where technically supported.
+- Source edit makes older translation ineligible for current reads.
+- Provider timeout/invalid payload preserves original content.
+- Provider credentials are absent from W01, App, Web, and H5 bundles/logs.
+- Positive/negative tests cover public, owner-only, members-only, and deleted/unpublished content access.
+- No DDL is applied and no provider is enabled until the corresponding implementation and release gates pass.
