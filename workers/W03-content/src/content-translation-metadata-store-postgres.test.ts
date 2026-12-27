@@ -18,6 +18,7 @@ const identity = {
 const record: ContentTranslationMetadata = {
   translationId: 'tr_123',
   identity,
+  contentVersion: 9,
   artifactObjectKey: 'content-translations/post_123/4/' + 'a'.repeat(64) + '/fr/model-v1.json',
   artifactContentType: 'application/json; charset=utf-8',
   artifactSizeBytes: 128,
@@ -29,7 +30,7 @@ const row = {
   translation_id: record.translationId,
   content_id: identity.contentId,
   content_revision: identity.contentRevision,
-  content_version: identity.contentRevision,
+  content_version: record.contentVersion,
   source_language: identity.sourceLanguage,
   target_language: identity.targetLanguage,
   source_content_hash: identity.sourceContentHash,

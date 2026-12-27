@@ -3,6 +3,7 @@ import type { TranslationIdentity } from './content-translation.js'
 export type ContentTranslationMetadata = Readonly<{
   translationId: string
   identity: TranslationIdentity
+  contentVersion: number
   artifactObjectKey: string
   artifactContentType: 'application/json; charset=utf-8'
   artifactSizeBytes: number
@@ -66,6 +67,7 @@ const toMetadata = (row: TranslationMetadataRow): ContentTranslationMetadata => 
       providerId: row.provider_id,
       providerModel: row.provider_model,
     },
+    contentVersion: row.content_version,
     artifactObjectKey: row.artifact_object_key,
     artifactContentType: 'application/json; charset=utf-8',
     artifactSizeBytes: size,
@@ -113,6 +115,7 @@ export function createPostgresContentTranslationMetadataStore(
         record.translationId,
         record.identity.contentId,
         record.identity.contentRevision,
+        record.contentVersion,
         record.identity.sourceContentHash,
         record.identity.sourceLanguage,
         record.identity.targetLanguage,
