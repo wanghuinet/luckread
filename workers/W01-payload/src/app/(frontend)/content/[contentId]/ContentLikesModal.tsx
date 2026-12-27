@@ -26,7 +26,7 @@ type Props = {
   onClose: () => void
 }
 
-const copyFor = (locale: PublicLocale) => locale === 'en'
+const copyFor = (locale: PublicLocale) => (locale !== 'zh' && locale !== 'tw') || locale === 'en'
   ? {
       title: 'Liked by',
       close: 'Close',

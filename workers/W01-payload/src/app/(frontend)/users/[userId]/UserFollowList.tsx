@@ -47,7 +47,8 @@ export default function UserFollowList({
   direction: Direction
 }) {
   const isFollowers = direction === 'followers'
-  const locale = usePublicLocale()
+  const selectedLocale = usePublicLocale()
+  const locale = selectedLocale === 'zh' || selectedLocale === 'tw' ? selectedLocale : 'en'
   const labels = locale === 'en'
     ? {
         followers: 'Followers',

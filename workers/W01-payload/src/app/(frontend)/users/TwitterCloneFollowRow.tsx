@@ -4,6 +4,7 @@ import Link from 'next/link'
 import { useEffect, useState } from 'react'
 import type { ReactNode } from 'react'
 import { getCachedPublicProfile, type PublicProfile } from '../../../lib/social-post-profile-cache.js'
+import type { PublicLocale } from '../i18n/public-locale'
 
 type Props = {
   userId: string
@@ -11,12 +12,12 @@ type Props = {
   dateLabel?: string
   action?: ReactNode
   presentation?: 'legacy' | 'x-timeline'
-  locale?: 'zh' | 'en' | 'tw'
+  locale?: PublicLocale
 }
 
-const formatDate = (value: string, locale: 'zh' | 'en' | 'tw' = 'zh'): string => {
+const formatDate = (value: string, locale: PublicLocale = 'zh'): string => {
   const date = new Date(value)
-  const dateLocale = locale === 'en' ? 'en-US' : locale === 'tw' ? 'zh-TW' : 'zh-CN'
+  const dateLocale = locale === 'zh' ? 'zh-CN' : locale === 'tw' ? 'zh-TW' : 'en-US'
   return Number.isNaN(date.getTime())
     ? '—'
     : date.toLocaleDateString(dateLocale, { year: 'numeric', month: 'short', day: 'numeric' })
@@ -48,13 +49,13 @@ export default function TwitterCloneFollowRow({ userId, followedAt, dateLabel, a
   const profileName = profile?.displayName?.trim()
   const username = profile?.username?.trim()
   const visibleName = profileName || (username ? '@' + username : null)
-  const fallbackName = locale === 'en' ? 'User ' + userId : locale === 'tw' ? '使用者 ' + userId : '用户 ' + userId
+  const fallbackName = locale === 'zh' ? '用户 ' + userId : locale === 'tw' ? '使用者 ' + userId : 'User ' + userId
   const initial = (profileName || username || userId.trim()).slice(0, 1).toUpperCase() || 'L'
-  const xCopy = locale === 'en'
-    ? { user: 'User', since: 'Relationship since', profile: 'View profile' }
+  const xCopy = locale === 'zh'
+    ? { user: '用户', since: '关系建立于', profile: '查看主页' }
     : locale === 'tw'
       ? { user: '使用者', since: '關係建立於', profile: '查看個人主頁' }
-      : { user: '用户', since: '关系建立于', profile: '查看主页' }
+      : { user: 'User', since: 'Relationship since', profile: 'View profile' }
   const avatar = profile?.avatar?.trim()
     ? <img alt="" className="h-12 w-12 shrink-0 rounded-full object-cover" height={48} loading="lazy" src={profile.avatar} width={48} />
     : <span className="grid h-12 w-12 shrink-0 place-items-center rounded-full bg-main-sidebar-background text-base font-bold" aria-hidden="true">{initial}</span>

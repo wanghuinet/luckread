@@ -21,7 +21,7 @@ export default function TwitterCloneThemeToggle({ locale }: { locale: PublicLoca
     tw: { light: '切換至淺色模式', dark: '切換至深色模式' },
     en: { light: 'Switch to light mode', dark: 'Switch to dark mode' },
   }
-  const label = labels[locale][nextTheme]
+  const label = (labels[locale as keyof typeof labels] ?? labels.en)[nextTheme]
 
   return (
     <button

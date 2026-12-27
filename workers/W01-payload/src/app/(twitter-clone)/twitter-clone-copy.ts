@@ -6,7 +6,7 @@ export type TwitterCloneCopy = {
   feed: { timeline: string; noPublicContent: string; emptyDescription: string; exploreContent: string; loadMoreError: string; loadError: string; retry: string; loading: string; loadingMore: string }
 }
 
-const copy: Record<PublicLocale, TwitterCloneCopy> = {
+const copy: Partial<Record<PublicLocale, TwitterCloneCopy>> = {
   en: {
     landing: { happeningNow: 'Happening now', joinToday: 'Join LuckRead today.', signUp: 'Sign up with email', or: 'or', signIn: 'Sign in', termsNotice: "By signing up, you agree to LuckRead's terms and privacy practices. LuckRead account, publishing, and social actions remain protected by the existing account and permission services.", alreadyHaveAccount: 'Already have an account?', explore: 'Explore', shortVideos: 'Short videos', creatorStudio: 'Creator Studio', subscriptions: 'Subscriptions' },
     home: { home: 'Home', explore: 'Explore', connections: 'Connections', following: 'Following', bookmarks: 'Bookmarks', videos: 'Videos', profile: 'Profile', post: 'Post', profileAndSettings: 'Profile and settings', exploreAll: 'Explore all', forYou: 'For you', followingTab: 'Following', composePlaceholder: 'What is happening?!', search: 'Search LuckRead', whatToExplore: 'What to explore', articlesAndDiscussions: 'Articles and discussions', shortVideos: 'Short videos', followingAndCreators: 'Following and creators', subscriptions: 'Subscriptions', forCreators: 'For creators', creatorDescription: 'Publish articles, posts, and videos from the existing LuckRead creator workflow.', openCreatorStudio: 'Open Creator Studio', apiProtection: 'LuckRead account, content, social, and subscription actions stay connected to the existing APIs.' },
@@ -24,4 +24,4 @@ const copy: Record<PublicLocale, TwitterCloneCopy> = {
   },
 }
 
-export const getTwitterCloneCopy = (locale: PublicLocale): TwitterCloneCopy => copy[locale]
+export const getTwitterCloneCopy = (locale: PublicLocale): TwitterCloneCopy => copy[locale] ?? copy.en!
