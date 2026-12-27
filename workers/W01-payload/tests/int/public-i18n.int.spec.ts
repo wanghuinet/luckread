@@ -5,15 +5,16 @@ import { resolve } from 'node:path'
 const read = (relativePath: string) => readFileSync(resolve(process.cwd(), relativePath), 'utf8')
 
 describe('public frontend i18n', () => {
-  it('defines one shared locale resource for zh, en and tw', () => {
+  it('adapts the canonical shared 53-locale resource', () => {
     const locale = read('src/app/(frontend)/i18n/public-locale.ts')
 
-    expect(locale).toContain("export type PublicLocale = 'zh' | 'en' | 'tw'")
-    expect(locale).toContain("value: 'zh'")
-    expect(locale).toContain("value: 'en'")
-    expect(locale).toContain("value: 'tw'")
-    expect(locale).toContain("case 'en-US':")
-    expect(locale).toContain("case 'zh-TW':")
+    expect(locale).toContain('type LocaleId')
+    expect(locale).toContain('export type PublicLocale = LocaleId')
+    expect(locale).toContain('LOCALE_MANIFEST.locales.map')
+    expect(locale).toContain('normalizePublicLocale = normalizeLocale')
+    expect(locale).toContain('getPublicLocaleTag = getLocaleTag')
+    expect(locale).toContain('isPublicLocaleRtl = isLocaleRtl')
+    expect(locale).not.toContain("export type PublicLocale = 'zh' | 'en' | 'tw'")
   })
 
   it('shows a globe-only language selector without activating page translation yet', () => {
