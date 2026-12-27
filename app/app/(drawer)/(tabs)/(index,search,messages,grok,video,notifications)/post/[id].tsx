@@ -151,7 +151,7 @@ const PostHeader = ({ username, targetUserId, contentId, postId }: { username?: 
                 <Feather name="arrow-left" size={22} color={isDark ? '#d1d5db' : '#536471'} />
             </TouchableOpacity>
 
-            <Text className="text-xl font-bold text-black dark:text-white">Post</Text>
+            <Text className="text-xl font-bold text-black dark:text-white"{t('post.title')}</Text>
 
             <View className="absolute right-4">
                 <MoreContextIcons username={username} targetUserId={targetUserId} contentId={contentId} postId={postId} />
@@ -338,7 +338,7 @@ const handleSelectSort = useCallback((sortType: SortType) => {
                     className="mt-4 rounded-full bg-sky-500 px-5 py-3"
                     onPress={() => setRetryKey((value) => value + 1)}
                 >
-                    <Text className="font-bold text-white">Retry</Text>
+                    <Text className="font-bold text-white"{t('common.retry')}</Text>
                 </TouchableOpacity>
             </View>
         );
