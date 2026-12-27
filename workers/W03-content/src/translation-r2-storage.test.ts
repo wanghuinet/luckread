@@ -49,6 +49,7 @@ const mockFetch = vi.fn(async (input: RequestInfo | URL, init?: RequestInit): Pr
 })
 
 afterEach(() => {
+  mockFetch.mockClear()
   vi.unstubAllGlobals()
   objects.clear()
 })
@@ -92,7 +93,9 @@ describe('W03 least-privilege S3-compatible R2 translation storage adapter', () 
     await expect(storage.readCanonicalSourceBody(
       'https://img.luckread.com/media/luckread-post-abcdefgh1234.txt',
     )).resolves.toBe('Original source text')
-    expect(mockFetch.mock.calls[0]?.[0]).toContain('/' + sourceBucket + '/media/')
+    const firstRequest = mockFetch.mock.calls[0]?.[0]
+    expect(firstRequest instanceof Request ? firstRequest.url : String(firstRequest))
+      .toContain('/' + sourceBucket + '/media/')
   })
 
   it('writes a translation artifact once, verifies it, and refuses overwrite with different bytes', async () => {
