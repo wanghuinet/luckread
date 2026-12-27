@@ -27,4 +27,5 @@ export default async function VerifyEmailPage() {
       </section>
     </main>
     </>
+  )
 }
