@@ -1,6 +1,7 @@
 'use client'
 
 import { useEffect, useId, useRef, useState } from 'react'
+import { fetchJson } from '../../../lib/client-api.js'
 import { getPublicMessage, getPublicLocaleTag, normalizePublicLocale, PUBLIC_LOCALES, type PublicLocale } from './public-locale'
 
 const LANGUAGES = PUBLIC_LOCALES
@@ -76,11 +77,12 @@ export default function GlobeLanguageMenu({ initialLocale = 'en' }: { initialLoc
                   try {
                     // W02 owns the signed-in display-language preference. Anonymous
                     // visitors retain the existing first-party locale cookie only.
-                    const current = await fetch('https://sso.luckread.com/v1/users/me', {
+                    const currentResult = await fetchJson('https://sso.luckread.com/v1/users/me', {
                       credentials: 'include',
                       cache: 'no-store',
                       headers: { accept: 'application/json' },
                     })
+                    const current = currentResult.response
                     if (current.status === 401) {
                       document.cookie = 'luckread-ui-locale=' + language.value + '; Path=/; Max-Age=31536000; SameSite=Lax' + (window.location.protocol === 'https:' ? '; Secure' : '')
                       window.location.reload()
@@ -89,13 +91,14 @@ export default function GlobeLanguageMenu({ initialLocale = 'en' }: { initialLoc
                     if (!current.ok) throw new Error('Could not load your account language preference.')
                     const etag = current.headers.get('ETag')
                     if (!etag) throw new Error('Your account preference version could not be verified.')
-                    const saved = await fetch('https://sso.luckread.com/v1/users/me', {
+                    const savedResult = await fetchJson('https://sso.luckread.com/v1/users/me', {
                       method: 'PATCH',
                       credentials: 'include',
                       cache: 'no-store',
                       headers: { accept: 'application/json', 'content-type': 'application/json', 'If-Match': etag },
                       body: JSON.stringify({ locale: getPublicLocaleTag(language.value) }),
                     })
+                    const saved = savedResult.response
                     if (saved.status === 412) throw new Error('Your account settings changed elsewhere. Refresh and try again.')
                     if (!saved.ok) throw new Error('Could not save your account language preference.')
                     setSelectedLanguage(language.value)
