@@ -8,6 +8,7 @@ import {
 
 const env = {
   R2_ACCOUNT_ID: 'a'.repeat(32),
+  R2_BUCKET_NAME: 'luckread-translation-test',
   R2_ACCESS_KEY_ID: 'test-access-key',
   R2_SECRET_ACCESS_KEY: 'test-secret-key',
 }
@@ -29,8 +30,12 @@ describe('W03 least-privilege R2 translation storage adapter', () => {
     }
   })
 
-  it('fails closed until W03-only R2 credentials are configured', () => {
+  it('fails closed until W03-only R2 credentials and an explicitly configured bucket are present', () => {
     expect(() => createTranslationR2Storage({})).toThrow('W03_TRANSLATION_R2_NOT_CONFIGURED')
+    const { R2_BUCKET_NAME: _bucket, ...withoutBucket } = env
+    expect(() => createTranslationR2Storage(withoutBucket)).toThrow('W03_TRANSLATION_R2_NOT_CONFIGURED')
+    expect(() => createTranslationR2Storage({ ...env, R2_BUCKET_NAME: 'luckread-w01-assets-placeholder' })).not.toThrow()
+    expect(() => createTranslationR2Storage({ ...env, R2_BUCKET_NAME: 'Invalid/Bucket' })).toThrow('W03_TRANSLATION_R2_NOT_CONFIGURED')
   })
 
   it('reads a bounded source body from the existing media prefix', async () => {
@@ -47,7 +52,7 @@ describe('W03 least-privilege R2 translation storage adapter', () => {
     )).resolves.toBe('Original source text')
     expect(calls).toEqual([{
       url: 'https://' + 'a'.repeat(32) +
-        '.r2.cloudflarestorage.com/luckread-w01-assets-placeholder/media/luckread-post-abcdefgh1234.txt',
+        '.r2.cloudflarestorage.com/luckread-translation-test/media/luckread-post-abcdefgh1234.txt',
       method: 'GET',
     }])
   })

@@ -2,12 +2,12 @@ import { AwsClient } from 'aws4fetch'
 
 import { sha256Hex } from './content-translation.js'
 
-export const W03_TRANSLATION_R2_BUCKET = 'luckread-w01-assets-placeholder'
 export const TRANSLATION_SOURCE_BODY_MAX_BYTES = 16_384
 export const TRANSLATION_ARTIFACT_MAX_BYTES = 512_000
 
 export type TranslationR2Environment = Readonly<{
   R2_ACCOUNT_ID?: string
+  R2_BUCKET_NAME?: string
   R2_ACCESS_KEY_ID?: string
   R2_SECRET_ACCESS_KEY?: string
 }>
@@ -134,9 +134,12 @@ export function createTranslationR2Storage(
   signedFetch?: SignedFetch,
 ): TranslationR2Storage {
   const accountId = env.R2_ACCOUNT_ID?.trim() ?? ''
+  const bucketName = env.R2_BUCKET_NAME?.trim() ?? ''
   const accessKeyId = env.R2_ACCESS_KEY_ID?.trim() ?? ''
   const secretAccessKey = env.R2_SECRET_ACCESS_KEY?.trim() ?? ''
-  if (!/^[a-f0-9]{32}$/i.test(accountId) || !accessKeyId || !secretAccessKey) {
+  if (!/^[a-f0-9]{32}$/i.test(accountId) ||
+      !/^[a-z0-9](?:[a-z0-9-]{1,61}[a-z0-9])$/.test(bucketName) ||
+      !accessKeyId || !secretAccessKey) {
     throw new TranslationR2StorageError('NOT_CONFIGURED')
   }
 
@@ -149,7 +152,7 @@ export function createTranslationR2Storage(
   const send: SignedFetch = signedFetch ?? ((input, init) => client!.fetch(input, init))
   const objectUrl = (key: string): string =>
     'https://' + accountId + '.r2.cloudflarestorage.com/' +
-    W03_TRANSLATION_R2_BUCKET + '/' + encodeObjectKeyPath(key)
+    bucketName + '/' + encodeObjectKeyPath(key)
 
   const getObject = async (key: string, maxBytes: number, expectedMime: string): Promise<TranslationR2Object> => {
     let response: Response
