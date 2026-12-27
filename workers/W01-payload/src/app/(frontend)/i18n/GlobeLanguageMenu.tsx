@@ -1,23 +1,20 @@
 'use client'
 
 import { useEffect, useId, useRef, useState } from 'react'
+import { fetchJson } from '../../../lib/client-api.js'
+import { getPublicMessage, getPublicLocaleTag, normalizePublicLocale, PUBLIC_LOCALES, type PublicLocale } from './public-locale'
 
-const LANGUAGES: ReadonlyArray<{ value: string; label: string }> = [
-  { value: 'zh', label: '简体中文' },
-  { value: 'en', label: 'English' },
-  { value: 'tw', label: '繁體中文' },
-]
+const LANGUAGES = PUBLIC_LOCALES
 
-function normalizeInitialLanguage(locale: string): string {
-  if (locale === 'zh-CN') return 'zh'
-  if (locale === 'zh-TW') return 'tw'
-  if (locale === 'en-US') return 'en'
-  return LANGUAGES.some((language) => language.value === locale) ? locale : 'zh'
+function normalizeInitialLanguage(locale: string): PublicLocale {
+  return normalizePublicLocale(locale)
 }
 
-export default function GlobeLanguageMenu({ initialLocale = 'zh-CN' }: { initialLocale?: string }) {
+export default function GlobeLanguageMenu({ initialLocale = 'en' }: { initialLocale?: string }) {
   const [open, setOpen] = useState(false)
   const [selectedLanguage, setSelectedLanguage] = useState(() => normalizeInitialLanguage(initialLocale))
+  const [saving, setSaving] = useState(false)
+  const [saveError, setSaveError] = useState('')
   const containerRef = useRef<HTMLDivElement>(null)
   const triggerRef = useRef<HTMLButtonElement>(null)
   const menuId = useId()
@@ -45,17 +42,17 @@ export default function GlobeLanguageMenu({ initialLocale = 'zh-CN' }: { initial
     }
   }, [open])
 
-  // Persist only the three locales that the public Web interface currently translates.
+  // Persist the user's explicit locale choice; unknown values normalize to English.
   return (
     <div className="relative z-30 inline-flex shrink-0" ref={containerRef}>
       <button
-        aria-label="选择语言 / Choose language"
+        aria-label={getPublicMessage(selectedLanguage, 'common.chooseLanguage')}
         aria-expanded={open}
         aria-controls={menuId}
         className="inline-flex h-10 w-10 items-center justify-center rounded-full border border-light-border bg-transparent p-0 text-light-primary transition-colors hover:bg-light-primary/10 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#878a8c] dark:border-dark-border dark:text-dark-primary dark:hover:bg-dark-primary/10 dark:focus-visible:ring-white max-[760px]:h-9 max-[760px]:w-9"
         onClick={() => setOpen((value) => !value)}
         ref={triggerRef}
-        title="选择语言 / Choose language"
+        title={getPublicMessage(selectedLanguage, 'common.chooseLanguage')}
         type="button"
       >
         <svg aria-hidden="true" fill="none" height="20" viewBox="0 0 24 24" width="20" stroke="currentColor" strokeLinecap="round" strokeLinejoin="round" strokeWidth="1.7">
@@ -63,22 +60,69 @@ export default function GlobeLanguageMenu({ initialLocale = 'zh-CN' }: { initial
           <path d="M3 12h18M12 3a15 15 0 0 1 0 18M12 3a15 15 0 0 0 0 18" />
         </svg>
       </button>
+      {saveError ? <p className="absolute right-0 top-[calc(100%+8px)] z-[1001] max-w-[min(320px,calc(100vw-24px))] rounded-lg border border-red-300 bg-white px-3 py-2 text-xs text-red-700 shadow dark:border-red-900 dark:bg-[#15202b] dark:text-red-300" role="alert">{saveError}</p> : null}
       {open ? (
-        <div aria-label="选择语言 / Choose language" className="absolute right-0 top-[calc(100%+8px)] z-[1000] grid max-h-[min(360px,calc(100vh-96px))] w-[min(320px,calc(100vw-24px))] grid-cols-2 gap-1 overflow-y-auto rounded-[14px] border border-[#e4e7ec] bg-white p-2 text-[#101828] shadow-[0_12px_32px_rgba(16,24,40,.16)] dark:border-[#38444d] dark:bg-[#15202b] dark:text-[#e7e9ea] max-[760px]:max-h-[min(320px,calc(100vh-80px))]" id={menuId} role="group">
+        <div aria-label={getPublicMessage(selectedLanguage, 'common.languageMenuLabel')} className="absolute right-0 top-[calc(100%+8px)] z-[1000] grid max-h-[min(360px,calc(100vh-96px))] w-[min(320px,calc(100vw-24px))] grid-cols-2 gap-1 overflow-y-auto rounded-[14px] border border-[#e4e7ec] bg-white p-2 text-[#101828] shadow-[0_12px_32px_rgba(16,24,40,.16)] dark:border-[#38444d] dark:bg-[#15202b] dark:text-[#e7e9ea] max-[760px]:max-h-[min(320px,calc(100vh-80px))]" id={menuId} role="group">
           {LANGUAGES.map((language) => (
             <button
               aria-pressed={selectedLanguage === language.value}
               className={'min-h-[34px] min-w-0 cursor-pointer rounded-lg border-0 bg-transparent px-[9px] py-[7px] text-left text-xs leading-[1.3] text-[#344054] hover:bg-[#f2f4f7] hover:text-[#101828] focus-visible:bg-[#f2f4f7] focus-visible:text-[#101828] focus-visible:outline-none dark:text-[#e7e9ea] dark:hover:bg-[#253341] dark:hover:text-white dark:focus-visible:bg-[#253341] dark:focus-visible:text-white' + (selectedLanguage === language.value ? ' aria-pressed:bg-[#eef4ff] aria-pressed:text-[#1849a9] aria-pressed:font-bold dark:aria-pressed:bg-[#1d3b60] dark:aria-pressed:text-[#c6e2ff]' : '')}
               key={language.value}
+              disabled={saving}
               onClick={() => {
-                setSelectedLanguage(language.value)
-                setOpen(false)
-                document.cookie = 'luckread-ui-locale=' + language.value + '; Path=/; Max-Age=31536000; SameSite=Lax' + (window.location.protocol === 'https:' ? '; Secure' : '')
-                window.location.reload()
+                if (saving) return
+                setSaving(true)
+                setSaveError('')
+                void (async () => {
+                  try {
+                    // Preview/local origins are not trusted W02 browser origins. Keep
+                    // their locale choice in the existing first-party cookie; only
+                    // canonical production W01 hosts synchronize signed-in accounts.
+                    const canSyncAccount = ['luckread.com', 'www.luckread.com', 'mp.luckread.com'].includes(window.location.hostname)
+                    if (!canSyncAccount) {
+                      document.cookie = 'luckread-ui-locale=' + language.value + '; Path=/; Max-Age=31536000; SameSite=Lax' + (window.location.protocol === 'https:' ? '; Secure' : '')
+                      window.location.reload()
+                      return
+                    }
+                    // W02 owns the signed-in display-language preference. Anonymous
+                    // visitors retain the existing first-party locale cookie only.
+                    const currentResult = await fetchJson('https://sso.luckread.com/v1/users/me', {
+                      credentials: 'include',
+                      cache: 'no-store',
+                      headers: { accept: 'application/json' },
+                    })
+                    const current = currentResult.response
+                    if (current.status === 401) {
+                      document.cookie = 'luckread-ui-locale=' + language.value + '; Path=/; Max-Age=31536000; SameSite=Lax' + (window.location.protocol === 'https:' ? '; Secure' : '')
+                      window.location.reload()
+                      return
+                    }
+                    if (!current.ok) throw new Error('Could not load your account language preference.')
+                    const etag = current.headers.get('ETag')
+                    if (!etag) throw new Error('Your account preference version could not be verified.')
+                    const savedResult = await fetchJson('https://sso.luckread.com/v1/users/me', {
+                      method: 'PATCH',
+                      credentials: 'include',
+                      cache: 'no-store',
+                      headers: { accept: 'application/json', 'content-type': 'application/json', 'If-Match': etag },
+                      body: JSON.stringify({ locale: getPublicLocaleTag(language.value) }),
+                    })
+                    const saved = savedResult.response
+                    if (saved.status === 412) throw new Error('Your account settings changed elsewhere. Refresh and try again.')
+                    if (!saved.ok) throw new Error('Could not save your account language preference.')
+                    setSelectedLanguage(language.value)
+                    setOpen(false)
+                    document.cookie = 'luckread-ui-locale=' + language.value + '; Path=/; Max-Age=31536000; SameSite=Lax' + (window.location.protocol === 'https:' ? '; Secure' : '')
+                    window.location.reload()
+                  } catch (cause) {
+                    setSaveError(cause instanceof Error ? cause.message : 'Could not save your language preference.')
+                    setSaving(false)
+                  }
+                })()
               }}
               type="button"
             >
-              {language.label}
+              {saving ? 'Saving…' : language.label}
             </button>
           ))}
         </div>

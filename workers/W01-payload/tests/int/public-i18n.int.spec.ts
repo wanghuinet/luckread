@@ -5,19 +5,30 @@ import { resolve } from 'node:path'
 const read = (relativePath: string) => readFileSync(resolve(process.cwd(), relativePath), 'utf8')
 
 describe('public frontend i18n', () => {
-  it('adapts the canonical shared 53-locale resource', () => {
+  it('defines one shared 53-locale registry with English as the default', () => {
     const locale = read('src/app/(frontend)/i18n/public-locale.ts')
+    const shared = read('../../packages/i18n/src/index.ts')
+    const manifest = JSON.parse(read('../../packages/i18n/locales.json')) as {
+      defaultLocale: string
+      rtlLocales: string[]
+      locales: Array<{ id: string; label: string; tag: string; direction: string }>
+    }
 
-    expect(locale).toContain('type LocaleId')
     expect(locale).toContain('export type PublicLocale = LocaleId')
+    expect(locale).toContain('normalizeLocale')
     expect(locale).toContain('LOCALE_MANIFEST.locales.map')
-    expect(locale).toContain('normalizePublicLocale = normalizeLocale')
-    expect(locale).toContain('getPublicLocaleTag = getLocaleTag')
-    expect(locale).toContain('isPublicLocaleRtl = isLocaleRtl')
-    expect(locale).not.toContain("export type PublicLocale = 'zh' | 'en' | 'tw'")
+    expect(shared).toContain("import manifest from '../locales.json'")
+    expect(manifest.defaultLocale).toBe('en')
+    expect(manifest.locales).toHaveLength(53)
+    expect(new Set(manifest.locales.map(({ id }) => id)).size).toBe(53)
+    expect(manifest.locales.some(({ id, label }) => id === 'zh' && label === '简体中文')).toBe(true)
+    expect(manifest.locales.some(({ id, label }) => id === 'tw' && label === '繁體中文')).toBe(true)
+    expect(manifest.rtlLocales).toEqual(['ar', 'fa', 'ur', 'he'])
+    expect(manifest.locales.filter(({ direction }) => direction === 'rtl').map(({ id }) => id)).toEqual(manifest.rtlLocales)
   })
 
-  it('shows a globe-only language selector without activating page translation yet', () => {
+  it('wires the selected locale through the public shells and account entry points', () => {
+    const locale = read('src/app/(frontend)/i18n/public-locale.ts')
     const toggle = read('src/app/(frontend)/i18n/PublicLanguageToggle.tsx')
     const globeMenu = read('src/app/(frontend)/i18n/GlobeLanguageMenu.tsx')
     const landing = read('src/app/(twitter-clone)/page.tsx')
@@ -31,15 +42,47 @@ describe('public frontend i18n', () => {
     const detail = read('src/app/(frontend)/content/[contentId]/ContentDetailClient.tsx')
     const detailPage = read('src/app/(twitter-clone)/content/[contentId]/page.tsx')
     const comments = read('src/app/(frontend)/content/[contentId]/ContentComments.tsx')
+    const frontendLayout = read('src/app/(frontend)/layout.tsx')
+    const registerPage = read('src/app/(frontend)/register/page.tsx')
+    const loginPage = read('src/app/(twitter-clone)/login/page.tsx')
+    const verifyEmailPage = read('src/app/(frontend)/verify-email/page.tsx')
+    const forgotPasswordPage = read('src/app/(frontend)/forgot-password/page.tsx')
+    const resetPasswordPage = read('src/app/(frontend)/reset-password/page.tsx')
 
     expect(toggle).toContain('GlobeLanguageMenu')
     expect(toggle).not.toContain('setPublicLocaleCookie')
-    expect(globeMenu).toContain("value: 'en'")
-    expect(globeMenu).toContain("value: 'tw'")
-    expect((globeMenu.match(/value: '/g) ?? []).length).toBe(3)
+    expect(globeMenu).toContain('PUBLIC_LOCALES')
+    expect(globeMenu).toContain('normalizePublicLocale')
+    expect(globeMenu).toContain('normalizePublicLocale')
+    expect(globeMenu).toContain('PUBLIC_LOCALES')
+    expect(globeMenu).toContain('getPublicMessage(selectedLanguage')
+    const layout = read('src/app/(twitter-clone)/layout.tsx')
+    expect(layout).toContain('isPublicLocaleRtl(locale)')
+    expect(layout).toContain('dir={direction}')
+    expect(frontendLayout).toContain('getPublicLocaleTag(locale)')
+    expect(frontendLayout).toContain('dir={direction}')
+    expect(registerPage).toContain('<PublicLanguageToggle locale={locale} />')
+    expect(loginPage).toContain('<PublicLanguageToggle locale={locale} />')
+    expect(verifyEmailPage).toContain('<PublicLanguageToggle locale={locale} />')
+    expect(forgotPasswordPage).toContain('<PublicLanguageToggle locale={locale} />')
+    expect(resetPasswordPage).toContain('<PublicLanguageToggle locale={locale} />')
+    const localeManifest = JSON.parse(read('../../packages/i18n/locales.json')) as {
+      defaultLocale: string
+      rtlLocales: string[]
+      locales: Array<{ id: string; label: string; tag: string; direction: string }>
+    }
+    expect(locale).toContain('LOCALE_MANIFEST.locales.map(({ id, label }) => ({ value: id, label }))')
+    expect(localeManifest.defaultLocale).toBe('en')
+    expect(localeManifest.locales).toHaveLength(53)
+    for (const localeId of ['vi', 'ar', 'it', 'pl', 'nl', 'th', 'fa', 'bn', 'ur', 'he', 'uz']) {
+      expect(localeManifest.locales.map(({ id }) => id)).toContain(localeId)
+    }
+    expect(localeManifest.rtlLocales).toEqual(['ar', 'fa', 'ur', 'he'])
+    expect(localeManifest.locales.filter(({ direction }) => direction === 'rtl').map(({ id }) => id)).toEqual(localeManifest.rtlLocales)
     expect(globeMenu).toContain('document.cookie')
     expect(globeMenu).toContain('window.location.reload()')
     expect(landing).toContain('normalizePublicLocale(localeCookie)')
+    expect(locale).toContain("export const getPublicCopy = (locale: PublicLocale): Copy => copy[locale] ?? copy.en!")
     expect(landingView).toContain('<PublicLanguageToggle locale={locale} />')
     expect(landingView).toContain('copy.landing.happeningNow')
     expect(cloneCopy).toContain('zh: {')
@@ -49,6 +92,7 @@ describe('public frontend i18n', () => {
     expect(feed).toContain('locale={locale}')
     expect(feed).not.toContain('locale="en"')
     expect(home).toContain('async function loadInitialContent(requestHeaders: Headers, locale: PublicLocale)')
+    expect(home).toContain('getPublicLocaleTag(locale)')
     expect(home).toContain('await loadInitialContent(await headers(), locale)')
     expect(home).toContain("forwarded.set('accept-language', language)")
     expect(home).toContain("normalizePublicLocale((await cookies()).get('luckread-ui-locale')?.value)")

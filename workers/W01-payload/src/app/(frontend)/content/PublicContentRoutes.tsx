@@ -195,7 +195,7 @@ const canonicalPath = (
 }
 
 const pageTitle = (content: PublicContent, locale: PublicLocale): string => {
-  if (content.contentType === 'article') return '文章'
+  if (content.contentType === 'article') return locale === 'zh' || locale === 'tw' ? '文章' : 'Article'
   if (content.contentType === 'video') return locale === 'zh' ? '视频' : locale === 'tw' ? '影片' : 'Video'
   return locale === 'zh' ? '动态' : locale === 'tw' ? '動態' : 'Post'
 }
