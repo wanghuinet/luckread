@@ -93,6 +93,7 @@ describe('W03 translation domain primitives', () => {
     expect(createTranslationIdentityKey({ ...identity, contentRevision: 8 })).not.toBe(key)
     expect(createTranslationIdentityKey({ ...identity, targetLanguage: 'de' })).not.toBe(key)
     expect(createTranslationIdentityKey({ ...identity, providerModel: 'model-v3' })).not.toBe(key)
+    expect(() => createTranslationIdentityKey({ ...identity, targetLanguage: 'en' })).toThrow('W03_TRANSLATION_SOURCE_EQUALS_TARGET')
   })
 
   it('hashes exact source text as lowercase SHA-256', async () => {

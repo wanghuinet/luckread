@@ -105,6 +105,7 @@ export function createTranslationArtifactObjectKey(identity: TranslationIdentity
   if (!/^[0-9a-f]{64}$/.test(identity.sourceContentHash)) {
     throw new TypeError('W03_TRANSLATION_INVALID_SOURCE_HASH')
   }
+  createTranslationIdentityKey(identity)
   const target = resolveTranslationTargetLanguage(identity.targetLanguage)
   return [
     'content-translations',
@@ -132,6 +133,11 @@ export function createTranslationIdentityKey(identity: TranslationIdentity): str
   if (!/^[0-9a-f]{64}$/.test(identity.sourceContentHash)) {
     throw new TypeError('W03_TRANSLATION_INVALID_SOURCE_HASH')
   }
+  const sourceLanguage = normalizeTranslationSourceLanguage(identity.sourceLanguage)
+  const targetLanguage = resolveTranslationTargetLanguage(identity.targetLanguage).languageTag
+  if (sourceLanguage !== 'und' && sourceLanguage.split('-')[0].toLowerCase() === targetLanguage.split('-')[0].toLowerCase()) {
+    throw new TypeError('W03_TRANSLATION_SOURCE_EQUALS_TARGET')
+  }
   return fields.map((field) => encodeURIComponent(field)).join('|')
 }
 
@@ -141,6 +147,7 @@ export function createTranslationArtifact(input: {
   body: string
   generatedAt: string
 }): TranslationArtifact {
+  createTranslationIdentityKey(input.identity)
   const generatedAt = requiredText(input.generatedAt, 'generated_at')
   if (!Number.isFinite(Date.parse(generatedAt))) {
     throw new TypeError('W03_TRANSLATION_INVALID_GENERATED_AT')
