@@ -7,7 +7,8 @@
     "node": ">=24"
   },
   "dependencies": {
-    "pg": "8.20.0"
+    "pg": "8.20.0",
+    "aws4fetch": "1.0.20"
   },
   "devDependencies": {
     "@cloudflare/workers-types": "5.20260914.1",
