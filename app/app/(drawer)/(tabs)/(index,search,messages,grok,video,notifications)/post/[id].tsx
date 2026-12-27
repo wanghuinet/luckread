@@ -22,14 +22,9 @@ import { Feather } from '@expo/vector-icons';
 import { MenuView, type MenuAction } from '@expo/ui/community/menu';
 import { useColorScheme } from 'nativewind';
 import { useTabBarScroll } from '~/components/TabBarScroll';
+import { useTranslation } from '~/lib/i18n/use-translation';
 
 type SortType = 'relevant' | 'recent' | 'liked';
-
-const sortOptions: Record<SortType, string> = {
-    relevant: 'Most relevant replies',
-    recent: 'Most recent replies',
-    liked: 'Most liked replies',
-};
 
 export const MoreContextIcons = ({
     size = "lg",
@@ -49,6 +44,7 @@ export const MoreContextIcons = ({
     const isDark = colorScheme === 'dark';
     const [reportDialogOpen, setReportDialogOpen] = useState(false);
     const currentUserId = useAuthStore((state) => state.user?.id);
+    const t = useTranslation();
     const isOwnTarget = Boolean(targetUserId && currentUserId && targetUserId === currentUserId);
 
     const openPostInteractions = () => {
@@ -58,7 +54,7 @@ export const MoreContextIcons = ({
 
     const muteTarget = () => {
         if (!targetUserId || isOwnTarget) {
-            Alert.alert('无法静音', '当前帖子未提供可验证的作者账号 ID。');
+            Alert.alert(t('post.cannotMute'), t('post.authorIdUnavailable'));
             return;
         }
         void (async () => {
@@ -67,23 +63,23 @@ export const MoreContextIcons = ({
                 if (!operationAccountId || useAuthStore.getState().user?.id !== operationAccountId) return;
                 const result = await muteUser(targetUserId, operationAccountId);
                 if (useAuthStore.getState().user?.id !== operationAccountId) return;
-                if (!result.response.ok) throw new Error(result.error?.message || getApiErrorMessage(result.data, '静音用户失败，请稍后重试。', result.response.status));
-                Alert.alert('已静音', '已静音 @' + username + '。静音不会屏蔽该用户。');
+                if (!result.response.ok) throw new Error(result.error?.message || getApiErrorMessage(result.data, t('post.muteFailed'), result.response.status));
+                Alert.alert(t('post.muted'), t('post.mutedDescription').replace('{username}', username));
             } catch (error) {
-                if (useAuthStore.getState().user?.id === currentUserId) Alert.alert('静音失败', error instanceof Error ? error.message : '静音用户失败，请稍后重试。');
+                if (useAuthStore.getState().user?.id === currentUserId) Alert.alert(t('post.muteFailedTitle'), error instanceof Error ? error.message : t('post.muteFailed'));
             }
         })();
     };
 
     const confirmBlockTarget = () => {
         if (!targetUserId || isOwnTarget) {
-            Alert.alert('无法屏蔽', '当前帖子未提供可验证的作者账号 ID。');
+            Alert.alert(t('post.cannotBlock'), t('post.authorIdUnavailable'));
             return;
         }
-        Alert.alert('屏蔽 @' + username, '屏蔽后，LuckRead 会按服务端规则过滤双方的相关内容与互动。确定继续吗？', [
-            { text: '取消', style: 'cancel' },
+        Alert.alert(t('post.blockConfirmTitle').replace('{username}', username), t('post.blockConfirmDescription'), [
+            { text: t('common.cancel'), style: 'cancel' },
             {
-                text: '屏蔽',
+                text: t('post.block'),
                 style: 'destructive',
                 onPress: () => {
                     void (async () => {
@@ -92,10 +88,10 @@ export const MoreContextIcons = ({
                             if (!operationAccountId || useAuthStore.getState().user?.id !== operationAccountId) return;
                             const result = await blockUser(targetUserId, operationAccountId);
                             if (useAuthStore.getState().user?.id !== operationAccountId) return;
-                            if (!result.response.ok) throw new Error(result.error?.message || getApiErrorMessage(result.data, '屏蔽用户失败，请稍后重试。', result.response.status));
-                            Alert.alert('已屏蔽', '@' + username + ' 已加入屏蔽名单。刷新信息流以同步过滤结果。');
+                            if (!result.response.ok) throw new Error(result.error?.message || getApiErrorMessage(result.data, t('post.blockFailed'), result.response.status));
+                            Alert.alert(t('post.blocked'), t('post.blockedDescription').replace('{username}', username));
                         } catch (error) {
-                            if (useAuthStore.getState().user?.id === currentUserId) Alert.alert('屏蔽失败', error instanceof Error ? error.message : '屏蔽用户失败，请稍后重试。');
+                            if (useAuthStore.getState().user?.id === currentUserId) Alert.alert(t('post.blockFailedTitle'), error instanceof Error ? error.message : t('post.blockFailed'));
                         }
                     })();
                 },
@@ -104,10 +100,10 @@ export const MoreContextIcons = ({
     };
 
     const actions: MenuAction[] = [
-        { id: 'interactions', title: 'View post interactions', attributes: { disabled: !postId } },
-        { id: 'report', title: 'Report post', attributes: { disabled: !contentId } },
-        { id: 'mute', title: 'Mute @' + username, attributes: { disabled: !targetUserId || isOwnTarget } },
-        { id: 'block', title: 'Block @' + username, attributes: { disabled: !targetUserId || isOwnTarget, destructive: true } },
+        { id: 'interactions', title: t('post.viewInteractions'), attributes: { disabled: !postId } },
+        { id: 'report', title: t('post.report'), attributes: { disabled: !contentId } },
+        { id: 'mute', title: t('post.muteUser').replace('{username}', username), attributes: { disabled: !targetUserId || isOwnTarget } },
+        { id: 'block', title: t('post.blockUser').replace('{username}', username), attributes: { disabled: !targetUserId || isOwnTarget, destructive: true } },
     ];
 
     const runMenuAction = (id: string) => {
@@ -142,6 +138,7 @@ export const MoreContextIcons = ({
 const PostHeader = ({ username, targetUserId, contentId, postId }: { username?: string; targetUserId?: string | null; contentId: string; postId: string }) => {
     const { colorScheme } = useColorScheme();
     const isDark = colorScheme === 'dark';
+    const t = useTranslation();
     const insets = useSafeAreaInsets();
     const router = useRouter();
     return (
@@ -178,6 +175,7 @@ type PublicAuthor = {
 };
 
 export default function PostDetailScreen() {
+    const t = useTranslation();
     const { colorScheme } = useColorScheme();
     const isDark = colorScheme === 'dark';
     const params = useLocalSearchParams();
@@ -191,6 +189,7 @@ export default function PostDetailScreen() {
     const [dataViewerId, setDataViewerId] = useState<string | null>(viewerId);
     const hasCurrentViewerData = dataViewerId === viewerId;
     const [selectedSort, setSelectedSort] = useState<SortType>('relevant');
+    const sortOptions: Record<SortType, string> = { relevant: t('post.sortRelevant'), recent: t('post.sortRecent'), liked: t('post.sortLiked') };
     const [findPost, setFindPost] = useState<FeedContent | null>(null);
     const [membershipRequired, setMembershipRequired] = useState(false);
     const [loading, setLoading] = useState(true);
@@ -216,7 +215,7 @@ const handleSelectSort = useCallback((sortType: SortType) => {
         const requestViewerId = viewerId;
         if (!postId) {
             setDataViewerId(requestViewerId);
-            setErrorMessage('The post ID is missing.');
+            setErrorMessage(t('post.idMissing'));
             setLoading(false);
             return;
         }
@@ -242,10 +241,10 @@ const handleSelectSort = useCallback((sortType: SortType) => {
                 if (!isCurrent()) return;
                 const record = unwrapApiData<ApiContentRecord>(data);
                 if (!response.ok || !record || typeof record.id !== 'string') {
-                    throw new Error(getApiErrorMessage(data, 'Could not load this post. Please retry.'));
+                    throw new Error(getApiErrorMessage(data, t('post.loadError')));
                 }
                 if (record.id !== postId) {
-                    throw new Error('The content service returned a different content ID.');
+                    throw new Error(t('post.contentIdMismatch'));
                 }
 
                 const creatorId = record.creatorId || record.ownerUserId || record.creator?.id || record.author?.id;
@@ -324,7 +323,7 @@ const handleSelectSort = useCallback((sortType: SortType) => {
     if (!hasCurrentViewerData || loading) {
         return (
             <View className="flex-1 justify-center items-center bg-white dark:bg-black" style={{ paddingTop: insets.top }}>
-                <Text className="text-neutral-500 dark:text-neutral-400">Loading post…</Text>
+                <Text className="text-neutral-500 dark:text-neutral-400">{t('post.loading')}</Text>
             </View>
         );
     }
@@ -332,7 +331,7 @@ const handleSelectSort = useCallback((sortType: SortType) => {
     if (errorMessage || !findPost) {
         return (
             <View className="flex-1 justify-center items-center bg-white dark:bg-black px-6" style={{ paddingTop: insets.top }}>
-                <Text className="text-neutral-500 dark:text-neutral-400 text-center">{errorMessage || 'Post not found.'}</Text>
+                <Text className="text-neutral-500 dark:text-neutral-400 text-center">{errorMessage || t('post.notFound')}</Text>
                 <TouchableOpacity
                     accessibilityRole="button"
                     className="mt-4 rounded-full bg-sky-500 px-5 py-3"
@@ -367,10 +366,10 @@ const handleSelectSort = useCallback((sortType: SortType) => {
                     <View className="mx-4 my-4 rounded-2xl border border-amber-200 bg-amber-50 p-5 dark:border-amber-900 dark:bg-amber-950/30">
                         <View className="flex-row items-center gap-2">
                             <Feather name="lock" size={19} color="#b45309" />
-                            <Text className="text-base font-extrabold text-amber-900 dark:text-amber-200">该内容为会员专享</Text>
+                            <Text className="text-base font-extrabold text-amber-900 dark:text-amber-200">{t('post.membersOnlyTitle')}</Text>
                         </View>
                         <Text className="mt-2 text-sm leading-6 text-amber-900/80 dark:text-amber-100/80">
-                            订阅这位创作者的有效会员方案后，即可解锁完整正文和媒体内容。支付提交成功不等于权益已经生效，返回本页时会重新检查服务端权限。
+                            {t('post.membersOnlyDescription')}
                         </Text>
                         {hasMembershipCreator ? (
                             <TouchableOpacity
@@ -378,11 +377,11 @@ const handleSelectSort = useCallback((sortType: SortType) => {
                                 onPress={openMembershipPlans}
                                 className="mt-4 min-h-11 items-center justify-center rounded-full bg-sky-500 px-5 py-3"
                             >
-                                <Text className="font-bold text-white">查看创作者会员方案</Text>
+                                <Text className="font-bold text-white">{t('post.viewMembershipPlans')}</Text>
                             </TouchableOpacity>
                         ) : (
                             <Text className="mt-3 text-sm leading-5 text-amber-900 dark:text-amber-200">
-                                当前内容暂时无法匹配已验证的创作者会员方案，请稍后重试。
+                                {t('post.membershipPlansUnavailable')}
                             </Text>
                         )}
                         <TouchableOpacity
@@ -390,7 +389,7 @@ const handleSelectSort = useCallback((sortType: SortType) => {
                             onPress={() => setRetryKey((value) => value + 1)}
                             className="mt-3 min-h-10 items-center justify-center rounded-full border border-amber-300 px-5 py-2 dark:border-amber-800"
                         >
-                            <Text className="font-bold text-amber-900 dark:text-amber-200">重新检查会员权益</Text>
+                            <Text className="font-bold text-amber-900 dark:text-amber-200">{t('post.refreshMembership')}</Text>
                         </TouchableOpacity>
                     </View>
                 ) : (
@@ -431,7 +430,7 @@ const handleSelectSort = useCallback((sortType: SortType) => {
                 backgroundStyle={{ backgroundColor: isDark ? '#09090b' : '#ffffff', borderRadius: 30 }}
             >
                 <BottomSheetView style={styles.contentContainer}>
-                    <Text className="text-lg font-extrabold text-black dark:text-white text-center">Sort replies</Text>
+                    <Text className="text-lg font-extrabold text-black dark:text-white text-center">{t('post.sortReplies')}</Text>
                     {Object.entries(sortOptions).map(([key, value]) => (
                         <TouchableOpacity
                             key={key}
