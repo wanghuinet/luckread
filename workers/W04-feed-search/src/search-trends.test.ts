@@ -43,8 +43,8 @@ describe('W04 edge-cache search trend projection', () => {
     await recordSearchTrend('oneoff', fake.cache)
 
     await expect(listTrendingSearches(2, fake.cache)).resolves.toMatchObject([
-      { term: 'reading', count: 3 },
       { term: 'luckread', count: 3 },
+      { term: 'reading', count: 3 },
     ])
     const stored = fake.read() as { items: Array<Record<string, unknown>> }
     expect(stored.items.every((item) => !('userId' in item) && !('actorUserId' in item))).toBe(true)
