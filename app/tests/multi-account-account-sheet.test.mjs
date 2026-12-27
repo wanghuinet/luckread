@@ -12,8 +12,9 @@ test('drawer lists saved accounts and exposes separate switch and remove actions
   expect(drawer).toContain('accounts.map((account, index) =>');
   expect(drawer).toContain('handleSwitchAccount(account.id)');
   expect(drawer).toContain('handleRemoveAccount(account.id)');
-  expect(drawer).toContain("accessibilityLabel={'从设备移除 ' + account.email}");
-  expect(drawer).toContain('退出当前账号');
+  expect(drawer).toContain("accessibilityLabel={isActiveAccount ? t('drawer.currentAccountA11y') + ' ' + account.email : t('drawer.switchToAccountA11y') + ' ' + account.email}");
+  expect(drawer).toContain("accessibilityLabel={t('drawer.removeFromDeviceA11y') + ' ' + account.email}");
+  expect(drawer).toContain("{signOutBusy ? t('drawer.signingOut') : t('drawer.signOut')}");
   expect(drawer).toContain('MAX_STORED_ACCOUNTS');
   expect(drawer).not.toContain('SessionToken');
 });
