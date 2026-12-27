@@ -47,5 +47,11 @@
   ],
   "vars": {
     "W03_CONTENT_READ_DRIVER": "neon"
-  }
+  },
+  "r2_buckets": [
+    {
+      "binding": "R2",
+      "bucket_name": "luckread-w01-assets-placeholder"
+    }
+  ]
 }
