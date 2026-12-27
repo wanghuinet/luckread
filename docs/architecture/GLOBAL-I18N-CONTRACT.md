@@ -57,7 +57,8 @@ Requirements:
 
 - Translation is separate from interface localization.
 - Preserve the original post/comment/profile text; never overwrite it with a translation.
-- Provide user-triggered translation as the initial behavior.
+- Product target: automatically translate eligible content in languages the user does not understand, according to explicit translation preferences; preserve manual translation as a user control.
+- Roll out automatic translation in controlled stages behind quotas, quality, privacy, provider-health, and cost gates; a manual-only beta is an intermediate release state, not the final product behavior.
 - Clearly identify source and target languages and provide a way to show the original.
 - Translation failure, unsupported language, or provider outage must leave the original content readable.
 - Support excluded/do-not-translate languages.
@@ -185,15 +186,17 @@ Required RTL locales: `ar`, `fa`, `ur`, `he`.
 
 **Exit criteria:** preference changes do not alter display language or source content; feed/search integration is tested.
 
-### Phase 4 — On-demand content translation
+### Phase 4 — X-style content translation
 
-- Define a provider-neutral translation interface.
-- Add post translation with original/translated toggle and language labels.
-- Extend to comments and other content types after post translation is stable.
-- Add version-aware caching, cost controls, quotas, abuse protections, and monitoring.
-- Define fallback behavior for unsupported languages and provider failures.
+- Execute the independent [GLOBAL-CONTENT-TRANSLATION-CONTRACT.md](./GLOBAL-CONTENT-TRANSLATION-CONTRACT.md).
+- Implement provider-neutral language detection and translation adapters; do not build a translation engine or bind product surfaces to one vendor.
+- Preserve the X-style inline experience: translated-from label, original/translation toggle, manual translation, global controls, and per-language exclusions.
+- Make preference-aware automatic translation the target behavior for eligible unfamiliar languages, with staged rollout and a kill switch.
+- Start with posts; expand to comments and other content types only after post translation is stable.
+- Add source-revision-aware cache identity, authorization, quotas, abuse controls, observability, and cost budgets.
+- Ensure provider failure and unsupported language always fall back to readable original content.
 
-**Exit criteria:** source text is immutable; cache invalidation, provider failure, and cost controls are tested.
+**Exit criteria:** source text is immutable; user controls, automatic-translation policy, cache invalidation, authorization, provider failure, and cost controls are tested.
 
 ### Phase 5 — Global quality and release acceptance
 
