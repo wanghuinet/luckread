@@ -55,6 +55,7 @@ function HomeScreenSurface({ children, isDark }: { children: React.ReactNode; is
 }
 
 const Header = () => {
+  const t = useTranslation();
   const insets = useSafeAreaInsets();
   const navigation = useNavigation();
   const user = useAuthStore((state) => state.user);
