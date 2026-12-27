@@ -236,3 +236,8 @@ The first production-ready post-translation release is complete when:
 8. CI, quality, privacy, cost, and rollout acceptance gates pass.
 
 **Product summary:** X-style translation is opt-in and OFF by default; when enabled, unfamiliar content is translated into the user's explicitly configured native/preferred reading language. Original content remains immutable, and versioned static translation artifacts are stored privately in the existing R2 bucket.
+
+
+## Runtime storage permission correction (2026-12-27)
+
+The earlier Object Read only proposal is superseded. The translation runtime has two distinct object-storage needs: read the canonical UTF-8 text body referenced by W03's validated bodyRef, and write/read the immutable private translation JSON artifact. The minimum permission set is therefore bucket-scoped S3 GetObject + PutObject; no DeleteObject, bucket listing, or administrative permission is admitted. W03 must validate first-party host/path and derive the media/{filename} key itself, enforce canonical content visibility before reading, and keep provider credentials and storage credentials server-side. An isolated non-production text-body fixture and artifact round-trip remain mandatory before provider execution. This correction authorizes the permission design only; it does not claim that credentials have been provisioned, runtime code exists, schema has been applied, or translation has been deployed.
