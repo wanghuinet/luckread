@@ -538,7 +538,7 @@ export default function Notifications() {
                   {currentError ? t('notifications.unavailable') : filter === 'mentions' ? t('notifications.noMentions') : t('notifications.empty')}
                 </Text>
                 <Text className="mt-2 text-center text-sm text-neutral-500">
-                  {currentError ? '请检查网络后重试。' : '当有人关注、点赞、评论或提及你时，会显示在这里。'}
+                  {currentError ? t('notifications.networkHint') : t('notifications.emptyHint')}
                 </Text>
                 {currentError ? <Pressable onPress={retryNotificationLoad} className="mt-4 rounded-full border border-neutral-300 px-4 py-2"><Text className="font-semibold text-neutral-800 dark:text-neutral-100">{t('notifications.retry')}</Text></Pressable> : null}
               </>
