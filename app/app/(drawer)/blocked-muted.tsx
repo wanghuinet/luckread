@@ -176,7 +176,7 @@ export default function BlockedMutedScreen() {
       [
         { text: t('blockedMuted.cancel'), style: 'cancel' },
         {
-          text: isBlock ? '解除屏蔽' : '取消静音',
+          text: isBlock ? t('blockedMuted.unblock') : t('blockedMuted.unmute'),
           onPress: () => {
             void (async () => {
               setPendingTargetId(targetId);
