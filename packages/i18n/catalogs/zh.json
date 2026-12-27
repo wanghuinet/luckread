@@ -450,5 +450,19 @@
   "blockedMuted.unavailable": "暂时无法显示列表",
   "blockedMuted.emptyBlocked": "没有已屏蔽的账号",
   "blockedMuted.emptyMuted": "没有已静音的账号",
-  "blockedMuted.emptyDescription": "列表来自你的账号设置，没有示例数据。"
+  "blockedMuted.emptyDescription": "列表来自你的账号设置，没有示例数据。",
+  "postInteractions.postIdMissing": "缺少帖子 ID。",
+  "postInteractions.loadError": "无法加载帖子互动信息，请重试。",
+  "postInteractions.loadMoreError": "无法加载更多点赞记录，请重试。",
+  "postInteractions.likes": "点赞",
+  "postInteractions.reposts": "转发",
+  "postInteractions.replies": "回复",
+  "postInteractions.views": "浏览量",
+  "postInteractions.likedAt": "点赞时间：{date}",
+  "postInteractions.title": "帖子互动",
+  "postInteractions.description": "实时互动数据及点赞用户",
+  "postInteractions.likedBy": "点赞用户",
+  "postInteractions.noLikes": "暂时还没有点赞。",
+  "postInteractions.loadMoreLikes": "加载更多点赞",
+  "postInteractions.retryLoadMore": "重试加载更多"
 }
