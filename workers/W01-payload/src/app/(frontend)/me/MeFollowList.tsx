@@ -40,7 +40,8 @@ const PAGE_SIZE = 20
 
 export default function MeFollowList({ direction }: { direction: Direction }) {
   const isFollowers = direction === 'followers'
-  const locale = usePublicLocale()
+  const selectedLocale = usePublicLocale()
+  const locale = selectedLocale === 'zh' || selectedLocale === 'tw' ? selectedLocale : 'en'
   const labels = locale === 'en' ? {
     followers: 'My followers', following: 'Following', account: 'My account', followersOf: "'s followers", follows: 'follows', relationships: 'relationships',
     loading: 'Loading…', emptyFollowers: 'You do not have followers yet.', emptyFollowing: 'You are not following anyone yet.',

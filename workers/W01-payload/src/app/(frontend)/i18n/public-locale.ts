@@ -1,36 +1,33 @@
-export type PublicLocale = 'zh' | 'en' | 'tw'
+import {
+  getLocaleDirection,
+  getMessage,
+  getLocaleTag,
+  isLocaleRtl,
+  LOCALE_MANIFEST,
+  normalizeLocale,
+  type LocaleId,
+  type MessageKey,
+} from '../../../../../../packages/i18n/src'
+
+export type PublicLocale = LocaleId
+export const getPublicMessage = (locale: PublicLocale, key: MessageKey): string => getMessage(locale, key)
+export { getLocaleDirection, LOCALE_MANIFEST }
 
 export const PUBLIC_LOCALE_COOKIE = 'luckread-ui-locale'
+export const PUBLIC_LOCALES = LOCALE_MANIFEST.locales.map(({ id, label }) => ({ value: id, label })) as ReadonlyArray<{ value: PublicLocale; label: string }>
 
-export const PUBLIC_LOCALES: ReadonlyArray<{ value: PublicLocale; label: string }> = [
-  { value: 'zh', label: '中文' },
-  { value: 'en', label: 'English' },
-  { value: 'tw', label: '繁中' },
-]
-
-export const normalizePublicLocale = (value: string | undefined | null): PublicLocale => {
-  switch (value) {
-    case 'en':
-    case 'en-US':
-      return 'en'
-    case 'tw':
-    case 'zh-TW':
-      return 'tw'
-    case 'zh':
-    case 'zh-CN':
-    default:
-      return 'zh'
-  }
-}
+export const normalizePublicLocale = normalizeLocale
+export const getPublicLocaleTag = getLocaleTag
+export const isPublicLocaleRtl = isLocaleRtl
 
 export const readPublicLocaleCookie = (): PublicLocale => {
-  if (typeof document === 'undefined') return 'zh'
+  if (typeof document === 'undefined') return 'en'
   const match = document.cookie.match(/(?:^|; )luckread-ui-locale=([^;]*)/)
-  if (!match) return 'zh'
+  if (!match) return 'en'
   try {
     return normalizePublicLocale(decodeURIComponent(match[1]))
   } catch {
-    return 'zh'
+    return 'en'
   }
 }
 
@@ -151,7 +148,7 @@ type Copy = {
   }
 }
 
-const copy: Record<PublicLocale, Copy> = {
+const copy: Partial<Record<PublicLocale, Copy>> = {
   zh: {
     common: { home: '首页', discover: '发现', creators: '创作者', about: '关于 LuckRead', profile: '我的资料', subscriptions: '我的订阅', login: '登录', creatorCenter: '创作者中心', createNow: '立即创作', explore: '探索内容', backHome: '返回首页', startCreating: '开始创作' },
     home: {
@@ -237,4 +234,4 @@ export const setPublicLocaleCookie = (locale: PublicLocale): void => {
   document.cookie = PUBLIC_LOCALE_COOKIE + '=' + locale + '; Path=/; Max-Age=31536000; SameSite=Lax'
 }
 
-export const getPublicCopy = (locale: PublicLocale): Copy => copy[locale]
+export const getPublicCopy = (locale: PublicLocale): Copy => copy[locale] ?? copy.en!

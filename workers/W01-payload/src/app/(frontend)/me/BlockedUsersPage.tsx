@@ -28,7 +28,8 @@ type BlockedUserResponse = {
 const PAGE_SIZE = 20
 
 export default function BlockedUsersPage() {
-  const locale = usePublicLocale()
+  const selectedLocale = usePublicLocale()
+  const locale = selectedLocale === 'zh' || selectedLocale === 'tw' ? selectedLocale : 'en'
   const labels = locale === 'en' ? {
     title: 'Blocked accounts',
     eyebrow: 'PRIVACY AND SAFETY',

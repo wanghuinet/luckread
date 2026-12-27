@@ -28,7 +28,8 @@ type MutedUserResponse = {
 const PAGE_SIZE = 20
 
 export default function MutedUsersPage() {
-  const locale = usePublicLocale()
+  const selectedLocale = usePublicLocale()
+  const locale = selectedLocale === 'zh' || selectedLocale === 'tw' ? selectedLocale : 'en'
   const labels = locale === 'en' ? {
     title: 'Muted accounts',
     eyebrow: 'PRIVACY AND SAFETY',

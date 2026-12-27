@@ -6,7 +6,7 @@ import { cache } from 'react'
 import { getPublicContentAuthorContextResponse, getPublicContentDetailResponse } from '../../../content/public-content-detail-reader.js'
 import { getPublicUserProfileResponse } from '../../../users/public-user-profile-reader.js'
 import ContentDetailClient from './[contentId]/ContentDetailClient'
-import { normalizePublicLocale } from '../i18n/public-locale'
+import { normalizePublicLocale, type PublicLocale } from '../i18n/public-locale'
 import TwitterCloneSecondaryPageLayout from '../../(twitter-clone)/TwitterCloneSecondaryPageLayout'
 import type { PublicContentRouteType } from '../../../lib/public-content-url.js'
 
@@ -194,10 +194,10 @@ const canonicalPath = (
   return '/@' + encodeURIComponent(username) + '/' + segment + '/' + encodeURIComponent(content.id)
 }
 
-const pageTitle = (content: PublicContent, locale: 'zh' | 'tw' | 'en'): string => {
-  if (content.contentType === 'article') return locale === 'en' ? 'Article' : '文章'
-  if (content.contentType === 'video') return locale === 'en' ? 'Video' : locale === 'tw' ? '影片' : '视频'
-  return locale === 'en' ? 'Post' : locale === 'tw' ? '動態' : '动态'
+const pageTitle = (content: PublicContent, locale: PublicLocale): string => {
+  if (content.contentType === 'article') return '文章'
+  if (content.contentType === 'video') return locale === 'zh' ? '视频' : locale === 'tw' ? '影片' : 'Video'
+  return locale === 'zh' ? '动态' : locale === 'tw' ? '動態' : 'Post'
 }
 
 const contentMetadata = (
