@@ -52,7 +52,7 @@ export default function GroupInfoScreen() {
     queryFn: async ({ signal }) => {
       if (!userId) return [];
       const result = await fetchUserRelationshipsPage(userId, 'following', { limit: 100, signal, expectedAccountId: userId });
-      if (!result.response.ok) throw new Error('无法加载关注列表');
+      if (!result.response.ok) throw new Error('FOLLOWING_LIST_UNAVAILABLE');
       const page = unwrapApiData<unknown>(result.data);
       return extractIds(page);
     },
