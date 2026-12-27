@@ -11,10 +11,10 @@ type Props = {
   dateLabel?: string
   action?: ReactNode
   presentation?: 'legacy' | 'x-timeline'
-  locale?: import('../../../../../packages/i18n/src').LocaleId
+  locale?: import('../../../../../../packages/i18n/src').LocaleId
 }
 
-const formatDate = (value: string, locale: import('../../../../../packages/i18n/src').LocaleId = 'zh'): string => {
+const formatDate = (value: string, locale: import('../../../../../../packages/i18n/src').LocaleId = 'zh'): string => {
   const date = new Date(value)
   const dateLocale = locale === 'en' ? 'en-US' : locale === 'tw' ? 'zh-TW' : 'zh-CN'
   return Number.isNaN(date.getTime())
