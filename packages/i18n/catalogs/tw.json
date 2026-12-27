@@ -273,5 +273,15 @@
   "post.sortReplies": "排序回覆",
   "post.sortRelevant": "最相關的回覆",
   "post.sortRecent": "最新回覆",
-  "post.sortLiked": "最受歡迎的回覆"
+  "post.sortLiked": "最受歡迎的回覆",
+  "drawer.switchAccountFallback": "帳戶切換暫時無法完成，請重試。",
+  "drawer.removeActiveDescription": "移除後將切換至最近使用的其他帳戶。此操作只會移除此裝置儲存的憑證，不會撤銷其他帳戶。",
+  "drawer.removeDescription": "這只會刪除此裝置儲存的帳戶憑證，不會影響其他已儲存帳戶。",
+  "drawer.removeAccountAction": "移除帳戶",
+  "drawer.removeAccountFailed": "移除帳戶失敗",
+  "drawer.removeAccountFallback": "暫時無法移除帳戶，請重試。",
+  "drawer.syncingProfile": "正在同步個人資料…",
+  "drawer.currentAccountA11y": "目前帳戶：{email}",
+  "drawer.switchToAccountA11y": "切換至：{email}",
+  "drawer.removeFromDeviceA11y": "從此裝置移除：{email}"
 }
