@@ -20,7 +20,7 @@ export type ContentTranslationMetadataStore = Readonly<{
 export type ContentTranslationMetadataPostgresDatabase = {
   query<T = Record<string, unknown>>(
     text: string,
-    values?: readonly unknown[],
+    values?: unknown[],
   ): Promise<{ rows: T[] }>
 }
 
