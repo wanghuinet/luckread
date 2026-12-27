@@ -125,6 +125,7 @@ export function createPostgresContentTranslationMetadataStore(
         record.artifactContentType,
         record.artifactSizeBytes,
         record.artifactSha256,
+        'READY',
         record.createdAt,
         record.updatedAt,
       ]
@@ -134,7 +135,7 @@ export function createPostgresContentTranslationMetadataStore(
             'translation_id, content_id, content_revision, content_version, source_language, ' +
             'target_language, source_content_hash, provider_id, provider_model, artifact_object_key, ' +
             'artifact_content_type, artifact_size_bytes, artifact_sha256, status, created_at, updated_at' +
-          ') VALUES ($1, $2, $3, $3, $5, $6, $4, $7, $8, $9, $10, $11, $12, \\'READY\\', $13, $14) ' +
+          ') VALUES ($1, $2, $3, $4, $6, $7, $5, $8, $9, $10, $11, $12, $13, $14, $15, $16) ' +
           'ON CONFLICT (content_id, content_revision, source_content_hash, source_language, ' +
             'target_language, provider_id, provider_model) DO NOTHING ' +
           'RETURNING ' + COLUMNS,
