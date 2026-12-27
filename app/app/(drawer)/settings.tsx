@@ -17,6 +17,8 @@ import { useThemePreferenceStore } from '~/lib/theme-preference-store';
 import { readVideoFeedAutoplayEnabled, writeVideoFeedAutoplayEnabled } from '~/lib/video-feed-autoplay-preference';
 import { clearImageCaches } from '~/lib/image-cache-management';
 import { useAuthStore } from '~/store/auth-store';
+import { LOCALE_MANIFEST } from '~/lib/i18n/locale';
+import { useLocaleStore } from '~/lib/i18n/locale-store';
 
 type SettingsRowProps = {
   icon: keyof typeof Feather.glyphMap;
@@ -161,6 +163,10 @@ export default function SettingsScreen() {
   const isDark = colorScheme === 'dark';
   const authStatus = useAuthStore((state) => state.status);
   const user = useAuthStore((state) => state.user);
+  const locale = useLocaleStore((state) => state.locale);
+  const localeSaving = useLocaleStore((state) => state.saving);
+  const localeError = useLocaleStore((state) => state.error);
+  const changeLocale = useLocaleStore((state) => state.changeLocale);
   const themePreference = useThemePreferenceStore((state) => state.preference);
   const hydrateThemePreference = useThemePreferenceStore((state) => state.hydrate);
   const saveThemePreference = useThemePreferenceStore((state) => state.savePreference);
@@ -174,7 +180,9 @@ export default function SettingsScreen() {
   const [imageCacheError, setImageCacheError] = useState('');
   const imageCacheClearInFlight = useRef(false);
   const themeSheetRef = useRef<BottomSheetModal>(null);
+  const localeSheetRef = useRef<BottomSheetModal>(null);
   const themeSnapPoints = useMemo(() => ['36%'], []);
+  const localeSnapPoints = useMemo(() => ['82%'], []);
 
   useEffect(() => {
     void hydrateThemePreference();
@@ -259,6 +267,12 @@ export default function SettingsScreen() {
     if (saved) themeSheetRef.current?.dismiss();
   }, [saveThemePreference]);
 
+  const localeLabel = LOCALE_MANIFEST.locales.find((item) => item.id === locale)?.label ?? 'English';
+  const selectLocale = useCallback(async (nextLocale: (typeof LOCALE_MANIFEST.locales)[number]['id']) => {
+    const saved = await changeLocale(nextLocale, authStatus === 'authenticated' ? user?.id ?? null : null);
+    if (saved) localeSheetRef.current?.dismiss();
+  }, [authStatus, changeLocale, user?.id]);
+
   const themeLabel = themePreference === 'light'
     ? '浅色'
     : themePreference === 'dark'
@@ -338,6 +352,15 @@ export default function SettingsScreen() {
 
         <SettingsSection title="显示">
           <SettingsRow
+            icon="globe"
+            title="界面语言"
+            description="选择 LuckRead 应用的显示语言；内容翻译偏好独立设置。"
+            value={localeLabel}
+            onPress={() => localeSheetRef.current?.present()}
+            isDark={isDark}
+          />
+          <View className="mx-4 h-px bg-neutral-100 dark:bg-neutral-800" />
+          <SettingsRow
             icon="moon"
             title="外观"
             description="选择浅色、深色或跟随设备设置"
@@ -399,6 +422,42 @@ export default function SettingsScreen() {
           账户偏好由对应服务保存；外观、视频自动播放和图片缓存操作均限于此设备。未开放的控制不会显示为可操作选项。
         </Text>
       </ScrollView>
+
+      <BottomSheetModal
+        ref={localeSheetRef}
+        index={0}
+        snapPoints={localeSnapPoints}
+        backdropComponent={(sheetProps) => (
+          <BottomSheetBackdrop {...sheetProps} appearsOnIndex={0} disappearsOnIndex={-1} />
+        )}
+        handleIndicatorStyle={{ backgroundColor: isDark ? '#333333' : '#d1d5db', height: 5, width: 36 }}
+        backgroundStyle={{ backgroundColor: isDark ? '#000000' : '#ffffff', borderRadius: 26 }}
+      >
+        <BottomSheetView className="flex-1 bg-white px-6 pt-2 dark:bg-black">
+          <Text className="mb-1 text-lg font-bold text-neutral-900 dark:text-neutral-100">界面语言</Text>
+          <Text className="mb-3 text-xs text-neutral-500 dark:text-neutral-400">更改应用界面语言，不会更改内容翻译目标语言。</Text>
+          <ScrollView keyboardShouldPersistTaps="handled">
+            {LOCALE_MANIFEST.locales.map((item) => (
+              <Pressable
+                key={item.id}
+                accessibilityRole="radio"
+                accessibilityState={{ selected: locale === item.id, disabled: localeSaving }}
+                disabled={localeSaving}
+                onPress={() => { void selectLocale(item.id); }}
+                className="min-h-[48px] flex-row items-center justify-between border-b border-neutral-100 py-2 dark:border-neutral-800"
+              >
+                <View className="flex-1">
+                  <Text className="text-[15px] font-medium text-neutral-900 dark:text-neutral-100">{item.label}</Text>
+                  <Text className="text-xs text-neutral-500 dark:text-neutral-400">{item.tag}</Text>
+                </View>
+                {locale === item.id ? <Feather name="check" size={18} color="#1d9bf0" /> : null}
+              </Pressable>
+            ))}
+          </ScrollView>
+          {localeSaving ? <Text className="py-2 text-center text-xs text-neutral-500">正在保存…</Text> : null}
+          {localeError ? <Text accessibilityRole="alert" className="py-2 text-sm text-rose-600">{localeError}</Text> : null}
+        </BottomSheetView>
+      </BottomSheetModal>
 
       <BottomSheetModal
         ref={themeSheetRef}
