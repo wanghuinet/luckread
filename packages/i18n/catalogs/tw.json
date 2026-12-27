@@ -130,5 +130,6 @@
   "feed.refreshFailed": "重新整理失敗，點擊重試。",
   "feed.loadMore": "載入更多",
   "feed.composePost": "發布貼文",
-  "feed.openNavigation": "開啟導覽選單"
+  "feed.openNavigation": "開啟導覽選單",
+  "common.retryLoadingPosts": "重試載入貼文"
 }
