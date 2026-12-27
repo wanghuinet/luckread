@@ -11,7 +11,7 @@
 - Only W03 may write or authoritatively read translation records.
 - W01, W02, W04, W05, and client apps receive no direct table access.
 - No user preferences are stored here.
-- No separate cache product is introduced. The translation table is the durable cache; any edge cache requires a later privacy and invalidation review.
+- Translation payloads are versioned static JSON files in the existing private R2 bucket. Neon stores only the authoritative artifact metadata/index and object key; it does not duplicate translated body text. The R2 artifact is the durable payload/cache. No separate cache product is introduced.
 - Historical translations may remain for audit/reuse, but only a record matching the current content revision and source hash is eligible to serve.
 
 ## 2. Table: `content_translations`
@@ -41,7 +41,7 @@ Indexes:
 
 No foreign key is introduced because existing W03 content IDs and domain references are opaque IDs and the current schema deliberately avoids cross-domain foreign keys.
 
-## 3. Cache identity and invalidation
+## 3. R2 static artifact contract\n\n- Store each translation as a UTF-8 static JSON object in the existing private R2 bucket. The JSON contains translated title/body, source and target language, content ID/revision/hash, provider/model version, and generation timestamp. Do not include private provider credentials or unnecessary user identifiers.\n- Deterministic object-key pattern: `content-translations/{contentId}/{contentRevision}/{sourceContentHash}/{targetLanguage}/{providerModel}.json`. Normalize/encode each segment; never accept a client-provided object key.\n- W03 validates the canonical content and permissions before reading or returning an artifact. R2 must not be publicly exposed; W01/App/Web/H5 access only through the existing authenticated W01→W03 API.\n- W03 writes atomically/idempotently, verifies size and SHA-256, and persists metadata only after the object write succeeds. A metadata row without a verified object is not READY.\n- Source revision/hash changes produce a new artifact key; old artifacts are never returned as current. Object retention/deletion follows the canonical W03 content lifecycle.\n- W03's storage credentials/binding must allow only required object reads and writes against the existing bucket. Delete/list/admin permissions are not granted unless separately justified.\n\n## 4. Cache identity and invalidation
 
 The authoritative cache key is:
 
@@ -53,7 +53,7 @@ The authoritative cache key is:
 - A failed provider call does not create a row; the API returns a controlled failure and preserves the original content.
 - Translation reads must join/compare against the current canonical content revision/version/hash before returning READY.
 
-## 4. Initial additive PostgreSQL DDL proposal
+## 5. Initial additive PostgreSQL DDL proposal
 
 This DDL is a contract artifact only. It must be reviewed against the exact current Neon migration manifest, role grants, schema ledger, and W03 migration runner before being added as an executable migration.
 
@@ -102,22 +102,22 @@ The implementation migration must also:
 - include schema-level and integration tests;
 - pass current-target Neon identity and migration-ledger checks before any deployment.
 
-## 5. Content deletion and retention
+## 6. Content deletion and retention
 
 - W03 content deletion policy remains authoritative.
 - Translation rows must not make deleted content readable or bypass visibility rules.
 - Hard deletion/retention behavior must follow the canonical W03 content lifecycle and any legal retention policy; this contract does not independently introduce permanent retention.
 - No translation of private messages or unrelated personal data is included.
 
-## 6. Operational controls
+## 7. Operational controls
 
-- Bound translation text length and provider response size before persistence.
+- Bound translation text length and provider response size before R2 object creation; verify artifact byte size and SHA-256 before marking READY.
 - Apply W03 rate limiting and per-principal/content/target idempotency.
 - Record provider/model, latency, status, and correlation ID in operational telemetry without logging full source/translated text or secrets.
 - Enforce provider budget/circuit breaker and fail open to original content.
 - Do not create a new queue/cache service in this phase.
 
-## 7. Acceptance
+## 8. Acceptance
 
 - Duplicate requests converge on the unique translation identity.
 - A changed source revision/hash cannot return an older translation as current.
