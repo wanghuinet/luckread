@@ -114,8 +114,8 @@ test('Neon translation index stores R2 artifact metadata, never translated paylo
 
 test('notification preferences page uses shared catalog messages with explicit English fallback', async () => {
   const page = await readFile(resolve('workers/W01-payload/src/app/(twitter-clone)/me/notification-preferences/page.tsx'), 'utf8')
-  assert.match(page, /getPublicMessage\(locale, 'notifications\\.title'\)/)
-  assert.match(page, /getPublicMessage\(locale, 'notifications\\.loginMessage'\)/)
+  assert.ok(page.includes("getPublicMessage(locale, 'notifications.title')"))
+  assert.ok(page.includes("getPublicMessage(locale, 'notifications.loginMessage')"))
   assert.doesNotMatch(page, /locale === 'en' \? \{/)
   assert.doesNotMatch(page, /: locale === 'tw' \? \{/)
   const english = JSON.parse(await readFile(resolve('packages/i18n/catalogs/en.json'), 'utf8'))
