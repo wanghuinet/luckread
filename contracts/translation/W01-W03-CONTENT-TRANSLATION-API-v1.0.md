@@ -51,10 +51,12 @@ POST body:
 
 1. W03 loads the content by contentId from its canonical store.
 2. W03 applies the same visibility and membership/owner rules as the corresponding content read. Unpublished drafts are translatable only by an authorized owner/editor; public content is available under its normal read rules.
-3. W03 resolves the title and body from the canonical content aggregate and the existing approved bodyRef storage adapter. If the bodyRef cannot be resolved safely, translation is unavailable; W01 must not fetch arbitrary storage or pass client-provided text.
-4. W03 calculates the source hash itself and binds the translation to the exact source revision/version and hash.
-5. Before persisting the result, W03 verifies that the source version/hash has not changed during generation. A stale result is rejected and must not be served as current.
-6. W03 returns only the current translation matching contentId, source revision/hash, target language, and provider/model identity.
+3. **Current implementation blocker:** W03 stores `body_ref` but has no existing bodyRef text resolver. Repository inspection found body retrieval in the App client and a narrowly scoped W01 R2 read helper used by publish preflight; neither is an admitted W03 translation storage API.
+4. Before runtime implementation, approve an explicit least-privilege storage-read boundary (for example, a W03 read-only binding to the existing approved object store, or an explicitly contracted storage-owner service). This requires verifying the real bucket, object-key derivation, private-content access rules, body size/content type limits, and runtime binding. Do not route W03 through W01, accept client-supplied source text, or fetch arbitrary URLs.
+5. Once that boundary is admitted, W03 resolves title/body from the canonical aggregate and approved storage adapter. If resolution fails, translation is unavailable.
+6. W03 calculates the source hash itself and binds the translation to the exact source revision/version and hash.
+7. Before persisting the result, W03 verifies that the source version/hash has not changed during generation. A stale result is rejected and must not be served as current.
+8. W03 returns only the current translation matching contentId, source revision/hash, target language, and provider/model identity.
 
 ## 6. Response and failure behavior
 
@@ -82,7 +84,11 @@ A successful response contains the translation identity, content identity/versio
 - No new Worker, Neon project, database, queue, cache service, or public W03 route.
 - No production provider secret or rollout change.
 
-## 9. Acceptance evidence required
+## 9. Current implementation blocker
+
+**Translation generation is not ready for runtime implementation yet.** The W03 bodyRef storage-read path is not established. Resolve the storage ownership/binding boundary first and update the transport contract with exact caller, callee, object-key rules, authorization, content-type/size limits, timeout, and tests. The existing W01 publish-preflight R2 helper must not be repurposed as an undocumented generic content API.
+
+## 10. Acceptance evidence required
 
 - W01 route forwards only the authenticated W02 principal and validated target language.
 - W03 rejects missing caller marker, invalid transport version, missing principal, inaccessible content, invalid language, and stale source version.
