@@ -93,6 +93,7 @@ const Header = () => {
 };
 
 function FeedTimeline({ kind, refreshSignal = '' }: { kind: FeedKind; refreshSignal?: string }) {
+  const t = useTranslation();
   const currentTabScrollY = useCurrentTabScrollY();
   useTabBarVisibilityOnAnimatedScroll(currentTabScrollY);
   const router = useRouter();
@@ -478,6 +479,7 @@ function FeedTimeline({ kind, refreshSignal = '' }: { kind: FeedKind; refreshSig
   );
 }
 export function ErrorBoundary({ error, retry }: ErrorBoundaryProps) {
+  const t = useTranslation();
   const { colorScheme } = useColorScheme();
   const isDark = colorScheme === 'dark';
   return (
