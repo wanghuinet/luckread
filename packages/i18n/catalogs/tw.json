@@ -464,5 +464,6 @@
   "postInteractions.likedBy": "喜歡的使用者",
   "postInteractions.noLikes": "目前還沒有喜歡。",
   "postInteractions.loadMoreLikes": "載入更多喜歡",
-  "postInteractions.retryLoadMore": "重新載入更多"
+  "postInteractions.retryLoadMore": "重新載入更多",
+  "profile.feed": "貼文"
 }
