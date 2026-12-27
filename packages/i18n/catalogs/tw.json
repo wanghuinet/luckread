@@ -114,5 +114,21 @@
   "drawer.cancel": "取消",
   "drawer.accountLimit": "帳戶數量已達上限",
   "drawer.accountLimitDescription": "此裝置最多可儲存 5 個 LuckRead 帳戶。請先移除一個帳戶，再新增帳戶。",
-  "drawer.unavailable": "此功能尚未在 LuckRead 1.0 Beta App 中提供。"
+  "drawer.unavailable": "此功能尚未在 LuckRead 1.0 Beta App 中提供。",
+  "feed.signInFollowingTitle": "登入後查看你的追蹤動態",
+  "feed.signInFollowingDescription": "登入後，你追蹤的創作者貼文會顯示在這裡。",
+  "common.loadingPosts": "正在載入 LuckRead 動態…",
+  "common.unableLoadPosts": "無法載入貼文",
+  "common.retry": "重試",
+  "feed.noFollowingPosts": "你追蹤的創作者目前還沒有發布內容",
+  "feed.noPublicPosts": "目前還沒有公開貼文",
+  "feed.followCreatorsPrompt": "在 LuckRead 追蹤創作者，建立你的動態時間軸。",
+  "feed.publicPostsPrompt": "LuckRead 的公開貼文會顯示在這裡。",
+  "feed.errorTitle": "首頁暫時無法顯示",
+  "feed.errorDescription": "頁面發生錯誤，請重試。",
+  "feed.reloadHome": "重新載入首頁",
+  "feed.refreshFailed": "重新整理失敗，點擊重試。",
+  "feed.loadMore": "載入更多",
+  "feed.composePost": "發布貼文",
+  "feed.openNavigation": "開啟導覽選單"
 }
