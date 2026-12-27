@@ -1223,7 +1223,7 @@ export default function UserProfileScreen() {
     : showingMedia ? mediaPosts
     : showingLikes ? likedPosts : userPosts;
   const feedSections: SectionListData<FeedContent, { title: string }>[] = useMemo(() => [
-    { title: showingReplies ? 'Replies' : showingMedia ? 'Media' : showingLikes ? 'Likes' : 'Feed', data: displayedPosts },
+    { title: showingReplies ? t('profile.replies') : showingMedia ? t('profile.media') : showingLikes ? t('profile.likes') : t('profile.feed'), data: displayedPosts },
   ], [displayedPosts, showingLikes, showingMedia, showingReplies]);
 
   const handleRefresh = useCallback(() => {
