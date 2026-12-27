@@ -65,5 +65,15 @@
   "settings.savingAppearance": "正在儲存外觀設定…",
   "settings.loginAccount": "登入 LuckRead 以管理帳戶設定",
   "settings.loginOrRegister": "登入或註冊",
-  "settings.signedIn": "已登入 LuckRead"
+  "settings.signedIn": "已登入 LuckRead",
+  "settings.videoAutoplaySaveError": "影片自動播放設定儲存失敗。此裝置的設定未變更，請重試。",
+  "settings.cacheCleared": "清除完成",
+  "settings.cacheClearedDescription": "此裝置的圖片記憶體與磁碟快取已清除。再次瀏覽圖片時會重新載入。",
+  "settings.memory": "記憶體",
+  "settings.disk": "磁碟",
+  "settings.cacheClearPartialError": "圖片記憶體與磁碟快取未能確認清除完成，請重試。",
+  "settings.cacheClearError": "圖片快取清除失敗。請檢查應用程式狀態後重試。",
+  "settings.cacheClearAreaError": "圖片{area}快取未能確認清除，請重試。",
+  "settings.loadingAccount": "正在讀取帳戶狀態…",
+  "common.cancel": "取消"
 }
