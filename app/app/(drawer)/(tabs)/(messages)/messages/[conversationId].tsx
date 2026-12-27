@@ -573,7 +573,7 @@ export default function ConversationScreen() {
         { text: t('common.cancel'), style: 'cancel' },
         { text: t('messages.confirmRecall'), style: 'destructive', onPress: () => recallMutation.mutate(original.message_id) },
       ]) },
-      { text: '取消', style: 'cancel' },
+      { text: t('common.cancel'), style: 'cancel' },
     ]);
   }, [messages, recallMutation, t, userId]);
 
