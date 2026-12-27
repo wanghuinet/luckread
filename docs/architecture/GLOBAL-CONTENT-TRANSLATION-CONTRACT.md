@@ -215,6 +215,7 @@ The staged rollout is a risk-control mechanism, not a permanent reduction of the
 - The public/internal API surface is defined by `contracts/translation/W01-W03-CONTENT-TRANSLATION-API-v1.0.md` and the machine-readable `contracts/transport/W01-W03-content-http-binding.v1.json`.
 - The additive Neon data contract is `contracts/database/W03-CONTENT-TRANSLATIONS-NEON-SCHEMA-v1.0.md`; it is a schema proposal only and does not authorize DDL application.
 - W03 uses its existing Neon target and `HYPERDRIVE_CONTENT_PG`; no new database is created. The logical D1-02 domain label does not imply a live D1 runtime.
+- **Runtime implementation blocker:** W03 currently has no approved `bodyRef` text resolver. App-side body fetch and W01's narrowly scoped R2 publish-preflight reader are not reusable W03 translation storage APIs. Translation provider execution must remain blocked until a least-privilege W03 storage-read boundary is explicitly contracted and verified. Do not route W03 through W01 or accept client-supplied source text.
 - Content-language preferences and translation preferences remain separate from display language.
 - W02 remains identity authority; no translation responsibilities are added to Better Auth.
 - W01 remains presentation/content-side and must not become a parallel identity authority.
