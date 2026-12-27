@@ -130,5 +130,6 @@
   "feed.refreshFailed": "Refresh failed. Tap to retry.",
   "feed.loadMore": "Load more",
   "feed.composePost": "Create post",
-  "feed.openNavigation": "Open navigation menu"
+  "feed.openNavigation": "Open navigation menu",
+  "common.retryLoadingPosts": "Retry loading posts"
 }
