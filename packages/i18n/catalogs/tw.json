@@ -156,5 +156,6 @@
   "search.noTopics": "目前沒有近期公開專題。",
   "search.topicRecentCount": "{count} 則近期公開內容",
   "search.moreFeaturesLogin": "登入以使用更多功能",
-  "search.findUserPlaceholder": "輸入完整使用者名稱"
+  "search.findUserPlaceholder": "輸入完整使用者名稱",
+  "common.search": "搜尋"
 }
