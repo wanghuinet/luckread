@@ -169,6 +169,7 @@ function ResetPasswordForm() {
         </form>
       </section>
     </main>
+  )
 }
 
 export default function ResetPasswordPage() {
