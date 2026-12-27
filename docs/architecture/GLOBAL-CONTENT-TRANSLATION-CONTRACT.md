@@ -212,6 +212,9 @@ The staged rollout is a risk-control mechanism, not a permanent reduction of the
 - W04 remains Feed / Recommendation / Search; it may consume explicitly authorized projections but gains no content-distribution or translation authority from this contract.
 - User translation-preference persistence must reuse the existing approved account-settings ownership; this contract does not create a new account/profile authority.
 - UI localization remains governed by `GLOBAL-I18N-CONTRACT.md`.
+- The public/internal API surface is defined by `contracts/translation/W01-W03-CONTENT-TRANSLATION-API-v1.0.md` and the machine-readable `contracts/transport/W01-W03-content-http-binding.v1.json`.
+- The additive Neon data contract is `contracts/database/W03-CONTENT-TRANSLATIONS-NEON-SCHEMA-v1.0.md`; it is a schema proposal only and does not authorize DDL application.
+- W03 uses its existing Neon target and `HYPERDRIVE_CONTENT_PG`; no new database is created. The logical D1-02 domain label does not imply a live D1 runtime.
 - Content-language preferences and translation preferences remain separate from display language.
 - W02 remains identity authority; no translation responsibilities are added to Better Auth.
 - W01 remains presentation/content-side and must not become a parallel identity authority.
