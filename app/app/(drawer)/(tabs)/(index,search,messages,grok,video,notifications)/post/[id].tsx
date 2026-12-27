@@ -304,7 +304,7 @@ const handleSelectSort = useCallback((sortType: SortType) => {
             active = false;
             controller.abort();
         };
-    }, [postId, retryKey, viewerId]);
+    }, [postId, retryKey, t, viewerId]);
 
     const authorHandle = findPost?.authorHandle || findPost?.poster_id || undefined;
     const membershipCreatorId = findPost?.creatorId;
