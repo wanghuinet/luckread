@@ -311,11 +311,11 @@ test('post detail content and member entitlement are isolated by authenticated v
   expect(postDetailSource).toContain('setDataViewerId(requestViewerId);');
   expect(postDetailSource).toContain('if (!hasCurrentViewerData || loading)');
   expect(postDetailSource).toContain('controller.abort();');
-  expect(postDetailSource).toContain('}, [postId, retryKey, viewerId]);');
+  expect(postDetailSource).toContain('}, [postId, retryKey, t, viewerId]);');
 });
 
 test('wires public profile Replies and Media plus own-profile Likes to real channel endpoints', () => {
-  expect(profileScreenSource).toContain("const profileTabs = isOwnProfile\n    ? ['Posts', 'Replies', 'Media', 'Likes']\n    : ['Posts', 'Replies', 'Media'];");
+  expect(profileScreenSource).toContain("const profileTabs = isOwnProfile\n    ? [t('profile.posts'), t('profile.replies'), t('profile.media'), t('profile.likes')]\n    : [t('profile.posts'), t('profile.replies'), t('profile.media')];");
   expect(profileScreenSource).toContain("title: showingReplies ? 'Replies' : showingMedia ? 'Media' : showingLikes ? 'Likes' : 'Feed'");
   expect(profileScreenSource).toContain('fetchUserRepliesPage(');
   expect(profileScreenSource).toContain("'/contents/' + encodeURIComponent(contentId)");
