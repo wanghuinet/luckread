@@ -19,6 +19,7 @@ import { fetchNotificationById, fetchNotificationsPage, markAllNotificationsRead
 import { resolvePublicProfileById, unwrapApiData } from '~/lib/content-adapter';
 import { useAuthStore } from '~/store/auth-store';
 import { useTranslation } from '~/lib/i18n/use-translation';
+import type { MessageKey } from '../../../../../packages/i18n/src';
 
 type NotificationType = 'FOLLOW' | 'LIKE' | 'COMMENT' | 'REPLY' | 'MENTION';
 type NotificationFilter = 'all' | 'mentions';
@@ -52,7 +53,7 @@ const PRIMARY = '#1d9bf0';
 const EMPTY_NOTIFICATIONS: SocialNotification[] = [];
 const EMPTY_PUBLIC_PROFILES: Record<string, PublicUser> = {};
 
-function messageFor(item: SocialNotification, t: (key: string) => string): string {
+function messageFor(item: SocialNotification, t: (key: MessageKey) => string): string {
   switch (item.type) {
     case 'FOLLOW': return t('notifications.follow');
     case 'LIKE': return t('notifications.like');
