@@ -450,5 +450,19 @@
   "blockedMuted.unavailable": "暫時無法顯示清單",
   "blockedMuted.emptyBlocked": "目前沒有已封鎖的帳號",
   "blockedMuted.emptyMuted": "目前沒有已靜音的帳號",
-  "blockedMuted.emptyDescription": "清單來自你的帳號設定，不會顯示示例資料。"
+  "blockedMuted.emptyDescription": "清單來自你的帳號設定，不會顯示示例資料。",
+  "postInteractions.postIdMissing": "缺少貼文 ID。",
+  "postInteractions.loadError": "無法載入貼文互動資訊，請再試一次。",
+  "postInteractions.loadMoreError": "無法載入更多喜歡紀錄，請再試一次。",
+  "postInteractions.likes": "喜歡",
+  "postInteractions.reposts": "轉發",
+  "postInteractions.replies": "回覆",
+  "postInteractions.views": "瀏覽次數",
+  "postInteractions.likedAt": "喜歡時間：{date}",
+  "postInteractions.title": "貼文互動",
+  "postInteractions.description": "即時互動數據及喜歡這則貼文的使用者",
+  "postInteractions.likedBy": "喜歡的使用者",
+  "postInteractions.noLikes": "目前還沒有喜歡。",
+  "postInteractions.loadMoreLikes": "載入更多喜歡",
+  "postInteractions.retryLoadMore": "重新載入更多"
 }
