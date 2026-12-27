@@ -73,7 +73,8 @@ test('wires the feed and post-detail report menu entries to the shared dialog', 
   expect(feedItem).toContain("id: 'report', title: 'Report post'");
   expect(feedItem).toContain("case 'report': setReportDialogOpen(true); break;");
   expect(feedItem).toContain('<ReportPostDialog visible={reportDialogOpen} contentId={itemData.contentId}');
-  expect(postDetail).toContain("id: 'report', title: 'Report post'");
+  expect(postDetail).toContain("id: 'report', title: t('post.report')");
+  expect(postDetail).toContain('const t = useTranslation()');
   expect(postDetail).toContain("case 'report': setReportDialogOpen(true); break;");
   expect(postDetail).toContain('<ReportPostDialog visible={reportDialogOpen} contentId={contentId}');
   expect(postDetail).toContain('contentId={postId}');

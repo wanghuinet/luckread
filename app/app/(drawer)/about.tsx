@@ -12,6 +12,7 @@ import { Stack, useRouter } from 'expo-router';
 import { useColorScheme } from 'nativewind';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import * as Application from 'expo-application';
+import { useTranslation } from '~/lib/i18n/use-translation';
 
 const TERMS_URL = 'https://luckread.com/terms';
 const PRIVACY_URL = 'https://luckread.com/privacy';
@@ -38,21 +39,24 @@ function Section({
 function PolicyRow({
   title,
   description,
+  openHint,
   busy,
   onPress,
   isDark,
 }: {
   title: string;
   description: string;
+  openHint: string;
   busy: boolean;
   onPress: () => void;
   isDark: boolean;
 }) {
+  const t = useTranslation();
   return (
     <Pressable
       accessibilityRole="button"
       accessibilityLabel={title}
-      accessibilityHint={description + '。在系统浏览器中打开。'}
+      accessibilityHint={description + ' ' + openHint}
       accessibilityState={{ disabled: busy }}
       disabled={busy}
       onPress={onPress}
@@ -65,7 +69,7 @@ function PolicyRow({
         <Text className="text-[15px] font-semibold text-neutral-900 dark:text-neutral-100">{title}</Text>
         <Text className="mt-1 text-xs text-neutral-500 dark:text-neutral-400">{description}</Text>
       </View>
-      <Text className="mr-2 text-xs text-neutral-500 dark:text-neutral-400">{busy ? '正在打开…' : '打开'}</Text>
+      <Text className="mr-2 text-xs text-neutral-500 dark:text-neutral-400">{busy ? t('about.opening') : t('about.open')}</Text>
       <Feather name="external-link" size={17} color={isDark ? '#737373' : '#9ca3af'} />
     </Pressable>
   );
@@ -87,6 +91,7 @@ function InformationRow({
 }
 
 export default function HelpAboutScreen() {
+  const t = useTranslation();
   const router = useRouter();
   const insets = useSafeAreaInsets();
   const { colorScheme } = useColorScheme();
@@ -103,38 +108,38 @@ export default function HelpAboutScreen() {
       await Linking.openURL(url);
     } catch {
       setErrorMessage(kind === 'terms'
-        ? '暂时无法打开用户协议，请检查网络后重试。'
-        : '暂时无法打开隐私政策，请检查网络后重试。');
+        ? t('about.termsOpenError')
+        : t('about.privacyOpenError'));
     } finally {
       setOpeningPolicy(null);
     }
-  }, [openingPolicy]);
+  }, [openingPolicy, t]);
 
-  const appVersion = Application.nativeApplicationVersion?.trim() || '当前运行环境未提供';
+  const appVersion = Application.nativeApplicationVersion?.trim() || t('about.unavailableInRuntime');
   const nativeBuildNumber = Application.nativeBuildVersion;
   const buildLabel = typeof nativeBuildNumber === 'string' || typeof nativeBuildNumber === 'number'
     ? String(nativeBuildNumber)
-    : '当前运行环境未提供';
+    : t('about.unavailableInRuntime');
   const buildKind = Platform.OS === 'android'
-    ? 'Android 版本代码'
+    ? t('about.androidBuildNumber')
     : Platform.OS === 'ios'
-      ? 'iOS 构建号'
-      : '原生构建号';
+      ? t('about.iosBuildNumber')
+      : t('about.nativeBuildNumber');
 
   return (
     <View className="flex-1 bg-neutral-50 dark:bg-black" style={{ paddingTop: insets.top }}>
-      <Stack.Screen options={{ headerShown: false, title: '关于 LuckRead' }} />
+      <Stack.Screen options={{ headerShown: false, title: t('about.title') }} />
       <View className="flex-row items-center border-b border-neutral-200 bg-white px-4 py-3 dark:border-neutral-800 dark:bg-black">
         <Pressable
           accessibilityRole="button"
-          accessibilityLabel="返回"
+          accessibilityLabel={t('common.back')}
           onPress={() => router.back()}
           className="mr-3 h-10 w-10 items-center justify-center rounded-full"
         >
           <Feather name="arrow-left" size={22} color={isDark ? '#d1d5db' : '#536471'} />
         </Pressable>
         <View className="flex-1">
-          <Text className="text-lg font-bold text-neutral-900 dark:text-white">关于 LuckRead</Text>
+          <Text className="text-lg font-bold text-neutral-900 dark:text-white">{t('about.title')}</Text>
           <Text className="text-xs text-neutral-500 dark:text-neutral-400">LuckRead APP 1.0 Beta</Text>
         </View>
       </View>
@@ -142,18 +147,20 @@ export default function HelpAboutScreen() {
       <ScrollView
         contentContainerStyle={{ paddingTop: 18, paddingBottom: Math.max(insets.bottom, 16) + 20 }}
       >
-        <Section title="官方政策">
+        <Section title={t('about.officialPolicies')}>
           <PolicyRow
-            title="用户协议"
-            description="查看 LuckRead 服务条款"
+            title={t('about.terms')}
+            description={t('about.termsDescription')}
+            openHint={t('about.openInBrowserHint')}
             busy={openingPolicy === 'terms'}
             onPress={() => { void openPolicy('terms'); }}
             isDark={isDark}
           />
           <View className="mx-4 h-px bg-neutral-100 dark:bg-neutral-800" />
           <PolicyRow
-            title="隐私政策"
-            description="了解信息处理和隐私相关说明"
+            title={t('about.privacy')}
+            description={t('about.privacyDescription')}
+            openHint={t('about.openInBrowserHint')}
             busy={openingPolicy === 'privacy'}
             onPress={() => { void openPolicy('privacy'); }}
             isDark={isDark}
@@ -165,17 +172,17 @@ export default function HelpAboutScreen() {
           ) : null}
         </Section>
 
-        <Section title="应用信息">
-          <InformationRow label="应用名称" value="LuckRead" />
+        <Section title={t('about.appInformation')}>
+          <InformationRow label={t('about.appName')} value="LuckRead" />
           <View className="mx-4 h-px bg-neutral-100 dark:bg-neutral-800" />
-          <InformationRow label="应用版本" value={appVersion} />
+          <InformationRow label={t('about.appVersion')} value={appVersion} />
           <View className="mx-4 h-px bg-neutral-100 dark:bg-neutral-800" />
           <InformationRow label={buildKind} value={buildLabel} />
           <View className="mx-4 h-px bg-neutral-100 dark:bg-neutral-800" />
-          <InformationRow label="平台" value={Platform.OS} />
+          <InformationRow label={t('about.platform')} value={Platform.OS} />
           <View className="px-4 pb-4 pt-2">
             <Text className="text-xs leading-5 text-neutral-500 dark:text-neutral-400">
-              构建信息取自当前安装的原生应用清单。开发环境或 Expo Go 未提供构建号时会明确显示不可用，不会用 OTA 更新编号代替原生构建号。
+              {t('about.buildInfoDescription')}
             </Text>
           </View>
         </Section>

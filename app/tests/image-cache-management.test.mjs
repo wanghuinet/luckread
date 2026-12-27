@@ -62,11 +62,14 @@ test('Settings exposes confirmed, device-only image cache cleanup on Android and
   expect(settings).toContain('ExpoImage.clearDiskCache()');
   expect(settings).toContain('clearImageCaches({');
   expect(settings).toContain('Alert.alert(');
-  expect(settings).toContain("'清理图片缓存'");
+  expect(settings).toContain("t('settings.clearImageCache')");
   expect(settings).toContain("style: 'destructive'");
   expect(settings).toContain('imageCacheClearInFlight.current');
-  expect(settings).toContain('图片内存和磁盘缓存清理未能确认完成');
-  expect(settings).toContain('不会删除草稿、待上传文件、视频或账号数据');
+  expect(settings).toContain("t('settings.cacheClearPartialError')");
+  expect(settings).toContain("t('settings.cacheClearAreaError')");
+  expect(settings).toContain("t('settings.cacheClearError')");
+  expect(settings).toContain("t('settings.clearImageCacheDescription')");
+  expect(settings).toContain("t('settings.cacheClearedDescription')");
   expect(settings).not.toContain('FileSystem.deleteAsync');
   expect(settings).not.toContain('deleteAccount');
 });

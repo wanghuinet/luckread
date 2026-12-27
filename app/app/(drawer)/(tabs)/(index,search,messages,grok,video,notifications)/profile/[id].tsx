@@ -59,6 +59,7 @@ import { useAuthStore } from '~/store/auth-store';
 import { readSessionToken } from '~/lib/secure-session';
 import { fetchUserLikedContentsPage, fetchUserProfileContentPage, fetchUserRepliesPage } from '~/lib/social-screen-api';
 import { createDirectConversation } from '~/lib/messaging-api';
+import { useTranslation } from '~/lib/i18n/use-translation';
 
 const PULL_TO_REFRESH_THRESHOLD = 70; 
 const PULL_TO_REFRESH_VISIBLE_THRESHOLD = 10; 
@@ -131,6 +132,7 @@ const ProfileHeader = ({ navBarVisibility, scrollOffset, refreshing, user, curre
   currentUserId: string | null;
 }) => {
   useTabBarVisibilityOnAnimatedScroll(scrollOffset);
+  const t = useTranslation();
   const { colorScheme } = useColorScheme();
   const isDark = colorScheme === 'dark';
   const navigation = useNavigation();
@@ -144,25 +146,25 @@ const ProfileHeader = ({ navBarVisibility, scrollOffset, refreshing, user, curre
         router.push({ pathname: '/messages/new-request', params: { recipientUserId: user.id, participantName: user.name } } as never);
         return;
       }
-      Alert.alert('无法发起私信', cause instanceof Error ? cause.message : '请稍后重试。');
+      Alert.alert(t('profile.messageUnavailable'), cause instanceof Error ? cause.message : t('common.tryAgain'));
     }
-  }, [currentUserId, router, user.id, user.name]);
+  }, [currentUserId, router, user.id, user.name, t]);
 
   const handleShareProfile = useCallback(async () => {
     const url = buildPublicProfileUrl(user.public_profile_id);
     if (!url) {
-      Alert.alert('Profile link unavailable', 'LuckRead could not create a public link for this profile.');
+      Alert.alert(t('profile.linkUnavailable'), t('profile.linkUnavailableDescription'));
       return;
     }
     try {
-      await NativeShare.share({ message: url, title: `${user.name} on LuckRead` });
+      await NativeShare.share({ message: url, title: t('profile.shareTitle').replace('{name}', user.name) });
     } catch (cause) {
       Alert.alert(
-        'Could not share profile',
-        cause instanceof Error ? cause.message : 'Please try again.',
+        t('profile.shareFailed'),
+        cause instanceof Error ? cause.message : t('common.tryAgain'),
       );
     }
-  }, [user.name, user.public_profile_id]);
+  }, [user.name, user.public_profile_id, t]);
   const { left: leftInset, right: rightInset, top: safeAreaTop } = useSafeAreaInsets();
   const { width: windowWidth, height: windowHeight } = useWindowDimensions();
   const bannerTotalHeight = useSharedValue(110 + BANNER_BOTTOM_MARGIN);
@@ -477,7 +479,7 @@ const ProfileHeader = ({ navBarVisibility, scrollOffset, refreshing, user, curre
             <View className="absolute bottom-0 right-0 flex-row items-center gap-2">
               <TouchableOpacity
                 accessibilityRole="button"
-                accessibilityLabel="发送私信"
+                accessibilityLabel={t('profile.sendMessage')}
                 onPress={handleMessagePress}
                 className="h-10 w-10 items-center justify-center rounded-full border border-neutral-300 bg-white dark:border-neutral-700 dark:bg-black"
               >
@@ -494,6 +496,7 @@ const ProfileHeader = ({ navBarVisibility, scrollOffset, refreshing, user, curre
 };
 
 const ProfileDetailsHeader = ({ user }: { user: User }) => {
+  const t = useTranslation();
   const { top: topInset } = useSafeAreaInsets();
   const router = useRouter();
 
@@ -551,7 +554,7 @@ const ProfileDetailsHeader = ({ user }: { user: User }) => {
         {user.joined_date ? (
           <View className="flex-row gap-1.5 items-center">
             <Feather name="calendar" color="rgb(163 163 163)" size={14} />
-            <Text className="text-neutral-500 dark:text-neutral-400 text-base">Joined {user.joined_date}</Text>
+            <Text className="text-neutral-500 dark:text-neutral-400 text-base">{t('profile.joined').replace('{date}', user.joined_date)}</Text>
           </View>
         ) : null}
         {(typeof user.following_count === 'number' || user.followed_by) ? (
@@ -563,7 +566,7 @@ const ProfileDetailsHeader = ({ user }: { user: User }) => {
                 className="flex-row gap-1.5 items-center"
               >
                 <Text className="text-black dark:text-white text-base font-semibold">{user.following_count}</Text>
-                <Text className="text-neutral-500 dark:text-neutral-400 text-base">Following</Text>
+                <Text className="text-neutral-500 dark:text-neutral-400 text-base">{t('profile.following')}</Text>
               </TouchableOpacity>
             ) : null}
             {user.followed_by ? (
@@ -573,7 +576,7 @@ const ProfileDetailsHeader = ({ user }: { user: User }) => {
                 className="flex-row gap-1.5 items-center"
               >
                 <Text className="text-black dark:text-white text-base font-semibold">{user.followed_by}</Text>
-                <Text className="text-neutral-500 dark:text-neutral-400 text-base">Followers</Text>
+                <Text className="text-neutral-500 dark:text-neutral-400 text-base">{t('profile.followers')}</Text>
               </TouchableOpacity>
             ) : null}
           </View>
@@ -584,6 +587,7 @@ const ProfileDetailsHeader = ({ user }: { user: User }) => {
 };
 
 export default function UserProfileScreen() {
+  const t = useTranslation();
   const { bottom: bottomInset } = useSafeAreaInsets();
   const [selectedTabIndex, setSelectedTabIndex] = useState(0);
   const [refreshing, setRefreshing] = useState(false);
@@ -1157,8 +1161,9 @@ export default function UserProfileScreen() {
     if (!isOwnProfile && selectedTabIndex > 2) setSelectedTabIndex(0);
   }, [isOwnProfile, selectedTabIndex]);
   const profileTabs = isOwnProfile
-    ? ['Posts', 'Replies', 'Media', 'Likes']
-    : ['Posts', 'Replies', 'Media'];
+    ? [t('profile.posts'), t('profile.replies'), t('profile.media'), t('profile.likes')]
+    : [t('profile.posts'), t('profile.replies'), t('profile.media')];
+  const profileTabIds = isOwnProfile ? ['posts', 'replies', 'media', 'likes'] : ['posts', 'replies', 'media'];
 
   useEffect(() => {
     if (
@@ -1218,7 +1223,7 @@ export default function UserProfileScreen() {
     : showingMedia ? mediaPosts
     : showingLikes ? likedPosts : userPosts;
   const feedSections: SectionListData<FeedContent, { title: string }>[] = useMemo(() => [
-    { title: showingReplies ? 'Replies' : showingMedia ? 'Media' : showingLikes ? 'Likes' : 'Feed', data: displayedPosts },
+    { title: showingReplies ? t('profile.replies') : showingMedia ? t('profile.media') : showingLikes ? t('profile.likes') : t('profile.feed'), data: displayedPosts },
   ], [displayedPosts, showingLikes, showingMedia, showingReplies]);
 
   const handleRefresh = useCallback(() => {
@@ -1252,7 +1257,7 @@ export default function UserProfileScreen() {
     return (
       <View className="flex-1 items-center justify-center bg-white dark:bg-black">
         <ActivityIndicator size="large" color={APP_PRIMARY_COLOR} />
-        <Text className="mt-3 text-sm text-neutral-500">Loading profile…</Text>
+        <Text className="mt-3 text-sm text-neutral-500">{t('profile.loading')}</Text>
       </View>
     );
   }
@@ -1260,9 +1265,9 @@ export default function UserProfileScreen() {
   if (profileError || !user) {
     return (
       <View className="flex-1 items-center justify-center bg-white dark:bg-black px-6">
-        <Text className="text-center text-base text-neutral-500">{profileError || 'Profile not found.'}</Text>
+        <Text className="text-center text-base text-neutral-500">{profileError || t('profile.notFound')}</Text>
         <TouchableOpacity accessibilityRole="button" className="mt-4 rounded-full bg-sky-500 px-5 py-3" onPress={() => void loadProfile()}>
-          <Text className="font-bold text-white">Retry</Text>
+          <Text className="font-bold text-white">{t('common.retry')}</Text>
         </TouchableOpacity>
       </View>
     );
@@ -1281,7 +1286,7 @@ export default function UserProfileScreen() {
             {showingReplies && repliesLoading ? (
               <>
                 <ActivityIndicator color={APP_PRIMARY_COLOR} />
-                <Text className="mt-3 text-center text-sm text-neutral-500">Loading replies…</Text>
+                <Text className="mt-3 text-center text-sm text-neutral-500">{t('profile.loadingReplies')}</Text>
               </>
             ) : showingReplies && repliesError ? (
               <>
@@ -1291,13 +1296,13 @@ export default function UserProfileScreen() {
                   className="mt-3 rounded-full bg-sky-500 px-4 py-2"
                   onPress={() => user?.id && void loadProfileReplies(user.id, null, false)}
                 >
-                  <Text className="font-bold text-white">Retry</Text>
+                  <Text className="font-bold text-white">{t('common.retry')}</Text>
                 </TouchableOpacity>
               </>
             ) : showingMedia && mediaLoading ? (
               <>
                 <ActivityIndicator color={APP_PRIMARY_COLOR} />
-                <Text className="mt-3 text-center text-sm text-neutral-500">Loading media…</Text>
+                <Text className="mt-3 text-center text-sm text-neutral-500">{t('profile.loadingMedia')}</Text>
               </>
             ) : showingMedia && mediaError ? (
               <>
@@ -1307,13 +1312,13 @@ export default function UserProfileScreen() {
                   className="mt-3 rounded-full bg-sky-500 px-4 py-2"
                   onPress={() => user?.id && void loadProfileMedia(user.id, null, false)}
                 >
-                  <Text className="font-bold text-white">Retry</Text>
+                  <Text className="font-bold text-white">{t('common.retry')}</Text>
                 </TouchableOpacity>
               </>
             ) : showingLikes && likesLoading ? (
               <>
                 <ActivityIndicator color={APP_PRIMARY_COLOR} />
-                <Text className="mt-3 text-center text-sm text-neutral-500">Loading liked posts…</Text>
+                <Text className="mt-3 text-center text-sm text-neutral-500">{t('profile.loadingLikes')}</Text>
               </>
             ) : showingLikes && likesError ? (
               <>
@@ -1323,12 +1328,12 @@ export default function UserProfileScreen() {
                   className="mt-3 rounded-full bg-sky-500 px-4 py-2"
                   onPress={() => user?.id && void loadLikedPosts(user.id, null, false)}
                 >
-                  <Text className="font-bold text-white">Retry</Text>
+                  <Text className="font-bold text-white">{t('common.retry')}</Text>
                 </TouchableOpacity>
               </>
             ) : (
               <Text className="text-center text-sm text-neutral-500">
-                {showingReplies ? 'No public replies yet.' : showingMedia ? 'No public media yet.' : showingLikes ? 'No liked posts yet.' : feedError || 'No public posts yet.'}
+                {showingReplies ? t('profile.noReplies') : showingMedia ? t('profile.noMedia') : showingLikes ? t('profile.noLikes') : feedError || t('profile.noPosts')}
               </Text>
             )}
           </View>
@@ -1350,7 +1355,7 @@ export default function UserProfileScreen() {
               {reply ? (
                 <TouchableOpacity
                   accessibilityRole="button"
-                  accessibilityLabel="打开回复对应的原帖"
+                  accessibilityLabel={t('profile.openOriginalPost')}
                   onPress={() => handleItemPress(item.contentId || '')}
                   className="border-b border-neutral-100 px-4 py-3 dark:border-neutral-800"
                   activeOpacity={0.75}
@@ -1358,7 +1363,7 @@ export default function UserProfileScreen() {
                   <View className="mb-2 flex-row items-center gap-2">
                     <Feather name="message-circle" size={15} color="#6b7280" />
                     <Text className="text-sm text-neutral-500">
-                      Replying to @{item.authorHandle || 'author'}
+                      {t('profile.replyingTo').replace('{author}', item.authorHandle || 'author')}
                     </Text>
                   </View>
                   <Text className="text-base leading-6 text-neutral-900 dark:text-neutral-100">{reply.body}</Text>
@@ -1384,7 +1389,7 @@ export default function UserProfileScreen() {
                   className="rounded-full border border-neutral-300 px-5 py-2 dark:border-neutral-700"
                   onPress={() => user?.id && void loadProfileMedia(user.id, mediaCursor, true)}
                 >
-                  <Text className="font-bold text-sky-600">Retry loading media</Text>
+                  <Text className="font-bold text-sky-600">{t('profile.retryMedia')}</Text>
                 </TouchableOpacity>
               </>
             ) : (
@@ -1397,7 +1402,7 @@ export default function UserProfileScreen() {
                 {mediaLoadingMore ? (
                   <ActivityIndicator color={APP_PRIMARY_COLOR} />
                 ) : (
-                  <Text className="font-bold text-sky-600">Load more media</Text>
+                  <Text className="font-bold text-sky-600">{t('profile.loadMoreMedia')}</Text>
                 )}
               </TouchableOpacity>
             )}
@@ -1413,7 +1418,7 @@ export default function UserProfileScreen() {
                   className="rounded-full border border-neutral-300 px-5 py-2 dark:border-neutral-700"
                   onPress={() => user?.id && void loadProfileReplies(user.id, repliesCursor, true)}
                 >
-                  <Text className="font-bold text-sky-600">Retry loading replies</Text>
+                  <Text className="font-bold text-sky-600">{t('profile.retryReplies')}</Text>
                 </TouchableOpacity>
               </>
             ) : (
@@ -1426,7 +1431,7 @@ export default function UserProfileScreen() {
                 {repliesLoadingMore ? (
                   <ActivityIndicator color={APP_PRIMARY_COLOR} />
                 ) : (
-                  <Text className="font-bold text-sky-600">Load more replies</Text>
+                  <Text className="font-bold text-sky-600">{t('profile.loadMoreReplies')}</Text>
                 )}
               </TouchableOpacity>
             )}
@@ -1442,7 +1447,7 @@ export default function UserProfileScreen() {
                   className="rounded-full border border-neutral-300 px-5 py-2 dark:border-neutral-700"
                   onPress={() => user?.id && void loadLikedPosts(user.id, likesCursor, true)}
                 >
-                  <Text className="font-bold text-sky-600">Retry loading likes</Text>
+                  <Text className="font-bold text-sky-600">{t('profile.retryLikes')}</Text>
                 </TouchableOpacity>
               </>
             ) : (
@@ -1455,7 +1460,7 @@ export default function UserProfileScreen() {
                 {likesLoadingMore ? (
                   <ActivityIndicator color={APP_PRIMARY_COLOR} />
                 ) : (
-                  <Text className="font-bold text-sky-600">Load more liked posts</Text>
+                  <Text className="font-bold text-sky-600">{t('profile.loadMoreLikes')}</Text>
                 )}
               </TouchableOpacity>
             )}
@@ -1476,7 +1481,7 @@ export default function UserProfileScreen() {
                   accessibilityRole="tab"
                   accessibilityLabel={tabName}
                   accessibilityState={{ selected: selectedTabIndex === index }}
-                  testID={`profile-tab-${tabName.toLowerCase()}`}
+                  testID={`profile-tab-${profileTabIds[index]}`}
                   className="px-4 justify-center items-center h-[46px] relative"
                   onPress={() => setSelectedTabIndex(index)}
                 >

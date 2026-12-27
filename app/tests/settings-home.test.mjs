@@ -7,7 +7,7 @@ const root = readFileSync(new URL('../app/_layout.tsx', import.meta.url), 'utf8'
 const themeStore = readFileSync(new URL('../lib/theme-preference-store.ts', import.meta.url), 'utf8');
 
 test('registers one discoverable Settings & privacy route from the main drawer', () => {
-  expect(drawer).toContain('label="设置与隐私"');
+  expect(drawer).toContain("label={t('drawer.settings')}");
   expect(drawer).toContain("router.push('/settings' as never)");
   expect(drawer).toContain('<Drawer.Screen name="settings"');
 });

@@ -17,6 +17,9 @@ import { useThemePreferenceStore } from '~/lib/theme-preference-store';
 import { readVideoFeedAutoplayEnabled, writeVideoFeedAutoplayEnabled } from '~/lib/video-feed-autoplay-preference';
 import { clearImageCaches } from '~/lib/image-cache-management';
 import { useAuthStore } from '~/store/auth-store';
+import { LOCALE_MANIFEST } from '~/lib/i18n/locale';
+import { useLocaleStore } from '~/lib/i18n/locale-store';
+import { useTranslation } from '~/lib/i18n/use-translation';
 
 type SettingsRowProps = {
   icon: keyof typeof Feather.glyphMap;
@@ -161,6 +164,11 @@ export default function SettingsScreen() {
   const isDark = colorScheme === 'dark';
   const authStatus = useAuthStore((state) => state.status);
   const user = useAuthStore((state) => state.user);
+  const locale = useLocaleStore((state) => state.locale);
+  const t = useTranslation();
+  const localeSaving = useLocaleStore((state) => state.saving);
+  const localeError = useLocaleStore((state) => state.error);
+  const changeLocale = useLocaleStore((state) => state.changeLocale);
   const themePreference = useThemePreferenceStore((state) => state.preference);
   const hydrateThemePreference = useThemePreferenceStore((state) => state.hydrate);
   const saveThemePreference = useThemePreferenceStore((state) => state.savePreference);
@@ -174,7 +182,9 @@ export default function SettingsScreen() {
   const [imageCacheError, setImageCacheError] = useState('');
   const imageCacheClearInFlight = useRef(false);
   const themeSheetRef = useRef<BottomSheetModal>(null);
+  const localeSheetRef = useRef<BottomSheetModal>(null);
   const themeSnapPoints = useMemo(() => ['36%'], []);
+  const localeSnapPoints = useMemo(() => ['82%'], []);
 
   useEffect(() => {
     void hydrateThemePreference();
@@ -200,7 +210,7 @@ export default function SettingsScreen() {
       await writeVideoFeedAutoplayEnabled(SecureStore, enabled);
       setVideoAutoPlayEnabled(enabled);
     } catch {
-      setVideoAutoPlayError('保存失败。此设备的视频自动播放设置未更改，请重试。');
+      setVideoAutoPlayError(t('settings.videoAutoplaySaveError'));
     } finally {
       setVideoAutoPlaySaving(false);
     }
@@ -210,12 +220,12 @@ export default function SettingsScreen() {
     if (imageCacheClearing || imageCacheClearInFlight.current) return;
 
     Alert.alert(
-      '清理图片缓存',
-      '将清除此设备中图片组件使用的内存和磁盘缓存。之后浏览图片时可能需要重新加载。不会删除原始媒体、发布草稿、待上传文件、视频缓存或账号数据。',
+      t('settings.clearImageCache'),
+      t('settings.clearImageCacheDescription'),
       [
-        { text: '取消', style: 'cancel' },
+        { text: t('common.cancel'), style: 'cancel' },
         {
-          text: '清理',
+          text: t('settings.clearImageCache'),
           style: 'destructive',
           onPress: () => {
             if (imageCacheClearInFlight.current) return;
@@ -229,20 +239,20 @@ export default function SettingsScreen() {
                   clearDiskCache: () => ExpoImage.clearDiskCache(),
                 });
                 if (result.complete) {
-                  Alert.alert('清理完成', '此设备的图片内存和磁盘缓存已清理。再次浏览图片时会重新加载。');
+                  Alert.alert(t('settings.cacheCleared'), t('settings.cacheClearedDescription'));
                   return;
                 }
 
                 const failedAreas: string[] = [];
-                if (!result.memoryCacheCleared) failedAreas.push('内存');
-                if (!result.diskCacheCleared) failedAreas.push('磁盘');
+                if (!result.memoryCacheCleared) failedAreas.push(t('settings.memory'));
+                if (!result.diskCacheCleared) failedAreas.push(t('settings.disk'));
                 setImageCacheError(
                   failedAreas.length === 2
-                    ? '图片内存和磁盘缓存清理未能确认完成。请重试。'
-                    : `图片${failedAreas[0]}缓存未能确认清除。请重试。`,
+                    ? t('settings.cacheClearPartialError')
+                    : t('settings.cacheClearAreaError').replace('{area}', failedAreas[0]),
                 );
               } catch {
-                setImageCacheError('图片缓存清理失败。请检查应用状态后重试。');
+                setImageCacheError(t('settings.cacheClearError'));
               } finally {
                 imageCacheClearInFlight.current = false;
                 setImageCacheClearing(false);
@@ -259,27 +269,33 @@ export default function SettingsScreen() {
     if (saved) themeSheetRef.current?.dismiss();
   }, [saveThemePreference]);
 
+  const localeLabel = LOCALE_MANIFEST.locales.find((item) => item.id === locale)?.label ?? 'English';
+  const selectLocale = useCallback(async (nextLocale: (typeof LOCALE_MANIFEST.locales)[number]['id']) => {
+    const saved = await changeLocale(nextLocale, authStatus === 'authenticated' ? user?.id ?? null : null);
+    if (saved) localeSheetRef.current?.dismiss();
+  }, [authStatus, changeLocale, user?.id]);
+
   const themeLabel = themePreference === 'light'
-    ? '浅色'
+    ? t('settings.themeLight')
     : themePreference === 'dark'
-      ? '深色'
-      : '跟随系统';
+      ? t('settings.themeDark')
+      : t('settings.themeSystem');
 
   return (
     <View className="flex-1 bg-neutral-50 dark:bg-black" style={{ paddingTop: insets.top }}>
-      <Stack.Screen options={{ headerShown: false, title: '设置与隐私' }} />
+      <Stack.Screen options={{ headerShown: false, title: t('settings.title') }} />
       <View className="flex-row items-center border-b border-neutral-200 bg-white px-4 py-3 dark:border-neutral-800 dark:bg-black">
         <Pressable
           accessibilityRole="button"
-          accessibilityLabel="返回"
+          accessibilityLabel={t('settings.back')}
           onPress={() => router.back()}
           className="mr-3 h-10 w-10 items-center justify-center rounded-full"
         >
           <Feather name="arrow-left" size={22} color={isDark ? '#d1d5db' : '#536471'} />
         </Pressable>
         <View className="flex-1">
-          <Text className="text-lg font-bold text-neutral-900 dark:text-white">设置与隐私</Text>
-          <Text className="text-xs text-neutral-500 dark:text-neutral-400">管理 LuckRead 账户和使用偏好</Text>
+          <Text className="text-lg font-bold text-neutral-900 dark:text-white">{t('settings.title')}</Text>
+          <Text className="text-xs text-neutral-500 dark:text-neutral-400">{t('settings.subtitle')}</Text>
         </View>
       </View>
 
@@ -290,10 +306,10 @@ export default function SettingsScreen() {
         <View className="mx-4 mb-4 rounded-2xl bg-neutral-100 px-4 py-4 dark:bg-neutral-900">
           <Text className="text-sm font-semibold text-neutral-900 dark:text-neutral-100">
             {authStatus === 'authenticated'
-              ? (user?.email || '已登录 LuckRead')
+              ? (user?.email || t('settings.signedIn'))
               : authStatus === 'loading'
-                ? '正在读取账户状态…'
-                : '登录 LuckRead 以管理账号设置'}
+                ? t('settings.loadingAccount')
+                : t('settings.loginAccount')}
           </Text>
           {authStatus !== 'authenticated' && authStatus !== 'loading' ? (
             <Pressable
@@ -301,56 +317,65 @@ export default function SettingsScreen() {
               onPress={() => router.push(('/login?returnTo=' + encodeURIComponent('/settings')) as never)}
               className="mt-3 min-h-10 self-start justify-center rounded-full bg-sky-500 px-5"
             >
-              <Text className="font-bold text-white">登录或注册</Text>
+              <Text className="font-bold text-white">{t('settings.loginOrRegister')}</Text>
             </Pressable>
           ) : null}
         </View>
 
-        <SettingsSection title="账户">
+        <SettingsSection title={t('settings.account')}>
           <SettingsRow
             icon="user"
-            title="个人主页"
-            description="查看你的公开个人资料和内容"
+            title={t('settings.profile')}
+            description={t('settings.profileDescription')}
             onPress={() => router.push('/profile' as never)}
             isDark={isDark}
           />
         </SettingsSection>
 
-        <SettingsSection title="隐私与安全">
+        <SettingsSection title={t('settings.privacySecurity')}>
           <SettingsRow
             icon="shield"
-            title="屏蔽和静音"
-            description="查看并管理你屏蔽或静音的账号"
+            title={t('settings.blockedMuted')}
+            description={t('settings.blockedMutedDescription')}
             onPress={() => router.push('/blocked-muted' as never)}
             isDark={isDark}
           />
         </SettingsSection>
 
-        <SettingsSection title="通知">
+        <SettingsSection title={t('settings.notifications')}>
           <SettingsRow
             icon="bell"
-            title="通知设置"
-            description="管理互动通知偏好和此设备的推送权限"
+            title={t('settings.notificationSettings')}
+            description={t('settings.notificationDescription')}
             onPress={() => router.push('/notification-preferences' as never)}
             isDark={isDark}
           />
         </SettingsSection>
 
-        <SettingsSection title="显示">
+        <SettingsSection title={t('settings.display')}>
+          <SettingsRow
+            icon="globe"
+            title={t('settings.interfaceLanguage')}
+            description={t('settings.interfaceLanguageDescription')}
+            value={localeLabel}
+            onPress={() => localeSheetRef.current?.present()}
+            isDark={isDark}
+          />
+          <View className="mx-4 h-px bg-neutral-100 dark:bg-neutral-800" />
           <SettingsRow
             icon="moon"
-            title="外观"
-            description="选择浅色、深色或跟随设备设置"
+            title={t('settings.appearance')}
+            description={t('settings.appearanceDescription')}
             value={themeLabel}
             onPress={() => themeSheetRef.current?.present()}
             isDark={isDark}
           />
         </SettingsSection>
 
-        <SettingsSection title="数据使用">
+        <SettingsSection title={t('settings.dataUsage')}>
           <SettingsSwitchRow
-            title="视频信息流自动播放"
-            description="关闭后，视频信息流需要点击播放；此设置仅保存在当前设备。"
+            title={t('settings.videoAutoplay')}
+            description={t('settings.videoAutoplayDescription')}
             value={videoAutoPlayEnabled}
             disabled={!videoAutoPlayLoaded || videoAutoPlaySaving}
             onValueChange={(enabled) => { void updateVideoAutoPlay(enabled); }}
@@ -369,9 +394,9 @@ export default function SettingsScreen() {
               <View className="mx-4 h-px bg-neutral-100 dark:bg-neutral-800" />
               <SettingsRow
                 icon="trash-2"
-                title={imageCacheClearing ? '正在清理图片缓存…' : '清理图片缓存'}
-                description="清除此设备的图片内存与磁盘缓存；不会删除草稿、待上传文件、视频或账号数据。"
-                value={imageCacheClearing ? '处理中' : undefined}
+                title={imageCacheClearing ? t('settings.clearingImageCache') : t('settings.clearImageCache')}
+                description={t('settings.clearImageCacheDescription')}
+                value={imageCacheClearing ? t('settings.processing') : undefined}
                 onPress={confirmClearImageCache}
                 isDark={isDark}
                 disabled={imageCacheClearing}
@@ -385,20 +410,56 @@ export default function SettingsScreen() {
           ) : null}
         </SettingsSection>
 
-        <SettingsSection title="关于">
+        <SettingsSection title={t('settings.about')}>
           <SettingsRow
             icon="info"
-            title="关于 LuckRead"
-            description="查看官方政策、应用版本和构建信息"
+            title={t('settings.aboutLuckRead')}
+            description={t('settings.aboutDescription')}
             onPress={() => router.push('/about' as never)}
             isDark={isDark}
           />
         </SettingsSection>
 
         <Text className="px-6 pb-3 text-center text-xs leading-5 text-neutral-400 dark:text-neutral-500">
-          账户偏好由对应服务保存；外观、视频自动播放和图片缓存操作均限于此设备。未开放的控制不会显示为可操作选项。
+          {t('settings.localPreferencesNote')}
         </Text>
       </ScrollView>
+
+      <BottomSheetModal
+        ref={localeSheetRef}
+        index={0}
+        snapPoints={localeSnapPoints}
+        backdropComponent={(sheetProps) => (
+          <BottomSheetBackdrop {...sheetProps} appearsOnIndex={0} disappearsOnIndex={-1} />
+        )}
+        handleIndicatorStyle={{ backgroundColor: isDark ? '#333333' : '#d1d5db', height: 5, width: 36 }}
+        backgroundStyle={{ backgroundColor: isDark ? '#000000' : '#ffffff', borderRadius: 26 }}
+      >
+        <BottomSheetView className="flex-1 bg-white px-6 pt-2 dark:bg-black">
+          <Text className="mb-1 text-lg font-bold text-neutral-900 dark:text-neutral-100">{t('settings.interfaceLanguage')}</Text>
+          <Text className="mb-3 text-xs text-neutral-500 dark:text-neutral-400">{t('settings.languageSheetDescription')}</Text>
+          <ScrollView keyboardShouldPersistTaps="handled">
+            {LOCALE_MANIFEST.locales.map((item) => (
+              <Pressable
+                key={item.id}
+                accessibilityRole="radio"
+                accessibilityState={{ selected: locale === item.id, disabled: localeSaving }}
+                disabled={localeSaving}
+                onPress={() => { void selectLocale(item.id); }}
+                className="min-h-[48px] flex-row items-center justify-between border-b border-neutral-100 py-2 dark:border-neutral-800"
+              >
+                <View className="flex-1">
+                  <Text className="text-[15px] font-medium text-neutral-900 dark:text-neutral-100">{item.label}</Text>
+                  <Text className="text-xs text-neutral-500 dark:text-neutral-400">{item.tag}</Text>
+                </View>
+                {locale === item.id ? <Feather name="check" size={18} color="#1d9bf0" /> : null}
+              </Pressable>
+            ))}
+          </ScrollView>
+          {localeSaving ? <Text className="py-2 text-center text-xs text-neutral-500">{t('settings.saving')}</Text> : null}
+          {localeError ? <Text accessibilityRole="alert" className="py-2 text-sm text-rose-600">{localeError}</Text> : null}
+        </BottomSheetView>
+      </BottomSheetModal>
 
       <BottomSheetModal
         ref={themeSheetRef}
@@ -412,11 +473,11 @@ export default function SettingsScreen() {
       >
         <BottomSheetView className="flex-1 bg-white px-6 pt-2 dark:bg-black">
           <Text className="mb-3 text-lg font-bold text-neutral-900 dark:text-neutral-100">外观</Text>
-          <ThemeModeOption label="浅色" value="light" selected={themePreference === 'light'} onPress={selectTheme} disabled={themeSaving} />
-          <ThemeModeOption label="深色" value="dark" selected={themePreference === 'dark'} onPress={selectTheme} disabled={themeSaving} />
-          <ThemeModeOption label="跟随系统设置" value="system" selected={themePreference === 'system'} onPress={selectTheme} disabled={themeSaving} />
+          <ThemeModeOption label={t('settings.themeLight')} value="light" selected={themePreference === 'light'} onPress={selectTheme} disabled={themeSaving} />
+          <ThemeModeOption label={t('settings.themeDark')} value="dark" selected={themePreference === 'dark'} onPress={selectTheme} disabled={themeSaving} />
+          <ThemeModeOption label={t('settings.themeSystem')} value="system" selected={themePreference === 'system'} onPress={selectTheme} disabled={themeSaving} />
           {themeSaving ? (
-            <Text className="mt-2 text-center text-xs text-neutral-500">正在保存外观设置…</Text>
+            <Text className="mt-2 text-center text-xs text-neutral-500">{t('settings.savingAppearance')}</Text>
           ) : null}
           {themeError ? (
             <Text accessibilityRole="alert" className="mt-2 text-sm text-rose-600">{themeError}</Text>
