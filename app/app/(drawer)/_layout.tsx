@@ -23,6 +23,7 @@ import { useWindowDimensions } from 'react-native';
 import { resolvePublicProfileById, type ApiPublicProfile } from '~/lib/content-adapter';
 import { MAX_STORED_ACCOUNTS } from '~/lib/secure-session';
 import { useAuthStore } from '~/store/auth-store';
+import { useTranslation } from '~/lib/i18n/use-translation';
 
 type DrawerMenuItemProps = {
   icon: keyof typeof Feather.glyphMap;
@@ -48,6 +49,7 @@ function DrawerMenuItem({ icon, label, onPress, isDark }: DrawerMenuItemProps) {
 
 function CustomDrawerContent(props: any) {
   const router = useRouter();
+  const t = useTranslation();
   const insets = useSafeAreaInsets();
   const { width } = useWindowDimensions();
   const { colorScheme } = useColorScheme();
@@ -80,11 +82,11 @@ function CustomDrawerContent(props: any) {
     void resolvePublicProfileById(user.id, controller.signal)
       .then((value) => {
         if (!active) return;
-        if (!value?.id) throw new Error('无法加载个人资料。');
+        if (!value?.id) throw new Error(t('drawer.unavailable'));
         setProfile(value);
       })
       .catch((cause) => {
-        if (active) setProfileError(cause instanceof Error ? cause.message : '无法加载个人资料。');
+        if (active) setProfileError(cause instanceof Error ? cause.message : t('drawer.unavailable'));
       })
       .finally(() => {
         if (active) setProfileLoading(false);
@@ -102,7 +104,7 @@ function CustomDrawerContent(props: any) {
   }, [authStatus, profile?.username, router, user?.id]);
 
   const showUnavailable = useCallback((name: string) => {
-    Alert.alert(name, '该模块尚未接入 LuckRead 1.0 Beta APP。');
+    Alert.alert(name, t('drawer.unavailable'));
   }, []);
 
   const handleSignOut = useCallback(async () => {
@@ -128,7 +130,7 @@ function CustomDrawerContent(props: any) {
       accountSheetRef.current?.dismiss();
     } catch (cause) {
       Alert.alert(
-        '切换账号失败',
+        t('drawer.switchingFailed'),
         cause instanceof Error ? cause.message : '账号切换暂时无法完成，请重试。',
       );
     } finally {
@@ -139,8 +141,8 @@ function CustomDrawerContent(props: any) {
   const handleAddAccount = useCallback(() => {
     if (accounts.length >= MAX_STORED_ACCOUNTS) {
       Alert.alert(
-        '账号数量已达上限',
-        '此设备最多保存 5 个 LuckRead 账号。请先移除一个账号，再添加新账号。',
+        t('drawer.accountLimit'),
+        t('drawer.accountLimitDescription'),
       );
       return;
     }
@@ -159,12 +161,12 @@ function CustomDrawerContent(props: any) {
       : undefined;
 
     Alert.alert(
-      '从此设备移除账号',
+      t('drawer.removeAccount'),
       isActiveAccount && nextAccount
         ? '移除后将切换到最近使用的其他账号。此操作只移除此设备保存的凭证，不会撤销其他账号。'
         : '这只会删除此设备保存的账号凭证，不会影响其他已保存账号。',
       [
-        { text: '取消', style: 'cancel' },
+        { text: t('drawer.cancel'), style: 'cancel' },
         {
           text: '移除账号',
           style: 'destructive',
@@ -195,7 +197,7 @@ function CustomDrawerContent(props: any) {
     );
   }, [accountActionId, accounts, authStatus, removeAccount, router, switchAccount, user?.id]);
 
-  const displayName = profile?.displayName?.trim() || user?.name?.trim() || 'LuckRead 用户';
+  const displayName = profile?.displayName?.trim() || user?.name?.trim() || t('drawer.profile');
   const username = profile?.username ? '@' + profile.username : user?.email || '';
   const avatar = profile?.avatar || user?.image || '';
   const drawerBackground = isDark ? '#000000' : '#ffffff';
@@ -210,7 +212,7 @@ function CustomDrawerContent(props: any) {
         <View className="mb-5 flex-row items-center justify-between">
           <TouchableOpacity
             accessibilityRole="button"
-            accessibilityLabel="打开个人主页"
+            accessibilityLabel={t('drawer.openProfile')}
             onPress={openMyProfile}
             activeOpacity={0.8}
           >
@@ -224,7 +226,7 @@ function CustomDrawerContent(props: any) {
           </TouchableOpacity>
           <TouchableOpacity
             accessibilityRole="button"
-            accessibilityLabel="账户选项"
+            accessibilityLabel={t('drawer.accountOptions')}
             className="rounded-full p-2"
             onPress={() => accountSheetRef.current?.present()}
             hitSlop={8}
@@ -240,11 +242,11 @@ function CustomDrawerContent(props: any) {
         {profileError ? <Text className="mt-2 text-xs text-amber-600">{profileError}</Text> : null}
         <TouchableOpacity
           accessibilityRole="button"
-          accessibilityLabel="查看个人主页"
+          accessibilityLabel={t('drawer.viewProfile')}
           onPress={openMyProfile}
           className="mt-3 self-start"
         >
-          <Text className="text-sm text-neutral-500">查看个人主页 <Feather name="arrow-up-right" size={12} /></Text>
+          <Text className="text-sm text-neutral-500">{t('drawer.viewProfile')} <Feather name="arrow-up-right" size={12} /></Text>
         </TouchableOpacity>
       </View>
 
@@ -254,16 +256,16 @@ function CustomDrawerContent(props: any) {
         contentContainerStyle={{ paddingTop: 14, paddingBottom: 16 }}
         swipeEdgeWidth={width}
       >
-        <DrawerMenuItem icon="user" label="个人资料" onPress={openMyProfile} isDark={isDark} />
+        <DrawerMenuItem icon="user" label={t('drawer.profile')} onPress={openMyProfile} isDark={isDark} />
         <DrawerMenuItem
           icon="settings"
-          label="设置与隐私"
+          label={t('drawer.settings')}
           onPress={() => router.push('/settings' as never)}
           isDark={isDark}
         />
         <DrawerMenuItem
           icon="award"
-          label="Premium"
+          label={t('drawer.premium')}
           isDark={isDark}
           onPress={() => {
             if (authStatus !== 'authenticated') {
@@ -275,7 +277,7 @@ function CustomDrawerContent(props: any) {
         />
         <DrawerMenuItem
           icon="credit-card"
-          label="我的订阅"
+          label={t('drawer.subscriptions')}
           isDark={isDark}
           onPress={() => {
             if (authStatus !== 'authenticated') {
@@ -287,7 +289,7 @@ function CustomDrawerContent(props: any) {
         />
         <DrawerMenuItem
           icon="file-text"
-          label="账单与付款"
+          label={t('drawer.billing')}
           isDark={isDark}
           onPress={() => {
             if (authStatus !== 'authenticated') {
@@ -297,10 +299,10 @@ function CustomDrawerContent(props: any) {
             }
           }}
         />
-        <DrawerMenuItem icon="users" label="社群" onPress={() => showUnavailable('社群')} isDark={isDark} />
+        <DrawerMenuItem icon="users" label={t('drawer.community')} onPress={() => showUnavailable(t('drawer.community'))} isDark={isDark} />
         <DrawerMenuItem
           icon="bookmark"
-          label="书签"
+          label={t('drawer.bookmarks')}
           isDark={isDark}
           onPress={() => {
             if (authStatus !== 'authenticated') router.push('/login' as never);
@@ -309,7 +311,7 @@ function CustomDrawerContent(props: any) {
         />
         <DrawerMenuItem
           icon="bell"
-          label="通知设置"
+          label={t('drawer.notificationSettings')}
           isDark={isDark}
           onPress={() => {
             if (authStatus !== 'authenticated') router.push(('/login?returnTo=' + encodeURIComponent('/notification-preferences')) as never);
@@ -318,7 +320,7 @@ function CustomDrawerContent(props: any) {
         />
         <DrawerMenuItem
           icon="shield"
-          label="屏蔽和静音"
+          label={t('drawer.blockedMuted')}
           isDark={isDark}
           onPress={() => {
             if (authStatus !== 'authenticated') {
@@ -328,9 +330,9 @@ function CustomDrawerContent(props: any) {
             }
           }}
         />
-        <DrawerMenuItem icon="list" label="列表" onPress={() => showUnavailable('列表')} isDark={isDark} />
-        <DrawerMenuItem icon="mic" label="空间" onPress={() => showUnavailable('空间')} isDark={isDark} />
-        <DrawerMenuItem icon="edit-3" label="创作者工作室" onPress={() => router.push('/creator-studio' as never)} isDark={isDark} />
+        <DrawerMenuItem icon="list" label={t('drawer.lists')} onPress={() => showUnavailable(t('drawer.lists'))} isDark={isDark} />
+        <DrawerMenuItem icon="mic" label={t('drawer.spaces')} onPress={() => showUnavailable(t('drawer.spaces'))} isDark={isDark} />
+        <DrawerMenuItem icon="edit-3" label={t('drawer.creatorStudio')} onPress={() => router.push('/creator-studio' as never)} isDark={isDark} />
       </DrawerContentScrollView>
 
       <View
@@ -339,12 +341,12 @@ function CustomDrawerContent(props: any) {
       >
         <TouchableOpacity
           accessibilityRole="button"
-          accessibilityLabel="账户与登录"
+          accessibilityLabel={t('drawer.accountLogin')}
           onPress={() => accountSheetRef.current?.present()}
           className="flex-row items-center gap-3 py-3"
         >
           <Feather name="settings" size={20} color={isDark ? '#d1d5db' : '#6b7280'} />
-          <Text className="text-sm font-semibold text-neutral-700 dark:text-neutral-200">账户与登录</Text>
+          <Text className="text-sm font-semibold text-neutral-700 dark:text-neutral-200">{t('drawer.accountLogin')}</Text>
         </TouchableOpacity>
       </View>
 
@@ -363,9 +365,9 @@ function CustomDrawerContent(props: any) {
           contentContainerStyle={{ paddingHorizontal: 20, paddingTop: 10, paddingBottom: Math.max(24, insets.bottom + 16) }}
           keyboardShouldPersistTaps="handled"
         >
-          <Text className={'mb-1 text-center text-lg font-bold ' + sheetTextClass}>账号管理</Text>
+          <Text className={'mb-1 text-center text-lg font-bold ' + sheetTextClass}>{t('drawer.accountManagement')}</Text>
           <Text className="mb-5 text-center text-sm text-neutral-500">
-            最多保存 5 个账号。账号凭证独立保存在此设备的安全存储中。
+            {t('drawer.savedAccountsDescription')}
           </Text>
 
           {accounts.length > 0 ? (
@@ -410,7 +412,7 @@ function CustomDrawerContent(props: any) {
                       ) : isActiveAccount ? (
                         <View className="flex-row items-center gap-1">
                           <Feather name="check-circle" size={17} color="#1d9bf0" />
-                          <Text className="text-xs font-semibold text-sky-600">当前</Text>
+                          <Text className="text-xs font-semibold text-sky-600"{t('drawer.current')}</Text>
                         </View>
                       ) : (
                         <Feather name="chevron-right" size={18} color={isDark ? '#737373' : '#9ca3af'} />
@@ -433,18 +435,18 @@ function CustomDrawerContent(props: any) {
             </View>
           ) : (
             <View className="mb-4 rounded-2xl bg-neutral-100 px-4 py-5 dark:bg-neutral-900">
-              <Text className="text-center text-sm text-neutral-500 dark:text-neutral-400">此设备还没有保存账号。</Text>
+              <Text className="text-center text-sm text-neutral-500 dark:text-neutral-400">{t('drawer.noSavedAccounts')}</Text>
             </View>
           )}
 
           <TouchableOpacity
             accessibilityRole="button"
-            accessibilityLabel="添加其他账号"
+            accessibilityLabel={t('drawer.addOtherAccount')}
             onPress={handleAddAccount}
             className="min-h-[52px] flex-row items-center justify-center gap-2 rounded-full bg-sky-500 px-5 py-3"
           >
             <Feather name="plus" size={19} color="#ffffff" />
-            <Text className="font-bold text-white">{authStatus === 'authenticated' ? '添加其他账号' : '添加账号'}</Text>
+            <Text className="font-bold text-white">{authStatus === 'authenticated' ? t('drawer.addOtherAccount') : t('drawer.addAccount')}</Text>
             <Text className="text-xs font-semibold text-sky-100">{accounts.length}/{MAX_STORED_ACCOUNTS}</Text>
           </TouchableOpacity>
 
@@ -456,7 +458,7 @@ function CustomDrawerContent(props: any) {
               className="mt-3 min-h-[48px] flex-row items-center justify-center gap-2 rounded-full border border-neutral-300 px-5 py-3 dark:border-neutral-700"
             >
               <Feather name="log-out" size={18} color="#dc2626" />
-              <Text className="font-bold text-red-600">{signOutBusy ? '正在退出…' : '退出当前账号'}</Text>
+              <Text className="font-bold text-red-600">{signOutBusy ? t('drawer.signingOut') : t('drawer.signOut')}</Text>
             </TouchableOpacity>
           ) : null}
 
@@ -464,7 +466,7 @@ function CustomDrawerContent(props: any) {
             onPress={() => accountSheetRef.current?.dismiss()}
             className="mt-2 min-h-[44px] items-center justify-center rounded-full px-5 py-3"
           >
-            <Text className="font-semibold text-neutral-600 dark:text-neutral-300">关闭</Text>
+            <Text className="font-semibold text-neutral-600 dark:text-neutral-300"{t('drawer.close')}</Text>
           </TouchableOpacity>
         </BottomSheetScrollView>
       </BottomSheetModal>
