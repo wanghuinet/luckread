@@ -33,7 +33,7 @@
 | `created_at` | TIMESTAMPTZ | Required |
 | `updated_at` | TIMESTAMPTZ | Required |
 
-Unique identity: `(content_id, content_revision, source_content_hash, target_language, provider_id, provider_model)`.
+Unique identity: `(content_id, content_revision, source_content_hash, source_language, target_language, provider_id, provider_model)`.
 
 Indexes:
 - `(content_id, content_revision, target_language, status)` for current translation lookup.
@@ -50,7 +50,7 @@ The authoritative cache key is:
 - A source edit creates a new content revision/version and source hash; the old translation automatically becomes ineligible.
 - Provider/model upgrades create a distinct translation identity and do not overwrite previous rows.
 - A target-language change creates a distinct row.
-- A failed provider call does not create a READY record.
+- A failed provider call does not create a row; the API returns a controlled failure and preserves the original content.
 - Translation reads must join/compare against the current canonical content revision/version/hash before returning READY.
 
 ## 4. Initial additive PostgreSQL DDL proposal
@@ -71,7 +71,7 @@ CREATE TABLE content_translations (
   translated_body TEXT NOT NULL,
   provider_id TEXT NOT NULL,
   provider_model TEXT NOT NULL,
-  status TEXT NOT NULL CHECK (status IN ('READY', 'FAILED')),
+  status TEXT NOT NULL DEFAULT 'READY' CHECK (status = 'READY'),
   created_at TIMESTAMPTZ NOT NULL,
   updated_at TIMESTAMPTZ NOT NULL,
   CHECK (source_language <> target_language),
@@ -79,6 +79,7 @@ CREATE TABLE content_translations (
     content_id,
     content_revision,
     source_content_hash,
+    source_language,
     target_language,
     provider_id,
     provider_model
