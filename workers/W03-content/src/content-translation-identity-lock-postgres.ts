@@ -1,4 +1,4 @@
-import { createTranslationIdentityKey, type TranslationIdentity } from '../content-translation.js'
+import { createTranslationIdentityKey, type TranslationIdentity } from './content-translation.js'
 
 export type TranslationIdentityLockClient = Readonly<{
   query<T = Record<string, unknown>>(
