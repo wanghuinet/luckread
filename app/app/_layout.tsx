@@ -11,6 +11,7 @@ import { useColorScheme } from 'nativewind';
 import { StatusBar } from 'expo-status-bar';
 
 import { useAuthStore } from '../store/auth-store';
+import { useLocaleStore } from '../lib/i18n/locale-store';
 import { ReplyComposerProvider } from '../components/ReplyComposerProvider';
 import { NetworkStatusBanner } from '../components/NetworkStatusBanner';
 import { useThemePreferenceStore } from '../lib/theme-preference-store';
@@ -47,6 +48,7 @@ export default function RootLayout() {
   const status = useAuthStore((state) => state.status);
   const userId = useAuthStore((state) => state.user?.id ?? null);
   const bootstrap = useAuthStore((state) => state.bootstrap);
+  const hydrateLocale = useLocaleStore((state) => state.hydrate);
   const { colorScheme, setColorScheme } = useColorScheme();
   const themePreference = useThemePreferenceStore((state) => state.preference);
   const hydrateThemePreference = useThemePreferenceStore((state) => state.hydrate);
@@ -75,6 +77,11 @@ export default function RootLayout() {
       active = false;
     };
   }, [hydrateThemePreference, setColorScheme]);
+
+  useEffect(() => {
+    if (status === 'loading') return;
+    void hydrateLocale(status === 'authenticated' ? userId : null);
+  }, [hydrateLocale, status, userId]);
 
   useEffect(() => {
     if (!isThemeLoaded) return;
