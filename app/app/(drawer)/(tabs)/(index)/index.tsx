@@ -386,7 +386,7 @@ function FeedTimeline({ kind, refreshSignal = '' }: { kind: FeedKind; refreshSig
     if (feedQuery.isFetchNextPageError) {
       return (
         <Pressable style={styles.loadMore} onPress={loadMore}>
-          <Text style={styles.loadMoreText}>Retry loading posts</Text>
+          <Text style={styles.loadMoreText}>{t('common.retryLoadingPosts')}</Text>
         </Pressable>
       );
     }
@@ -416,6 +416,7 @@ function FeedTimeline({ kind, refreshSignal = '' }: { kind: FeedKind; refreshSig
     items.length,
     loadMore,
     refresh,
+    t,
   ]);
 
   if (authRequired) {
