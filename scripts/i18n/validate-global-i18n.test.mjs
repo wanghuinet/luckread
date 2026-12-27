@@ -151,3 +151,18 @@ test('profile language selector is restricted to the canonical 53-locale registr
   assert.ok(page.includes('getPublicLocaleTag(event.target.value as PublicLocale)'))
   assert.doesNotMatch(page, /value=\{profile\.locale \?\? ''\} onChange=/)
 })
+
+
+test('preference persistence admission keeps UI locale separate from content and translation preferences', async () => {
+  const contract = await readFile(resolve('docs/architecture/GLOBAL-I18N-CONTRACT.md'), 'utf8')
+  assert.ok(contract.includes('W02 self-profile contract'))
+  assert.ok(contract.includes('Better Auth `user.locale`'))
+  assert.ok(contract.includes('Content languages (multi-select)'))
+  assert.ok(contract.includes('Automatic translation enabled'))
+  assert.ok(contract.includes('Preferred/native reading language'))
+  assert.ok(contract.includes('Per-language translation exclusions'))
+  assert.ok(contract.includes('**Not admitted**'))
+  assert.ok(contract.includes('Product default remains OFF'))
+  assert.ok(contract.includes('W03 owns translation execution and artifacts, not user preference authority'))
+  assert.ok(contract.includes('A proposed `/v1/me/preferences` path'))
+})
