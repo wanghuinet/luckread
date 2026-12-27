@@ -273,5 +273,15 @@
   "post.sortReplies": "Sort replies",
   "post.sortRelevant": "Most relevant replies",
   "post.sortRecent": "Most recent replies",
-  "post.sortLiked": "Most liked replies"
+  "post.sortLiked": "Most liked replies",
+  "drawer.switchAccountFallback": "Could not switch accounts. Please try again.",
+  "drawer.removeActiveDescription": "Removing this account switches to the most recently used account. This only removes credentials saved on this device; it does not revoke the other account.",
+  "drawer.removeDescription": "This only removes credentials saved on this device and does not affect other saved accounts.",
+  "drawer.removeAccountAction": "Remove account",
+  "drawer.removeAccountFailed": "Could not remove account",
+  "drawer.removeAccountFallback": "Could not remove the account. Please try again.",
+  "drawer.syncingProfile": "Syncing profile…",
+  "drawer.currentAccountA11y": "Current account {email}",
+  "drawer.switchToAccountA11y": "Switch to {email}",
+  "drawer.removeFromDeviceA11y": "Remove {email} from this device"
 }
