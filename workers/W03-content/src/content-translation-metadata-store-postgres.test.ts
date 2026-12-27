@@ -71,16 +71,18 @@ describe('W03 PostgreSQL translation metadata store', () => {
 
   it('inserts immutable READY metadata only after the caller has written and verified R2', async () => {
     let queryText = ''
+    let queryValues: unknown[] = []
     const db: ContentTranslationMetadataPostgresDatabase = {
-      query: async (text) => {
+      query: async (text, values = []) => {
         queryText = text
+        queryValues = values
         return { rows: [row] as never[] }
       },
     }
     const store = createPostgresContentTranslationMetadataStore(db)
     await expect(store.insertReady(record)).resolves.toMatchObject({ translationId: 'tr_123' })
     expect(queryText).toContain('INSERT INTO content_translations')
-    expect(queryText).toContain("'READY'")
+    expect(queryValues[13]).toBe('READY')
     expect(queryText).toContain('ON CONFLICT')
     expect(queryText).toContain('RETURNING')
   })

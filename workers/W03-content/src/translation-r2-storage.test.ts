@@ -82,7 +82,7 @@ describe('W03 least-privilege R2 translation storage adapter', () => {
       if (init?.method === 'PUT') return new Response(null, { status: 200 })
       return new Response('too much', {
         status: 200,
-        headers: { 'content-type': 'text/plain', 'content-length': '8' },
+        headers: { 'content-type': 'text/plain; charset=utf-8', 'content-length': '16385' },
       })
     })
     await expect(storage.readArtifact('../outside.json')).rejects.toThrow('W03_TRANSLATION_R2_INVALID_OBJECT_KEY')
