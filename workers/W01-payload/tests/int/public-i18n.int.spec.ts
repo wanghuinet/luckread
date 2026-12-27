@@ -18,6 +18,7 @@ describe('public frontend i18n', () => {
   })
 
   it('wires the selected locale through the public shells and account entry points', () => {
+    const locale = read('src/app/(frontend)/i18n/public-locale.ts')
     const toggle = read('src/app/(frontend)/i18n/PublicLanguageToggle.tsx')
     const globeMenu = read('src/app/(frontend)/i18n/GlobeLanguageMenu.tsx')
     const landing = read('src/app/(twitter-clone)/page.tsx')

@@ -194,10 +194,10 @@ const canonicalPath = (
   return '/@' + encodeURIComponent(username) + '/' + segment + '/' + encodeURIComponent(content.id)
 }
 
-const pageTitle = (content: PublicContent, locale: 'zh' | 'tw' | 'en'): string => {
-  if (content.contentType === 'article') return locale === 'en' ? 'Article' : '文章'
+const pageTitle = (content: PublicContent, locale: import('../../../../../../packages/i18n/src').LocaleId): string => {
+  if (content.contentType === 'article') return locale === 'zh' ? '文章' : locale === 'tw' ? '文章' : 'Article'
   if (content.contentType === 'video') return locale === 'en' ? 'Video' : locale === 'tw' ? '影片' : '视频'
-  return locale === 'en' ? 'Post' : locale === 'tw' ? '動態' : '动态'
+  return locale === 'zh' ? '动态' : locale === 'tw' ? '動態' : 'Post'
 }
 
 const contentMetadata = (
