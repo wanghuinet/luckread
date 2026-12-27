@@ -7,14 +7,24 @@ const read = (relativePath: string) => readFileSync(resolve(process.cwd(), relat
 describe('public frontend i18n', () => {
   it('defines one shared 53-locale registry with English as the default', () => {
     const locale = read('src/app/(frontend)/i18n/public-locale.ts')
+    const shared = read('packages/i18n/src/index.ts')
+    const manifest = JSON.parse(read('packages/i18n/locales.json')) as {
+      defaultLocale: string
+      rtlLocales: string[]
+      locales: Array<{ id: string; label: string; tag: string; direction: string }>
+    }
 
-    expect(locale).toContain("export type PublicLocale = 'en' | 'zh' | 'tw' | 'es' | 'fr' | 'de' | 'pt' | 'ja' | 'ko' | 'ar' | 'hi' | 'id' | 'tr' | 'ru' | 'vi' | 'it' | 'pl' | 'nl' | 'th' | 'fa' | 'bn' | 'ur' | 'ms' | 'fil' | 'sv' | 'no' | 'he' | 'el' | 'sq' | 'az' | 'bg' | 'my' | 'km' | 'ca' | 'ceb' | 'hr' | 'cs' | 'da' | 'et' | 'fi' | 'hu' | 'is' | 'ga' | 'jv' | 'kk' | 'lv' | 'lt' | 'ro' | 'sk' | 'sl' | 'sw' | 'uk' | 'uz'")
-    expect(locale).toContain("value: 'zh'")
-    expect(locale).toContain("value: 'en'")
-    expect(locale).toContain("value: 'tw'")
-    expect(locale).toContain("if (!normalized) return 'en'")
-    expect(locale).toContain("normalized.split('-')[0] as PublicLocale")
-    expect(locale).toContain("normalized === 'zh-tw'")
+    expect(locale).toContain('export type PublicLocale = LocaleId')
+    expect(locale).toContain('normalizeLocale')
+    expect(locale).toContain('LOCALE_MANIFEST.locales.map')
+    expect(shared).toContain("import manifest from '../locales.json'")
+    expect(manifest.defaultLocale).toBe('en')
+    expect(manifest.locales).toHaveLength(53)
+    expect(new Set(manifest.locales.map(({ id }) => id)).size).toBe(53)
+    expect(manifest.locales.some(({ id, label }) => id === 'zh' && label === '简体中文')).toBe(true)
+    expect(manifest.locales.some(({ id, label }) => id === 'tw' && label === '繁體中文')).toBe(true)
+    expect(manifest.rtlLocales).toEqual(['ar', 'fa', 'ur', 'he'])
+    expect(manifest.locales.filter(({ direction }) => direction === 'rtl').map(({ id }) => id)).toEqual(manifest.rtlLocales)
   })
 
   it('wires the selected locale through the public shells and account entry points', () => {
