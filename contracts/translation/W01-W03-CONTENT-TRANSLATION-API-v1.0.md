@@ -15,7 +15,7 @@ Define the only admitted public ingress and internal transport for translating c
 - W03 is the terminal authority for content access checks, canonical source text resolution, source revision/hash, language detection, provider selection, translation records, cache identity, and translation response correctness.
 - W01 exposes the public API through its existing gateway and renders controls/results. W01 does not call translation providers, store translation rows, decide content visibility, or hold provider credentials.
 - W02 remains identity/session authority. W01 forwards the authenticated W02 principal using the existing trusted transport headers.
-- User translation preferences are resolved by the already-approved settings owner. W01 passes the resolved target language; W03 does not create a second user-preference store.
+- User translation preferences are resolved by the already-approved Personal Settings owner. W01 passes the resolved target language and explicit mode; W03 does not create a second user-preference store. Auto-translation is OFF by default. W01 must not issue AUTO requests unless the signed-in user's persisted setting is explicitly enabled and a native/preferred target language is configured. MANUAL requests require a direct user action.
 - W04 may consume explicitly authorized language/translation metadata for existing Feed/Search projections only. It is not a translation executor or content-distribution owner.
 
 ## 3. Public and internal operations
@@ -42,7 +42,7 @@ POST body:
 
 - `targetLanguage` is required and must be a supported BCP-47 language tag.
 - `sourceLanguage` is optional. W03 detects the source language when omitted or when the supplied hint is not trustworthy.
-- `mode` is `MANUAL` or `AUTO`. AUTO means W01 has resolved the target from the user's existing preferences; it does not authorize W03 to read or mutate account preferences.
+- `mode` is `MANUAL` or `AUTO`. AUTO is forbidden unless the existing Personal Settings record explicitly enables auto-translation and contains a configured native/preferred target language; the default is OFF. MANUAL is permitted only in response to an explicit user action. W01 resolves and forwards the target; W03 does not read or mutate account preferences.
 - `expectedContentVersion` is optional for read-only public content but, when supplied, must match the canonical W03 content version.
 - The caller cannot submit source text, ownerUserId, provider, model, or source hash as authoritative input.
 - POST requires `Idempotency-Key`, authenticated principal, correlation ID, caller marker, and transport version.
@@ -63,7 +63,7 @@ POST body:
 
 ## 6. Response and failure behavior
 
-A successful response contains the translation identity, content identity/version, source and target language, status, translated title/body, provider/model identifiers, and creation time. Provider secrets and raw upstream credentials are never returned.
+A successful response contains the translation identity, content identity/version, source and target language, status, a bounded translated payload read from the private R2 static artifact, provider/model identifiers, artifact content type/size/hash, and creation time. The Neon record stores metadata and the R2 object key, not the translated body. Provider secrets and raw upstream credentials are never returned.
 
 - A translation provider timeout, invalid response, unsupported language pair, or unavailable bodyRef does not alter or hide the original content.
 - The presentation layer fails open to the original content and may show a non-blocking translation-unavailable state.
@@ -81,7 +81,7 @@ A successful response contains the translation identity, content identity/versio
 
 ## 8. Non-goals
 
-- No translation of private messages/DMs by default.
+- No translation of private messages/DMs by default.\n- No proactive or automatic translation unless the user has explicitly enabled it in Personal Settings; default is OFF.\n- The default UI locale is English, but translation target is the user's explicitly configured native/preferred reading language, independent of UI locale.
 - No independent translation-preference persistence in W01, W02, or W03.
 - No W04 translation execution or distribution ownership.
 - No new Worker, Neon project, database, queue, cache service, or public W03 route.
@@ -89,7 +89,7 @@ A successful response contains the translation identity, content identity/versio
 
 ## 9. Current implementation blocker
 
-**Translation generation is not ready for runtime implementation yet.** Live Cloudflare verification confirms the existing R2 bucket and W01 binding, and source review establishes the W01 Payload upload writer and `media/{filename}` key format. W03 still has no storage access. Before implementation, provision a bucket-scoped R2 S3 Object Read only credential for W03 and verify the path with an isolated text-body fixture. Do not add a broad R2 binding, route W03 through W01, accept client-supplied source text, or fetch arbitrary URLs.
+**Translation generation is not ready for runtime implementation yet.** W03 needs a least-privilege storage adapter for both canonical source reads and private static translation artifact writes/reads in the existing R2 bucket. The earlier Object Read only credential proposal is insufficient for artifact writes and is superseded by this contract. Provision only the minimum R2 permissions required for GetObject/PutObject; do not grant DeleteObject or unrestricted bucket administration. Verify source-body reads and translation-artifact round trips with isolated fixtures. Do not route W03 through W01, expose public object URLs, accept client-supplied source text, or fetch arbitrary URLs.
 
 ## 10. Acceptance evidence required
 
