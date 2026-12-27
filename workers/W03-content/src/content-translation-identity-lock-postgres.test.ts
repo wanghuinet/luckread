@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { withPostgresTranslationIdentityLock } from './content-translation-identity-lock-postgres.js'
-import type { TranslationIdentity } from '../content-translation.js'
+import type { TranslationIdentity } from './content-translation.js'
 
 const identity: TranslationIdentity = {
   contentId: 'post_123',
