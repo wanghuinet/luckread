@@ -48,6 +48,7 @@ export async function withPostgresTranslationIdentityLock<T>(
         destroyClient = true
       }
     }
-    client.release(destroyClient)
+    if (destroyClient) client.release(true)
+    else client.release()
   }
 }
