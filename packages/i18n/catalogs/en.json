@@ -450,5 +450,19 @@
   "blockedMuted.unavailable": "This list is temporarily unavailable",
   "blockedMuted.emptyBlocked": "You haven't blocked any accounts",
   "blockedMuted.emptyMuted": "You haven't muted any accounts",
-  "blockedMuted.emptyDescription": "This list comes from your account settings. Sample data is not shown."
+  "blockedMuted.emptyDescription": "This list comes from your account settings. Sample data is not shown.",
+  "postInteractions.postIdMissing": "The post ID is missing.",
+  "postInteractions.loadError": "Could not load post interactions. Please retry.",
+  "postInteractions.loadMoreError": "Could not load more likes. Please retry.",
+  "postInteractions.likes": "Likes",
+  "postInteractions.reposts": "Reposts",
+  "postInteractions.replies": "Replies",
+  "postInteractions.views": "Views",
+  "postInteractions.likedAt": "Liked {date}",
+  "postInteractions.title": "Post interactions",
+  "postInteractions.description": "Live counts and people who liked this post",
+  "postInteractions.likedBy": "Liked by",
+  "postInteractions.noLikes": "No likes yet.",
+  "postInteractions.loadMoreLikes": "Load more likes",
+  "postInteractions.retryLoadMore": "Retry loading more"
 }
