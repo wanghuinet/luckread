@@ -178,7 +178,7 @@ export default function ProfileRelationships() {
       {error ? (
         <View className="flex-row items-center justify-between px-4 py-3">
           <Text className="mr-3 flex-1 text-sm text-red-600">{error}</Text>
-          <Pressable onPress={() => void loadPage(null, false)}><Text className="font-semibold text-sky-600">重试</Text></Pressable>
+          <Pressable onPress={() => void loadPage(null, false)}><Text className="font-semibold text-sky-600"{t('common.retry')}</Text></Pressable>
         </View>
       ) : null}
       <FlatList
