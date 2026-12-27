@@ -4,13 +4,40 @@ import {
   createTranslationR2Storage,
   resolveCanonicalTranslationBodyObjectKey,
   TranslationR2StorageError,
+  type TranslationR2Bucket,
+  type TranslationR2BucketObject,
 } from './translation-r2-storage.js'
 
+const object = (value: string, contentType: string): TranslationR2BucketObject => {
+  const bytes = new TextEncoder().encode(value)
+  return {
+    size: bytes.byteLength,
+    httpMetadata: { contentType },
+    arrayBuffer: async () => bytes.buffer.slice(bytes.byteOffset, bytes.byteOffset + bytes.byteLength) as ArrayBuffer,
+  }
+}
+
+const memoryBucket = (): TranslationR2Bucket & { objects: Map<string, TranslationR2BucketObject> } => {
+  const objects = new Map<string, TranslationR2BucketObject>()
+  return {
+    objects,
+    get: async (key) => objects.get(key) ?? null,
+    put: async (key, value, options) => {
+      const bytes = new Uint8Array(value)
+      const text = new TextDecoder().decode(bytes)
+      objects.set(key, object(text, options.httpMetadata.contentType))
+    },
+  }
+}
+
+const sourceBucket = memoryBucket()
+const translationBucket = memoryBucket()
+sourceBucket.objects.set('media/luckread-post-abcdefgh1234.txt', object('Original source text', 'text/plain'))
+
 const env = {
-  R2_ACCOUNT_ID: 'a'.repeat(32),
-  R2_BUCKET_NAME: 'luckread-translation-test',
-  R2_ACCESS_KEY_ID: 'test-access-key',
-  R2_SECRET_ACCESS_KEY: 'test-secret-key',
+  TRANSLATION_R2: translationBucket,
+  CONTENT_SOURCE_R2: sourceBucket,
+  TRANSLATION_R2_BUCKET_NAME: 'luckread-content-translations',
 }
 
 describe('W03 least-privilege R2 translation storage adapter', () => {
@@ -30,79 +57,48 @@ describe('W03 least-privilege R2 translation storage adapter', () => {
     }
   })
 
-  it('fails closed until W03-only R2 credentials and an explicitly configured bucket are present', () => {
+  it('fails closed unless distinct source and private translation R2 bindings are configured', () => {
     expect(() => createTranslationR2Storage({})).toThrow('W03_TRANSLATION_R2_NOT_CONFIGURED')
-    const withoutBucket = {
-      R2_ACCOUNT_ID: env.R2_ACCOUNT_ID,
-      R2_ACCESS_KEY_ID: env.R2_ACCESS_KEY_ID,
-      R2_SECRET_ACCESS_KEY: env.R2_SECRET_ACCESS_KEY,
-    }
-    expect(() => createTranslationR2Storage(withoutBucket)).toThrow('W03_TRANSLATION_R2_NOT_CONFIGURED')
-    expect(() => createTranslationR2Storage({ ...env, R2_BUCKET_NAME: 'luckread-w01-assets-placeholder' })).toThrow('W03_TRANSLATION_R2_NOT_CONFIGURED')
-    expect(() => createTranslationR2Storage({ ...env, R2_BUCKET_NAME: 'Invalid/Bucket' })).toThrow('W03_TRANSLATION_R2_NOT_CONFIGURED')
+    expect(() => createTranslationR2Storage({
+      ...env,
+      TRANSLATION_R2_BUCKET_NAME: 'luckread-w01-assets-placeholder',
+    })).toThrow('W03_TRANSLATION_R2_NOT_CONFIGURED')
+    expect(() => createTranslationR2Storage({
+      ...env,
+      CONTENT_SOURCE_R2: undefined,
+    })).toThrow('W03_TRANSLATION_R2_NOT_CONFIGURED')
   })
 
-  it('reads a bounded source body from the existing media prefix', async () => {
-    const calls: Array<{ url: string; method: string }> = []
-    const storage = createTranslationR2Storage(env, async (input, init) => {
-      calls.push({ url: String(input), method: String(init?.method) })
-      return new Response('Original source text', {
-        status: 200,
-        headers: { 'content-type': 'text/plain; charset=utf-8', 'content-length': '20' },
-      })
-    })
+  it('reads bounded original source text only from the source-media bucket', async () => {
+    const storage = createTranslationR2Storage(env)
     await expect(storage.readCanonicalSourceBody(
       'https://img.luckread.com/media/luckread-post-abcdefgh1234.txt',
     )).resolves.toBe('Original source text')
-    expect(calls).toEqual([{
-      url: 'https://' + 'a'.repeat(32) +
-        '.r2.cloudflarestorage.com/luckread-translation-test/media/luckread-post-abcdefgh1234.txt',
-      method: 'GET',
-    }])
+    expect(translationBucket.objects.has('media/luckread-post-abcdefgh1234.txt')).toBe(false)
   })
 
-  it('writes then reads back a static JSON artifact and verifies exact bytes', async () => {
-    const objects = new Map<string, Uint8Array>()
-    const storage = createTranslationR2Storage(env, async (input, init) => {
-      const key = new URL(String(input)).pathname
-      if (init?.method === 'PUT') {
-        objects.set(key, new Uint8Array(init.body as Uint8Array))
-        return new Response(null, { status: 200 })
-      }
-      const bytes = objects.get(key)
-      return bytes
-        ? new Response(new TextDecoder().decode(bytes), { status: 200, headers: { 'content-type': 'application/json; charset=utf-8' } })
-        : new Response(null, { status: 404 })
-    })
+  it('writes and verifies immutable translation JSON only in the translation bucket', async () => {
+    const storage = createTranslationR2Storage(env)
+    const key = 'content-translations/post_123/7/' + 'a'.repeat(64) + '/fr/model-v1.json'
     const artifact = JSON.stringify({ schemaVersion: 1, title: 'Bonjour', body: 'Texte traduit' })
-    const written = await storage.writeArtifact(
-      'content-translations/post_123/7/' + 'a'.repeat(64) + '/fr/model-v1.json',
-      artifact,
-    )
-    expect(written.bytes).toEqual(new TextEncoder().encode(artifact))
-    await expect(storage.readArtifact(
-      'content-translations/post_123/7/' + 'a'.repeat(64) + '/fr/model-v1.json',
-      written.sha256,
-    )).resolves.toMatchObject({ sha256: written.sha256 })
+    const written = await storage.writeArtifact(key, artifact)
+    expect(new TextDecoder().decode(written.bytes)).toBe(artifact)
+    expect(translationBucket.objects.has(key)).toBe(true)
+    await expect(storage.readArtifact(key, written.sha256)).resolves.toMatchObject({ sha256: written.sha256 })
+    await expect(storage.readArtifact(key, '0'.repeat(64))).rejects.toThrow('W03_TRANSLATION_R2_INTEGRITY_MISMATCH')
   })
 
-  it('rejects invalid object keys, redirects, wrong content types and oversized objects', async () => {
-    const storage = createTranslationR2Storage(env, async (_input, init) => {
-      if (init?.method === 'PUT') return new Response(null, { status: 200 })
-      return new Response('too much', {
-        status: 200,
-        headers: { 'content-type': 'text/plain; charset=utf-8', 'content-length': '16385' },
-      })
-    })
+  it('rejects invalid object keys, wrong content types and oversized source objects', async () => {
+    const storage = createTranslationR2Storage(env)
     await expect(storage.readArtifact('../outside.json')).rejects.toThrow('W03_TRANSLATION_R2_INVALID_OBJECT_KEY')
+    sourceBucket.objects.set('media/luckread-post-abcdefgh1234.txt', object('x'.repeat(16_385), 'text/plain'))
     await expect(storage.readCanonicalSourceBody(
       'https://img.luckread.com/media/luckread-post-abcdefgh1234.txt',
     )).rejects.toThrow('W03_TRANSLATION_R2_OBJECT_TOO_LARGE')
-
-    const redirecting = createTranslationR2Storage(env, async () =>
-      new Response(null, { status: 302, headers: { location: 'https://evil.example' } }))
-    await expect(redirecting.readCanonicalSourceBody(
+    sourceBucket.objects.set('media/luckread-post-abcdefgh1234.txt', object('Original source text', 'application/octet-stream'))
+    await expect(storage.readCanonicalSourceBody(
       'https://img.luckread.com/media/luckread-post-abcdefgh1234.txt',
-    )).rejects.toThrow('W03_TRANSLATION_R2_STORAGE_UNAVAILABLE')
+    )).rejects.toThrow('W03_TRANSLATION_R2_INVALID_CONTENT_TYPE')
+    sourceBucket.objects.set('media/luckread-post-abcdefgh1234.txt', object('Original source text', 'text/plain'))
   })
 })

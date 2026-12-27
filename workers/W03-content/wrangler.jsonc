@@ -36,6 +36,16 @@
       }
     }
   ],
+  "r2_buckets": [
+    {
+      "binding": "TRANSLATION_R2",
+      "bucket_name": "luckread-content-translations"
+    },
+    {
+      "binding": "CONTENT_SOURCE_R2",
+      "bucket_name": "luckread-w01-assets-placeholder"
+    }
+  ],
   "hyperdrive": [
     {
       "binding": "HYPERDRIVE_CONTENT_PG",
