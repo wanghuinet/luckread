@@ -65,5 +65,15 @@
   "settings.savingAppearance": "Saving appearance…",
   "settings.loginAccount": "Sign in to LuckRead to manage account settings",
   "settings.loginOrRegister": "Sign in or create account",
-  "settings.signedIn": "Signed in to LuckRead"
+  "settings.signedIn": "Signed in to LuckRead",
+  "settings.videoAutoplaySaveError": "Video autoplay preference could not be saved. This device's setting was not changed. Please try again.",
+  "settings.cacheCleared": "Cache cleared",
+  "settings.cacheClearedDescription": "This device's image memory and disk caches were cleared. Images will reload when you browse again.",
+  "settings.memory": "memory",
+  "settings.disk": "disk",
+  "settings.cacheClearPartialError": "Image memory and disk caches could not be confirmed as cleared. Please try again.",
+  "settings.cacheClearError": "Could not clear the image cache. Check the app state and try again.",
+  "settings.cacheClearAreaError": "The image {area} cache could not be confirmed as cleared. Please try again.",
+  "settings.loadingAccount": "Loading account status…",
+  "common.cancel": "Cancel"
 }
