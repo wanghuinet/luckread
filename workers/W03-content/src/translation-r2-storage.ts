@@ -71,8 +71,8 @@ const decodeCanonicalBodyKey = (value: unknown): string => {
     filename.length > 255 ||
     filename.includes('/') || filename.includes('\\') ||
     filename === '.' || filename === '..' ||
-    /[\\u0000-\\u001f\\u007f]/.test(filename) ||
-    !/^luckread-post-[A-Za-z0-9_-]{8,200}\\.txt$/.test(filename)
+    /[\u0000-\u001f\u007f]/.test(filename) ||
+    !/^luckread-post-[A-Za-z0-9_-]{8,200}\.txt$/.test(filename)
   ) throw new TranslationR2StorageError('INVALID_BODY_REFERENCE')
   return 'media/' + filename
 }
@@ -82,9 +82,9 @@ const validateTranslationObjectKey = (value: unknown): string => {
     typeof value !== 'string' ||
     value.length > 1024 ||
     !value.startsWith('content-translations/') ||
-    value.includes('\\\\') ||
+    value.includes('\\') ||
     value.split('/').some((segment) => !segment || segment === '.' || segment === '..') ||
-    /[\\u0000-\\u001f\\u007f]/.test(value)
+    /[\u0000-\u001f\u007f]/.test(value)
   ) throw new TranslationR2StorageError('INVALID_OBJECT_KEY')
   return value
 }
