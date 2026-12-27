@@ -1262,7 +1262,7 @@ export default function UserProfileScreen() {
       <View className="flex-1 items-center justify-center bg-white dark:bg-black px-6">
         <Text className="text-center text-base text-neutral-500">{profileError || 'Profile not found.'}</Text>
         <TouchableOpacity accessibilityRole="button" className="mt-4 rounded-full bg-sky-500 px-5 py-3" onPress={() => void loadProfile()}>
-          <Text className="font-bold text-white"{t('common.retry')}</Text>
+          <Text className="font-bold text-white">{t('common.retry')}</Text>
         </TouchableOpacity>
       </View>
     );
@@ -1291,7 +1291,7 @@ export default function UserProfileScreen() {
                   className="mt-3 rounded-full bg-sky-500 px-4 py-2"
                   onPress={() => user?.id && void loadProfileReplies(user.id, null, false)}
                 >
-                  <Text className="font-bold text-white"{t('common.retry')}</Text>
+                  <Text className="font-bold text-white">{t('common.retry')}</Text>
                 </TouchableOpacity>
               </>
             ) : showingMedia && mediaLoading ? (
@@ -1307,7 +1307,7 @@ export default function UserProfileScreen() {
                   className="mt-3 rounded-full bg-sky-500 px-4 py-2"
                   onPress={() => user?.id && void loadProfileMedia(user.id, null, false)}
                 >
-                  <Text className="font-bold text-white"{t('common.retry')}</Text>
+                  <Text className="font-bold text-white">{t('common.retry')}</Text>
                 </TouchableOpacity>
               </>
             ) : showingLikes && likesLoading ? (
@@ -1323,7 +1323,7 @@ export default function UserProfileScreen() {
                   className="mt-3 rounded-full bg-sky-500 px-4 py-2"
                   onPress={() => user?.id && void loadLikedPosts(user.id, null, false)}
                 >
-                  <Text className="font-bold text-white"{t('common.retry')}</Text>
+                  <Text className="font-bold text-white">{t('common.retry')}</Text>
                 </TouchableOpacity>
               </>
             ) : (
