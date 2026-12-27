@@ -45,6 +45,8 @@ import { createPostgresContentDetailReadStore } from '../content-detail-read-sto
 import { createPostgresCreatorContentsReadStore } from '../creator-contents-read-store-postgres.js'
 import { createPostgresContentRevisionReadStore } from '../content-revision-read-store-postgres.js'
 import { createPostgresContentTranslationMetadataStore } from '../content-translation-metadata-store-postgres.js'
+import { withPostgresTranslationIdentityLock } from '../content-translation-identity-lock-postgres.js'
+import type { TranslationIdentity } from '../content-translation.js'
 import type { ContentTranslationMetadataStore } from '../content-translation-metadata-store-postgres.js'
 import type {
   SeriesMembersReadStore,
@@ -730,4 +732,16 @@ export function getW03ContentTranslationMetadataStore(
   )
   contentTranslationMetadataStores.set(binding, store)
   return store
+}
+/** Cross-isolate lock for one immutable translation identity. */
+export function withW03ContentTranslationIdentityLock<T>(
+  env: W03PublicMediaReferenceRuntimeEnv,
+  identity: TranslationIdentity,
+  work: () => Promise<T>,
+): Promise<T> {
+  return withPostgresTranslationIdentityLock(
+    getW03PublicMediaReferencePostgresPool(env),
+    identity,
+    work,
+  )
 }
