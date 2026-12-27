@@ -428,5 +428,8 @@
   "about.opening": "Opening…",
   "about.open": "Open",
   "about.termsOpenError": "Unable to open the Terms of Service. Check your connection and try again.",
-  "about.privacyOpenError": "Unable to open the Privacy Policy. Check your connection and try again."
+  "about.privacyOpenError": "Unable to open the Privacy Policy. Check your connection and try again.",
+  "bookmarks.refresh": "Refresh bookmarks",
+  "bookmarks.networkRetryHint": "Check your connection and try again.",
+  "about.openInBrowserHint": "Opens in your system browser."
 }
