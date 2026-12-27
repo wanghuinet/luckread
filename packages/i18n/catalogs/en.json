@@ -464,5 +464,6 @@
   "postInteractions.likedBy": "Liked by",
   "postInteractions.noLikes": "No likes yet.",
   "postInteractions.loadMoreLikes": "Load more likes",
-  "postInteractions.retryLoadMore": "Retry loading more"
+  "postInteractions.retryLoadMore": "Retry loading more",
+  "profile.feed": "Feed"
 }
