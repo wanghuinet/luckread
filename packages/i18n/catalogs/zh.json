@@ -464,5 +464,6 @@
   "postInteractions.likedBy": "点赞用户",
   "postInteractions.noLikes": "暂时还没有点赞。",
   "postInteractions.loadMoreLikes": "加载更多点赞",
-  "postInteractions.retryLoadMore": "重试加载更多"
+  "postInteractions.retryLoadMore": "重试加载更多",
+  "profile.feed": "动态"
 }
