@@ -233,7 +233,10 @@ A locale is not considered complete merely because it appears in a selector or r
 - W04 remains Feed / Recommendation / Search and may consume explicitly authorized projections only; no content-distribution or translation authority is implied.
 - W02 Better Auth remains the identity authority; do not modify Better Auth core or registration APIs for this work.
 - Do not create a parallel account/profile authority for language preferences.
-- Reuse existing account settings ownership for signed-in preference synchronization.
+- The display-language preference is backed by the existing W02 self-profile contract: `GET/PATCH /v1/users/me`, the Better Auth `user.locale` field, ETag concurrency, and W02-owned persistence. This field represents UI locale only.
+- The authoritative persistence/API owner for multi-select content-language preferences has not yet been admitted. The User Center contract describes the surface, while the APP Settings contract defers W04-owned account-level interests/recommendation controls to 2.0; neither document establishes an implemented content-language preference schema or API.
+- The authoritative persistence/API owner for automatic-translation enablement, preferred reading language, and per-language exclusions has not yet been admitted. W03 owns translation execution and artifacts, not user preference authority.
+- Until those ownership contracts and read/write APIs are approved, do not add UI switches, local-only persistence, W01/W03-owned preference tables, or guessed W04 fields. Keep automatic translation OFF and manual translation explicit.
 - Content language and translation must not alter author identity or original content.
 - No unrelated project, billing, or infrastructure redesign is included.
 
@@ -310,3 +313,26 @@ The tooling must emit a machine-readable report and a translation task artifact 
 ---
 
 **Product summary:** English-first, 53-locale global UI target, independent content-language preferences, and user-controlled, preference-aware automatic content translation. Shared UI localization is consumed across clients; W03 is the sole content-translation authority, following X's language separation and translation experience.
+
+
+## 13. Preference persistence admission record
+
+The following is the current evidence-bound implementation boundary. It is intentionally stricter than the product information architecture: a settings destination or a proposed API in the User Center product contract does not prove that a persistence owner or runtime API exists.
+
+| Preference | Confirmed authority / contract | Admission |
+|---|---|---|
+| UI display language | W02 self-profile: `GET/PATCH /v1/users/me`; Better Auth `user.locale`; W02 validates the field, enforces authenticated principal, ETag and write limits | **Admitted** for signed-in account synchronization. Anonymous and non-production preview selection continues to use the existing first-party locale cookie. |
+| Content languages (multi-select) | User Center describes content preferences; APP Settings v1.0 explicitly defers W04-owned interests and recommendation controls to 2.0. No content-language preference schema, owner API, or cross-client persistence evidence is admitted by this contract. | **Not admitted** for persistence or settings UI. Do not overload `user.locale`. |
+| Automatic translation enabled | Content-translation contract defines W03 execution; no approved user-preference owner or persisted preference API is established. | **Not admitted**. Product default remains OFF. |
+| Preferred/native reading language | No approved persisted field/API is established; it must remain independent from UI display language. | **Not admitted**. Do not infer it from `user.locale` or device locale. |
+| Per-language translation exclusions | No approved preference owner or API is established. | **Not admitted**. |
+
+### 13.1 Required admission sequence
+
+1. Reconcile the User Center contract, APP Settings contract, W04 Feed/Recommendation/Search ownership, and W03 translation execution boundary.
+2. Name one existing authoritative persistence owner for each preference group, or explicitly approve a minimal extension to an existing owner. Do not create a new Worker, database, queue, or cache product solely for preferences.
+3. Define versioned read/write DTOs, authenticated subject propagation, validation, ETag/concurrency or equivalent conflict handling, idempotency, audit/privacy scope, and cross-client behavior.
+4. Define which projections W04 may consume and which preference values W03 may read. Consumers must not become preference authorities.
+5. Add contract tests and Web/H5/React Native acceptance before exposing the controls.
+
+A proposed `/v1/me/preferences` path in the User Center product contract is a design recommendation, not an implemented endpoint and not permission to create one without domain-owner admission.
