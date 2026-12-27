@@ -156,5 +156,6 @@
   "search.noTopics": "No recent public topics yet.",
   "search.topicRecentCount": "{count} recent public posts",
   "search.moreFeaturesLogin": "Sign in to use more features",
-  "search.findUserPlaceholder": "Enter a full username"
+  "search.findUserPlaceholder": "Enter a full username",
+  "common.search": "Search"
 }
