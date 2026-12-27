@@ -36,5 +36,6 @@ test('profile header uses real search and native share actions, not a fake Grok 
 test('profile content tabs expose their selected accessibility state', () => {
   expect(profileScreen).toContain('accessibilityRole="tab"');
   expect(profileScreen).toContain('accessibilityState={{ selected: selectedTabIndex === index }}');
-  expect(profileScreen).toContain('testID={`profile-tab-${tabName.toLowerCase()}`}');
+  expect(profileScreen).toContain("const profileTabIds = isOwnProfile ? ['posts', 'replies', 'media', 'likes'] : ['posts', 'replies', 'media']");
+  expect(profileScreen).toContain('testID={`profile-tab-${profileTabIds[index]}`}');
 });
