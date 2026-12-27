@@ -51,6 +51,7 @@ export const useLocaleStore = create<LocaleState>((set, get) => ({
   },
   changeLocale: async (locale, accountId) => {
     if (get().saving) return false;
+    const generation = hydrationGeneration;
     const previousLocale = get().locale;
     set({ locale, saving: true, error: null });
     try {
@@ -62,6 +63,7 @@ export const useLocaleStore = create<LocaleState>((set, get) => ({
       const current = await apiRequest<{ data?: { locale?: string | null } }>(
         '/users/me', { method: 'GET', identityAuthority: true, expectedAccountId: accountId },
       );
+      if (generation !== hydrationGeneration) return false;
       if (!current.response.ok) throw new Error('Could not load account language preference.');
       const etag = current.response.headers.get('ETag');
       if (!etag) throw new Error('Account language preference is missing its version tag.');
@@ -71,11 +73,14 @@ export const useLocaleStore = create<LocaleState>((set, get) => ({
           headers: { 'If-Match': etag }, body: JSON.stringify({ locale }),
         },
       );
+      if (generation !== hydrationGeneration) return false;
       if (!updated.response.ok) throw new Error('Could not save account language preference.');
       set({ locale, saving: false, ready: true, error: null });
       return true;
     } catch {
-      set({ locale: previousLocale, saving: false, error: 'Language could not be saved. Please try again.' });
+      if (generation === hydrationGeneration) {
+        set({ locale: previousLocale, saving: false, error: 'Language could not be saved. Please try again.' });
+      }
       return false;
     }
   },
