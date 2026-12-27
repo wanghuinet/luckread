@@ -65,5 +65,15 @@
   "settings.savingAppearance": "正在保存外观设置…",
   "settings.loginAccount": "登录 LuckRead 以管理账号设置",
   "settings.loginOrRegister": "登录或注册",
-  "settings.signedIn": "已登录 LuckRead"
+  "settings.signedIn": "已登录 LuckRead",
+  "settings.videoAutoplaySaveError": "视频自动播放设置保存失败。此设备的设置未更改，请重试。",
+  "settings.cacheCleared": "清理完成",
+  "settings.cacheClearedDescription": "此设备的图片内存和磁盘缓存已清理。再次浏览图片时会重新加载。",
+  "settings.memory": "内存",
+  "settings.disk": "磁盘",
+  "settings.cacheClearPartialError": "图片内存和磁盘缓存清理未能确认完成。请重试。",
+  "settings.cacheClearError": "图片缓存清理失败。请检查应用状态后重试。",
+  "settings.cacheClearAreaError": "图片{area}缓存未能确认清除。请重试。",
+  "settings.loadingAccount": "正在读取账户状态…",
+  "common.cancel": "取消"
 }
