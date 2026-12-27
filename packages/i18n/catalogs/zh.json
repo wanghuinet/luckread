@@ -130,5 +130,6 @@
   "feed.refreshFailed": "刷新失败，点击重试。",
   "feed.loadMore": "加载更多",
   "feed.composePost": "发布动态",
-  "feed.openNavigation": "打开导航菜单"
+  "feed.openNavigation": "打开导航菜单",
+  "common.retryLoadingPosts": "重试加载动态"
 }
