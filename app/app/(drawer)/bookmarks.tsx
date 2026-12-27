@@ -260,7 +260,7 @@ export default function Bookmarks() {
       <StatusBar style={isDark ? 'light' : 'dark'} />
       <View className="flex-row items-center justify-between border-b border-neutral-100 px-4 py-3 dark:border-neutral-800">
         <Text className="text-xl font-bold text-neutral-900 dark:text-white">{t('bookmarks.title')}</Text>
-        <Pressable accessibilityRole="button" accessibilityLabel={t('common.refresh')} onPress={() => void loadPage(null, false)} disabled={currentLoading} className="p-2">
+        <Pressable accessibilityRole="button" accessibilityLabel={t('bookmarks.refresh')} onPress={() => void loadPage(null, false)} disabled={currentLoading} className="p-2">
           <Feather name="refresh-cw" size={19} color={PRIMARY} />
         </Pressable>
       </View>
@@ -290,7 +290,7 @@ export default function Bookmarks() {
                   {error ? t('bookmarks.unavailable') : t('bookmarks.emptyTitle')}
                 </Text>
                 <Text className="mt-2 text-center text-sm text-neutral-500">
-                  {error ? t('common.networkRetryHint') : t('bookmarks.emptyDescription')}
+                  {error ? t('bookmarks.networkRetryHint') : t('bookmarks.emptyDescription')}
                 </Text>
               </>
             )}
