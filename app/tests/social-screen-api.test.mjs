@@ -331,14 +331,14 @@ test('wires public profile Replies and Media plus own-profile Likes to real chan
   expect(profileScreenSource).toContain('fetchUserRepliesPage(');
   expect(profileScreenSource).toContain("'/contents/' + encodeURIComponent(contentId)");
   expect(profileScreenSource).toContain('profileReply: {');
-  expect(profileScreenSource).toContain(t('profile.replyingTo').replace('{author}', item.authorHandle || 'author'));
-  expect(profileScreenSource).toContain(t('profile.loadMoreReplies'));
+  expect(profileScreenSource).toContain("t('profile.replyingTo')");
+  expect(profileScreenSource).toContain("t('profile.loadMoreReplies')");
   expect(profileScreenSource).toContain('fetchUserProfileContentPage(');
-  expect(profileScreenSource).toContain(t('profile.loadMoreMedia'));
+  expect(profileScreenSource).toContain("t('profile.loadMoreMedia')");
   expect(profileScreenSource).toContain('mapped.media_items?.length');
   expect(profileScreenSource).toContain('fetchUserLikedContentsPage(');
   expect(profileScreenSource).toContain("'/contents/' + encodeURIComponent(likedItem.contentId)");
-  expect(profileScreenSource).toContain(t('profile.loadMoreLikes'));
+  expect(profileScreenSource).toContain("t('profile.loadMoreLikes')");
 });
 
 test('loads follower and following lists with encoded profile IDs', async () => {
