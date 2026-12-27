@@ -1,6 +1,6 @@
 # LuckRead App Settings Domain Ownership Contract v1.0
 
-**Status:** CONTRACT PROPOSAL — pending review and CI; not a runtime implementation or release acceptance.
+**Status:** OWNERSHIP BASELINE + SOURCE AUDIT RECORDED — runtime implementation/release acceptance remains separate and incomplete.
 **Scope:** Shared settings ownership for React Native App, W01 Web and H5.
 **Parent contracts:**
 - `docs/72-USER-CENTER-PROFILE-SETTINGS-AND-ACCOUNT-LIFECYCLE-CONTRACT-v1.0.md`
@@ -131,3 +131,22 @@ This document supplements, and does not override:
 - Global i18n and content-translation contracts.
 
 If this matrix conflicts with a more specific, already-admitted domain API contract, the specific domain contract controls; update this matrix with evidence rather than silently changing runtime behavior.
+
+
+## 11. Source audit addendum — 2026-12-27
+
+The source-level owner/API/deployment audit is recorded in:
+`docs/reviews/2026-12-27-app-settings-domain-owner-runtime-audit.md`.
+
+Key verified distinctions:
+- W01 public notification preference API authenticates and authorizes the request, records W06 audit intent, then delegates to W05.
+- W05 owns notification-category preferences and block/mute social state in the D1-02 logical domain; the staged runtime composes Neon PostgreSQL stores.
+- W09 is the primary owner of the D1-03 `NotificationPushEndpoint` entity. W05/T14 has only the explicitly scoped self-service registration/deletion and notification-delivery delegation through the separate Governance Hyperdrive.
+- Native OS push permission is device/OS state; it is not the account notification preference or the server endpoint record.
+- Theme, video-feed autoplay and image-cache clearing are device-local App behavior.
+- W02 `user.locale` is UI display language only. Native App language setting/localization remains incomplete.
+- Content-language, preferred reading language and automatic-translation preferences remain unadmitted. Automatic translation remains OFF.
+
+The W05 README records that its live deployment has not completed the controlled Neon cutover and that production push delivery remains disabled. Source presence and schema rehearsal do not satisfy production acceptance.
+
+This addendum is source-level evidence only; it does not supersede domain API contracts or assert CI, deployment, live-account, or physical-device acceptance.
