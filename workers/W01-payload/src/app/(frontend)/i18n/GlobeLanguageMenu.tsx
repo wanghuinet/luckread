@@ -75,6 +75,15 @@ export default function GlobeLanguageMenu({ initialLocale = 'en' }: { initialLoc
                 setSaveError('')
                 void (async () => {
                   try {
+                    // Preview/local origins are not trusted W02 browser origins. Keep
+                    // their locale choice in the existing first-party cookie; only
+                    // canonical production W01 hosts synchronize signed-in accounts.
+                    const canSyncAccount = ['luckread.com', 'www.luckread.com', 'mp.luckread.com'].includes(window.location.hostname)
+                    if (!canSyncAccount) {
+                      document.cookie = 'luckread-ui-locale=' + language.value + '; Path=/; Max-Age=31536000; SameSite=Lax' + (window.location.protocol === 'https:' ? '; Secure' : '')
+                      window.location.reload()
+                      return
+                    }
                     // W02 owns the signed-in display-language preference. Anonymous
                     // visitors retain the existing first-party locale cookie only.
                     const currentResult = await fetchJson('https://sso.luckread.com/v1/users/me', {
