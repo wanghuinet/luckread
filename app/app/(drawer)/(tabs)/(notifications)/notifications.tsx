@@ -18,6 +18,8 @@ import { getApiErrorMessage } from '~/lib/api-client';
 import { fetchNotificationById, fetchNotificationsPage, markAllNotificationsRead, markNotificationRead } from '~/lib/social-screen-api';
 import { resolvePublicProfileById, unwrapApiData } from '~/lib/content-adapter';
 import { useAuthStore } from '~/store/auth-store';
+import { useTranslation } from '~/lib/i18n/use-translation';
+import type { MessageKey } from '../../../../../packages/i18n/src';
 
 type NotificationType = 'FOLLOW' | 'LIKE' | 'COMMENT' | 'REPLY' | 'MENTION';
 type NotificationFilter = 'all' | 'mentions';
@@ -51,14 +53,14 @@ const PRIMARY = '#1d9bf0';
 const EMPTY_NOTIFICATIONS: SocialNotification[] = [];
 const EMPTY_PUBLIC_PROFILES: Record<string, PublicUser> = {};
 
-function messageFor(item: SocialNotification): string {
+function messageFor(item: SocialNotification, t: (key: MessageKey) => string): string {
   switch (item.type) {
-    case 'FOLLOW': return '开始关注你';
-    case 'LIKE': return '赞了你的内容';
-    case 'COMMENT': return '评论了你的内容';
-    case 'REPLY': return '回复了你的评论';
-    case 'MENTION': return '在内容中提到了你';
-    default: return '与你互动';
+    case 'FOLLOW': return t('notifications.follow');
+    case 'LIKE': return t('notifications.like');
+    case 'COMMENT': return t('notifications.comment');
+    case 'REPLY': return t('notifications.reply');
+    case 'MENTION': return t('notifications.mention');
+    default: return t('notifications.interacted');
   }
 }
 
@@ -82,6 +84,7 @@ function resolveContentId(item: SocialNotification): string | null {
 }
 
 export default function Notifications() {
+  const t = useTranslation();
   const tabBarScroll = useTabBarScroll();
   const { colorScheme } = useColorScheme();
   const isDark = colorScheme === 'dark';
@@ -210,7 +213,7 @@ export default function Notifications() {
 
       const page = result.response.ok ? unwrapApiData<NotificationPage>(result.data) : null;
       if (!page || !Array.isArray(page.items)) {
-        throw new Error(getApiErrorMessage(result.data, '无法加载通知，请重试。', result.response.status));
+        throw new Error(getApiErrorMessage(result.data, t('notifications.loadError'), result.response.status));
       }
 
       setDataViewerId(requestViewerId);
@@ -226,7 +229,7 @@ export default function Notifications() {
       void loadActorProfiles(page.items, controller.signal);
     } catch (cause) {
       if (requestId !== requestIdRef.current || controller.signal.aborted || viewerIdRef.current !== requestViewerId) return;
-      setError(cause instanceof Error ? cause.message : '无法加载通知，请重试。');
+      setError(cause instanceof Error ? cause.message : t('notifications.loadError'));
     } finally {
       if (requestId === requestIdRef.current && !controller.signal.aborted && viewerIdRef.current === requestViewerId) {
         setLoading(false);
@@ -276,7 +279,7 @@ export default function Notifications() {
     try {
       const result = await markNotificationRead(item.id, requestViewerId);
       if (!result.response.ok) {
-        throw new Error(getApiErrorMessage(result.data, '无法标记通知为已读。', result.response.status));
+        throw new Error(getApiErrorMessage(result.data, t('notifications.markReadError'), result.response.status));
       }
       if (viewerIdRef.current !== requestViewerId) return;
       const readAt = new Date().toISOString();
@@ -286,7 +289,7 @@ export default function Notifications() {
       setUnreadCount((count) => Math.max(0, count - 1));
     } catch (cause) {
       if (viewerIdRef.current !== requestViewerId) return;
-      setError(cause instanceof Error ? cause.message : '无法标记通知为已读。');
+      setError(cause instanceof Error ? cause.message : t('notifications.markReadError'));
     } finally {
       if (viewerIdRef.current === requestViewerId) {
         setBusyIds((current) => {
@@ -306,7 +309,7 @@ export default function Notifications() {
     try {
       const result = await markAllNotificationsRead(requestViewerId);
       if (!result.response.ok) {
-        throw new Error(getApiErrorMessage(result.data, '无法将通知全部标记为已读。', result.response.status));
+        throw new Error(getApiErrorMessage(result.data, t('notifications.markAllReadError'), result.response.status));
       }
       if (viewerIdRef.current !== requestViewerId) return;
       const readAt = new Date().toISOString();
@@ -314,7 +317,7 @@ export default function Notifications() {
       setUnreadCount(0);
     } catch (cause) {
       if (viewerIdRef.current !== requestViewerId) return;
-      setError(cause instanceof Error ? cause.message : '无法将通知全部标记为已读。');
+      setError(cause instanceof Error ? cause.message : t('notifications.markAllReadError'));
     } finally {
       if (viewerIdRef.current === requestViewerId) setReadAllBusy(false);
     }
@@ -355,12 +358,12 @@ export default function Notifications() {
       const result = await fetchNotificationById(notificationId, controller.signal, requestViewerId);
       if (!active || controller.signal.aborted || viewerIdRef.current !== requestViewerId) return;
       if (!result.response.ok) {
-        throw new Error(getApiErrorMessage(result.data, '无法打开这条通知，请重试。', result.response.status));
+        throw new Error(getApiErrorMessage(result.data, t('notifications.openError'), result.response.status));
       }
       const page = unwrapApiData<NotificationPage>(result.data);
       const item = page?.items?.find((candidate) => candidate.id === notificationId);
       if (!item) {
-        throw new Error('这条通知暂时无法打开，请从通知列表查看。');
+        throw new Error(t('notifications.openUnavailable'));
       }
 
       setDataViewerId(requestViewerId);
@@ -372,7 +375,7 @@ export default function Notifications() {
     })().catch((cause) => {
       if (active && !controller.signal.aborted && viewerIdRef.current === requestViewerId) {
         handledDeepLinkIdRef.current = null;
-        setError(cause instanceof Error ? cause.message : '无法打开这条通知，请重试。');
+        setError(cause instanceof Error ? cause.message : t('notifications.openError'));
       }
     });
 
@@ -396,7 +399,7 @@ export default function Notifications() {
     const profile = currentActorProfiles[item.actorUserId];
     const displayName = profile?.displayName?.trim() || (profile?.username ? '@' + profile.username : '') ||
       (typeof item.payload?.handle === 'string' ? '@' + item.payload.handle.replace(/^@/, '') : '') ||
-      'LuckRead 用户';
+      t('common.user');
     const initial = displayName.slice(0, 1).toUpperCase() || 'L';
     const icon = item.type === 'FOLLOW' ? 'user-plus'
       : item.type === 'LIKE' ? 'heart'
@@ -404,8 +407,8 @@ export default function Notifications() {
     return (
       <Pressable
         accessibilityRole="button"
-        accessibilityLabel={displayName + '，' + (item.readAt ? '已读' : '未读') + '，' + messageFor(item)}
-        accessibilityHint="打开相关动态或用户个人资料"
+        accessibilityLabel={displayName + '，' + (item.readAt ? t('notifications.read') : t('notifications.unread')) + '，' + messageFor(item, t)}
+        accessibilityHint={t('notifications.openHint')}
         onPress={() => openNotification(item)}
         className={'flex-row gap-3 border-b border-neutral-100 px-4 py-4 dark:border-neutral-800 ' + (item.readAt ? 'bg-white dark:bg-black' : 'bg-sky-50 dark:bg-sky-950/30')}
       >
@@ -425,7 +428,7 @@ export default function Notifications() {
           <View className="flex-row items-start gap-2">
             <Text className="flex-1 text-base leading-6 text-neutral-900 dark:text-neutral-100">
               <Text className="font-bold">{displayName}</Text>
-              {' ' + messageFor(item)}
+              {' ' + messageFor(item, t)}
             </Text>
             {!item.readAt ? <View className="mt-2 h-2 w-2 rounded-full bg-sky-500" /> : null}
           </View>
@@ -438,8 +441,8 @@ export default function Notifications() {
           {!item.readAt ? (
             <Pressable
               accessibilityRole="button"
-              accessibilityLabel="标记通知为已读"
-              accessibilityHint="仅将这条通知标记为已读"
+              accessibilityLabel={t('notifications.markRead')}
+              accessibilityHint={t('notifications.markReadHint')}
               accessibilityState={{ disabled: busyIds.has(item.id) }}
               className="mt-2 self-start rounded-full border border-neutral-300 px-3 py-1 dark:border-neutral-700"
               disabled={busyIds.has(item.id)}
@@ -449,30 +452,30 @@ export default function Notifications() {
               }}
             >
               <Text className="text-xs font-semibold text-neutral-700 dark:text-neutral-200">
-                {busyIds.has(item.id) ? '处理中…' : '标记已读'}
+                {busyIds.has(item.id) ? t('notifications.working') : t('notifications.markRead')}
               </Text>
             </Pressable>
           ) : null}
         </View>
       </Pressable>
     );
-  }, [busyIds, currentActorProfiles, markRead, openNotification]);
+  }, [busyIds, currentActorProfiles, markRead, openNotification, t]);
 
   const header = (
     <View className="bg-white dark:bg-black">
       <View className="flex-row items-center justify-between border-b border-neutral-100 px-4 py-3 dark:border-neutral-800">
-        <Text className="text-xl font-bold text-neutral-900 dark:text-white">通知</Text>
+        <Text className="text-xl font-bold text-neutral-900 dark:text-white">{t('notifications.title')}</Text>
         <Pressable
           accessibilityRole="button"
-          accessibilityLabel="全部标记已读"
-          accessibilityHint="将当前账号的所有未读通知标记为已读"
+          accessibilityLabel={t('notifications.markAllRead')}
+          accessibilityHint={t('notifications.markAllRead')}
           accessibilityState={{ disabled: currentUnreadCount === 0 || currentReadAllBusy }}
           disabled={currentUnreadCount === 0 || currentReadAllBusy}
           onPress={() => void markAllRead()}
           className="rounded-full px-3 py-2"
         >
           <Text className={'text-sm font-semibold ' + (currentUnreadCount === 0 ? 'text-neutral-400' : 'text-sky-600')}>
-            {currentReadAllBusy ? '处理中…' : currentUnreadCount > 0 ? '全部标记已读' : '全部已读'}
+            {currentReadAllBusy ? t('notifications.working') : currentUnreadCount > 0 ? t('notifications.markAllRead') : t('notifications.allRead')}
           </Text>
         </Pressable>
       </View>
@@ -486,7 +489,7 @@ export default function Notifications() {
             className="flex-1 items-center py-3"
           >
             <Text className={'font-semibold ' + (filter === tab ? 'text-neutral-900 dark:text-white' : 'text-neutral-500')}>
-              {tab === 'all' ? '全部' : '提及'}
+              {tab === 'all' ? t('notifications.all') : t('notifications.mentions')}
             </Text>
             {filter === tab ? <View className="mt-2 h-1 w-12 rounded-full bg-sky-500" /> : null}
           </Pressable>
@@ -496,7 +499,7 @@ export default function Notifications() {
         <View className="flex-row items-center justify-between px-4 py-3">
           <Text className="mr-3 flex-1 text-sm text-red-600">{currentError}</Text>
           <Pressable onPress={retryNotificationLoad}>
-            <Text className="font-semibold text-sky-600">重试</Text>
+            <Text className="font-semibold text-sky-600">{t('notifications.retry')}</Text>
           </Pressable>
         </View>
       ) : null}
@@ -508,10 +511,10 @@ export default function Notifications() {
       <View className="flex-1 items-center justify-center bg-white px-6 dark:bg-black">
         <StatusBar barStyle={isDark ? 'light-content' : 'dark-content'} />
         <Feather name="bell" size={34} color={PRIMARY} />
-        <Text className="mt-4 text-lg font-bold text-neutral-900 dark:text-white">登录后查看通知</Text>
-        <Text className="mt-2 text-center text-sm text-neutral-500">通知只展示账号真实收到的互动，不使用示例内容。</Text>
+        <Text className="mt-4 text-lg font-bold text-neutral-900 dark:text-white">{t('notifications.signInTitle')}</Text>
+        <Text className="mt-2 text-center text-sm text-neutral-500">{t('notifications.signInDescription')}</Text>
         <Pressable onPress={() => router.push('/login' as never)} className="mt-5 rounded-full bg-sky-500 px-6 py-3">
-          <Text className="font-bold text-white">登录</Text>
+          <Text className="font-bold text-white">{t('common.signIn')}</Text>
         </Pressable>
       </View>
     );
@@ -533,12 +536,12 @@ export default function Notifications() {
               <>
                 <Feather name="bell" size={34} color="#9ca3af" />
                 <Text className="mt-4 text-base font-semibold text-neutral-800 dark:text-neutral-100">
-                  {currentError ? '暂时无法显示通知' : filter === 'mentions' ? '暂无提及通知' : '暂无通知'}
+                  {currentError ? t('notifications.unavailable') : filter === 'mentions' ? t('notifications.noMentions') : t('notifications.empty')}
                 </Text>
                 <Text className="mt-2 text-center text-sm text-neutral-500">
-                  {currentError ? '请检查网络后重试。' : '当有人关注、点赞、评论或提及你时，会显示在这里。'}
+                  {currentError ? t('notifications.networkHint') : t('notifications.emptyHint')}
                 </Text>
-                {currentError ? <Pressable onPress={retryNotificationLoad} className="mt-4 rounded-full border border-neutral-300 px-4 py-2"><Text className="font-semibold text-neutral-800 dark:text-neutral-100">重试</Text></Pressable> : null}
+                {currentError ? <Pressable onPress={retryNotificationLoad} className="mt-4 rounded-full border border-neutral-300 px-4 py-2"><Text className="font-semibold text-neutral-800 dark:text-neutral-100">{t('notifications.retry')}</Text></Pressable> : null}
               </>
             )}
           </View>
@@ -547,7 +550,7 @@ export default function Notifications() {
           <ActivityIndicator className="py-5" color={PRIMARY} />
         ) : currentHasMore ? (
           <Pressable onPress={() => void loadPage(currentCursor, true)} className="items-center py-5">
-            <Text className="font-semibold text-sky-600">加载更多</Text>
+            <Text className="font-semibold text-sky-600">{t('common.loadMore')}</Text>
           </Pressable>
         ) : <View className="h-6" />}
         refreshControl={<RefreshControl refreshing={currentRefreshing} onRefresh={() => {

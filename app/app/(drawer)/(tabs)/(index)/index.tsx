@@ -26,6 +26,7 @@ import { selectVisibleFeedHydrationRecords } from '~/lib/feed-hydration';
 import { useAuthStore } from '~/store/auth-store';
 import { readSessionToken } from '~/lib/secure-session';
 import { getXDesignColors, X_DESIGN_TOKENS } from '~/constants/x-design-tokens';
+import { useTranslation } from '~/lib/i18n/use-translation';
 
 type FeedKind = NativeFeedKind;
 
@@ -54,6 +55,7 @@ function HomeScreenSurface({ children, isDark }: { children: React.ReactNode; is
 }
 
 const Header = () => {
+  const t = useTranslation();
   const insets = useSafeAreaInsets();
   const navigation = useNavigation();
   const user = useAuthStore((state) => state.user);
@@ -71,7 +73,7 @@ const Header = () => {
       <View style={styles.headerRow}>
         <Pressable
           accessibilityRole="button"
-          accessibilityLabel="打开导航菜单"
+          accessibilityLabel={t('feed.openNavigation')}
           onPress={openDrawer}
           style={[styles.profileButton, { backgroundColor: isDark ? '#171717' : '#f2f4f7' }]}
           hitSlop={8}
@@ -92,6 +94,7 @@ const Header = () => {
 };
 
 function FeedTimeline({ kind, refreshSignal = '' }: { kind: FeedKind; refreshSignal?: string }) {
+  const t = useTranslation();
   const currentTabScrollY = useCurrentTabScrollY();
   useTabBarVisibilityOnAnimatedScroll(currentTabScrollY);
   const router = useRouter();
@@ -383,14 +386,14 @@ function FeedTimeline({ kind, refreshSignal = '' }: { kind: FeedKind; refreshSig
     if (feedQuery.isFetchNextPageError) {
       return (
         <Pressable style={styles.loadMore} onPress={loadMore}>
-          <Text style={styles.loadMoreText}>Retry loading posts</Text>
+          <Text style={styles.loadMoreText}>{t('common.retryLoadingPosts')}</Text>
         </Pressable>
       );
     }
     if (feedQuery.isRefetchError && items.length > 0) {
       return (
         <Pressable style={styles.loadMore} onPress={() => void refresh()}>
-          <Text style={styles.loadMoreText}>Refresh failed. Tap to retry.</Text>
+          <Text style={styles.loadMoreText}>{t('feed.refreshFailed')}</Text>
         </Pressable>
       );
     }
@@ -399,7 +402,7 @@ function FeedTimeline({ kind, refreshSignal = '' }: { kind: FeedKind; refreshSig
     }
     return (
       <Pressable style={styles.loadMore} onPress={loadMore}>
-        <Text style={styles.loadMoreText}>Load more</Text>
+        <Text style={styles.loadMoreText}>{t('feed.loadMore')}</Text>
       </Pressable>
     );
   }, [
@@ -413,15 +416,16 @@ function FeedTimeline({ kind, refreshSignal = '' }: { kind: FeedKind; refreshSig
     items.length,
     loadMore,
     refresh,
+    t,
   ]);
 
   if (authRequired) {
     return (
       <View style={[styles.stateContainer, { backgroundColor: isDark ? '#000000' : '#ffffff' }]}>
-        <Text style={[styles.stateTitle, { color: isDark ? '#f9fafb' : '#101828' }]}>Sign in to see your Following timeline</Text>
-        <Text style={[styles.stateDescription, { color: isDark ? '#9ca3af' : '#667085' }]}>Your followed creators’ posts will appear here after you sign in.</Text>
+        <Text style={[styles.stateTitle, { color: isDark ? '#f9fafb' : '#101828' }]}>{t('feed.signInFollowingTitle')}</Text>
+        <Text style={[styles.stateDescription, { color: isDark ? '#9ca3af' : '#667085' }]}>{t('feed.signInFollowingDescription')}</Text>
         <Pressable accessibilityRole="button" onPress={openLogin} style={styles.primaryButton}>
-          <Text style={styles.primaryButtonText}>Sign in</Text>
+          <Text style={styles.primaryButtonText}>{t('common.signIn')}</Text>
         </Pressable>
       </View>
     );
@@ -431,7 +435,7 @@ function FeedTimeline({ kind, refreshSignal = '' }: { kind: FeedKind; refreshSig
     return (
       <View style={[styles.stateContainer, { backgroundColor: isDark ? '#000000' : '#ffffff' }]}>
         <ActivityIndicator color={APP_PRIMARY_COLOR} size="large" />
-        <Text style={[styles.stateDescription, { color: isDark ? '#9ca3af' : '#667085' }]}>Loading LuckRead posts…</Text>
+        <Text style={[styles.stateDescription, { color: isDark ? '#9ca3af' : '#667085' }]}>{t('common.loadingPosts')}</Text>
       </View>
     );
   }
@@ -439,10 +443,10 @@ function FeedTimeline({ kind, refreshSignal = '' }: { kind: FeedKind; refreshSig
   if (errorMessage && items.length === 0) {
     return (
       <View style={[styles.stateContainer, { backgroundColor: isDark ? '#000000' : '#ffffff' }]}>
-        <Text style={[styles.stateTitle, { color: isDark ? '#f9fafb' : '#101828' }]}>Unable to load posts</Text>
+        <Text style={[styles.stateTitle, { color: isDark ? '#f9fafb' : '#101828' }]}>{t('common.unableLoadPosts')}</Text>
         <Text style={[styles.stateDescription, { color: isDark ? '#9ca3af' : '#667085' }]}>{errorMessage}</Text>
         <Pressable accessibilityRole="button" onPress={() => void refresh()} style={styles.primaryButton}>
-          <Text style={styles.primaryButtonText}>Retry</Text>
+          <Text style={styles.primaryButtonText}>{t('common.retry')}</Text>
         </Pressable>
       </View>
     );
@@ -451,9 +455,9 @@ function FeedTimeline({ kind, refreshSignal = '' }: { kind: FeedKind; refreshSig
   if (!feedQuery.isPending && !errorMessage && items.length === 0) {
     return (
       <View style={[styles.stateContainer, { backgroundColor: isDark ? '#000000' : '#ffffff' }]}>
-        <Text style={[styles.stateTitle, { color: isDark ? '#f9fafb' : '#101828' }]}>{kind === 'following' ? 'No posts from followed creators yet' : 'No public posts yet'}</Text>
+        <Text style={[styles.stateTitle, { color: isDark ? '#f9fafb' : '#101828' }]}>{kind === 'following' ? t('feed.noFollowingPosts') : t('feed.noPublicPosts')}</Text>
         <Text style={[styles.stateDescription, { color: isDark ? '#9ca3af' : '#667085' }]}>
-          {kind === 'following' ? 'Follow creators on LuckRead to build your timeline.' : 'Public LuckRead posts will appear here.'}
+          {kind === 'following' ? t('feed.followCreatorsPrompt') : t('feed.publicPostsPrompt')}
         </Text>
       </View>
     );
@@ -477,22 +481,24 @@ function FeedTimeline({ kind, refreshSignal = '' }: { kind: FeedKind; refreshSig
   );
 }
 export function ErrorBoundary({ error, retry }: ErrorBoundaryProps) {
+  const t = useTranslation();
   const { colorScheme } = useColorScheme();
   const isDark = colorScheme === 'dark';
   return (
     <View style={[styles.errorBoundaryContainer, { backgroundColor: isDark ? '#000000' : '#ffffff' }]}>
-      <Text style={[styles.stateTitle, { color: isDark ? '#f9fafb' : '#101828' }]}>首页暂时无法显示</Text>
+      <Text style={[styles.stateTitle, { color: isDark ? '#f9fafb' : '#101828' }]}>{t('feed.errorTitle')}</Text>
       <Text style={[styles.stateDescription, { color: isDark ? '#9ca3af' : '#667085' }]}>
-        {error.message || '页面发生异常，请重试。'}
+        {error.message || t('feed.errorDescription')}
       </Text>
       <Pressable accessibilityRole="button" onPress={retry} style={styles.primaryButton}>
-        <Text style={styles.primaryButtonText}>重新加载首页</Text>
+        <Text style={styles.primaryButtonText}>{t('feed.reloadHome')}</Text>
       </Pressable>
     </View>
   );
 }
 
 export default function HomeScreen() {
+  const t = useTranslation();
   const { colorScheme } = useColorScheme();
   const isDark = colorScheme === 'dark';
   const palette = getXDesignColors(colorScheme);
@@ -542,10 +548,10 @@ export default function HomeScreen() {
           shadowOpacity: 0,
         }}
       >
-        <Tabs.Tab name="For you">
+        <Tabs.Tab name="For you" label={t('feed.forYou')}>
           <FeedTimeline kind="for-you" refreshSignal={refreshSignal} />
         </Tabs.Tab>
-        <Tabs.Tab name="Following">
+        <Tabs.Tab name="Following" label={t('feed.following')}>
           <FeedTimeline kind="following" refreshSignal={refreshSignal} />
         </Tabs.Tab>
       </Tabs.Container>
@@ -560,7 +566,7 @@ export default function HomeScreen() {
       >
         <Pressable
           accessibilityRole="button"
-          accessibilityLabel="发布动态"
+          accessibilityLabel={t('feed.composePost')}
           onPress={() => router.push('/publish' as never)}
           style={styles.floatingComposeButton}
         >

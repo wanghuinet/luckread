@@ -16,11 +16,12 @@ import FilledMessages from '~/assets/svg/tabs/filled/messages.svg';
 import { getXDesignColors } from '~/constants/x-design-tokens';
 import { createExpoRouterTabBarNavigation } from '~/lib/expo-router-tab-bar-adapter';
 import { useTabBarScrollState } from './TabBarScroll';
+import { useTranslation } from '~/lib/i18n/use-translation';
 
 type SvgTabIcon = ComponentType<SvgProps>;
 type TabItem = {
   routeName: string;
-  accessibilityLabel: string;
+  labelKey: 'tabs.home' | 'tabs.search' | 'tabs.video' | 'tabs.notifications' | 'tabs.messages';
   outline?: SvgTabIcon;
   filled?: SvgTabIcon;
   video?: boolean;
@@ -29,14 +30,15 @@ type TabItem = {
 // Only expose routes that are implemented in LuckRead. Grok is not registered
 // as a tab until its native conversation experience is implemented.
 const TAB_ITEMS: TabItem[] = [
-  { routeName: '(index)', accessibilityLabel: '首页', outline: Home, filled: FilledHome },
-  { routeName: '(search)', accessibilityLabel: '搜索', outline: Search, filled: FilledSearch },
-  { routeName: '(video)', accessibilityLabel: '视频', video: true },
-  { routeName: '(notifications)', accessibilityLabel: '通知', outline: Notifications, filled: FilledNotifications },
-  { routeName: '(messages)', accessibilityLabel: '私信', outline: Messages, filled: FilledMessages },
+  { routeName: '(index)', labelKey: 'tabs.home', outline: Home, filled: FilledHome },
+  { routeName: '(search)', labelKey: 'tabs.search', outline: Search, filled: FilledSearch },
+  { routeName: '(video)', labelKey: 'tabs.video', video: true },
+  { routeName: '(notifications)', labelKey: 'tabs.notifications', outline: Notifications, filled: FilledNotifications },
+  { routeName: '(messages)', labelKey: 'tabs.messages', outline: Messages, filled: FilledMessages },
 ];
 
 export default function XBottomTabBar(props: any) {
+  const t = useTranslation();
   const { colorScheme } = useColorScheme();
   const palette = getXDesignColors(colorScheme);
   const insets = useSafeAreaInsets();
@@ -80,7 +82,7 @@ export default function XBottomTabBar(props: any) {
               key={tab.routeName}
               testID={'tab-' + tab.routeName.replace(/[()]/g, '')}
               accessibilityRole="tab"
-              accessibilityLabel={tab.accessibilityLabel}
+              accessibilityLabel={t(tab.labelKey)}
               accessibilityState={{ selected: isFocused }}
               onPress={() => {
                 const event = navigation.emit({

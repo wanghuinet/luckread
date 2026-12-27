@@ -57,11 +57,11 @@ test('writes only the explicit enabled or disabled device-local value', async ()
 });
 
 test('Settings exposes a device-local video-feed autoplay switch with save-failure feedback', () => {
-  expect(settings).toContain('视频信息流自动播放');
-  expect(settings).toContain('仅保存在当前设备');
+  expect(settings).toContain("title={t('settings.videoAutoplay')}");
+  expect(settings).toContain("description={t('settings.videoAutoplayDescription')}");
   expect(settings).toContain('readVideoFeedAutoplayEnabled(SecureStore)');
   expect(settings).toContain('writeVideoFeedAutoplayEnabled(SecureStore, enabled)');
-  expect(settings).toContain('保存失败。此设备的视频自动播放设置未更改，请重试。');
+  expect(settings).toContain("setVideoAutoPlayError(t('settings.videoAutoplaySaveError'))");
   expect(settings).toContain('disabled={!videoAutoPlayLoaded || videoAutoPlaySaving}');
 });
 

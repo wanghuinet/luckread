@@ -24,6 +24,7 @@ import { mapContentToFeedContent, readContentAuthor, readContentSocial, unwrapAp
 import { FeedItem, type FeedContent } from '~/components/FeedItem';
 import { readSessionToken } from '~/lib/secure-session';
 import { useAuthStore } from '~/store/auth-store';
+import { useTranslation } from '~/lib/i18n/use-translation';
 
 type DiscoveryTopic = {
   topicId: string;
@@ -61,6 +62,7 @@ const PRIMARY = '#1d9bf0';
 const SEARCH_PAGE_SIZE = 20;
 
 export default function Search() {
+  const t = useTranslation();
   const contentRequestIdRef = useRef(0);
   const contentAbortRef = useRef<AbortController | null>(null);
   const userRequestIdRef = useRef(0);
@@ -437,14 +439,14 @@ export default function Search() {
         scrollEventThrottle={tabBarScroll.scrollEventThrottle}
       >
         <View className="border-b border-neutral-100 px-4 py-4 dark:border-neutral-800">
-          <Text className="text-xl font-bold text-neutral-900 dark:text-white">搜索</Text>
-          <Text className="mt-1 text-sm text-neutral-500">按标题或链接标识搜索已发布的公开内容，也可以按用户名查找用户或浏览专题。</Text>
+          <Text className="text-xl font-bold text-neutral-900 dark:text-white">{t('search.title')}</Text>
+          <Text className="mt-1 text-sm text-neutral-500">{t('search.description')}</Text>
 
-          <Text className="mt-5 text-sm font-semibold text-neutral-800 dark:text-neutral-200">搜索公开内容</Text>
+          <Text className="mt-5 text-sm font-semibold text-neutral-800 dark:text-neutral-200">{t('search.publicContent')}</Text>
           <View className="mt-2 flex-row items-center rounded-full bg-neutral-100 px-4 dark:bg-neutral-900">
             <Feather name="search" size={18} color="#6b7280" />
             <TextInput
-              accessibilityLabel="搜索公开内容"
+              accessibilityLabel={t('search.publicContent')}
               autoCapitalize="none"
               autoCorrect={false}
               returnKeyType="search"
@@ -464,14 +466,14 @@ export default function Search() {
                   setContentError('');
                 }
               }}
-              placeholder="搜索动态或文章标题"
+              placeholder={t('search.contentPlaceholder')}
               placeholderTextColor="#9ca3af"
               className="ml-3 min-h-12 flex-1 text-base text-neutral-900 dark:text-white"
             />
             {contentInput.length > 0 ? (
               <Pressable
                 accessibilityRole="button"
-                accessibilityLabel="清空搜索输入"
+                accessibilityLabel={t('search.clearInput')}
                 onPress={() => {
                   contentRequestIdRef.current += 1;
                   contentAbortRef.current?.abort();
@@ -490,17 +492,17 @@ export default function Search() {
               </Pressable>
             ) : null}
             <Pressable accessibilityRole="button" disabled={contentBusy} onPress={() => void runContentSearch(false)} className="ml-2 rounded-full bg-sky-500 px-4 py-2">
-              {contentBusy ? <ActivityIndicator size="small" color="#fff" /> : <Text className="font-bold text-white">搜索</Text>}
+              {contentBusy ? <ActivityIndicator size="small" color="#fff" /> : <Text className="font-bold text-white">{t('common.search')}</Text>}
             </Pressable>
           </View>
           {!contentInput.trim() && !contentSearchSubmitted ? (
             <View className="mt-5">
               <View className="mb-5">
                 <View className="flex-row items-center justify-between">
-                  <Text className="text-sm font-semibold text-neutral-800 dark:text-neutral-200">最近搜索</Text>
+                  <Text className="text-sm font-semibold text-neutral-800 dark:text-neutral-200">{t('search.recent')}</Text>
                   {visibleRecentSearches.length > 0 ? (
-                    <Pressable accessibilityRole="button" accessibilityLabel="清空最近搜索" onPress={() => { void clearRecentSearches(); }}>
-                      <Text className="text-xs font-semibold text-sky-600">清空</Text>
+                    <Pressable accessibilityRole="button" accessibilityLabel={t('common.clear')} onPress={() => { void clearRecentSearches(); }}>
+                      <Text className="text-xs font-semibold text-sky-600">{t('common.clear')}</Text>
                     </Pressable>
                   ) : null}
                 </View>
@@ -518,30 +520,30 @@ export default function Search() {
                     ))}
                   </View>
                 ) : (
-                  <Text className="mt-2 text-xs text-neutral-500">{historyLoading ? '正在读取最近搜索…' : viewerId ? '最近搜索仅保存在当前账号的本机空间。' : '最近搜索仅保存在本机，不会上传。'}</Text>
+                  <Text className="mt-2 text-xs text-neutral-500">{historyLoading ? t('search.recentLoading') : viewerId ? t('search.recentAccountOnly') : t('search.recentDeviceOnly')}</Text>
                 )}
                 {historyError ? <Text accessibilityRole="alert" className="mt-2 text-xs text-red-600">{historyError}</Text> : null}
               </View>
 
               <View className="border-t border-neutral-100 pt-4 dark:border-neutral-800">
                 <View className="flex-row items-center justify-between">
-                  <Text className="text-sm font-semibold text-neutral-800 dark:text-neutral-200">近期热门搜索</Text>
-                  <Pressable accessibilityRole="button" accessibilityLabel="刷新热门搜索" onPress={() => { void loadTrendingSearches(); }} disabled={trendingLoading} className="p-1">
+                  <Text className="text-sm font-semibold text-neutral-800 dark:text-neutral-200">{t('search.trending')}</Text>
+                  <Pressable accessibilityRole="button" accessibilityLabel={t('search.refreshTrending')} onPress={() => { void loadTrendingSearches(); }} disabled={trendingLoading} className="p-1">
                     <Feather name="refresh-cw" size={16} color={PRIMARY} />
                   </Pressable>
                 </View>
-                <Text className="mt-1 text-xs text-neutral-500">W04 聚合趋势，仅供搜索发现参考。</Text>
+                <Text className="mt-1 text-xs text-neutral-500">{t('search.trendingDescription')}</Text>
                 {trendingLoading ? <ActivityIndicator className="py-4" color={PRIMARY} /> : null}
                 {!trendingLoading && trendingError ? (
                   <View className="mt-3 flex-row items-center justify-between">
                     <Text className="flex-1 text-xs text-red-600">{trendingError}</Text>
                     <Pressable accessibilityRole="button" onPress={() => { void loadTrendingSearches(); }}>
-                      <Text className="ml-3 text-xs font-semibold text-sky-600">重试</Text>
+                      <Text className="ml-3 text-xs font-semibold text-sky-600">{t('common.retry')}</Text>
                     </Pressable>
                   </View>
                 ) : null}
                 {!trendingLoading && !trendingError && trendingSearches.length === 0 ? (
-                  <Text className="py-4 text-xs text-neutral-500">暂时没有达到展示条件的热门搜索。</Text>
+                  <Text className="py-4 text-xs text-neutral-500">{t('search.noTrending')}</Text>
                 ) : null}
                 {trendingSearches.map((item, index) => (
                   <Pressable
@@ -562,7 +564,7 @@ export default function Search() {
           {contentError ? <Text accessibilityRole="alert" className="mt-3 text-sm text-red-600">{contentError}</Text> : null}
           {contentBusy ? <ActivityIndicator className="py-5" color={PRIMARY} /> : null}
           {contentSearchSubmitted && !contentBusy && !contentError && contentResults.length === 0 ? (
-            <Text className="py-5 text-sm text-neutral-500">没有找到匹配的公开内容。</Text>
+            <Text className="py-5 text-sm text-neutral-500">{t('search.noResults')}</Text>
           ) : null}
           {contentResults.map((item) => (
             <FeedItem
@@ -576,17 +578,17 @@ export default function Search() {
           ))}
           {contentHasMore && !contentBusy && contentResults.length > 0 ? (
             <Pressable accessibilityRole="button" disabled={contentLoadingMore} onPress={() => void runContentSearch(true)} className="items-center py-4">
-              {contentLoadingMore ? <ActivityIndicator color={PRIMARY} /> : <Text className="font-semibold text-sky-600">加载更多搜索结果</Text>}
+              {contentLoadingMore ? <ActivityIndicator color={PRIMARY} /> : <Text className="font-semibold text-sky-600">{t('search.loadMore')}</Text>}
             </Pressable>
           ) : null}
 
           <View className="mt-5 border-t border-neutral-100 pt-5 dark:border-neutral-800">
-            <Text className="text-sm font-semibold text-neutral-800 dark:text-neutral-200">按用户名查找</Text>
+            <Text className="text-sm font-semibold text-neutral-800 dark:text-neutral-200">{t('search.findUsername')}</Text>
           </View>
           <View className="mt-4 flex-row items-center rounded-full bg-neutral-100 px-4 dark:bg-neutral-900">
             <Feather name="search" size={18} color="#6b7280" />
             <TextInput
-              accessibilityLabel="按用户名查找"
+              accessibilityLabel={t('search.findUsername')}
               autoCapitalize="none"
               autoCorrect={false}
               autoComplete="off"
@@ -594,12 +596,12 @@ export default function Search() {
               onSubmitEditing={() => void findUser()}
               value={usernameInput}
               onChangeText={setUsernameInput}
-              placeholder="输入完整用户名，例如 wanghui"
+              placeholder={t('search.usernamePlaceholder')}
               placeholderTextColor="#9ca3af"
               className="ml-3 min-h-12 flex-1 text-base text-neutral-900 dark:text-white"
             />
             <Pressable accessibilityRole="button" disabled={userBusy} onPress={() => void findUser()} className="ml-2 rounded-full bg-sky-500 px-4 py-2">
-              {userBusy ? <ActivityIndicator size="small" color="#fff" /> : <Text className="font-bold text-white">查找</Text>}
+              {userBusy ? <ActivityIndicator size="small" color="#fff" /> : <Text className="font-bold text-white">{t('common.find')}</Text>}
             </Pressable>
           </View>
           {userError ? <Text accessibilityRole="alert" className="mt-3 text-sm text-red-600">{userError}</Text> : null}
@@ -624,12 +626,12 @@ export default function Search() {
 
         <View className="px-4 pt-5">
           <View className="mb-3 flex-row items-center justify-between">
-            <Text className="text-lg font-bold text-neutral-900 dark:text-white">专题发现</Text>
+            <Text className="text-lg font-bold text-neutral-900 dark:text-white">{t('search.topics')}</Text>
             <Pressable accessibilityRole="button" onPress={() => void loadTopics()} disabled={topicsLoading} className="p-1">
               <Feather name="refresh-cw" size={18} color={PRIMARY} />
             </Pressable>
           </View>
-          <Text className="mb-4 text-sm text-neutral-500">来自近期更新的公开内容，按现有专题发现接口展示。</Text>
+          <Text className="mb-4 text-sm text-neutral-500">{t('search.topicsDescription')}</Text>
           {topicsLoading ? <ActivityIndicator className="py-8" color={PRIMARY} /> : null}
           {!topicsLoading && topicsError ? (
             <View className="items-start rounded-2xl bg-neutral-50 p-4 dark:bg-neutral-900">
@@ -642,7 +644,7 @@ export default function Search() {
           {!topicsLoading && !topicsError && topics.length === 0 ? (
             <View className="items-center py-10">
               <Feather name="hash" size={28} color="#9ca3af" />
-              <Text className="mt-3 text-sm text-neutral-500">暂时没有近期公开专题。</Text>
+              <Text className="mt-3 text-sm text-neutral-500">{t('search.noTopics')}</Text>
             </View>
           ) : null}
           {topics.map((topic) => (
@@ -657,7 +659,7 @@ export default function Search() {
               </View>
               <View className="ml-3 flex-1">
                 <Text className="font-bold text-neutral-900 dark:text-white">{topic.displayName || topic.name}</Text>
-                <Text className="mt-1 text-sm text-neutral-500">{topic.contentCount} 条近期公开内容</Text>
+                <Text className="mt-1 text-sm text-neutral-500">{t('search.topicRecentCount').replace('{count}', String(topic.contentCount))}</Text>
               </View>
               <Feather name="chevron-right" size={20} color="#9ca3af" />
             </Pressable>
@@ -665,7 +667,7 @@ export default function Search() {
         </View>
         {authStatus === 'anonymous' ? (
           <Pressable onPress={() => router.push('/login' as never)} className="mx-4 mt-6 rounded-full bg-sky-500 px-5 py-3">
-            <Text className="text-center font-bold text-white">登录以使用更多功能</Text>
+            <Text className="text-center font-bold text-white">{t('search.moreFeaturesLogin')}</Text>
           </Pressable>
         ) : null}
       </ScrollView>

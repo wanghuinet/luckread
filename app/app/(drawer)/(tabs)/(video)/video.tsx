@@ -44,6 +44,7 @@ import { fetchVideoFeedPage } from '~/lib/video-feed-api';
 import { getApiErrorMessage } from '~/lib/api-client';
 import { readVideoFeedAutoplayEnabled } from '~/lib/video-feed-autoplay-preference';
 import { useAuthStore } from '~/store/auth-store';
+import { useTranslation } from '~/lib/i18n/use-translation';
 import type { FeedContent } from '~/components/FeedItem';
 
 const PAGE_SIZE = 12;
@@ -113,6 +114,7 @@ function VideoPlayerSurface({
   autoPlayEnabled: boolean;
   onRetry: () => void;
 }) {
+  const t = useTranslation();
   const player = useVideoPlayer(source, (instance) => {
     instance.loop = true;
   });
@@ -158,7 +160,7 @@ function VideoPlayerSurface({
     <>
       <TouchableOpacity
         accessibilityRole="button"
-        accessibilityLabel={isPlaying ? 'Pause video' : 'Play video'}
+        accessibilityLabel={isPlaying ? t('video.pause') : t('video.play')}
         activeOpacity={1}
         onPress={togglePlayPause}
         style={StyleSheet.absoluteFill}
@@ -186,9 +188,9 @@ function VideoPlayerSurface({
       {status === 'error' ? (
         <View style={styles.playbackError} pointerEvents="box-none">
           <Feather name="alert-triangle" size={30} color="#ffffff" />
-          <Text style={styles.unavailableMessage}>{error?.message || 'Unable to play this video.'}</Text>
+          <Text style={styles.unavailableMessage}>{error?.message || t('video.playbackFailed')}</Text>
           <Pressable accessibilityRole="button" onPress={onRetry} style={styles.retryButton}>
-            <Text style={styles.retryButtonText}>Retry feed</Text>
+            <Text style={styles.retryButtonText}>{t('video.retryFeed')}</Text>
           </Pressable>
         </View>
       ) : null}
@@ -219,6 +221,7 @@ function VideoItem({
   pageWidth: number;
   pageHeight: number;
 }) {
+  const t = useTranslation();
   const router = useRouter();
   const insets = useSafeAreaInsets();
   const currentUserId = useAuthStore((state) => state.user?.id);
@@ -247,15 +250,15 @@ function VideoItem({
       ) : item.mediaLoading ? (
         <View style={styles.unavailableVideo}>
           <ActivityIndicator size="large" color="#ffffff" />
-          <Text style={styles.unavailableMessage}>Loading video…</Text>
+          <Text style={styles.unavailableMessage}>{t('video.loading')}</Text>
         </View>
       ) : (
         <View style={styles.unavailableVideo}>
           <Feather name="video-off" size={42} color="#ffffff" />
-          <Text style={styles.unavailableTitle}>Video unavailable</Text>
-          <Text style={styles.unavailableMessage}>{item.mediaError || 'This post has no playable media.'}</Text>
+          <Text style={styles.unavailableTitle}>{t('video.unavailable')}</Text>
+          <Text style={styles.unavailableMessage}>{item.mediaError || t('video.noPlayableMedia')}</Text>
           <Pressable accessibilityRole="button" onPress={onRetry} style={styles.retryButton}>
-            <Text style={styles.retryButtonText}>Retry</Text>
+            <Text style={styles.retryButtonText}>{t('common.retry')}</Text>
           </Pressable>
         </View>
       )}
@@ -268,16 +271,16 @@ function VideoItem({
         <View style={styles.topBar}>
           <TouchableOpacity
             accessibilityRole="button"
-            accessibilityLabel="Back"
+            accessibilityLabel={t('common.back')}
             onPress={() => router.back()}
             style={styles.iconButton}
           >
             <Feather name="arrow-left" size={23} color="#ffffff" />
           </TouchableOpacity>
-          <Text style={styles.headerTitle}>Videos</Text>
+          <Text style={styles.headerTitle}>{t('video.title')}</Text>
           <TouchableOpacity
             accessibilityRole="button"
-            accessibilityLabel={muted ? 'Unmute video' : 'Mute video'}
+            accessibilityLabel={muted ? t('video.unmute') : t('video.mute')}
             onPress={onToggleMute}
             style={styles.iconButton}
           >
@@ -300,7 +303,7 @@ function VideoItem({
               )}
             </TouchableOpacity>
             <TouchableOpacity accessibilityRole="button" onPress={openAuthor} style={styles.authorText}>
-              <Text numberOfLines={1} style={styles.authorName}>{item.authorName || 'LuckRead 用户'}</Text>
+              <Text numberOfLines={1} style={styles.authorName}>{item.authorName || t('common.user')}</Text>
               <Text numberOfLines={1} style={styles.authorHandle}>
                 @{item.authorHandle || 'unknown'}
               </Text>
@@ -317,7 +320,7 @@ function VideoItem({
           <View style={styles.engagementRow}>
             <TouchableOpacity
               accessibilityRole="button"
-              accessibilityLabel="Open comments"
+              accessibilityLabel={t('video.openComments')}
               onPress={onOpenPost}
               style={styles.engagementButton}
             >
@@ -350,6 +353,7 @@ function VideoItem({
 }
 
 export default function VideoFeed() {
+  const t = useTranslation();
   const { width: screenWidth, height: screenHeight } = useWindowDimensions();
   const { colorScheme } = useColorScheme();
   const isDark = colorScheme === 'dark';
@@ -596,7 +600,7 @@ export default function VideoFeed() {
     return (
       <View style={[styles.stateContainer, { backgroundColor: isDark ? '#000000' : '#ffffff' }]}>
         <ActivityIndicator color={PRIMARY} size="large" />
-        <Text style={[styles.stateDescription, { color: isDark ? '#9ca3af' : '#667085' }]}>Loading LuckRead videos…</Text>
+        <Text style={[styles.stateDescription, { color: isDark ? '#9ca3af' : '#667085' }]}>{t('video.loadingFeed')}</Text>
       </View>
     );
   }
@@ -605,10 +609,10 @@ export default function VideoFeed() {
     return (
       <View style={[styles.stateContainer, { backgroundColor: isDark ? '#000000' : '#ffffff' }]}>
         <Feather name="wifi-off" size={36} color={isDark ? '#9ca3af' : '#667085'} />
-        <Text style={[styles.stateTitle, { color: isDark ? '#f9fafb' : '#101828' }]}>Unable to load videos</Text>
+        <Text style={[styles.stateTitle, { color: isDark ? '#f9fafb' : '#101828' }]}>{t('video.loadFailed')}</Text>
         <Text style={[styles.stateDescription, { color: isDark ? '#9ca3af' : '#667085' }]}>{errorMessage}</Text>
         <Pressable accessibilityRole="button" onPress={retry} style={styles.retryButtonLight}>
-          <Text style={styles.retryButtonText}>Retry</Text>
+          <Text style={styles.retryButtonText}>{t('common.retry')}</Text>
         </Pressable>
       </View>
     );
@@ -618,16 +622,16 @@ export default function VideoFeed() {
     return (
       <View style={[styles.stateContainer, { backgroundColor: isDark ? '#000000' : '#ffffff' }]}>
         <Feather name="video" size={36} color={isDark ? '#9ca3af' : '#667085'} />
-        <Text style={[styles.stateTitle, { color: isDark ? '#f9fafb' : '#101828' }]}>No videos yet</Text>
+        <Text style={[styles.stateTitle, { color: isDark ? '#f9fafb' : '#101828' }]}>{t('video.emptyTitle')}</Text>
         <Text style={[styles.stateDescription, { color: isDark ? '#9ca3af' : '#667085' }]}>
-          Videos published on LuckRead will appear here. Sample videos are not shown.
+          {t('video.emptyDescription')}
         </Text>
         <Pressable
           accessibilityRole="button"
           onPress={() => router.push('/publish' as never)}
           style={styles.retryButtonLight}
         >
-          <Text style={styles.retryButtonText}>Publish a video</Text>
+          <Text style={styles.retryButtonText}>{t('video.publish')}</Text>
         </Pressable>
       </View>
     );
@@ -639,7 +643,7 @@ export default function VideoFeed() {
         <View style={styles.inlineError}>
           <Text style={styles.inlineErrorText}>{errorMessage}</Text>
           <Pressable accessibilityRole="button" onPress={retry}>
-            <Text style={styles.inlineRetryText}>Retry</Text>
+            <Text style={styles.inlineRetryText}>{t('common.retry')}</Text>
           </Pressable>
         </View>
       ) : null}

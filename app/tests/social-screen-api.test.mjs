@@ -12,6 +12,7 @@ const rootLayoutSource = readFileSync(new URL('../app/_layout.tsx', import.meta.
 const notificationsScreenSource = readFileSync(new URL('../app/(drawer)/(tabs)/(notifications)/notifications.tsx', import.meta.url), 'utf8');
 const searchScreenSource = readFileSync(new URL('../app/(drawer)/(tabs)/(search)/search.tsx', import.meta.url), 'utf8');
 const videoScreenSource = readFileSync(new URL('../app/(drawer)/(tabs)/(video)/video.tsx', import.meta.url), 'utf8');
+const postInteractionsScreenSource = readFileSync(new URL('../app/(drawer)/(tabs)/(index,search,messages,grok,video,notifications)/post-interactions/[id].tsx', import.meta.url), 'utf8');
 const contentAdapterSource = readFileSync(new URL('../lib/content-adapter.ts', import.meta.url), 'utf8');
 const subscriptionsScreenSource = readFileSync(resolve(process.cwd(), 'app/(drawer)/subscriptions.tsx'), 'utf8');
 const homeFeedScreenSource = readFileSync(new URL('../app/(drawer)/(tabs)/(index)/index.tsx', import.meta.url), 'utf8');
@@ -139,6 +140,16 @@ test('search and video personalized reads are isolated across account switches',
   expect(profileScreenSource).toContain('readContentSocial(record.id, controller.signal, requestViewerId ?? undefined)');
   expect(bookmarkScreenSource).toContain('readContentSocial(item.id, undefined, requestViewerId)');
   expect(contentAdapterSource).toContain('{ method: \'GET\', signal, expectedAccountId }');
+});
+
+test('localizes post interactions labels and formats dates with the active UI locale', () => {
+  expect(postInteractionsScreenSource).toContain("import { useTranslation } from '~/lib/i18n/use-translation';");
+  expect(postInteractionsScreenSource).toContain("useLocaleStore((state) => state.locale)");
+  expect(postInteractionsScreenSource).toContain("t('postInteractions.title')");
+  expect(postInteractionsScreenSource).toContain("t('postInteractions.loadMoreLikes')");
+  expect(postInteractionsScreenSource).toContain("toLocaleDateString(locale)");
+  expect(postInteractionsScreenSource).not.toContain('Post interactions</Text>');
+  expect(postInteractionsScreenSource).not.toContain('No likes yet.</Text>');
 });
 
 test('loads bounded public trending search terms through W01 without viewer authentication', async () => {
@@ -311,23 +322,23 @@ test('post detail content and member entitlement are isolated by authenticated v
   expect(postDetailSource).toContain('setDataViewerId(requestViewerId);');
   expect(postDetailSource).toContain('if (!hasCurrentViewerData || loading)');
   expect(postDetailSource).toContain('controller.abort();');
-  expect(postDetailSource).toContain('}, [postId, retryKey, viewerId]);');
+  expect(postDetailSource).toContain('}, [postId, retryKey, t, viewerId]);');
 });
 
 test('wires public profile Replies and Media plus own-profile Likes to real channel endpoints', () => {
-  expect(profileScreenSource).toContain("const profileTabs = isOwnProfile\n    ? ['Posts', 'Replies', 'Media', 'Likes']\n    : ['Posts', 'Replies', 'Media'];");
-  expect(profileScreenSource).toContain("title: showingReplies ? 'Replies' : showingMedia ? 'Media' : showingLikes ? 'Likes' : 'Feed'");
+  expect(profileScreenSource).toContain("const profileTabs = isOwnProfile\n    ? [t('profile.posts'), t('profile.replies'), t('profile.media'), t('profile.likes')]\n    : [t('profile.posts'), t('profile.replies'), t('profile.media')];");
+  expect(profileScreenSource).toContain("title: showingReplies ? t('profile.replies') : showingMedia ? t('profile.media') : showingLikes ? t('profile.likes') : t('profile.feed')");
   expect(profileScreenSource).toContain('fetchUserRepliesPage(');
   expect(profileScreenSource).toContain("'/contents/' + encodeURIComponent(contentId)");
   expect(profileScreenSource).toContain('profileReply: {');
-  expect(profileScreenSource).toContain('Replying to @');
-  expect(profileScreenSource).toContain('Load more replies');
+  expect(profileScreenSource).toContain("t('profile.replyingTo')");
+  expect(profileScreenSource).toContain("t('profile.loadMoreReplies')");
   expect(profileScreenSource).toContain('fetchUserProfileContentPage(');
-  expect(profileScreenSource).toContain('Load more media');
+  expect(profileScreenSource).toContain("t('profile.loadMoreMedia')");
   expect(profileScreenSource).toContain('mapped.media_items?.length');
   expect(profileScreenSource).toContain('fetchUserLikedContentsPage(');
   expect(profileScreenSource).toContain("'/contents/' + encodeURIComponent(likedItem.contentId)");
-  expect(profileScreenSource).toContain('Load more liked posts');
+  expect(profileScreenSource).toContain("t('profile.loadMoreLikes')");
 });
 
 test('loads follower and following lists with encoded profile IDs', async () => {
