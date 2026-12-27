@@ -94,6 +94,29 @@ const validateProviderOutput = (value: unknown): { title: string; body: string }
   return { title, body }
 }
 
+const readVerifiedCachedArtifact = async (
+  dependencies: ContentTranslationServiceDependencies,
+  cached: ContentTranslationMetadata,
+  identity: TranslationIdentity,
+  contentVersion: number,
+): Promise<ContentTranslationServiceResult> => {
+  if (cached.contentVersion !== contentVersion ||
+      createTranslationIdentityKey(cached.identity) !== createTranslationIdentityKey(identity)) {
+    throw new Error('W03_TRANSLATION_CACHED_ARTIFACT_INVALID')
+  }
+  const object = await dependencies.storage.readArtifact(cached.artifactObjectKey, cached.artifactSha256)
+  if (object.bytes.byteLength !== cached.artifactSizeBytes) {
+    throw new Error('W03_TRANSLATION_CACHE_SIZE_MISMATCH')
+  }
+  const artifact = parseStoredArtifact(object.bytes)
+  if (!artifact || typeof artifact !== 'object' ||
+      (artifact as Record<string, unknown>).contentVersion !== contentVersion ||
+      !isTranslationArtifactForIdentity(artifact, identity)) {
+    throw new Error('W03_TRANSLATION_CACHED_ARTIFACT_INVALID')
+  }
+  return { artifact, metadata: cached, cacheHit: true }
+}
+
 export function createContentTranslationService(
   dependencies: ContentTranslationServiceDependencies,
 ) {
@@ -124,6 +147,23 @@ export function createContentTranslationService(
 
       const body = await dependencies.storage.readCanonicalSourceBody(source.bodyRef)
       const sourceHash = await sha256Hex(sourceFingerprintText(source.title, body))
+      const cacheCandidate = await dependencies.metadata.findCandidate({
+        contentId: source.id,
+        contentRevision: source.revision,
+        sourceContentHash: sourceHash,
+        targetLanguage: target.languageTag,
+        providerId: dependencies.provider.id,
+        providerModel: dependencies.provider.model,
+      })
+      if (cacheCandidate) {
+        const cachedResult = await dependencies.withIdentityLock(cacheCandidate.identity, async () => {
+          const currentCandidate = await dependencies.metadata.get(cacheCandidate.identity)
+          return currentCandidate
+            ? readVerifiedCachedArtifact(dependencies, currentCandidate, cacheCandidate.identity, source.version)
+            : null
+        })
+        if (cachedResult) return cachedResult
+      }
       const detection = await dependencies.provider.detectLanguage(source.title + '\n' + body)
       if (
         !detection || typeof detection.language !== 'string' ||
@@ -146,32 +186,7 @@ export function createContentTranslationService(
 
       return dependencies.withIdentityLock(identity, async () => {
         const cached = await dependencies.metadata.get(identity)
-        if (cached) {
-          if (cached.contentVersion !== source.version) {
-            throw new Error('W03_TRANSLATION_CACHE_VERSION_MISMATCH')
-          }
-          const object = await dependencies.storage.readArtifact(
-            cached.artifactObjectKey,
-            cached.artifactSha256,
-          )
-          if (object.bytes.byteLength !== cached.artifactSizeBytes) {
-            throw new Error('W03_TRANSLATION_CACHE_SIZE_MISMATCH')
-          }
-          const artifact = parseStoredArtifact(object.bytes)
-          if (
-            !artifact || typeof artifact !== 'object' ||
-            (artifact as Record<string, unknown>).contentVersion !== source.version
-          ) {
-            throw new Error('W03_TRANSLATION_CACHED_ARTIFACT_INVALID')
-          }
-          if (
-            createTranslationIdentityKey(cached.identity) !== createTranslationIdentityKey(identity) ||
-            !isTranslationArtifactForIdentity(artifact, identity)
-          ) {
-            throw new Error('W03_TRANSLATION_CACHED_ARTIFACT_INVALID')
-          }
-          return { artifact, metadata: cached, cacheHit: true }
-        }
+        if (cached) return readVerifiedCachedArtifact(dependencies, cached, identity, source.version)
 
         const translated = validateProviderOutput(await dependencies.provider.translate({
           title: source.title,

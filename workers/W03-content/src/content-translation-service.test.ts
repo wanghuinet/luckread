@@ -11,6 +11,7 @@ const body = 'Original body'
 const bytesByKey = new Map<string, Uint8Array>()
 let cached: ContentTranslationMetadata | null = null
 let translateCalls = 0
+let detectCalls = 0
 let sourceLoads = 0
 
 const setup = (options: { stale?: boolean; cache?: boolean; noSource?: boolean } = {}) => {
@@ -28,9 +29,17 @@ const setup = (options: { stale?: boolean; cache?: boolean; noSource?: boolean }
     createdAt: new Date(0).toISOString(), updatedAt: new Date(0).toISOString(),
   } : null
   translateCalls = 0
+  detectCalls = 0
   sourceLoads = 0
   bytesByKey.clear()
   const metadata: ContentTranslationMetadataStore = {
+    findCandidate: async (candidate) => cached &&
+      cached.identity.contentId === candidate.contentId &&
+      cached.identity.contentRevision === candidate.contentRevision &&
+      cached.identity.sourceContentHash === candidate.sourceContentHash &&
+      cached.identity.targetLanguage === candidate.targetLanguage &&
+      cached.identity.providerId === candidate.providerId &&
+      cached.identity.providerModel === candidate.providerModel ? cached : null,
     get: async (identity) => cached?.identity.sourceContentHash === identity.sourceContentHash ? cached : null,
     insertReady: async (record) => { cached = record; return record },
   }
@@ -57,7 +66,7 @@ const setup = (options: { stale?: boolean; cache?: boolean; noSource?: boolean }
     metadata,
     provider: {
       id: 'mock', model: 'v1',
-      detectLanguage: async () => ({ language: 'en', confidence: 0.99 }),
+      detectLanguage: async () => { detectCalls += 1; return { language: 'en', confidence: 0.99 } },
       translate: async () => { translateCalls += 1; return { title: 'Bonjour', body: 'Corps traduit' } },
     },
     withIdentityLock: async (_identity: TranslationIdentity, work) => work(),
@@ -90,6 +99,7 @@ describe('W03 translation orchestration', () => {
     expect(second.cacheHit).toBe(true)
     expect(second.artifact).toMatchObject({ title: 'Bonjour', body: 'Corps traduit', contentVersion: source.version })
     expect(translateCalls).toBe(1)
+    expect(detectCalls).toBe(1)
   })
 
   it('does not translate when automatic mode is off', async () => {

@@ -69,6 +69,43 @@ describe('W03 PostgreSQL translation metadata store', () => {
     ])
   })
 
+  it('finds a unique cache candidate without requiring language detection', async () => {
+    let queryText = ''
+    let queryValues: readonly unknown[] = []
+    const db: ContentTranslationMetadataPostgresDatabase = {
+      query: async (text, values = []) => {
+        queryText = text
+        queryValues = values
+        return { rows: [row] as never[] }
+      },
+    }
+    const store = createPostgresContentTranslationMetadataStore(db)
+    await expect(store.findCandidate({
+      contentId: identity.contentId, contentRevision: identity.contentRevision,
+      sourceContentHash: identity.sourceContentHash, targetLanguage: identity.targetLanguage,
+      providerId: identity.providerId, providerModel: identity.providerModel,
+    })).resolves.toMatchObject({ identity })
+    expect(queryText).toContain('source_content_hash = $3')
+    expect(queryText).toContain('target_language = $4')
+    expect(queryText).toContain('LIMIT 2')
+    expect(queryValues).toEqual([
+      identity.contentId, identity.contentRevision, identity.sourceContentHash,
+      identity.targetLanguage, identity.providerId, identity.providerModel,
+    ])
+  })
+
+  it('does not guess when multiple source-language candidates exist', async () => {
+    const db: ContentTranslationMetadataPostgresDatabase = {
+      query: async () => ({ rows: [row, { ...row, source_language: 'fr' }] as never[] }),
+    }
+    const store = createPostgresContentTranslationMetadataStore(db)
+    await expect(store.findCandidate({
+      contentId: identity.contentId, contentRevision: identity.contentRevision,
+      sourceContentHash: identity.sourceContentHash, targetLanguage: identity.targetLanguage,
+      providerId: identity.providerId, providerModel: identity.providerModel,
+    })).resolves.toBeNull()
+  })
+
   it('inserts immutable READY metadata only after the caller has written and verified R2', async () => {
     let queryText = ''
     let queryValues: unknown[] = []
