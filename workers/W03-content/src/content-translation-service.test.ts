@@ -82,6 +82,16 @@ describe('W03 translation orchestration', () => {
     expect(translateCalls).toBe(1)
   })
 
+  it('reuses a verified R2 artifact for an identical translation identity', async () => {
+    const { service } = setup()
+    const first = await service.translate(input)
+    const second = await service.translate(input)
+    expect(first.cacheHit).toBe(false)
+    expect(second.cacheHit).toBe(true)
+    expect(second.artifact).toMatchObject({ title: 'Bonjour', body: 'Corps traduit', contentVersion: source.version })
+    expect(translateCalls).toBe(1)
+  })
+
   it('does not translate when automatic mode is off', async () => {
     const { service } = setup()
     await expect(service.translate({ ...input, mode: 'AUTO', userInitiated: false }))
