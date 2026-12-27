@@ -1,4 +1,4 @@
-import manifest from './locales.json'
+import manifest from '../locales.json'
 
 export type LocaleId =
   | 'en' | 'zh' | 'tw' | 'es' | 'fr' | 'de' | 'pt' | 'ja' | 'ko' | 'ar' | 'hi' | 'id'
