@@ -327,18 +327,18 @@ test('post detail content and member entitlement are isolated by authenticated v
 
 test('wires public profile Replies and Media plus own-profile Likes to real channel endpoints', () => {
   expect(profileScreenSource).toContain("const profileTabs = isOwnProfile\n    ? [t('profile.posts'), t('profile.replies'), t('profile.media'), t('profile.likes')]\n    : [t('profile.posts'), t('profile.replies'), t('profile.media')];");
-  expect(profileScreenSource).toContain("title: showingReplies ? 'Replies' : showingMedia ? 'Media' : showingLikes ? 'Likes' : 'Feed'");
+  expect(profileScreenSource).toContain("title: showingReplies ? t('profile.replies') : showingMedia ? t('profile.media') : showingLikes ? t('profile.likes') : t('profile.feed')");
   expect(profileScreenSource).toContain('fetchUserRepliesPage(');
   expect(profileScreenSource).toContain("'/contents/' + encodeURIComponent(contentId)");
   expect(profileScreenSource).toContain('profileReply: {');
-  expect(profileScreenSource).toContain('Replying to @');
-  expect(profileScreenSource).toContain('Load more replies');
+  expect(profileScreenSource).toContain(t('profile.replyingTo').replace('{author}', item.authorHandle || 'author'));
+  expect(profileScreenSource).toContain(t('profile.loadMoreReplies'));
   expect(profileScreenSource).toContain('fetchUserProfileContentPage(');
-  expect(profileScreenSource).toContain('Load more media');
+  expect(profileScreenSource).toContain(t('profile.loadMoreMedia'));
   expect(profileScreenSource).toContain('mapped.media_items?.length');
   expect(profileScreenSource).toContain('fetchUserLikedContentsPage(');
   expect(profileScreenSource).toContain("'/contents/' + encodeURIComponent(likedItem.contentId)");
-  expect(profileScreenSource).toContain('Load more liked posts');
+  expect(profileScreenSource).toContain(t('profile.loadMoreLikes'));
 });
 
 test('loads follower and following lists with encoded profile IDs', async () => {
