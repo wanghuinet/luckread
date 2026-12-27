@@ -92,7 +92,7 @@ function CustomDrawerContent(props: any) {
         if (active) setProfileLoading(false);
       });
     return () => { active = false; controller.abort(); };
-  }, [authStatus, user?.id]);
+  }, [authStatus, t, user?.id]);
 
   const openMyProfile = useCallback(() => {
     if (authStatus !== 'authenticated' || !user?.id) {
@@ -105,7 +105,7 @@ function CustomDrawerContent(props: any) {
 
   const showUnavailable = useCallback((name: string) => {
     Alert.alert(name, t('drawer.unavailable'));
-  }, []);
+  }, [t]);
 
   const handleSignOut = useCallback(async () => {
     if (signOutBusy) return;
@@ -136,7 +136,7 @@ function CustomDrawerContent(props: any) {
     } finally {
       setAccountActionId(null);
     }
-  }, [accountActionId, switchAccount]);
+  }, [accountActionId, switchAccount, t]);
 
   const handleAddAccount = useCallback(() => {
     if (accounts.length >= MAX_STORED_ACCOUNTS) {
@@ -148,7 +148,7 @@ function CustomDrawerContent(props: any) {
     }
     accountSheetRef.current?.dismiss();
     router.push((authStatus === 'authenticated' ? '/login?addAccount=1' : '/login') as never);
-  }, [accounts.length, authStatus, router]);
+  }, [accounts.length, authStatus, router, t]);
 
   const handleRemoveAccount = useCallback((accountId: string) => {
     if (accountActionId) return;
@@ -195,7 +195,7 @@ function CustomDrawerContent(props: any) {
         },
       ],
     );
-  }, [accountActionId, accounts, authStatus, removeAccount, router, switchAccount, user?.id]);
+  }, [accountActionId, accounts, authStatus, removeAccount, router, switchAccount, t, user?.id]);
 
   const displayName = profile?.displayName?.trim() || user?.name?.trim() || t('drawer.profile');
   const username = profile?.username ? '@' + profile.username : user?.email || '';
