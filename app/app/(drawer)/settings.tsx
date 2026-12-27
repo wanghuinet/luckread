@@ -249,7 +249,7 @@ export default function SettingsScreen() {
                 setImageCacheError(
                   failedAreas.length === 2
                     ? t('settings.cacheClearPartialError')
-                    : `图片${failedAreas[0]}缓存未能确认清除。请重试。`,
+                    : t('settings.cacheClearAreaError').replace('{area}', failedAreas[0]),
                 );
               } catch {
                 setImageCacheError(t('settings.cacheClearError'));
