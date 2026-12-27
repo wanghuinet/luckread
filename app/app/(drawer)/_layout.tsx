@@ -131,7 +131,7 @@ function CustomDrawerContent(props: any) {
     } catch (cause) {
       Alert.alert(
         t('drawer.switchingFailed'),
-        cause instanceof Error ? cause.message : '账号切换暂时无法完成，请重试。',
+        cause instanceof Error ? cause.message : t('drawer.switchAccountFallback'),
       );
     } finally {
       setAccountActionId(null);
@@ -163,12 +163,12 @@ function CustomDrawerContent(props: any) {
     Alert.alert(
       t('drawer.removeAccount'),
       isActiveAccount && nextAccount
-        ? '移除后将切换到最近使用的其他账号。此操作只移除此设备保存的凭证，不会撤销其他账号。'
-        : '这只会删除此设备保存的账号凭证，不会影响其他已保存账号。',
+        ? t('drawer.removeActiveDescription')
+        : t('drawer.removeDescription'),
       [
         { text: t('drawer.cancel'), style: 'cancel' },
         {
-          text: '移除账号',
+          text: t('drawer.removeAccountAction'),
           style: 'destructive',
           onPress: () => {
             void (async () => {
@@ -184,8 +184,8 @@ function CustomDrawerContent(props: any) {
                 }
               } catch (cause) {
                 Alert.alert(
-                  '移除账号失败',
-                  cause instanceof Error ? cause.message : '移除账号暂时无法完成，请重试。',
+                  t('drawer.removeAccountFailed'),
+                  cause instanceof Error ? cause.message : t('drawer.removeAccountFallback'),
                 );
               } finally {
                 setAccountActionId(null);
@@ -238,7 +238,7 @@ function CustomDrawerContent(props: any) {
           <Text className="text-[25px] font-extrabold text-neutral-900 dark:text-white">{displayName}</Text>
           <Text numberOfLines={1} className="mt-1 text-base text-neutral-500">{username}</Text>
         </TouchableOpacity>
-        {profileLoading ? <Text className="mt-2 text-xs text-neutral-400">正在同步资料…</Text> : null}
+        {profileLoading ? <Text className="mt-2 text-xs text-neutral-400">{t('drawer.syncingProfile')}</Text> : null}
         {profileError ? <Text className="mt-2 text-xs text-amber-600">{profileError}</Text> : null}
         <TouchableOpacity
           accessibilityRole="button"
@@ -385,7 +385,7 @@ function CustomDrawerContent(props: any) {
                   >
                     <TouchableOpacity
                       accessibilityRole="button"
-                      accessibilityLabel={isActiveAccount ? '当前账号 ' + account.email : '切换到 ' + account.email}
+                      accessibilityLabel={isActiveAccount ? t('drawer.currentAccountA11y', { email: account.email }) : t('drawer.switchToAccountA11y', { email: account.email })}
                       accessibilityState={{ selected: isActiveAccount, disabled: Boolean(accountActionId) || isActiveAccount }}
                       disabled={Boolean(accountActionId) || isActiveAccount}
                       onPress={() => void handleSwitchAccount(account.id)}
@@ -408,11 +408,11 @@ function CustomDrawerContent(props: any) {
                         </Text>
                       </View>
                       {isBusy ? (
-                        <Text className="text-xs font-semibold text-sky-600">处理中…</Text>
+                        <Text className="text-xs font-semibold text-sky-600">{t('drawer.working')}</Text>
                       ) : isActiveAccount ? (
                         <View className="flex-row items-center gap-1">
                           <Feather name="check-circle" size={17} color="#1d9bf0" />
-                          <Text className="text-xs font-semibold text-sky-600"{t('drawer.current')}</Text>
+                          <Text className="text-xs font-semibold text-sky-600">{t('drawer.current')}</Text>
                         </View>
                       ) : (
                         <Feather name="chevron-right" size={18} color={isDark ? '#737373' : '#9ca3af'} />
@@ -420,7 +420,7 @@ function CustomDrawerContent(props: any) {
                     </TouchableOpacity>
                     <TouchableOpacity
                       accessibilityRole="button"
-                      accessibilityLabel={'从设备移除 ' + account.email}
+                      accessibilityLabel={t('drawer.removeFromDeviceA11y', { email: account.email })}
                       accessibilityState={{ disabled: Boolean(accountActionId) }}
                       disabled={Boolean(accountActionId)}
                       onPress={() => handleRemoveAccount(account.id)}
@@ -466,7 +466,7 @@ function CustomDrawerContent(props: any) {
             onPress={() => accountSheetRef.current?.dismiss()}
             className="mt-2 min-h-[44px] items-center justify-center rounded-full px-5 py-3"
           >
-            <Text className="font-semibold text-neutral-600 dark:text-neutral-300"{t('drawer.close')}</Text>
+            <Text className="font-semibold text-neutral-600 dark:text-neutral-300">{t('drawer.close')}</Text>
           </TouchableOpacity>
         </BottomSheetScrollView>
       </BottomSheetModal>
