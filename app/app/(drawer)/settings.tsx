@@ -19,7 +19,7 @@ import { clearImageCaches } from '~/lib/image-cache-management';
 import { useAuthStore } from '~/store/auth-store';
 import { LOCALE_MANIFEST } from '~/lib/i18n/locale';
 import { useLocaleStore } from '~/lib/i18n/locale-store';
-import { getMessage, type MessageKey } from '../../../packages/i18n/src';
+import { useTranslation } from '~/lib/i18n/use-translation';
 
 type SettingsRowProps = {
   icon: keyof typeof Feather.glyphMap;
@@ -165,7 +165,7 @@ export default function SettingsScreen() {
   const authStatus = useAuthStore((state) => state.status);
   const user = useAuthStore((state) => state.user);
   const locale = useLocaleStore((state) => state.locale);
-  const t = useCallback((key: MessageKey) => getMessage(locale, key), [locale]);
+  const t = useTranslation();
   const localeSaving = useLocaleStore((state) => state.saving);
   const localeError = useLocaleStore((state) => state.error);
   const changeLocale = useLocaleStore((state) => state.changeLocale);
@@ -210,7 +210,7 @@ export default function SettingsScreen() {
       await writeVideoFeedAutoplayEnabled(SecureStore, enabled);
       setVideoAutoPlayEnabled(enabled);
     } catch {
-      setVideoAutoPlayError('保存失败。此设备的视频自动播放设置未更改，请重试。');
+      setVideoAutoPlayError(t('settings.videoAutoplaySaveError'));
     } finally {
       setVideoAutoPlaySaving(false);
     }
@@ -220,12 +220,12 @@ export default function SettingsScreen() {
     if (imageCacheClearing || imageCacheClearInFlight.current) return;
 
     Alert.alert(
-      '清理图片缓存',
-      '将清除此设备中图片组件使用的内存和磁盘缓存。之后浏览图片时可能需要重新加载。不会删除原始媒体、发布草稿、待上传文件、视频缓存或账号数据。',
+      t('settings.clearImageCache'),
+      t('settings.clearImageCacheDescription'),
       [
-        { text: '取消', style: 'cancel' },
+        { text: t('common.cancel'), style: 'cancel' },
         {
-          text: '清理',
+          text: t('settings.clearImageCache'),
           style: 'destructive',
           onPress: () => {
             if (imageCacheClearInFlight.current) return;
@@ -239,20 +239,20 @@ export default function SettingsScreen() {
                   clearDiskCache: () => ExpoImage.clearDiskCache(),
                 });
                 if (result.complete) {
-                  Alert.alert('清理完成', '此设备的图片内存和磁盘缓存已清理。再次浏览图片时会重新加载。');
+                  Alert.alert(t('settings.cacheCleared'), t('settings.cacheClearedDescription'));
                   return;
                 }
 
                 const failedAreas: string[] = [];
-                if (!result.memoryCacheCleared) failedAreas.push('内存');
-                if (!result.diskCacheCleared) failedAreas.push('磁盘');
+                if (!result.memoryCacheCleared) failedAreas.push(t('settings.memory'));
+                if (!result.diskCacheCleared) failedAreas.push(t('settings.disk'));
                 setImageCacheError(
                   failedAreas.length === 2
-                    ? '图片内存和磁盘缓存清理未能确认完成。请重试。'
+                    ? t('settings.cacheClearPartialError')
                     : `图片${failedAreas[0]}缓存未能确认清除。请重试。`,
                 );
               } catch {
-                setImageCacheError('图片缓存清理失败。请检查应用状态后重试。');
+                setImageCacheError(t('settings.cacheClearError'));
               } finally {
                 imageCacheClearInFlight.current = false;
                 setImageCacheClearing(false);
@@ -276,10 +276,10 @@ export default function SettingsScreen() {
   }, [authStatus, changeLocale, user?.id]);
 
   const themeLabel = themePreference === 'light'
-    ? '浅色'
+    ? t('settings.themeLight')
     : themePreference === 'dark'
-      ? '深色'
-      : '跟随系统';
+      ? t('settings.themeDark')
+      : t('settings.themeSystem');
 
   return (
     <View className="flex-1 bg-neutral-50 dark:bg-black" style={{ paddingTop: insets.top }}>
@@ -294,8 +294,8 @@ export default function SettingsScreen() {
           <Feather name="arrow-left" size={22} color={isDark ? '#d1d5db' : '#536471'} />
         </Pressable>
         <View className="flex-1">
-          <Text className="text-lg font-bold text-neutral-900 dark:text-white">设置与隐私</Text>
-          <Text className="text-xs text-neutral-500 dark:text-neutral-400">管理 LuckRead 账户和使用偏好</Text>
+          <Text className="text-lg font-bold text-neutral-900 dark:text-white">{t('settings.title')}</Text>
+          <Text className="text-xs text-neutral-500 dark:text-neutral-400">{t('settings.subtitle')}</Text>
         </View>
       </View>
 
@@ -308,7 +308,7 @@ export default function SettingsScreen() {
             {authStatus === 'authenticated'
               ? (user?.email || t('settings.signedIn'))
               : authStatus === 'loading'
-                ? '正在读取账户状态…'
+                ? t('settings.loadingAccount')
                 : t('settings.loginAccount')}
           </Text>
           {authStatus !== 'authenticated' && authStatus !== 'loading' ? (
@@ -317,7 +317,7 @@ export default function SettingsScreen() {
               onPress={() => router.push(('/login?returnTo=' + encodeURIComponent('/settings')) as never)}
               className="mt-3 min-h-10 self-start justify-center rounded-full bg-sky-500 px-5"
             >
-              <Text className="font-bold text-white"{t('settings.loginOrRegister')}</Text>
+              <Text className="font-bold text-white">{t('settings.loginOrRegister')}</Text>
             </Pressable>
           ) : null}
         </View>
@@ -436,7 +436,7 @@ export default function SettingsScreen() {
         backgroundStyle={{ backgroundColor: isDark ? '#000000' : '#ffffff', borderRadius: 26 }}
       >
         <BottomSheetView className="flex-1 bg-white px-6 pt-2 dark:bg-black">
-          <Text className="mb-1 text-lg font-bold text-neutral-900 dark:text-neutral-100"{t('settings.interfaceLanguage')}</Text>
+          <Text className="mb-1 text-lg font-bold text-neutral-900 dark:text-neutral-100">{t('settings.interfaceLanguage')}</Text>
           <Text className="mb-3 text-xs text-neutral-500 dark:text-neutral-400">{t('settings.languageSheetDescription')}</Text>
           <ScrollView keyboardShouldPersistTaps="handled">
             {LOCALE_MANIFEST.locales.map((item) => (
@@ -456,7 +456,7 @@ export default function SettingsScreen() {
               </Pressable>
             ))}
           </ScrollView>
-          {localeSaving ? <Text className="py-2 text-center text-xs text-neutral-500"{t('settings.saving')}</Text> : null}
+          {localeSaving ? <Text className="py-2 text-center text-xs text-neutral-500">{t('settings.saving')}</Text> : null}
           {localeError ? <Text accessibilityRole="alert" className="py-2 text-sm text-rose-600">{localeError}</Text> : null}
         </BottomSheetView>
       </BottomSheetModal>
@@ -477,7 +477,7 @@ export default function SettingsScreen() {
           <ThemeModeOption label={t('settings.themeDark')} value="dark" selected={themePreference === 'dark'} onPress={selectTheme} disabled={themeSaving} />
           <ThemeModeOption label={t('settings.themeSystem')} value="system" selected={themePreference === 'system'} onPress={selectTheme} disabled={themeSaving} />
           {themeSaving ? (
-            <Text className="mt-2 text-center text-xs text-neutral-500"{t('settings.savingAppearance')}</Text>
+            <Text className="mt-2 text-center text-xs text-neutral-500">{t('settings.savingAppearance')}</Text>
           ) : null}
           {themeError ? (
             <Text accessibilityRole="alert" className="mt-2 text-sm text-rose-600">{themeError}</Text>
