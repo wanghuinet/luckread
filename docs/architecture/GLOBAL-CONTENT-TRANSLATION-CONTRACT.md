@@ -86,7 +86,11 @@ Changing UI display language must not silently rewrite content-language or trans
 
 ## 4. Translation service architecture
 
-Use an existing suitable LuckRead Worker/service after a repository and data-ownership audit. Do not assign translation authority to W02 identity, and do not turn W01 into an identity or translation-data authority. Do not create a new Worker, database, queue, or cache product until the existing topology and traffic characteristics demonstrate the need.
+**W03-content is the sole authoritative Worker for content translation**, under the canonical Worker Master responsibility `Content / Article / Media / Translation` and its D1-02 content authority. Translation policy/API execution, language detection, provider adapters, translation persistence, source-revision cache semantics, quotas, and translation observability belong inside W03 or its explicitly contracted internal modules. Do not create a new Worker, database, queue, or cache product until the existing topology and traffic characteristics demonstrate the need.
+
+W01 remains the public API / Gateway boundary and the Web/H5 presentation surface. It may expose or proxy a public route only under an explicit API contract, and render translation controls/results; it must not own translation policy, provider credentials, translation records, or translation cache authority. React Native, Web, and H5 share the client presenter/contract, but call the W03-owned translation capability through the approved public API boundary. `packages/i18n` owns shared UI locale identifiers and UI message resources; it is not the content-translation engine.
+
+W02 remains identity/account/authorization authority and does not own translation. W04 remains Feed / Recommendation / Search and may consume authorized content/translation metadata or projections only under its existing contracts; this does not assign content distribution or translation ownership to W04. User translation-preference persistence must reuse the already-approved account-settings owner and mapping; do not invent a new owner or make W01/W03/W02 a second account-preference authority.
 
 Required logical components:
 
@@ -201,6 +205,12 @@ The staged rollout is a risk-control mechanism, not a permanent reduction of the
 
 ## 10. Architecture boundaries
 
+- **W03-content is the sole content-translation authority**, as already defined by `docs/04-WORKER-MASTER-v1.0.md` (`Content / Article / Media / Translation`) and the W03 × D1-02 binding in `docs/03-WORKER-BINDING-MAPPING-v1.0.md`.
+- W01 is the public API/Gateway and Web/H5 presentation boundary only; it may expose the contracted API and render controls/results, but may not own translation execution, provider secrets, translation persistence, or cache authority.
+- `packages/i18n` owns shared UI locale/runtime/catalog resources. It is not the content-translation service.
+- W02 remains identity/account authority and does not own translation.
+- W04 remains Feed / Recommendation / Search; it may consume explicitly authorized projections but gains no content-distribution or translation authority from this contract.
+- User translation-preference persistence must reuse the existing approved account-settings ownership; this contract does not create a new account/profile authority.
 - UI localization remains governed by `GLOBAL-I18N-CONTRACT.md`.
 - Content-language preferences and translation preferences remain separate from display language.
 - W02 remains identity authority; no translation responsibilities are added to Better Auth.
