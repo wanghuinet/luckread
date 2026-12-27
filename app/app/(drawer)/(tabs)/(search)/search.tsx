@@ -492,7 +492,7 @@ export default function Search() {
               </Pressable>
             ) : null}
             <Pressable accessibilityRole="button" disabled={contentBusy} onPress={() => void runContentSearch(false)} className="ml-2 rounded-full bg-sky-500 px-4 py-2">
-              {contentBusy ? <ActivityIndicator size="small" color="#fff" /> : <Text className="font-bold text-white">{t('search.title')}</Text>}
+              {contentBusy ? <ActivityIndicator size="small" color="#fff" /> : <Text className="font-bold text-white">{t('common.search')}</Text>}
             </Pressable>
           </View>
           {!contentInput.trim() && !contentSearchSubmitted ? (
