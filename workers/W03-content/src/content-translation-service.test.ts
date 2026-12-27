@@ -1,0 +1,124 @@
+import { describe, expect, it } from 'vitest'
+import { createContentTranslationService } from './content-translation-service.js'
+import type { TranslationIdentity } from './content-translation.js'
+import type { ContentTranslationMetadata, ContentTranslationMetadataStore } from './content-translation-metadata-store-postgres.js'
+import type { TranslationR2Storage } from './translation-r2-storage.js'
+
+const source = {
+  id: 'post_123', revision: 3, version: 8, title: 'Hello', bodyRef: 'https://img.luckread.com/media/luckread-post-abcdefgh1234.txt',
+}
+const body = 'Original body'
+const bytesByKey = new Map<string, Uint8Array>()
+let cached: ContentTranslationMetadata | null = null
+let translateCalls = 0
+let detectCalls = 0
+let sourceLoads = 0
+
+const setup = (options: { stale?: boolean; cache?: boolean; noSource?: boolean } = {}) => {
+  cached = options.cache ? {
+    translationId: 'tr_1',
+    identity: {
+      contentId: source.id, contentRevision: source.revision, sourceContentHash: 'wrong',
+      sourceLanguage: 'en', targetLanguage: 'fr', providerId: 'mock', providerModel: 'v1',
+    },
+    contentVersion: source.version,
+    artifactObjectKey: 'content-translations/post_123/3/' + 'a'.repeat(64) + '/fr/v1.json',
+    artifactContentType: 'application/json; charset=utf-8',
+    artifactSizeBytes: 1,
+    artifactSha256: 'a'.repeat(64),
+    createdAt: new Date(0).toISOString(), updatedAt: new Date(0).toISOString(),
+  } : null
+  translateCalls = 0
+  detectCalls = 0
+  sourceLoads = 0
+  bytesByKey.clear()
+  const metadata: ContentTranslationMetadataStore = {
+    findCandidate: async (candidate) => cached &&
+      cached.identity.contentId === candidate.contentId &&
+      cached.identity.contentRevision === candidate.contentRevision &&
+      cached.identity.sourceContentHash === candidate.sourceContentHash &&
+      cached.identity.targetLanguage === candidate.targetLanguage &&
+      cached.identity.providerId === candidate.providerId &&
+      cached.identity.providerModel === candidate.providerModel ? cached : null,
+    get: async (identity) => cached?.identity.sourceContentHash === identity.sourceContentHash ? cached : null,
+    insertReady: async (record) => { cached = record; return record },
+  }
+  const storage: TranslationR2Storage = {
+    readCanonicalSourceBody: async () => body,
+    readArtifact: async (key) => {
+      const bytes = bytesByKey.get(key)
+      if (!bytes) throw new Error('missing artifact')
+      return { bytes, contentType: 'application/json; charset=utf-8', sha256: 'a'.repeat(64) }
+    },
+    writeArtifact: async (key, json) => {
+      const bytes = new TextEncoder().encode(json)
+      bytesByKey.set(key, bytes)
+      return { bytes, contentType: 'application/json; charset=utf-8', sha256: 'a'.repeat(64) }
+    },
+  }
+  const service = createContentTranslationService({
+    loadAuthorizedSource: async () => {
+      sourceLoads += 1
+      if (options.noSource) return null
+      return options.stale && sourceLoads > 1 ? { ...source, version: source.version + 1 } : source
+    },
+    storage,
+    metadata,
+    provider: {
+      id: 'mock', model: 'v1',
+      detectLanguage: async () => { detectCalls += 1; return { language: 'en', confidence: 0.99 } },
+      translate: async () => { translateCalls += 1; return { title: 'Bonjour', body: 'Corps traduit' } },
+    },
+    withIdentityLock: async (_identity: TranslationIdentity, work) => work(),
+    now: () => new Date('2026-12-27T12:00:00.000Z'),
+  })
+  return { service, storage }
+}
+
+const input = {
+  contentId: source.id, principalUserId: 'user_1', targetLanguage: 'fr',
+  mode: 'MANUAL' as const, userInitiated: true, autoTranslationEnabled: false,
+  configuredTargetLanguage: null,
+}
+
+describe('W03 translation orchestration', () => {
+  it('generates an immutable artifact after explicit user action and revalidates source revision', async () => {
+    const { service } = setup()
+    const result = await service.translate(input)
+    expect(result.cacheHit).toBe(false)
+    expect(result.artifact).toMatchObject({ title: 'Bonjour', body: 'Corps traduit', contentVersion: source.version })
+    expect(result.metadata.artifactObjectKey).toContain('content-translations/post_123/3/')
+    expect(translateCalls).toBe(1)
+  })
+
+  it('reuses a verified R2 artifact for an identical translation identity', async () => {
+    const { service } = setup()
+    const first = await service.translate(input)
+    const second = await service.translate(input)
+    expect(first.cacheHit).toBe(false)
+    expect(second.cacheHit).toBe(true)
+    expect(second.artifact).toMatchObject({ title: 'Bonjour', body: 'Corps traduit', contentVersion: source.version })
+    expect(translateCalls).toBe(1)
+    expect(detectCalls).toBe(1)
+  })
+
+  it('does not translate when automatic mode is off', async () => {
+    const { service } = setup()
+    await expect(service.translate({ ...input, mode: 'AUTO', userInitiated: false }))
+      .rejects.toThrow('W03_TRANSLATION_AUTO_NOT_ENABLED')
+    expect(translateCalls).toBe(0)
+  })
+
+  it('does not expose content when the canonical authorization resolver denies access', async () => {
+    const { service } = setup({ noSource: true })
+    await expect(service.translate(input)).rejects.toThrow('W03_TRANSLATION_CONTENT_NOT_ACCESSIBLE')
+    expect(translateCalls).toBe(0)
+  })
+
+  it('rejects a source edit that occurs while the provider is translating', async () => {
+    const { service } = setup({ stale: true })
+    await expect(service.translate(input)).rejects.toThrow('W03_TRANSLATION_SOURCE_CHANGED_DURING_GENERATION')
+    expect(translateCalls).toBe(1)
+    expect(cached).toBeNull()
+  })
+})
