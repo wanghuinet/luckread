@@ -101,3 +101,13 @@ test('W01 language menu uses shared localized accessibility messages', async () 
   assert.match(menu, /getPublicMessage\(selectedLanguage, 'common\.languageMenuLabel'\)/)
   assert.match(localeModule, /getPublicMessage = \(locale: PublicLocale, key: MessageKey\)/)
 })
+
+test('Neon translation index stores R2 artifact metadata, never translated payload text', async () => {
+  const schema = await readFile(resolve('contracts/database/W03-CONTENT-TRANSLATIONS-NEON-SCHEMA-v1.0.md'), 'utf8')
+  assert.match(schema, /\`artifact_object_key\`/)
+  assert.match(schema, /\`artifact_content_type\`/)
+  assert.match(schema, /\`artifact_size_bytes\`/)
+  assert.match(schema, /\`artifact_sha256\`/)
+  assert.doesNotMatch(schema, /^\s*translated_(?:title|body)\s+TEXT\b/m)
+  assert.match(schema, /Translated title\/body are not columns in Neon/)
+})
