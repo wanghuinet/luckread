@@ -128,6 +128,9 @@ const readBoundedResponse = async (
     if (error instanceof TranslationR2StorageError) throw error
     throw new TranslationR2StorageError('STORAGE_UNAVAILABLE')
   }
+  if (declaredLength !== null && Number(declaredLength) !== total) {
+    throw new TranslationR2StorageError('OBJECT_TOO_LARGE')
+  }
   const bytes = new Uint8Array(total)
   let offset = 0
   for (const chunk of chunks) {
@@ -164,7 +167,6 @@ export function createTranslationR2Storage(env: TranslationR2Environment): Trans
     !validBucket(sourceBucketName) ||
     !validBucket(targetBucketName) ||
     sourceBucketName === targetBucketName ||
-    sourceBucketName.includes('placeholder') === false ||
     targetBucketName.includes('placeholder') ||
     !sourceAccessKeyId || !sourceSecretAccessKey ||
     !targetAccessKeyId || !targetSecretAccessKey

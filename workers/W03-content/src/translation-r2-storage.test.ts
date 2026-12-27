@@ -21,29 +21,25 @@ const env = {
 const objects = new Map<string, { bytes: Uint8Array; contentType: string }>()
 
 const mockFetch = vi.fn(async (input: RequestInfo | URL, init?: RequestInit): Promise<Response> => {
-  const url = new URL(input instanceof Request ? input.url : String(input))
+  const request = input instanceof Request ? input : new Request(input, init)
+  const url = new URL(request.url)
   const bucket = url.pathname.split('/')[1]!
   const key = decodeURIComponent(url.pathname.split('/').slice(2).join('/'))
   const objectKey = bucket + '/' + key
-  if (init?.method === 'PUT') {
-    if (init.headers && new Headers(init.headers).get('if-none-match') === '*' && objects.has(objectKey)) {
+  if (request.method === 'PUT') {
+    if (request.headers.get('if-none-match') === '*' && objects.has(objectKey)) {
       return new Response(null, { status: 412 })
     }
-    const body = init.body
-    const bytes = body instanceof Uint8Array
-      ? new Uint8Array(body)
-      : body instanceof ArrayBuffer
-        ? new Uint8Array(body)
-        : new TextEncoder().encode(String(body ?? ''))
+    const bytes = new Uint8Array(await request.arrayBuffer())
     objects.set(objectKey, {
       bytes,
-      contentType: new Headers(init.headers).get('content-type') ?? '',
+      contentType: request.headers.get('content-type') ?? '',
     })
     return new Response(null, { status: 200 })
   }
   const found = objects.get(objectKey)
   if (!found) return new Response(null, { status: 404 })
-  return new Response(found.bytes, {
+  return new Response(found.bytes.buffer.slice(found.bytes.byteOffset, found.bytes.byteOffset + found.bytes.byteLength) as ArrayBuffer, {
     status: 200,
     headers: {
       'content-type': found.contentType,
