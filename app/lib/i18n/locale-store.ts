@@ -28,9 +28,9 @@ export const useLocaleStore = create<LocaleState>((set, get) => ({
       try {
         const saved = await SecureStore.getItemAsync(LOCAL_LOCALE_KEY);
         if (generation !== hydrationGeneration) return;
-        set({ locale: saved ? normalizeLocale(saved) : deviceLocale, ready: true, error: null });
+        set({ locale: saved ? normalizeLocale(saved) : deviceLocale, ready: true, saving: false, error: null });
       } catch {
-        if (generation === hydrationGeneration) set({ locale: deviceLocale, ready: true, error: null });
+        if (generation === hydrationGeneration) set({ locale: deviceLocale, ready: true, saving: false, error: null });
       }
       return;
     }
@@ -41,10 +41,10 @@ export const useLocaleStore = create<LocaleState>((set, get) => ({
       if (generation !== hydrationGeneration) return;
       if (!result.response.ok) throw new Error('Could not load account language preference.');
       const remoteLocale = readProfileLocale(result.data);
-      set({ locale: remoteLocale ? normalizeLocale(remoteLocale) : deviceLocale, ready: true, error: null });
+      set({ locale: remoteLocale ? normalizeLocale(remoteLocale) : deviceLocale, ready: true, saving: false, error: null });
     } catch {
       if (generation === hydrationGeneration) set({
-        locale: deviceLocale, ready: true,
+        locale: deviceLocale, ready: true, saving: false,
         error: 'Could not sync account language. Using this device language.',
       });
     }
@@ -57,6 +57,7 @@ export const useLocaleStore = create<LocaleState>((set, get) => ({
     try {
       if (!accountId) {
         await SecureStore.setItemAsync(LOCAL_LOCALE_KEY, locale);
+        if (generation !== hydrationGeneration) return false;
         set({ saving: false, ready: true });
         return true;
       }
