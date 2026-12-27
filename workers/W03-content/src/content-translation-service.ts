@@ -1,0 +1,251 @@
+import {
+  assertTranslationModeAllowed,
+  createTranslationArtifact,
+  createTranslationArtifactObjectKey,
+  normalizeTranslationSourceLanguage,
+  resolveTranslationTargetLanguage,
+  sha256Hex,
+  isTranslationArtifactForIdentity,
+  createTranslationIdentityKey,
+  type TranslationArtifact,
+  type TranslationIdentity,
+  type TranslationMode,
+} from './content-translation.js'
+import type {
+  ContentTranslationMetadata,
+  ContentTranslationMetadataStore,
+} from './content-translation-metadata-store-postgres.js'
+import type { TranslationR2Storage } from './translation-r2-storage.js'
+
+export type TranslationSourceContent = Readonly<{
+  id: string
+  revision: number
+  version: number
+  title: string
+  bodyRef: string
+}>
+
+export type TranslationProvider = Readonly<{
+  id: string
+  model: string
+  detectLanguage(text: string): Promise<Readonly<{ language: string; confidence: number }>>
+  translate(input: Readonly<{
+    title: string
+    body: string
+    sourceLanguage: string
+    targetLanguage: string
+  }>): Promise<Readonly<{ title: string; body: string }>>
+}>
+
+export type ContentTranslationServiceInput = Readonly<{
+  contentId: string
+  principalUserId: string
+  targetLanguage: string
+  mode: TranslationMode
+  userInitiated: boolean
+  autoTranslationEnabled: boolean
+  configuredTargetLanguage: string | null
+}>
+
+export type ContentTranslationServiceResult = Readonly<{
+  artifact: TranslationArtifact
+  metadata: ContentTranslationMetadata
+  cacheHit: boolean
+}>
+
+export type ContentTranslationServiceDependencies = Readonly<{
+  loadAuthorizedSource(contentId: string, principalUserId: string): Promise<TranslationSourceContent | null>
+  storage: TranslationR2Storage
+  metadata: ContentTranslationMetadataStore
+  provider: TranslationProvider
+  withIdentityLock<T>(identity: TranslationIdentity, work: () => Promise<T>): Promise<T>
+  now?: () => Date
+}>
+
+const MAX_TRANSLATED_TEXT_BYTES = 480_000
+const MIN_DETECTION_CONFIDENCE = 0.55
+
+const sourceFingerprintText = (title: string, body: string): string =>
+  title.normalize('NFC') + '\u0000' + body.normalize('NFC')
+
+const parseStoredArtifact = (bytes: Uint8Array): unknown => {
+  try {
+    return JSON.parse(new TextDecoder('utf-8', { fatal: true }).decode(bytes))
+  } catch {
+    throw new Error('W03_TRANSLATION_CACHED_ARTIFACT_INVALID')
+  }
+}
+
+const validateProviderOutput = (value: unknown): { title: string; body: string } => {
+  if (!value || typeof value !== 'object' || Array.isArray(value)) {
+    throw new Error('W03_TRANSLATION_PROVIDER_RESPONSE_INVALID')
+  }
+  const output = value as Record<string, unknown>
+  if (
+    typeof output.title !== 'string' || !output.title.trim() ||
+    typeof output.body !== 'string' || !output.body.trim()
+  ) throw new Error('W03_TRANSLATION_PROVIDER_RESPONSE_INVALID')
+  const title = output.title.trim()
+  const body = output.body.trim()
+  const bytes = new TextEncoder().encode(title + '\u0000' + body).byteLength
+  if (bytes > MAX_TRANSLATED_TEXT_BYTES) {
+    throw new Error('W03_TRANSLATION_PROVIDER_RESPONSE_TOO_LARGE')
+  }
+  return { title, body }
+}
+
+const readVerifiedCachedArtifact = async (
+  dependencies: ContentTranslationServiceDependencies,
+  cached: ContentTranslationMetadata,
+  identity: TranslationIdentity,
+  contentVersion: number,
+): Promise<ContentTranslationServiceResult> => {
+  if (cached.contentVersion !== contentVersion ||
+      createTranslationIdentityKey(cached.identity) !== createTranslationIdentityKey(identity)) {
+    throw new Error('W03_TRANSLATION_CACHED_ARTIFACT_INVALID')
+  }
+  const object = await dependencies.storage.readArtifact(cached.artifactObjectKey, cached.artifactSha256)
+  if (object.bytes.byteLength !== cached.artifactSizeBytes) {
+    throw new Error('W03_TRANSLATION_CACHE_SIZE_MISMATCH')
+  }
+  const artifact = parseStoredArtifact(object.bytes)
+  if (!artifact || typeof artifact !== 'object' ||
+      (artifact as Record<string, unknown>).contentVersion !== contentVersion ||
+      !isTranslationArtifactForIdentity(artifact, identity)) {
+    throw new Error('W03_TRANSLATION_CACHED_ARTIFACT_INVALID')
+  }
+  return { artifact, metadata: cached, cacheHit: true }
+}
+
+export function createContentTranslationService(
+  dependencies: ContentTranslationServiceDependencies,
+) {
+  const now = dependencies.now ?? (() => new Date())
+
+  return {
+    async translate(input: ContentTranslationServiceInput): Promise<ContentTranslationServiceResult> {
+      if (!input.contentId.trim() || !input.principalUserId.trim()) {
+        throw new Error('W03_TRANSLATION_INVALID_REQUEST')
+      }
+      const target = resolveTranslationTargetLanguage(input.targetLanguage)
+      assertTranslationModeAllowed({
+        mode: input.mode,
+        userInitiated: input.userInitiated,
+        autoTranslationEnabled: input.autoTranslationEnabled,
+        configuredTargetLanguage: input.configuredTargetLanguage,
+        requestedTargetLanguage: target.languageTag,
+      })
+
+      const source = await dependencies.loadAuthorizedSource(input.contentId, input.principalUserId)
+      if (!source) throw new Error('W03_TRANSLATION_CONTENT_NOT_ACCESSIBLE')
+      if (
+        source.id !== input.contentId ||
+        !Number.isSafeInteger(source.revision) || source.revision < 1 ||
+        !Number.isSafeInteger(source.version) || source.version < 1 ||
+        !source.title.trim()
+      ) throw new Error('W03_TRANSLATION_SOURCE_INVALID')
+
+      const body = await dependencies.storage.readCanonicalSourceBody(source.bodyRef)
+      const sourceHash = await sha256Hex(sourceFingerprintText(source.title, body))
+      const cacheCandidate = await dependencies.metadata.findCandidate({
+        contentId: source.id,
+        contentRevision: source.revision,
+        sourceContentHash: sourceHash,
+        targetLanguage: target.languageTag,
+        providerId: dependencies.provider.id,
+        providerModel: dependencies.provider.model,
+      })
+      if (cacheCandidate) {
+        const cachedResult = await dependencies.withIdentityLock(cacheCandidate.identity, async () => {
+          const currentCandidate = await dependencies.metadata.get(cacheCandidate.identity)
+          return currentCandidate
+            ? readVerifiedCachedArtifact(dependencies, currentCandidate, cacheCandidate.identity, source.version)
+            : null
+        })
+        if (cachedResult) return cachedResult
+      }
+      const detection = await dependencies.provider.detectLanguage(source.title + '\n' + body)
+      if (
+        !detection || typeof detection.language !== 'string' ||
+        !Number.isFinite(detection.confidence) ||
+        detection.confidence < MIN_DETECTION_CONFIDENCE ||
+        detection.confidence > 1
+      ) throw new Error('W03_TRANSLATION_SOURCE_LANGUAGE_UNCERTAIN')
+      const sourceLanguage = normalizeTranslationSourceLanguage(detection.language)
+      if (sourceLanguage === 'und') throw new Error('W03_TRANSLATION_SOURCE_LANGUAGE_UNCERTAIN')
+
+      const identity: TranslationIdentity = {
+        contentId: source.id,
+        contentRevision: source.revision,
+        sourceContentHash: sourceHash,
+        sourceLanguage,
+        targetLanguage: target.languageTag,
+        providerId: dependencies.provider.id,
+        providerModel: dependencies.provider.model,
+      }
+
+      return dependencies.withIdentityLock(identity, async () => {
+        const cached = await dependencies.metadata.get(identity)
+        if (cached) return readVerifiedCachedArtifact(dependencies, cached, identity, source.version)
+
+        const translated = validateProviderOutput(await dependencies.provider.translate({
+          title: source.title,
+          body,
+          sourceLanguage,
+          targetLanguage: target.languageTag,
+        }))
+
+        const current = await dependencies.loadAuthorizedSource(input.contentId, input.principalUserId)
+        if (
+          !current ||
+          current.id !== source.id ||
+          current.revision !== source.revision ||
+          current.version !== source.version ||
+          current.title !== source.title ||
+          current.bodyRef !== source.bodyRef
+        ) throw new Error('W03_TRANSLATION_SOURCE_CHANGED_DURING_GENERATION')
+        const currentBody = await dependencies.storage.readCanonicalSourceBody(current.bodyRef)
+        const currentHash = await sha256Hex(sourceFingerprintText(current.title, currentBody))
+        if (currentHash !== sourceHash) {
+          throw new Error('W03_TRANSLATION_SOURCE_CHANGED_DURING_GENERATION')
+        }
+
+        const generatedAt = now().toISOString()
+        const artifact = {
+          ...createTranslationArtifact({
+            identity,
+            title: translated.title,
+            body: translated.body,
+            generatedAt,
+          }),
+          contentVersion: source.version,
+        }
+        const artifactJson = JSON.stringify(artifact)
+        const objectKey = createTranslationArtifactObjectKey(identity)
+        const written = await dependencies.storage.writeArtifact(objectKey, artifactJson)
+        const metadata = await dependencies.metadata.insertReady({
+          translationId: crypto.randomUUID(),
+          identity,
+          contentVersion: source.version,
+          artifactObjectKey: objectKey,
+          artifactContentType: 'application/json; charset=utf-8',
+          artifactSizeBytes: written.bytes.byteLength,
+          artifactSha256: written.sha256,
+          createdAt: generatedAt,
+          updatedAt: generatedAt,
+        })
+        if (
+          metadata.contentVersion !== source.version ||
+          metadata.artifactSha256 !== written.sha256 ||
+          metadata.artifactSizeBytes !== written.bytes.byteLength
+        ) throw new Error('W03_TRANSLATION_METADATA_ARTIFACT_MISMATCH')
+        if (metadata.translationId !== undefined && metadata.translationId !== '') {
+          if (metadata.artifactObjectKey !== objectKey) {
+            throw new Error('W03_TRANSLATION_METADATA_ARTIFACT_MISMATCH')
+          }
+        }
+        return { artifact, metadata, cacheHit: false }
+      })
+    },
+  }
+}
