@@ -22,7 +22,7 @@ function ConversationRow({ item }: { item: MessagingConversation }) {
     retry: false,
   });
   const displayName = isGroup
-    ? (item.group_name || t('messages.group')) + ' · ' + item.member_count + '人'
+    ? (item.group_name || t('messages.group')) + ' · ' + t('messages.memberCount').replace('{count}', String(item.member_count))
     : profile.data?.displayName?.trim() ||
       (profile.data?.username ? '@' + profile.data.username : t('messages.user'));
 
