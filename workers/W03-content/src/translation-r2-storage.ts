@@ -72,7 +72,7 @@ const validateTranslationObjectKey = (value: unknown): string => {
     !value.startsWith('content-translations/') ||
     value.includes('\\') ||
     value.split('/').some((segment) => !segment || segment === '.' || segment === '..') ||
-    /[\\u0000-\\u001f\\u007f]/.test(value)
+    /[\u0000-\u001f\u007f]/.test(value)
   ) throw new TranslationR2StorageError('INVALID_OBJECT_KEY')
   return value
 }
