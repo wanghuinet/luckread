@@ -161,11 +161,11 @@
       "request": "{ targetLanguage: BCP-47; sourceLanguage?: BCP-47; mode: MANUAL | AUTO; expectedContentVersion?: integer }",
       "response": "{ data: { translationId, contentId, contentVersion, sourceLanguage, targetLanguage, status: READY | FAILED, translatedTitle, translatedBody, provider, model, createdAt } }",
       "authorization": "W03 loads canonical content and enforces its current visibility/access rules for the authenticated W02 principal. W01 never supplies ownerUserId or content text as authority.",
-      "sourceAuthority": "W03 resolves title/body from its canonical content aggregate and approved bodyRef storage adapter; caller-supplied source text is forbidden.",
+      "sourceAuthority": "BLOCKED_PENDING_APPROVED_BODYREF_STORAGE_READ_CONTRACT: current W03 source stores body_ref but repository inspection found no W03 bodyRef text resolver. Do not implement provider invocation until an explicit least-privilege storage read path is approved and tested. W01 publish-preflight R2 reads are scoped to preflight and are not a general W03 translation storage API. Caller-supplied source text and arbitrary URL fetch are forbidden.",
       "idempotencyScope": "principalUserId + contentId + sourceRevision + targetLanguage + mode",
       "cacheKey": "contentId + sourceRevision + sourceContentHash + sourceLanguage + targetLanguage + providerId + providerModel",
       "providerSecrets": "W03-only secret bindings; never forwarded by W01",
-      "failure": "Fail open at presentation: retain original content; no fabricated translation."
+      "failure": "Fail open at presentation: retain original content. Translation generation is not admitted until W03 can resolve canonical source text through an approved storage boundary."
     },
     {
       "operationId": "getContentTranslation",
@@ -247,7 +247,8 @@
       "source content or approved bodyRef resolver unavailable",
       "source revision/hash changed during translation generation",
       "provider timeout, invalid response, or unsupported language pair",
-      "translation record does not match the current source revision/hash"
+      "translation record does not match the current source revision/hash",
+      "no approved W03 bodyRef text resolver/storage-read contract"
     ]
   },
   "security": {
