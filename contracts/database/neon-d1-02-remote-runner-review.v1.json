@@ -110,15 +110,15 @@
       },
       {
         "path": "scripts/neon/run-schema-migrations.mjs",
-        "gitBlobSha1": "6e9e0ef47abde2c7b00d15ff049a17dcce918824"
+        "gitBlobSha1": "d99b5159cd4cc123273f1cc5ac5f3dd486ae23c1"
       },
       {
         "path": "scripts/neon/run-schema-migrations.test.mjs",
-        "gitBlobSha1": "c5c91870d9d7f2f1dbc467014ef12d06eda8722d"
+        "gitBlobSha1": "42378dede2301b43a6b1ecd256d4c4d2f97b5023"
       },
       {
         "path": "scripts/neon/d1-01-migration-manifest.mjs",
-        "gitBlobSha1": "006e1e4b2e008d0efb931afb19e33e3907c8518d"
+        "gitBlobSha1": "701b0c0c2bbcb7bf92bc998ecef4106c4b349b30"
       },
       {
         "path": "scripts/neon/plan-d1-01-schema-migrations.mjs",
@@ -126,11 +126,11 @@
       },
       {
         "path": "scripts/neon/assert-d1-01-migration-ledger-ready.mjs",
-        "gitBlobSha1": "7ec25ce794259d473ac50f8fab609b2719be7628"
+        "gitBlobSha1": "90a896ce68d6eef7094ff2b2e7fe9f0a582f88cc"
       },
       {
         "path": "contracts/database/neon-d1-01-remote-runner-review.v1.json",
-        "gitBlobSha1": "3499171dde9f5a0c30ced9a05fb4580b86609eb5"
+        "gitBlobSha1": "9ce0a6e34eb777725f77e2a5bdffa2e40d3898d7"
       },
       {
         "path": "workers/W03-content/src/neon-postgres-migrations/0003_w03_content_quote_post_relationship.sql",
@@ -206,6 +206,41 @@
       "GitHub repository secrets cannot be enumerated by this review tool.",
       "The database UUID is pinned as user-provided Neon metadata; PostgreSQL does not expose this UUID as a SQL identity field.",
       "CI evidence is tied to the reviewed PR head and merged main commit; remote workflow_dispatch remains a separate explicit operation."
+    ],
+    "sourcePinRefreshes": [
+      {
+        "reviewer": "GPT-6",
+        "reviewedAt": "2026-12-28",
+        "reviewedMainSha": "8be1dd0b555a054438b57aae49a443f6e49c918c",
+        "scope": "Focused D1-02 compatibility refresh for the five shared D1-01 runner/review sources. The D1-01 review record at the pinned evidence blob has reviewedMainSha 8be1dd0b555a054438b57aae49a443f6e49c918c, an ancestor of inspected main 9e3d2e9c2d352742f4644048d46f38c53accee46; its reviewed inventory contains these exact current source blobs. D1-02-specific workflows, schema runner, migrations, owner SQL, target identity, TLS guards, manual dispatch controls and historical CI evidence remain unchanged from the original D1-02 review.",
+        "evidenceReviewPath": "contracts/database/neon-d1-01-remote-runner-review.v1.json",
+        "evidenceReviewBlobSha1": "9ce0a6e34eb777725f77e2a5bdffa2e40d3898d7",
+        "sourceFiles": [
+          {
+            "path": "scripts/neon/run-schema-migrations.mjs",
+            "gitBlobSha1": "d99b5159cd4cc123273f1cc5ac5f3dd486ae23c1"
+          },
+          {
+            "path": "scripts/neon/run-schema-migrations.test.mjs",
+            "gitBlobSha1": "42378dede2301b43a6b1ecd256d4c4d2f97b5023"
+          },
+          {
+            "path": "scripts/neon/d1-01-migration-manifest.mjs",
+            "gitBlobSha1": "701b0c0c2bbcb7bf92bc998ecef4106c4b349b30"
+          },
+          {
+            "path": "scripts/neon/assert-d1-01-migration-ledger-ready.mjs",
+            "gitBlobSha1": "90a896ce68d6eef7094ff2b2e7fe9f0a582f88cc"
+          },
+          {
+            "path": "contracts/database/neon-d1-01-remote-runner-review.v1.json",
+            "gitBlobSha1": "9ce0a6e34eb777725f77e2a5bdffa2e40d3898d7"
+          }
+        ],
+        "result": "D1_02_SHARED_D1_01_RUNNER_COMPATIBILITY_SOURCE_PINS_REFRESHED",
+        "formalGitHubReviewSubmissions": 0,
+        "limitations": "Focused shared-runner compatibility source-pin reconciliation only; not a new full D1-02 review, independent third-party review, or formal GitHub APPROVE. No remote Neon DDL/DML, Cloudflare D1 mutation, production cutover, Worker deployment, or production configuration change."
+      }
     ]
   },
   "verificationEvidence": {
