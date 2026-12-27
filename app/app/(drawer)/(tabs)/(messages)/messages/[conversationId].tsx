@@ -17,6 +17,8 @@ import { connectMessagingRealtime, setMessagingRealtimeTyping } from '~/lib/mess
 import { createIdempotencyKey, getApiAuthHeaders } from '~/lib/api-client';
 import { useAuthStore } from '~/store/auth-store';
 import { resolvePublicProfileById } from '~/lib/content-adapter';
+import { useTranslation } from '~/lib/i18n/use-translation';
+import { useLocaleStore } from '~/lib/i18n/locale-store';
 
 type PendingAttachment = {
   localId: string;
@@ -28,6 +30,7 @@ type PendingAttachment = {
 type SendVariables = { body: string; attachments: MessagingAttachment[]; conversationId: string; userId?: string; scopeVersion: number };
 
 function PrivateMessageImages({ currentMessage, userId }: { currentMessage: IMessage; userId?: string }) {
+  const t = useTranslation();
   const [headers, setHeaders] = useState<Record<string, string>>({});
   useEffect(() => {
     let active = true;
@@ -58,7 +61,7 @@ function PrivateMessageImages({ currentMessage, userId }: { currentMessage: IMes
           contentFit="cover"
           cachePolicy="none"
           style={{ width: imageUrls.length === 1 ? 224 : 108, height: 132, borderRadius: 10 }}
-          accessibilityLabel="私信图片附件"
+          accessibilityLabel={t('messages.imageAttachment')}
         />
       ))}
     </View>
@@ -72,6 +75,8 @@ const compareSequence = (left: string, right: string) =>
 const MAX_LIVE_CACHE_PAGE_ITEMS = 100;
 
 export default function ConversationScreen() {
+  const t = useTranslation();
+  const locale = useLocaleStore((state) => state.locale);
   const params = useLocalSearchParams<{ conversationId: string; participantName?: string; conversationType?: string; groupName?: string }>();
   const conversationId = Array.isArray(params.conversationId) ? params.conversationId[0] : params.conversationId;
   const router = useRouter();
@@ -321,21 +326,21 @@ export default function ConversationScreen() {
     return {
       _id: message.message_id,
       text: message.recalled_at
-        ? (message.sender_user_id === userId ? '你撤回了一条消息' : '对方撤回了一条消息')
+        ? (message.sender_user_id === userId ? t('messages.youRecalled') : t('messages.otherRecalled'))
         : [
             message.body,
             ...attachments.filter((attachment) => !attachment.mimeType.startsWith('image/'))
               .map((attachment) => '📎 ' + attachment.filename),
-          ].filter(Boolean).join(' ') + (message.edited_at ? '  （已编辑）' : ''),
+          ].filter(Boolean).join(' ') + (message.edited_at ? ' · ' + t('messages.edited') : ''),
       ...(!message.recalled_at && imageUrls.length ? { image: JSON.stringify(imageUrls) } : {}),
       createdAt: new Date(message.created_at),
       user: {
         _id: message.sender_user_id,
-        name: message.sender_user_id === userId ? (user?.name || '我') : (senderProfiles[message.sender_user_id]?.displayName?.trim() || (senderProfiles[message.sender_user_id]?.username ? '@' + senderProfiles[message.sender_user_id]?.username : params.participantName || '群成员')),
+        name: message.sender_user_id === userId ? (user?.name || t('messages.me')) : (senderProfiles[message.sender_user_id]?.displayName?.trim() || (senderProfiles[message.sender_user_id]?.username ? '@' + senderProfiles[message.sender_user_id]?.username : params.participantName || t('messages.groupMember'))),
       },
       sent: message.sender_user_id === userId,
     };
-  }), [messages, params.participantName, senderProfiles, user?.name, userId]);
+  }), [messages, params.participantName, senderProfiles, user?.name, userId, t]);
   const latestSequence = messages.reduce((latest, message) =>
     compareSequence(message.sequence, latest) > 0 ? message.sequence : latest, '0');
   const incrementalQuery = useQuery({
@@ -415,16 +420,16 @@ export default function ConversationScreen() {
     } catch (error) {
       if (conversationScopeRef.current.version !== scopeVersion) return;
       setPendingAttachments((current) => current.map((item) => item.localId === localId
-        ? { ...item, status: 'failed', error: error instanceof Error ? error.message : '上传失败' } : item));
+        ? { ...item, status: 'failed', error: error instanceof Error ? error.message : t('messages.uploadFailed') } : item));
     }
-  }, [userId]);
+  }, [t, userId]);
 
   const pickAttachments = useCallback(async () => {
     if (isPicking || sendMutationPendingRef.current) return;
     const scopeVersion = conversationScopeRef.current.version;
     const available = 4 - pendingAttachments.length;
     if (available <= 0) {
-      Alert.alert('附件数量已达上限', '一条私信最多添加 4 个附件。');
+      Alert.alert(t('messages.attachmentLimitTitle'), t('messages.attachmentLimitDescription'));
       return;
     }
     setIsPicking(true);
@@ -432,7 +437,7 @@ export default function ConversationScreen() {
       const permission = await ImagePicker.requestMediaLibraryPermissionsAsync();
       if (conversationScopeRef.current.version !== scopeVersion) return;
       if (!permission.granted) {
-        Alert.alert('需要照片访问权限', '允许 LuckRead 访问照片后才能添加私信图片。');
+        Alert.alert(t('messages.photoPermissionTitle'), t('messages.photoPermissionDescription'));
         return;
       }
       const result = await ImagePicker.launchImageLibraryAsync({
@@ -463,12 +468,12 @@ export default function ConversationScreen() {
       }
     } catch (error) {
       if (conversationScopeRef.current.version === scopeVersion) {
-        Alert.alert('无法添加附件', error instanceof Error ? error.message : '请稍后重试。');
+        Alert.alert(t('messages.addAttachmentFailed'), error instanceof Error ? error.message : t('common.tryAgain'));
       }
     } finally {
       if (conversationScopeRef.current.version === scopeVersion) setIsPicking(false);
     }
-  }, [isPicking, pendingAttachments.length, uploadOne]);
+  }, [isPicking, pendingAttachments.length, t, uploadOne]);
 
   const sendMutation = useMutation({
     mutationFn: (variables: SendVariables) => {
@@ -545,7 +550,7 @@ export default function ConversationScreen() {
 
   const editMutation = useMutation({
     mutationFn: () => {
-      if (!editTarget) throw new Error('请选择要编辑的消息。');
+      if (!editTarget) throw new Error('MESSAGE_EDIT_TARGET_REQUIRED');
       return editDirectMessage(conversationId, editTarget.messageId, editDraft, userId);
     },
     onSuccess: (updated) => {
@@ -562,15 +567,15 @@ export default function ConversationScreen() {
   const handleLongPressMessage = useCallback((_context: unknown, selected: IMessage) => {
     const original = messages.find((message) => message.message_id === String(selected._id));
     if (!original || original.sender_user_id !== userId || original.recalled_at) return;
-    Alert.alert('消息操作', '选择对这条消息执行的操作。', [
-      { text: '编辑', onPress: () => { setEditTarget({ messageId: original.message_id, body: original.body }); setEditDraft(original.body); } },
-      { text: '撤回', style: 'destructive', onPress: () => Alert.alert('撤回这条消息？', '撤回后，双方都无法再查看消息内容和附件。', [
-        { text: '取消', style: 'cancel' },
-        { text: '确认撤回', style: 'destructive', onPress: () => recallMutation.mutate(original.message_id) },
+    Alert.alert(t('messages.messageActionsTitle'), t('messages.messageActionsDescription'), [
+      { text: t('messages.edit'), onPress: () => { setEditTarget({ messageId: original.message_id, body: original.body }); setEditDraft(original.body); } },
+      { text: t('messages.recall'), style: 'destructive', onPress: () => Alert.alert(t('messages.recallConfirmTitle'), t('messages.recallConfirmDescription'), [
+        { text: t('common.cancel'), style: 'cancel' },
+        { text: t('messages.confirmRecall'), style: 'destructive', onPress: () => recallMutation.mutate(original.message_id) },
       ]) },
       { text: '取消', style: 'cancel' },
     ]);
-  }, [messages, recallMutation, userId]);
+  }, [messages, recallMutation, t, userId]);
 
   const readyAttachments = pendingAttachments
     .filter((item) => item.status === 'ready' && item.attachment)
@@ -671,28 +676,28 @@ export default function ConversationScreen() {
     <View className="flex-1 bg-white dark:bg-black">
       <StatusBar barStyle={isDark ? 'light-content' : 'dark-content'} />
       <View className="flex-row items-center border-b border-neutral-100 px-3 py-3 dark:border-neutral-800">
-        <Pressable accessibilityRole="button" accessibilityLabel="返回私信列表" onPress={() => router.back()} className="p-2">
+        <Pressable accessibilityRole="button" accessibilityLabel={t('messages.backToInbox')} onPress={() => router.back()} className="p-2">
           <Feather name="chevron-left" size={24} color={isDark ? '#fff' : '#111827'} />
         </Pressable>
-        <Text className="ml-2 flex-1 text-lg font-bold text-neutral-900 dark:text-white" numberOfLines={1}>{params.participantName || '对话'}</Text>
-        {params.conversationType === 'group' ? <Pressable accessibilityRole="button" accessibilityLabel="群聊信息" onPress={() => router.push({ pathname: '/messages/group-info', params: { conversationId, groupName: params.groupName || params.participantName || '群聊' } } as never)} className="p-2"><Feather name="users" size={19} color="#1d9bf0" /></Pressable> : null}
-        <Pressable accessibilityRole="button" accessibilityLabel="刷新消息" onPress={() => messagesQuery.refetch()} className="p-2">
+        <Text className="ml-2 flex-1 text-lg font-bold text-neutral-900 dark:text-white" numberOfLines={1}>{params.participantName || t('messages.conversation')}</Text>
+        {params.conversationType === 'group' ? <Pressable accessibilityRole="button" accessibilityLabel={t('group.infoTitle')} onPress={() => router.push({ pathname: '/messages/group-info', params: { conversationId, groupName: params.groupName || params.participantName || t('group.titleFallback') } } as never)} className="p-2"><Feather name="users" size={19} color="#1d9bf0" /></Pressable> : null}
+        <Pressable accessibilityRole="button" accessibilityLabel={t('messages.refreshMessages')} onPress={() => messagesQuery.refetch()} className="p-2">
           <Feather name="refresh-cw" size={18} color="#1d9bf0" />
         </Pressable>
       </View>
-      {peerTyping ? <Text className="px-4 py-1 text-xs text-sky-500">{params.conversationType === 'group' ? '有人正在输入…' : '对方正在输入…'}</Text> : null}
+      {peerTyping ? <Text className="px-4 py-1 text-xs text-sky-500">{params.conversationType === 'group' ? t('messages.someoneTyping') : t('messages.otherTyping')}</Text> : null}
       {pendingAttachments.length > 0 ? (
         <View className="border-b border-neutral-100 px-3 py-2 dark:border-neutral-800">
           {pendingAttachments.map((item) => (
             <View key={item.localId} className="mb-2 flex-row items-center">
               <Feather name={item.status === 'ready' ? 'paperclip' : item.status === 'failed' ? 'alert-circle' : 'upload-cloud'} size={16} color={item.status === 'failed' ? '#dc2626' : '#1d9bf0'} />
               <Text className="ml-2 flex-1 text-sm text-neutral-700 dark:text-neutral-200" numberOfLines={1}>
-                {item.file.name} · {item.status === 'ready' ? '已就绪' : item.status === 'uploading' ? '上传中…' : '上传失败'}
+                {item.file.name} · {item.status === 'ready' ? t('messages.attachmentReady') : item.status === 'uploading' ? t('messages.uploading') : t('messages.uploadFailed')}
               </Text>
               {item.status === 'failed' ? (
-                <Pressable onPress={() => void uploadOne(item.localId, item.file)} className="px-2 py-1"><Text className="text-sm font-semibold text-sky-500">重试</Text></Pressable>
+                <Pressable onPress={() => void uploadOne(item.localId, item.file)} className="px-2 py-1"><Text className="text-sm font-semibold text-sky-500">{t('common.retry')}</Text></Pressable>
               ) : null}
-              <Pressable accessibilityLabel="移除附件" onPress={() => setPendingAttachments((current) => current.filter((candidate) => candidate.localId !== item.localId))} className="p-1">
+              <Pressable accessibilityLabel={t('messages.removeAttachment')} onPress={() => setPendingAttachments((current) => current.filter((candidate) => candidate.localId !== item.localId))} className="p-1">
                 <Feather name="x" size={16} color={isDark ? '#9ca3af' : '#6b7280'} />
               </Pressable>
             </View>
@@ -703,15 +708,15 @@ export default function ConversationScreen() {
         <View className="flex-1 items-center justify-center"><ActivityIndicator color="#1d9bf0" /></View>
       ) : messagesQuery.isError ? (
         <View className="flex-1 items-center justify-center px-8">
-          <Text className="text-base font-semibold text-neutral-900 dark:text-white">无法加载消息</Text>
-          <Pressable onPress={() => messagesQuery.refetch()} className="mt-4 rounded-full bg-sky-500 px-5 py-2.5"><Text className="font-bold text-white">重试</Text></Pressable>
+          <Text className="text-base font-semibold text-neutral-900 dark:text-white">{t('messages.loadMessagesError')}</Text>
+          <Pressable onPress={() => messagesQuery.refetch()} className="mt-4 rounded-full bg-sky-500 px-5 py-2.5"><Text className="font-bold text-white">{t('common.retry')}</Text></Pressable>
         </View>
       ) : (
         <>
           <View className="flex-1">
             <Chat
               messages={chatMessages}
-              user={{ _id: userId || 'anonymous', name: user?.name || '我' }}
+              user={{ _id: userId || 'anonymous', name: user?.name || t('messages.me') }}
               onSend={handleChatSend}
               text={draft}
               onDraftChange={handleDraftChange}
@@ -723,9 +728,9 @@ export default function ConversationScreen() {
                 onPress: () => {
                   if (messagesQuery.hasNextPage && !messagesQuery.isFetchingNextPage && !messagesQuery.isFetching) void messagesQuery.fetchNextPage();
                 },
-                label: '加载更早消息',
+                label: t('messages.loadEarlier'),
               }}
-              locale="zh"
+              locale={locale}
               colorScheme={isDark ? 'dark' : 'light'}
               appearance="plain"
               enableGestureHandlerRootView={false}
@@ -738,7 +743,7 @@ export default function ConversationScreen() {
               defaultMessageActions={false}
               emptyChatGreeting={null}
               textInputProps={{
-                placeholder: '发送消息…',
+                placeholder: t('messages.sendMessagePlaceholder'),
                 placeholderTextColor: '#9ca3af',
                 maxLength: 10000,
                 editable: !sendMutation.isPending,
@@ -746,44 +751,44 @@ export default function ConversationScreen() {
               isSendButtonAlwaysVisible
             />
           </View>
-          {params.conversationType !== 'group' && latestOwnMessage !== '0' ? <Text className="px-4 pb-1 text-right text-xs text-neutral-500 dark:text-neutral-400">{lastOwnMessageIsRead ? '已读' : '已发送'}</Text> : null}
+          {params.conversationType !== 'group' && latestOwnMessage !== '0' ? <Text className="px-4 pb-1 text-right text-xs text-neutral-500 dark:text-neutral-400">{lastOwnMessageIsRead ? t('messages.read') : t('messages.sent')}</Text> : null}
           <View className="flex-row items-center border-t border-neutral-100 px-4 py-2 dark:border-neutral-800">
-            <Pressable accessibilityRole="button" accessibilityLabel="添加图片附件" disabled={isPicking || sendMutation.isPending || pendingAttachments.length >= 4} onPress={() => void pickAttachments()} className="mr-3 rounded-full p-2">
+            <Pressable accessibilityRole="button" accessibilityLabel={t('messages.addImageAttachment')} disabled={isPicking || sendMutation.isPending || pendingAttachments.length >= 4} onPress={() => void pickAttachments()} className="mr-3 rounded-full p-2">
               {isPicking ? <ActivityIndicator size="small" color="#1d9bf0" /> : <Feather name="paperclip" size={21} color="#1d9bf0" />}
             </Pressable>
             <Text className="flex-1 text-xs text-neutral-500 dark:text-neutral-400">
-              {pendingAttachments.length}/4 个附件 · 支持 JPG、PNG、WebP、GIF
+              {pendingAttachments.length}/4 {t('messages.attachments')} · JPG, PNG, WebP, GIF
             </Text>
             {!draft.trim() && readyAttachments.length > 0 ? (
               <Pressable disabled={sendMutation.isPending || readyAttachments.length !== pendingAttachments.length} onPress={() => sendCurrent('')} className="rounded-full bg-sky-500 px-4 py-2">
-                <Text className="font-semibold text-white">发送附件</Text>
+                <Text className="font-semibold text-white">{t('messages.sendAttachments')}</Text>
               </Pressable>
             ) : null}
           </View>
         </>
       )}
-      {sendMutation.isError ? <Text className="px-4 py-2 text-sm text-red-500">发送失败，草稿已保留，请检查网络后重试。</Text> : null}
-      {recallMutation.isError ? <Text className="px-4 py-2 text-sm text-red-500">撤回失败，请重试。</Text> : null}
+      {sendMutation.isError ? <Text className="px-4 py-2 text-sm text-red-500">{t('messages.sendFailedDraftKept')}</Text> : null}
+      {recallMutation.isError ? <Text className="px-4 py-2 text-sm text-red-500">{t('messages.recallFailed')}</Text> : null}
       <Modal visible={Boolean(editTarget)} transparent animationType="fade" onRequestClose={() => setEditTarget(null)}>
         <View className="flex-1 justify-center bg-black/50 px-6">
           <View className="rounded-2xl bg-white p-4 dark:bg-neutral-900">
-            <Text className="mb-3 text-lg font-bold text-neutral-900 dark:text-white">编辑消息</Text>
+            <Text className="mb-3 text-lg font-bold text-neutral-900 dark:text-white">{t('messages.editMessage')}</Text>
             <TextInput
               value={editDraft}
               onChangeText={setEditDraft}
               multiline
               maxLength={10000}
               autoFocus
-              placeholder="编辑消息内容"
+              placeholder={t('messages.editMessagePlaceholder')}
               placeholderTextColor="#9ca3af"
               className="min-h-28 rounded-xl border border-neutral-200 p-3 text-base text-neutral-900 dark:border-neutral-700 dark:text-white"
               style={{ textAlignVertical: 'top' }}
             />
-            {editMutation.isError ? <Text className="mt-2 text-sm text-red-500">保存失败，请检查网络后重试。</Text> : null}
+            {editMutation.isError ? <Text className="mt-2 text-sm text-red-500">{t('messages.saveEditFailed')}</Text> : null}
             <View className="mt-4 flex-row justify-end gap-3">
-              <Pressable onPress={() => { setEditTarget(null); setEditDraft(''); }} className="rounded-full px-4 py-2"><Text className="font-semibold text-neutral-600 dark:text-neutral-300">取消</Text></Pressable>
+              <Pressable onPress={() => { setEditTarget(null); setEditDraft(''); }} className="rounded-full px-4 py-2"><Text className="font-semibold text-neutral-600 dark:text-neutral-300">{t('common.cancel')}</Text></Pressable>
               <Pressable disabled={editMutation.isPending || !editDraft.trim() || editDraft.trim() === editTarget?.body} onPress={() => editMutation.mutate()} className="rounded-full bg-sky-500 px-5 py-2 disabled:opacity-50">
-                {editMutation.isPending ? <ActivityIndicator size="small" color="#fff" /> : <Text className="font-semibold text-white">保存</Text>}
+                {editMutation.isPending ? <ActivityIndicator size="small" color="#fff" /> : <Text className="font-semibold text-white">{t('common.save')}</Text>}
               </Pressable>
             </View>
           </View>
