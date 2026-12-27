@@ -13,6 +13,8 @@ import {
   type PostInteractionSummary,
 } from '~/lib/post-interactions-api';
 import { resolvePublicProfileById } from '~/lib/content-adapter';
+import { useTranslation } from '~/lib/i18n/use-translation';
+import { useLocaleStore } from '~/lib/i18n/locale-store';
 
 type LikeRow = ContentLike & {
   profileId: string;
@@ -21,20 +23,22 @@ type LikeRow = ContentLike & {
   avatar?: string | null;
 };
 
-const interactionLabels: Array<{ key: keyof PostInteractionSummary; label: string }> = [
-  { key: 'likeCount', label: 'Likes' },
-  { key: 'repostCount', label: 'Reposts' },
-  { key: 'replyCount', label: 'Replies' },
-  { key: 'viewCount', label: 'Views' },
-];
+const interactionLabels = [
+  { key: 'likeCount', labelKey: 'postInteractions.likes' },
+  { key: 'repostCount', labelKey: 'postInteractions.reposts' },
+  { key: 'replyCount', labelKey: 'postInteractions.replies' },
+  { key: 'viewCount', labelKey: 'postInteractions.views' },
+] as const;
 
-function likedAtLabel(value: string): string {
+function likedAtLabel(value: string, locale: string, t: ReturnType<typeof useTranslation>): string {
   const timestamp = Date.parse(value);
   if (!Number.isFinite(timestamp)) return '';
-  return 'Liked ' + new Date(timestamp).toLocaleDateString();
+  return t('postInteractions.likedAt').replace('{date}', new Date(timestamp).toLocaleDateString(locale));
 }
 
 export default function PostInteractionsScreen() {
+  const t = useTranslation();
+  const locale = useLocaleStore((state) => state.locale);
   const tabBarScroll = useTabBarScroll();
   const { colorScheme } = useColorScheme();
   const isDark = colorScheme === 'dark';
@@ -94,7 +98,7 @@ export default function PostInteractionsScreen() {
     setError('');
 
     if (!postId.trim()) {
-      setError('The post ID is missing.');
+      setError(t('postInteractions.postIdMissing'));
       setLoading(false);
       return () => {
         active = false;
@@ -116,7 +120,7 @@ export default function PostInteractionsScreen() {
         setHasMore(page.hasMore);
       } catch (cause) {
         if (!active || controller.signal.aborted || generation !== generationRef.current) return;
-        setError(cause instanceof Error ? cause.message : 'Could not load post interactions. Please retry.');
+        setError(cause instanceof Error ? cause.message : t('postInteractions.loadError'));
       } finally {
         if (active && !controller.signal.aborted && generation === generationRef.current) {
           setLoading(false);
@@ -129,7 +133,7 @@ export default function PostInteractionsScreen() {
       controller.abort();
       if (controllerRef.current === controller) controllerRef.current = null;
     };
-  }, [postId, retryKey, hydrateLikes]);
+  }, [postId, retryKey, hydrateLikes, t]);
 
   const loadMore = useCallback(async () => {
     if (loading || loadingMore || !hasMore || !nextCursor) return;
@@ -155,12 +159,12 @@ export default function PostInteractionsScreen() {
       setHasMore(page.hasMore);
     } catch (cause) {
       if (controller.signal.aborted || generation !== generationRef.current) return;
-      setError(cause instanceof Error ? cause.message : 'Could not load more likes. Please retry.');
+      setError(cause instanceof Error ? cause.message : t('postInteractions.loadMoreError'));
     } finally {
       if (!controller.signal.aborted && generation === generationRef.current) setLoadingMore(false);
       if (controllerRef.current === controller) controllerRef.current = null;
     }
-  }, [hasMore, hydrateLikes, loading, loadingMore, nextCursor, postId]);
+  }, [hasMore, hydrateLikes, loading, loadingMore, nextCursor, postId, t]);
 
   const availableStats = interactionLabels.filter(({ key }) => typeof summary[key] === 'number');
 
@@ -169,7 +173,7 @@ export default function PostInteractionsScreen() {
       <Stack.Screen options={{ headerShown: false }} />
       <View className="flex-row items-center border-b border-neutral-200 px-4 py-3 dark:border-neutral-800">
         <TouchableOpacity
-          accessibilityLabel="Go back"
+          accessibilityLabel={t('common.back')}
           accessibilityRole="button"
           className="mr-4 h-10 w-10 items-center justify-center rounded-full"
           onPress={() => router.back()}
@@ -177,8 +181,8 @@ export default function PostInteractionsScreen() {
           <Feather name="arrow-left" size={22} color={isDark ? '#d1d5db' : '#536471'} />
         </TouchableOpacity>
         <View className="flex-1">
-          <Text className="text-lg font-bold text-black dark:text-white">Post interactions</Text>
-          <Text className="text-xs text-neutral-500 dark:text-neutral-400">Live counts and people who liked this post</Text>
+          <Text className="text-lg font-bold text-black dark:text-white">{t('postInteractions.title')}</Text>
+          <Text className="text-xs text-neutral-500 dark:text-neutral-400">{t('postInteractions.description')}</Text>
         </View>
       </View>
 
@@ -192,9 +196,9 @@ export default function PostInteractionsScreen() {
           <View className="px-4 pt-4">
             {availableStats.length > 0 ? (
               <View className="flex-row flex-wrap gap-2">
-                {availableStats.map(({ key, label }) => (
+                {availableStats.map(({ key, labelKey }) => (
                   <View key={key} className="min-w-[43%] flex-1 rounded-xl border border-neutral-200 px-4 py-3 dark:border-neutral-800">
-                    <Text className="text-xs text-neutral-500 dark:text-neutral-400">{label}</Text>
+                    <Text className="text-xs text-neutral-500 dark:text-neutral-400">{t(labelKey)}</Text>
                     <Text className="mt-1 text-xl font-bold text-black dark:text-white">
                       {summary[key]?.toLocaleString?.() ?? ''}
                     </Text>
@@ -202,12 +206,12 @@ export default function PostInteractionsScreen() {
                 ))}
               </View>
             ) : null}
-            <Text className="mb-2 mt-5 text-base font-bold text-black dark:text-white">Liked by</Text>
+            <Text className="mb-2 mt-5 text-base font-bold text-black dark:text-white">{t('postInteractions.likedBy')}</Text>
           </View>
         }
         renderItem={({ item }) => {
           const profileIdentifier = item.username || item.profileId;
-          const timestamp = likedAtLabel(item.likedAt);
+          const timestamp = likedAtLabel(item.likedAt, locale, t);
           return (
             <TouchableOpacity
               accessibilityRole="button"
@@ -235,7 +239,7 @@ export default function PostInteractionsScreen() {
             ) : error ? (
               <Text className="text-center text-sm text-red-500">{error}</Text>
             ) : (
-              <Text className="text-center text-sm text-neutral-500 dark:text-neutral-400">No likes yet.</Text>
+              <Text className="text-center text-sm text-neutral-500 dark:text-neutral-400">{t('postInteractions.noLikes')}</Text>
             )}
             {error && !loading ? (
               <TouchableOpacity
@@ -243,7 +247,7 @@ export default function PostInteractionsScreen() {
                 className="mt-4 rounded-full border border-neutral-300 px-4 py-2 dark:border-neutral-700"
                 onPress={() => setRetryKey((value) => value + 1)}
               >
-                <Text className="font-bold text-black dark:text-white">Retry</Text>
+                <Text className="font-bold text-black dark:text-white">{t('common.retry')}</Text>
               </TouchableOpacity>
             ) : null}
           </View>
@@ -260,7 +264,7 @@ export default function PostInteractionsScreen() {
                 {loadingMore ? (
                   <ActivityIndicator color="#1D9BF0" />
                 ) : (
-                  <Text className="font-bold text-black dark:text-white">Load more likes</Text>
+                  <Text className="font-bold text-black dark:text-white">{t('postInteractions.loadMoreLikes')}</Text>
                 )}
               </TouchableOpacity>
               {error ? <Text className="mt-3 text-sm text-red-500">{error}</Text> : null}
@@ -273,7 +277,7 @@ export default function PostInteractionsScreen() {
                 className="rounded-full border border-neutral-300 px-5 py-2.5 dark:border-neutral-700"
                 onPress={() => void loadMore()}
               >
-                <Text className="font-bold text-black dark:text-white">Retry loading more</Text>
+                <Text className="font-bold text-black dark:text-white">{t('postInteractions.retryLoadMore')}</Text>
               </TouchableOpacity>
             </View>
           ) : undefined
