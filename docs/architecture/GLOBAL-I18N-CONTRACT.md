@@ -4,7 +4,7 @@
 **Version:** 1.0  
 **Date:** 2026-12-27  
 **Repository scope:** `wanghuinet/luckread`  
-**Primary implementation surface:** W01 presentation layer, React Native app, and H5  
+**Primary implementation surface:** shared `packages/i18n`, React Native app, W01 Web/H5 presentation adapters; content translation executes in W03-content  
 **Related PR:** [#2856 — 53-locale public language foundation](https://github.com/wanghuinet/luckread/pull/2856)
 
 ## 1. Product decision
@@ -227,7 +227,10 @@ A locale is not considered complete merely because it appears in a selector or r
 
 ## 9. Ownership and boundaries
 
-- W01 owns public presentation and its localization behavior.
+- `packages/i18n` owns the shared UI locale registry, message resources, and platform-neutral localization runtime; React Native, W01 Web, and H5 consume it through thin platform adapters.
+- W01 remains the public API / Gateway boundary and owns Web/H5 presentation and locale behavior; it does not own content-translation execution or translation data.
+- W03-content is the sole content-translation authority under the canonical Worker Master; see `GLOBAL-CONTENT-TRANSLATION-CONTRACT.md`.
+- W04 remains Feed / Recommendation / Search and may consume explicitly authorized projections only; no content-distribution or translation authority is implied.
 - W02 Better Auth remains the identity authority; do not modify Better Auth core or registration APIs for this work.
 - Do not create a parallel account/profile authority for language preferences.
 - Reuse existing account settings ownership for signed-in preference synchronization.
@@ -251,7 +254,7 @@ LuckRead's global internationalization is complete when:
 2. Display Language works consistently across App, Web, and H5.
 3. All required product UI strings have complete, reviewed translations for the 53-locale target.
 4. Content Languages is independent and usable for discovery/recommendation.
-5. On-demand translation preserves original content and degrades safely.
+5. Preference-aware automatic and on-demand content translation preserve original content and degrade safely; W03 owns translation execution.
 6. RTL works correctly for Arabic, Persian, Urdu, and Hebrew.
 7. Automated completeness, regression, and release gates pass.
 8. No parallel identity authority or unnecessary translation infrastructure has been introduced.
@@ -306,4 +309,4 @@ The tooling must emit a machine-readable report and a translation task artifact 
 
 ---
 
-**Product summary:** English-first, 53-locale global UI target, independent content-language preferences, and user-controlled on-demand translation — following the core language separation model used by X.
+**Product summary:** English-first, 53-locale global UI target, independent content-language preferences, and user-controlled, preference-aware automatic content translation. Shared UI localization is consumed across clients; W03 is the sole content-translation authority, following X's language separation and translation experience.
