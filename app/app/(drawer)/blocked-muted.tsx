@@ -26,6 +26,7 @@ import {
 } from '~/lib/block-mute-management-api';
 import { unblockUser, unmuteUser } from '~/lib/social-screen-api';
 import { useAuthStore } from '~/store/auth-store';
+import { useTranslation } from '~/lib/i18n/use-translation';
 
 type RelationItem = {
   relationshipId: string;
@@ -47,6 +48,7 @@ type RelationRow = {
 const PRIMARY = '#1d9bf0';
 
 export default function BlockedMutedScreen() {
+  const t = useTranslation();
   const { colorScheme } = useColorScheme();
   const isDark = colorScheme === 'dark';
   const router = useRouter();
@@ -114,7 +116,7 @@ export default function BlockedMutedScreen() {
       if (!result.response.ok || !page || !Array.isArray(page.items) ||
           typeof page.hasMore !== 'boolean' ||
           (page.nextCursor !== null && typeof page.nextCursor !== 'string')) {
-        throw new Error(getApiErrorMessage(result.data, '无法读取列表，请重试。', result.response.status));
+        throw new Error(getApiErrorMessage(result.data, t('blockedMuted.loadError'), result.response.status));
       }
 
       const resolved = await Promise.all(page.items.map(async (relation): Promise<RelationRow> => {
@@ -134,7 +136,7 @@ export default function BlockedMutedScreen() {
       setHasMore(page.hasMore);
     } catch (cause) {
       if (!controller.signal.aborted && accountIdRef.current === accountId && authUserRef.current === authUser) {
-        setError(cause instanceof Error ? cause.message : '无法读取列表，请重试。');
+        setError(cause instanceof Error ? cause.message : t('blockedMuted.loadError'));
       }
     } finally {
       if (requestRef.current === controller) requestRef.current = null;
@@ -165,14 +167,14 @@ export default function BlockedMutedScreen() {
     const targetId = row.relation.targetUserId;
     const operationAccountId = accountId;
     const operationUser = authUser;
-    const name = row.profile?.displayName?.trim() || row.profile?.username || '该用户';
+    const name = row.profile?.displayName?.trim() || row.profile?.username || t('common.user');
     const isBlock = kind === 'blocks';
 
     Alert.alert(
-      isBlock ? '解除屏蔽' : '取消静音',
-      isBlock ? `确定解除对 ${name} 的屏蔽吗？` : `确定取消对 ${name} 的静音吗？`,
+      isBlock ? t('blockedMuted.unblock') : t('blockedMuted.unmute'),
+      isBlock ? t('blockedMuted.confirmUnblock').replace('{name}', name) : t('blockedMuted.confirmUnmute').replace('{name}', name),
       [
-        { text: '取消', style: 'cancel' },
+        { text: t('blockedMuted.cancel'), style: 'cancel' },
         {
           text: isBlock ? '解除屏蔽' : '取消静音',
           onPress: () => {
@@ -190,14 +192,14 @@ export default function BlockedMutedScreen() {
                 if (!result.response.ok) {
                   throw new Error(result.error?.message || getApiErrorMessage(
                     result.data,
-                    isBlock ? '解除屏蔽失败，请重试。' : '取消静音失败，请重试。',
+                    isBlock ? t('blockedMuted.unblockError') : t('blockedMuted.unmuteError'),
                     result.response.status,
                   ));
                 }
                 setRows((current) => current.filter((item) => item.relation.targetUserId !== targetId));
               } catch (cause) {
                 if (accountIdRef.current === operationAccountId && authUserRef.current === operationUser) {
-                  setError(cause instanceof Error ? cause.message : '操作失败，请重试。');
+                  setError(cause instanceof Error ? cause.message : t('blockedMuted.operationFailed'));
                 }
               } finally {
                 if (accountIdRef.current === operationAccountId && authUserRef.current === operationUser) setPendingTargetId(null);
@@ -207,7 +209,7 @@ export default function BlockedMutedScreen() {
         },
       ],
     );
-  }, [accountId, authUser, kind, pendingTargetId, router]);
+  }, [accountId, authUser, kind, pendingTargetId, router, t]);
 
   if (authStatus === 'loading') {
     return (
@@ -222,14 +224,14 @@ export default function BlockedMutedScreen() {
       <View className="flex-1 items-center justify-center bg-white px-6 dark:bg-black">
         <StatusBar style={isDark ? 'light' : 'dark'} />
         <Feather name="shield" size={36} color={PRIMARY} />
-        <Text className="mt-4 text-lg font-bold text-neutral-900 dark:text-white">请先登录</Text>
-        <Text className="mt-2 text-center text-sm text-neutral-500">登录后可以管理你屏蔽和静音的账号。</Text>
+        <Text className="mt-4 text-lg font-bold text-neutral-900 dark:text-white">{t('blockedMuted.signInTitle')}</Text>
+        <Text className="mt-2 text-center text-sm text-neutral-500">{t('blockedMuted.signInDescription')}</Text>
         <Pressable
           accessibilityRole="button"
           onPress={() => router.push(('/login?returnTo=' + encodeURIComponent('/blocked-muted')) as never)}
           className="mt-5 rounded-full bg-sky-500 px-6 py-3"
         >
-          <Text className="font-bold text-white">登录</Text>
+          <Text className="font-bold text-white">{t('common.signIn')}</Text>
         </Pressable>
       </View>
     );
@@ -244,16 +246,16 @@ export default function BlockedMutedScreen() {
     <View className="flex-1 bg-white dark:bg-black">
       <StatusBar style={isDark ? 'light' : 'dark'} />
       <View className="flex-row items-center border-b border-neutral-100 px-4 py-3 dark:border-neutral-800">
-        <Pressable accessibilityRole="button" accessibilityLabel="返回" onPress={() => router.back()} className="mr-4 rounded-full p-1">
+        <Pressable accessibilityRole="button" accessibilityLabel={t('common.back')} onPress={() => router.back()} className="mr-4 rounded-full p-1">
           <Feather name="arrow-left" size={23} color="#6b7280" />
         </Pressable>
-        <Text className="text-xl font-bold text-neutral-900 dark:text-white">屏蔽和静音</Text>
+        <Text className="text-xl font-bold text-neutral-900 dark:text-white">{t('blockedMuted.title')}</Text>
       </View>
 
       <View className="flex-row border-b border-neutral-100 px-4 dark:border-neutral-800">
         {([
-          { value: 'blocks' as const, label: '已屏蔽' },
-          { value: 'mutes' as const, label: '已静音' },
+          { value: 'blocks' as const, label: t('blockedMuted.blocked') },
+          { value: 'mutes' as const, label: t('blockedMuted.muted') },
         ]).map((tab) => {
           const selected = kind === tab.value;
           return (
@@ -277,7 +279,7 @@ export default function BlockedMutedScreen() {
         <View className="flex-row items-center px-4 py-3">
           <Text accessibilityRole="alert" className="mr-3 flex-1 text-sm text-rose-600">{error}</Text>
           <Pressable accessibilityRole="button" onPress={() => void loadPage(null, false)} disabled={loading}>
-            <Text className="font-bold text-sky-600">重试</Text>
+            <Text className="font-bold text-sky-600">{t('common.retry')}</Text>
           </Pressable>
         </View>
       ) : null}
@@ -287,7 +289,7 @@ export default function BlockedMutedScreen() {
         keyExtractor={(item) => item.relation.relationshipId}
         refreshControl={<RefreshControl refreshing={refreshing} onRefresh={() => void loadPage(null, false, true)} />}
         renderItem={({ item }) => {
-          const name = item.profile?.displayName?.trim() || item.profile?.username || 'LuckRead 用户';
+          const name = item.profile?.displayName?.trim() || item.profile?.username || t('common.user');
           const username = item.profile?.username || item.relation.targetUserId;
           const working = pendingTargetId === item.relation.targetUserId;
           return (
@@ -305,13 +307,13 @@ export default function BlockedMutedScreen() {
               </View>
               <Pressable
                 accessibilityRole="button"
-                accessibilityLabel={kind === 'blocks' ? '解除屏蔽' : '取消静音'}
+                accessibilityLabel={kind === 'blocks' ? t('blockedMuted.unblock') : t('blockedMuted.unmute')}
                 disabled={pendingTargetId !== null}
                 onPress={() => confirmRemove(item)}
                 className={working ? 'rounded-full border border-neutral-300 px-3 py-2 opacity-50 dark:border-neutral-700' : 'rounded-full border border-neutral-300 px-3 py-2 dark:border-neutral-700'}
               >
                 <Text className="text-sm font-bold text-sky-600">
-                  {working ? '处理中…' : kind === 'blocks' ? '解除屏蔽' : '取消静音'}
+                  {working ? t('blockedMuted.processing') : kind === 'blocks' ? t('blockedMuted.unblock') : t('blockedMuted.unmute')}
                 </Text>
               </Pressable>
             </View>
@@ -323,10 +325,10 @@ export default function BlockedMutedScreen() {
               <>
                 <Feather name={kind === 'blocks' ? 'slash' : 'volume-x'} size={32} color="#9ca3af" />
                 <Text className="mt-4 text-base font-semibold text-neutral-800 dark:text-neutral-100">
-                  {error ? '暂时无法显示列表' : kind === 'blocks' ? '没有已屏蔽的账号' : '没有已静音的账号'}
+                  {error ? t('blockedMuted.unavailable') : kind === 'blocks' ? t('blockedMuted.emptyBlocked') : t('blockedMuted.emptyMuted')}
                 </Text>
                 <Text className="mt-2 text-center text-sm text-neutral-500">
-                  {error ? '请检查网络后重试。' : '列表来自你的账号设置，没有示例数据。'}
+                  {error ? t('bookmarks.networkRetryHint') : t('blockedMuted.emptyDescription')}
                 </Text>
               </>
             )}
@@ -336,7 +338,7 @@ export default function BlockedMutedScreen() {
           <ActivityIndicator className="py-5" color={PRIMARY} />
         ) : visibleHasMore && visibleCursor ? (
           <Pressable accessibilityRole="button" onPress={() => void loadPage(visibleCursor, true)} disabled={loadingMore} className="items-center py-5">
-            <Text className="font-bold text-sky-600">加载更多</Text>
+            <Text className="font-bold text-sky-600">{t('common.loadMore')}</Text>
           </Pressable>
         ) : <View className="h-5" />}
         onEndReached={() => {
