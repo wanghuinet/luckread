@@ -21,7 +21,7 @@ LuckRead content translation must deliver an X-equivalent reading experience acr
 - Preserve the source content exactly; translation is an additional representation, never a replacement.
 - Fail open to the original content. Translation must never block reading, posting, feed rendering, or navigation.
 
-The target experience is automatic translation for languages the user does not understand, with user control and per-language exclusions. Rollout must be staged behind server-side controls and cost/quality safeguards; the long-term product target must not be weakened to a manual-only translation feature.
+Translation is **OFF by default** and must never proactively generate translations for a user who has not enabled it. The user explicitly enables translation in Personal Settings. Once enabled, eligible unfamiliar-language content may be translated into the user's configured native/preferred reading language; the target is not inferred from the UI locale. Manual one-off translation remains available as an explicit action when global auto-translation is off. Rollout must be staged behind server-side controls and cost/quality safeguards.
 
 ## 2. Scope and non-goals
 
@@ -214,8 +214,8 @@ The staged rollout is a risk-control mechanism, not a permanent reduction of the
 - UI localization remains governed by `GLOBAL-I18N-CONTRACT.md`.
 - The public/internal API surface is defined by `contracts/translation/W01-W03-CONTENT-TRANSLATION-API-v1.0.md` and the machine-readable `contracts/transport/W01-W03-content-http-binding.v1.json`.
 - The additive Neon data contract is `contracts/database/W03-CONTENT-TRANSLATIONS-NEON-SCHEMA-v1.0.md`; it is a schema proposal only and does not authorize DDL application.
-- W03 uses its existing Neon target and `HYPERDRIVE_CONTENT_PG`; no new database is created. The logical D1-02 domain label does not imply a live D1 runtime.
-- **Runtime implementation blocker:** W03 currently has no approved `bodyRef` text resolver. App-side body fetch and W01's narrowly scoped R2 publish-preflight reader are not reusable W03 translation storage APIs. Translation provider execution must remain blocked until a least-privilege W03 storage-read boundary is explicitly contracted and verified. Do not route W03 through W01 or accept client-supplied source text.
+- W03 uses its existing Neon target and `HYPERDRIVE_CONTENT_PG`; no new database is created.\n- W03 generates each completed translation as a versioned static JSON artifact and stores the artifact in the existing R2 bucket. Neon stores only authoritative metadata/index fields and the R2 object key, not the full translated body. Original source content remains unchanged.\n- Translation artifacts are private objects; clients must not receive unrestricted bucket access or guessable public object URLs. W03 verifies content visibility and current source revision before returning an artifact through the existing W01→W03 API path.\n- R2 artifact keys are deterministic and revision-scoped, e.g. `content-translations/{contentId}/{contentRevision}/{sourceHash}/{targetLanguage}/{providerModel}.json`; writes are idempotent. Source edits create a new key and make prior artifacts ineligible for current reads. Deletion/retention follows W03 content lifecycle. The logical D1-02 domain label does not imply a live D1 runtime.
+- **Runtime implementation blocker:** W03 currently has no approved `bodyRef` resolver or translation-artifact R2 writer/reader. The implementation must establish W03-only access to the existing R2 bucket with least privilege sufficient to read canonical source objects and write/read translation artifacts, without granting delete/list unless required and separately justified. Do not route W03 through W01 or accept client-supplied source text.
 - Content-language preferences and translation preferences remain separate from display language.
 - W02 remains identity authority; no translation responsibilities are added to Better Auth.
 - W01 remains presentation/content-side and must not become a parallel identity authority.
@@ -235,4 +235,4 @@ The first production-ready post-translation release is complete when:
 7. Provider failure never blocks original content.
 8. CI, quality, privacy, cost, and rollout acceptance gates pass.
 
-**Product summary:** X-equivalent inline and automatic translation behavior, user-controlled by language, with immutable originals, replaceable providers, and cost-safe infrastructure.
+**Product summary:** X-style translation is opt-in and OFF by default; when enabled, unfamiliar content is translated into the user's explicitly configured native/preferred reading language. Original content remains immutable, and versioned static translation artifacts are stored privately in the existing R2 bucket.
