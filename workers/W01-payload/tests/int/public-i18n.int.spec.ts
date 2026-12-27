@@ -7,8 +7,8 @@ const read = (relativePath: string) => readFileSync(resolve(process.cwd(), relat
 describe('public frontend i18n', () => {
   it('defines one shared 53-locale registry with English as the default', () => {
     const locale = read('src/app/(frontend)/i18n/public-locale.ts')
-    const shared = read('packages/i18n/src/index.ts')
-    const manifest = JSON.parse(read('packages/i18n/locales.json')) as {
+    const shared = read('../../packages/i18n/src/index.ts')
+    const manifest = JSON.parse(read('../../packages/i18n/locales.json')) as {
       defaultLocale: string
       rtlLocales: string[]
       locales: Array<{ id: string; label: string; tag: string; direction: string }>
