@@ -179,7 +179,7 @@
   "notifications.unavailable": "Notifications are temporarily unavailable",
   "notifications.noMentions": "No mentions yet",
   "notifications.empty": "No notifications yet",
-  "notifications.networkHint": "When someone follows, likes, comments on, or mentions you, it will appear here.",
+  "notifications.networkHint": "Check your connection and try again.",
   "common.loadMore": "Load more",
   "common.user": "LuckRead user",
   "messages.group": "Group chat",
@@ -207,5 +207,7 @@
   "messages.loadingError": "Unable to load messages",
   "messages.networkHint": "Check your connection and try again.",
   "messages.emptyTitle": "No messages yet",
-  "messages.emptyDescription": "Start a conversation from a user's profile. Your chat history will appear here."
+  "messages.emptyDescription": "Start a conversation from a user's profile. Your chat history will appear here.",
+  "notifications.emptyHint": "When someone follows, likes, comments on, or mentions you, it will appear here.",
+  "messages.memberCount": "{count} members"
 }
