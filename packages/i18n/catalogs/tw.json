@@ -428,5 +428,8 @@
   "about.opening": "正在開啟…",
   "about.open": "開啟",
   "about.termsOpenError": "暫時無法開啟服務條款，請檢查網路後再試。",
-  "about.privacyOpenError": "暫時無法開啟隱私權政策，請檢查網路後再試。"
+  "about.privacyOpenError": "暫時無法開啟隱私權政策，請檢查網路後再試。",
+  "bookmarks.refresh": "重新整理收藏",
+  "bookmarks.networkRetryHint": "請檢查網路後再試。",
+  "about.openInBrowserHint": "將在系統瀏覽器中開啟。"
 }
