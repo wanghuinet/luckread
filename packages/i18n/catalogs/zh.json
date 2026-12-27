@@ -114,5 +114,21 @@
   "drawer.cancel": "取消",
   "drawer.accountLimit": "账号数量已达上限",
   "drawer.accountLimitDescription": "此设备最多保存 5 个 LuckRead 账号。请先移除一个账号，再添加新账号。",
-  "drawer.unavailable": "该模块尚未接入 LuckRead 1.0 Beta APP。"
+  "drawer.unavailable": "该模块尚未接入 LuckRead 1.0 Beta APP。",
+  "feed.signInFollowingTitle": "登录后查看你的关注动态",
+  "feed.signInFollowingDescription": "登录后，你关注的创作者发布的内容会显示在这里。",
+  "common.loadingPosts": "正在加载 LuckRead 动态…",
+  "common.unableLoadPosts": "无法加载动态",
+  "common.retry": "重试",
+  "feed.noFollowingPosts": "你关注的创作者暂时还没有发布内容",
+  "feed.noPublicPosts": "暂时还没有公开动态",
+  "feed.followCreatorsPrompt": "在 LuckRead 关注创作者，建立你的动态时间线。",
+  "feed.publicPostsPrompt": "LuckRead 的公开动态会显示在这里。",
+  "feed.errorTitle": "首页暂时无法显示",
+  "feed.errorDescription": "页面发生异常，请重试。",
+  "feed.reloadHome": "重新加载首页",
+  "feed.refreshFailed": "刷新失败，点击重试。",
+  "feed.loadMore": "加载更多",
+  "feed.composePost": "发布动态",
+  "feed.openNavigation": "打开导航菜单"
 }
