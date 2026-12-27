@@ -54,7 +54,7 @@ test('management screen wires existing list and remove APIs with confirmation', 
   expect(screenSource).toContain("Alert.alert(");
   expect(screenSource).toContain("'blocks' as const");
   expect(screenSource).toContain("'mutes' as const");
-  expect(drawerSource).toContain('label="屏蔽和静音"');
+  expect(drawerSource).toContain("label={t('drawer.blockedMuted')}");
   expect(drawerSource).toContain('name="blocked-muted"');
   expect(drawerSource).toContain("router.push('/blocked-muted' as never)");
 });
@@ -78,7 +78,7 @@ test('isolates stale reads and confirmation callbacks after same-account reauthe
   expect(screenSource).toContain('authUserRef.current === authUser');
   expect(screenSource).toContain('const operationUser = authUser');
   expect(screenSource).toContain('authUserRef.current !== operationUser');
-  expect(screenSource).toContain('[accountId, authStatus, authUser, kind, router]');
+  expect(screenSource).toContain('[accountId, authStatus, authUser, kind, router, t]');
 });
 
 test('returns to the intended settings route when a block or mute read expires', () => {
@@ -97,6 +97,6 @@ test('prevents duplicate pagination requests and keeps the list server-authorita
 
 test('shows a recoverable empty state instead of a spinner when the initial list request fails', () => {
   expect(screenSource).toContain('{loading || (!accountDataReady && !error) ? <ActivityIndicator color={PRIMARY} /> : (');
-  expect(screenSource).toContain("{error ? '暂时无法显示列表' : kind === 'blocks' ? '没有已屏蔽的账号' : '没有已静音的账号'}");
+  expect(screenSource).toContain("error ? t('blockedMuted.unavailable') : kind === 'blocks' ? t('blockedMuted.emptyBlocked') : t('blockedMuted.emptyMuted')");
   expect(screenSource).toContain('onPress={() => void loadPage(null, false)}');
 });
