@@ -62,7 +62,7 @@ describe('W03 least-privilege R2 translation storage adapter', () => {
       }
       const bytes = objects.get(key)
       return bytes
-        ? new Response(bytes, { status: 200, headers: { 'content-type': 'application/json; charset=utf-8' } })
+        ? new Response(new TextDecoder().decode(bytes), { status: 200, headers: { 'content-type': 'application/json; charset=utf-8' } })
         : new Response(null, { status: 404 })
     })
     const artifact = JSON.stringify({ schemaVersion: 1, title: 'Bonjour', body: 'Texte traduit' })

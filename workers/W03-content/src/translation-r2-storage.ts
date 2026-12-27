@@ -123,7 +123,9 @@ const mimeType = (value: string | null): string =>
   (value ?? '').split(';', 1)[0]!.trim().toLowerCase()
 
 const sha256BytesHex = async (bytes: Uint8Array): Promise<string> => {
-  const digest = await crypto.subtle.digest('SHA-256', bytes)
+  const digestInput = new ArrayBuffer(bytes.byteLength)
+  new Uint8Array(digestInput).set(bytes)
+  const digest = await crypto.subtle.digest('SHA-256', digestInput)
   return [...new Uint8Array(digest)].map((byte) => byte.toString(16).padStart(2, '0')).join('')
 }
 
@@ -206,6 +208,8 @@ export function createTranslationR2Storage(
       if (bytes.length < 1 || bytes.length > TRANSLATION_ARTIFACT_MAX_BYTES) {
         throw new TranslationR2StorageError('OBJECT_TOO_LARGE')
       }
+      const requestBody = new ArrayBuffer(bytes.byteLength)
+      new Uint8Array(requestBody).set(bytes)
       let response: Response
       try {
         response = await send(objectUrl(key), {
@@ -214,9 +218,8 @@ export function createTranslationR2Storage(
           signal: AbortSignal.timeout(5_000),
           headers: {
             'content-type': 'application/json; charset=utf-8',
-            'content-length': String(bytes.length),
           },
-          body: bytes,
+          body: requestBody,
         })
       } catch {
         throw new TranslationR2StorageError('STORAGE_UNAVAILABLE')
