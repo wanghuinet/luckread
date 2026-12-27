@@ -44,6 +44,8 @@ import {
 import { createPostgresContentDetailReadStore } from '../content-detail-read-store-postgres.js'
 import { createPostgresCreatorContentsReadStore } from '../creator-contents-read-store-postgres.js'
 import { createPostgresContentRevisionReadStore } from '../content-revision-read-store-postgres.js'
+import { createPostgresContentTranslationMetadataStore } from '../content-translation-metadata-store-postgres.js'
+import type { ContentTranslationMetadataStore } from '../content-translation-metadata-store-postgres.js'
 import type {
   SeriesMembersReadStore,
   SeriesMemberAttachStore,
@@ -105,6 +107,7 @@ const membersStores = new WeakMap<object, {
 const contentDetailStores = new WeakMap<object, ContentDetailReadStore>()
 const creatorContentsStores = new WeakMap<object, CreatorContentsReadStore>()
 const contentRevisionStores = new WeakMap<object, ContentRevisionReadStore>()
+const contentTranslationMetadataStores = new WeakMap<object, ContentTranslationMetadataStore>()
 
 /**
  * W03 is Neon-only. The existing D1-02 Hyperdrive is the PostgreSQL transport
@@ -706,5 +709,25 @@ export function getW03ContentRevisionReadStore(
     getW03PublicMediaReferencePostgresPool(env),
   )
   contentRevisionStores.set(binding, store)
+  return store
+}
+
+
+/** PostgreSQL provider for W03-owned translation artifact metadata only. */
+export function getW03ContentTranslationMetadataStore(
+  env: W03PublicMediaReferenceRuntimeEnv,
+): ContentTranslationMetadataStore {
+  resolveW03PublicMediaReferenceDriver(env)
+  const binding = env.HYPERDRIVE_CONTENT_PG
+  if (!binding || typeof binding !== 'object') {
+    throw new Error('W03_HYPERDRIVE_CONTENT_PG_BINDING_REQUIRED')
+  }
+  const cached = contentTranslationMetadataStores.get(binding)
+  if (cached) return cached
+
+  const store = createPostgresContentTranslationMetadataStore(
+    getW03PublicMediaReferencePostgresPool(env),
+  )
+  contentTranslationMetadataStores.set(binding, store)
   return store
 }
