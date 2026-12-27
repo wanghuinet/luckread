@@ -39,12 +39,14 @@ function Section({
 function PolicyRow({
   title,
   description,
+  openHint,
   busy,
   onPress,
   isDark,
 }: {
   title: string;
   description: string;
+  openHint: string;
   busy: boolean;
   onPress: () => void;
   isDark: boolean;
@@ -53,7 +55,7 @@ function PolicyRow({
     <Pressable
       accessibilityRole="button"
       accessibilityLabel={title}
-      accessibilityHint={description + '。在系统浏览器中打开。'}
+      accessibilityHint={description + ' ' + openHint}
       accessibilityState={{ disabled: busy }}
       disabled={busy}
       onPress={onPress}
@@ -116,7 +118,7 @@ export default function HelpAboutScreen() {
   const nativeBuildNumber = Application.nativeBuildVersion;
   const buildLabel = typeof nativeBuildNumber === 'string' || typeof nativeBuildNumber === 'number'
     ? String(nativeBuildNumber)
-    : '当前运行环境未提供';
+    : t('about.unavailableInRuntime');
   const buildKind = Platform.OS === 'android'
     ? t('about.androidBuildNumber')
     : Platform.OS === 'ios'
@@ -148,6 +150,7 @@ export default function HelpAboutScreen() {
           <PolicyRow
             title={t('about.terms')}
             description={t('about.termsDescription')}
+            openHint={t('about.openInBrowserHint')}
             busy={openingPolicy === 'terms'}
             onPress={() => { void openPolicy('terms'); }}
             isDark={isDark}
@@ -156,6 +159,7 @@ export default function HelpAboutScreen() {
           <PolicyRow
             title={t('about.privacy')}
             description={t('about.privacyDescription')}
+            openHint={t('about.openInBrowserHint')}
             busy={openingPolicy === 'privacy'}
             onPress={() => { void openPolicy('privacy'); }}
             isDark={isDark}
