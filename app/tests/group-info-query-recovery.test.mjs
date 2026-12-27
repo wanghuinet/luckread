@@ -5,14 +5,14 @@ const screen = readFileSync(new URL('../app/(drawer)/(tabs)/(messages)/messages/
 
 test('shows a recoverable error state when group members cannot be loaded', () => {
   expect(screen).toContain('members.isError');
-  expect(screen).toContain('无法加载群聊成员');
-  expect(screen).toContain('重试加载群聊成员');
+  expect(screen).toContain("t('group.loadMembersError')");
+  expect(screen).toContain("t('group.retryLoadMembers')");
   expect(screen).toContain('void members.refetch()');
 });
 
 test('lets group owners retry failed following and candidate profile queries', () => {
   expect(screen).toContain('following.isError || candidates.isError');
-  expect(screen).toContain('重试加载关注列表');
+  expect(screen).toContain("t('group.retryLoadFollowing')");
   expect(screen).toContain('void following.refetch()');
   expect(screen).toContain('void candidates.refetch()');
 });
