@@ -26,6 +26,7 @@ import { selectVisibleFeedHydrationRecords } from '~/lib/feed-hydration';
 import { useAuthStore } from '~/store/auth-store';
 import { readSessionToken } from '~/lib/secure-session';
 import { getXDesignColors, X_DESIGN_TOKENS } from '~/constants/x-design-tokens';
+import { useTranslation } from '~/lib/i18n/use-translation';
 
 type FeedKind = NativeFeedKind;
 
@@ -493,6 +494,7 @@ export function ErrorBoundary({ error, retry }: ErrorBoundaryProps) {
 }
 
 export default function HomeScreen() {
+  const t = useTranslation();
   const { colorScheme } = useColorScheme();
   const isDark = colorScheme === 'dark';
   const palette = getXDesignColors(colorScheme);
@@ -533,7 +535,7 @@ export default function HomeScreen() {
         renderHeader={Header}
         renderTabBar={renderTabBar}
         pagerProps={{ scrollEnabled: true }}
-        initialTabName="For you"
+        initialTabName={t('feed.forYou')}
         minHeaderHeight={-60}
         revealHeaderOnScroll
         headerContainerStyle={{
@@ -542,10 +544,10 @@ export default function HomeScreen() {
           shadowOpacity: 0,
         }}
       >
-        <Tabs.Tab name="For you">
+        <Tabs.Tab name={t('feed.forYou')}>
           <FeedTimeline kind="for-you" refreshSignal={refreshSignal} />
         </Tabs.Tab>
-        <Tabs.Tab name="Following">
+        <Tabs.Tab name={t('feed.following')}>
           <FeedTimeline kind="following" refreshSignal={refreshSignal} />
         </Tabs.Tab>
       </Tabs.Container>
