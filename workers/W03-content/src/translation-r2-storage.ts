@@ -139,6 +139,7 @@ export function createTranslationR2Storage(
   const secretAccessKey = env.R2_SECRET_ACCESS_KEY?.trim() ?? ''
   if (!/^[a-f0-9]{32}$/i.test(accountId) ||
       !/^[a-z0-9](?:[a-z0-9-]{1,61}[a-z0-9])$/.test(bucketName) ||
+      bucketName.includes('placeholder') ||
       !accessKeyId || !secretAccessKey) {
     throw new TranslationR2StorageError('NOT_CONFIGURED')
   }

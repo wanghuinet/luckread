@@ -34,7 +34,7 @@ describe('W03 least-privilege R2 translation storage adapter', () => {
     expect(() => createTranslationR2Storage({})).toThrow('W03_TRANSLATION_R2_NOT_CONFIGURED')
     const { R2_BUCKET_NAME: _bucket, ...withoutBucket } = env
     expect(() => createTranslationR2Storage(withoutBucket)).toThrow('W03_TRANSLATION_R2_NOT_CONFIGURED')
-    expect(() => createTranslationR2Storage({ ...env, R2_BUCKET_NAME: 'luckread-w01-assets-placeholder' })).not.toThrow()
+    expect(() => createTranslationR2Storage({ ...env, R2_BUCKET_NAME: 'luckread-w01-assets-placeholder' })).toThrow('W03_TRANSLATION_R2_NOT_CONFIGURED')
     expect(() => createTranslationR2Storage({ ...env, R2_BUCKET_NAME: 'Invalid/Bucket' })).toThrow('W03_TRANSLATION_R2_NOT_CONFIGURED')
   })
 
