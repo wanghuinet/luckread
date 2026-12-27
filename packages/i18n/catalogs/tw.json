@@ -179,7 +179,7 @@
   "notifications.unavailable": "暫時無法顯示通知",
   "notifications.noMentions": "目前沒有提及通知",
   "notifications.empty": "目前沒有通知",
-  "notifications.networkHint": "有人追蹤、按讚、評論或提及你時，通知會顯示在這裡。",
+  "notifications.networkHint": "請檢查網路後重試。",
   "common.loadMore": "載入更多",
   "common.user": "LuckRead 使用者",
   "messages.group": "群組",
@@ -207,5 +207,7 @@
   "messages.loadingError": "暫時無法載入私訊",
   "messages.networkHint": "請檢查網路後重試。",
   "messages.emptyTitle": "目前沒有私訊",
-  "messages.emptyDescription": "從使用者個人頁面開始對話後，聊天記錄會顯示在這裡。"
+  "messages.emptyDescription": "從使用者個人頁面開始對話後，聊天記錄會顯示在這裡。",
+  "notifications.emptyHint": "有人追蹤、按讚、評論或提及你時，通知會顯示在這裡。",
+  "messages.memberCount": "{count} 位成員"
 }
