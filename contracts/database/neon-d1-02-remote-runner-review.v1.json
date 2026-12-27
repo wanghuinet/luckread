@@ -212,7 +212,7 @@
         "reviewer": "GPT-6",
         "reviewedAt": "2026-12-28",
         "reviewedMainSha": "8be1dd0b555a054438b57aae49a443f6e49c918c",
-        "scope": "Focused D1-02 compatibility refresh for the five shared D1-01 runner/review sources. The D1-01 review record at the pinned evidence blob audits these current source versions; D1-02-specific workflows, schema runner, migrations, owner SQL, target identity, TLS guards, manual dispatch controls and historical CI evidence remain unchanged from the original D1-02 review.",
+        "scope": "Focused D1-02 compatibility refresh for the five shared D1-01 runner/review sources. The D1-01 review record at the pinned evidence blob has reviewedMainSha 8be1dd0b555a054438b57aae49a443f6e49c918c, an ancestor of inspected main 9e3d2e9c2d352742f4644048d46f38c53accee46; its reviewed inventory contains these exact current source blobs. D1-02-specific workflows, schema runner, migrations, owner SQL, target identity, TLS guards, manual dispatch controls and historical CI evidence remain unchanged from the original D1-02 review.",
         "evidenceReviewPath": "contracts/database/neon-d1-01-remote-runner-review.v1.json",
         "evidenceReviewBlobSha1": "9ce0a6e34eb777725f77e2a5bdffa2e40d3898d7",
         "sourceFiles": [
