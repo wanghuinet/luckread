@@ -428,5 +428,8 @@
   "about.opening": "正在打开…",
   "about.open": "打开",
   "about.termsOpenError": "暂时无法打开用户协议，请检查网络后重试。",
-  "about.privacyOpenError": "暂时无法打开隐私政策，请检查网络后重试。"
+  "about.privacyOpenError": "暂时无法打开隐私政策，请检查网络后重试。",
+  "bookmarks.refresh": "刷新收藏",
+  "bookmarks.networkRetryHint": "请检查网络后重试。",
+  "about.openInBrowserHint": "将在系统浏览器中打开。"
 }
