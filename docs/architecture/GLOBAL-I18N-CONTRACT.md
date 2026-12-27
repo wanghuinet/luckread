@@ -57,7 +57,7 @@ Requirements:
 
 - Translation is separate from interface localization.
 - Preserve the original post/comment/profile text; never overwrite it with a translation.
-- Product target: automatically translate eligible content in languages the user does not understand, according to explicit translation preferences; preserve manual translation as a user control.
+- Content translation is OFF by default. Users must explicitly enable it in Personal Settings before any proactive/automatic translation occurs. Manual one-off translation requires a direct user action. When enabled, translate eligible unfamiliar-language content into the user's explicitly configured native/preferred reading language. The default UI locale remains English and is not the translation target by implication.
 - Roll out automatic translation in controlled stages behind quotas, quality, privacy, provider-health, and cost gates; a manual-only beta is an intermediate release state, not the final product behavior.
 - Clearly identify source and target languages and provide a way to show the original.
 - Translation failure, unsupported language, or provider outage must leave the original content readable.
@@ -191,7 +191,7 @@ Required RTL locales: `ar`, `fa`, `ur`, `he`.
 - Execute the independent [GLOBAL-CONTENT-TRANSLATION-CONTRACT.md](./GLOBAL-CONTENT-TRANSLATION-CONTRACT.md).
 - Implement provider-neutral language detection and translation adapters; do not build a translation engine or bind product surfaces to one vendor.
 - Preserve the X-style inline experience: translated-from label, original/translation toggle, manual translation, global controls, and per-language exclusions.
-- Make preference-aware automatic translation the target behavior for eligible unfamiliar languages, with staged rollout and a kill switch.
+- Keep translation OFF by default. After explicit enablement in Personal Settings and configuration of a native/preferred reading language, allow preference-aware automatic translation for eligible unfamiliar languages, with staged rollout and a kill switch. Manual translation remains an explicit user action.
 - Start with posts; expand to comments and other content types only after post translation is stable.
 - Add source-revision-aware cache identity, authorization, quotas, abuse controls, observability, and cost budgets.
 - Ensure provider failure and unsupported language always fall back to readable original content.
