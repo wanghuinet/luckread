@@ -230,7 +230,7 @@ A locale is not considered complete merely because it appears in a selector or r
 - `packages/i18n` owns the shared UI locale registry, message resources, and platform-neutral localization runtime; React Native, W01 Web, and H5 consume it through thin platform adapters.
 - W01 remains the public API / Gateway boundary and owns Web/H5 presentation and locale behavior; it does not own content-translation execution or translation data.
 - W03-content is the sole content-translation authority under the canonical Worker Master; see `GLOBAL-CONTENT-TRANSLATION-CONTRACT.md`, `contracts/translation/W01-W03-CONTENT-TRANSLATION-API-v1.0.md`, and `contracts/database/W03-CONTENT-TRANSLATIONS-NEON-SCHEMA-v1.0.md`.
-- W04 remains Feed / Recommendation / Search and may consume explicitly authorized projections only; no content-distribution or translation authority is implied.
+- W04's existing scope is Feed / Recommendation / Search projections and the AUTH-013 account-state projection only. A Feed projection is not content distribution, publishing orchestration, or cross-channel delivery. This i18n work adds no W04 responsibility.
 - W02 Better Auth remains the identity authority; do not modify Better Auth core or registration APIs for this work.
 - Do not create a parallel account/profile authority for language preferences.
 - The display-language preference is backed by the existing W02 self-profile contract: `GET/PATCH /v1/users/me`, the Better Auth `user.locale` field, ETag concurrency, and W02-owned persistence. This field represents UI locale only.

@@ -90,7 +90,7 @@ Changing UI display language must not silently rewrite content-language or trans
 
 W01 remains the public API / Gateway boundary and the Web/H5 presentation surface. It may expose or proxy a public route only under an explicit API contract, and render translation controls/results; it must not own translation policy, provider credentials, translation records, or translation cache authority. React Native, Web, and H5 share the client presenter/contract, but call the W03-owned translation capability through the approved public API boundary. `packages/i18n` owns shared UI locale identifiers and UI message resources; it is not the content-translation engine.
 
-W02 remains identity/account/authorization authority and does not own translation. W04 remains Feed / Recommendation / Search and may consume authorized content/translation metadata or projections only under its existing contracts; this does not assign content distribution or translation ownership to W04. User translation-preference persistence must reuse the already-approved account-settings owner and mapping; do not invent a new owner or make W01/W03/W02 a second account-preference authority.
+W02 remains identity/account/authorization authority and does not own translation. W04's existing scope is Feed / Recommendation / Search projections and the AUTH-013 account-state projection only. Feed projection is not content distribution, publishing orchestration, or cross-channel delivery. This translation contract adds no W04 responsibility or authority. User translation-preference persistence must reuse the already-approved account-settings owner and mapping; do not invent a new owner or make W01/W03/W02 a second account-preference authority.
 
 Required logical components:
 
