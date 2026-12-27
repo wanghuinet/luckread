@@ -66,19 +66,19 @@ describe('public frontend i18n', () => {
     expect(verifyEmailPage).toContain('<PublicLanguageToggle locale={locale} />')
     expect(forgotPasswordPage).toContain('<PublicLanguageToggle locale={locale} />')
     expect(resetPasswordPage).toContain('<PublicLanguageToggle locale={locale} />')
-    expect(locale).toContain("{ value: 'vi', label: 'Tiếng Việt' }")
-    expect(locale).toContain("{ value: 'ar', label: 'العربية' }")
-    expect(locale).toContain("{ value: 'it', label: 'Italiano' }")
-    expect(locale).toContain("{ value: 'pl', label: 'Polski' }")
-    expect(locale).toContain("{ value: 'nl', label: 'Nederlands' }")
-    expect(locale).toContain("{ value: 'th', label: 'ไทย' }")
-    expect(locale).toContain("{ value: 'fa', label: 'فارسی' }")
-    expect(locale).toContain("export const isPublicLocaleRtl = (locale: PublicLocale): boolean => locale === 'ar' || locale === 'fa' || locale === 'ur' || locale === 'he'")
-    expect(locale).toContain("{ value: 'bn', label: 'বাংলা' }")
-    expect(locale).toContain("{ value: 'ur', label: 'اردو' }")
-    expect(locale).toContain("{ value: 'he', label: 'עברית' }")
-    expect(locale).toContain("{ value: 'uz', label: 'O‘zbek' }")
-    expect((locale.match(/\{ value: '/g) ?? []).length).toBe(53)
+    const localeManifest = JSON.parse(read('../../packages/i18n/locales.json')) as {
+      defaultLocale: string
+      rtlLocales: string[]
+      locales: Array<{ id: string; label: string; tag: string; direction: string }>
+    }
+    expect(locale).toContain('LOCALE_MANIFEST.locales.map(({ id, label }) => ({ value: id, label }))')
+    expect(localeManifest.defaultLocale).toBe('en')
+    expect(localeManifest.locales).toHaveLength(53)
+    for (const localeId of ['vi', 'ar', 'it', 'pl', 'nl', 'th', 'fa', 'bn', 'ur', 'he', 'uz']) {
+      expect(localeManifest.locales.map(({ id }) => id)).toContain(localeId)
+    }
+    expect(localeManifest.rtlLocales).toEqual(['ar', 'fa', 'ur', 'he'])
+    expect(localeManifest.locales.filter(({ direction }) => direction === 'rtl').map(({ id }) => id)).toEqual(localeManifest.rtlLocales)
     expect(globeMenu).toContain('document.cookie')
     expect(globeMenu).toContain('window.location.reload()')
     expect(landing).toContain('normalizePublicLocale(localeCookie)')
