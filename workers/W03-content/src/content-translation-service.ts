@@ -5,6 +5,8 @@ import {
   normalizeTranslationSourceLanguage,
   resolveTranslationTargetLanguage,
   sha256Hex,
+  isTranslationArtifactForIdentity,
+  createTranslationIdentityKey,
   type TranslationArtifact,
   type TranslationIdentity,
   type TranslationMode,
@@ -162,8 +164,10 @@ export function createContentTranslationService(
           ) {
             throw new Error('W03_TRANSLATION_CACHED_ARTIFACT_INVALID')
           }
-          const { isTranslationArtifactForIdentity } = await import('./content-translation.js')
-          if (!isTranslationArtifactForIdentity(artifact, identity)) {
+          if (
+            createTranslationIdentityKey(cached.identity) !== createTranslationIdentityKey(identity) ||
+            !isTranslationArtifactForIdentity(artifact, identity)
+          ) {
             throw new Error('W03_TRANSLATION_CACHED_ARTIFACT_INVALID')
           }
           return { artifact, metadata: cached, cacheHit: true }
