@@ -156,5 +156,6 @@
   "search.noTopics": "暂时没有近期公开专题。",
   "search.topicRecentCount": "{count} 条近期公开内容",
   "search.moreFeaturesLogin": "登录以使用更多功能",
-  "search.findUserPlaceholder": "输入完整用户名"
+  "search.findUserPlaceholder": "输入完整用户名",
+  "common.search": "搜索"
 }
