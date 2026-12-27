@@ -385,7 +385,7 @@ function CustomDrawerContent(props: any) {
                   >
                     <TouchableOpacity
                       accessibilityRole="button"
-                      accessibilityLabel={isActiveAccount ? t('drawer.currentAccountA11y', { email: account.email }) : t('drawer.switchToAccountA11y', { email: account.email })}
+                      accessibilityLabel={isActiveAccount ? t('drawer.currentAccountA11y') + ' ' + account.email : t('drawer.switchToAccountA11y') + ' ' + account.email}
                       accessibilityState={{ selected: isActiveAccount, disabled: Boolean(accountActionId) || isActiveAccount }}
                       disabled={Boolean(accountActionId) || isActiveAccount}
                       onPress={() => void handleSwitchAccount(account.id)}
@@ -420,7 +420,7 @@ function CustomDrawerContent(props: any) {
                     </TouchableOpacity>
                     <TouchableOpacity
                       accessibilityRole="button"
-                      accessibilityLabel={t('drawer.removeFromDeviceA11y', { email: account.email })}
+                      accessibilityLabel={t('drawer.removeFromDeviceA11y') + ' ' + account.email}
                       accessibilityState={{ disabled: Boolean(accountActionId) }}
                       disabled={Boolean(accountActionId)}
                       onPress={() => handleRemoveAccount(account.id)}
