@@ -114,5 +114,21 @@
   "drawer.cancel": "Cancel",
   "drawer.accountLimit": "Account limit reached",
   "drawer.accountLimitDescription": "This device can save up to 5 LuckRead accounts. Remove an account before adding another.",
-  "drawer.unavailable": "This feature is not available in LuckRead 1.0 Beta yet."
+  "drawer.unavailable": "This feature is not available in LuckRead 1.0 Beta yet.",
+  "feed.signInFollowingTitle": "Sign in to see your Following timeline",
+  "feed.signInFollowingDescription": "Your followed creators’ posts will appear here after you sign in.",
+  "common.loadingPosts": "Loading LuckRead posts…",
+  "common.unableLoadPosts": "Unable to load posts",
+  "common.retry": "Retry",
+  "feed.noFollowingPosts": "No posts from followed creators yet",
+  "feed.noPublicPosts": "No public posts yet",
+  "feed.followCreatorsPrompt": "Follow creators on LuckRead to build your timeline.",
+  "feed.publicPostsPrompt": "Public LuckRead posts will appear here.",
+  "feed.errorTitle": "Home is temporarily unavailable",
+  "feed.errorDescription": "Something went wrong. Please try again.",
+  "feed.reloadHome": "Reload home",
+  "feed.refreshFailed": "Refresh failed. Tap to retry.",
+  "feed.loadMore": "Load more",
+  "feed.composePost": "Create post",
+  "feed.openNavigation": "Open navigation menu"
 }
