@@ -51,6 +51,7 @@ function PolicyRow({
   onPress: () => void;
   isDark: boolean;
 }) {
+  const t = useTranslation();
   return (
     <Pressable
       accessibilityRole="button"
