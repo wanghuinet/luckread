@@ -5,8 +5,6 @@ import {
   M2M100_MODEL,
 } from './cloudflare-m2m100-provider.js'
 
-const detector = { detectLanguage: vi.fn(async () => ({ language: 'en', confidence: 0.99 })) }
-
 describe('Cloudflare M2M100 provider', () => {
   it('maps every LuckRead locale to a model language code', () => {
     expect(Object.keys(LUCKREAD_M2M100_LANGUAGE_CODES)).toHaveLength(53)
@@ -18,7 +16,7 @@ describe('Cloudflare M2M100 provider', () => {
 
   it('calls the Cloudflare model with explicit source and target language codes', async () => {
     const run = vi.fn(async () => ({ translated_text: 'Bonjour' }))
-    const provider = createCloudflareM2M100Provider({ run }, detector)
+    const provider = createCloudflareM2M100Provider({ run })
     const result = await provider.translate({
       title: 'Hello', body: 'Good morning.', sourceLanguage: 'en-US', targetLanguage: 'fr',
     })
@@ -31,7 +29,7 @@ describe('Cloudflare M2M100 provider', () => {
 
   it('passes the official M2M100 Norwegian language code unchanged', async () => {
     const run = vi.fn(async () => ({ translated_text: 'God morgen' }))
-    const provider = createCloudflareM2M100Provider({ run }, detector)
+    const provider = createCloudflareM2M100Provider({ run })
     await provider.translate({
       title: 'Hei', body: 'God morgen.', sourceLanguage: 'no', targetLanguage: 'en',
     })
@@ -44,7 +42,7 @@ describe('Cloudflare M2M100 provider', () => {
     const run = vi.fn(async (_model: string, input: Record<string, unknown>) => ({
       translated_text: String(input.text),
     }))
-    const provider = createCloudflareM2M100Provider({ run }, detector)
+    const provider = createCloudflareM2M100Provider({ run })
     const body = '界'.repeat(1900)
     const result = await provider.translate({
       title: '标题', body, sourceLanguage: 'zh-CN', targetLanguage: 'en',
@@ -58,7 +56,7 @@ describe('Cloudflare M2M100 provider', () => {
 
   it('rejects unsupported source/target codes instead of silently guessing', async () => {
     const run = vi.fn()
-    const provider = createCloudflareM2M100Provider({ run }, detector)
+    const provider = createCloudflareM2M100Provider({ run })
     await expect(provider.translate({
       title: 'Hello', body: 'World', sourceLanguage: 'xx', targetLanguage: 'fr',
     })).rejects.toThrow('W03_TRANSLATION_PROVIDER_UNSUPPORTED_LANGUAGE')
@@ -68,19 +66,19 @@ describe('Cloudflare M2M100 provider', () => {
   it('rejects malformed model responses and over-limit input', async () => {
     const malformed = createCloudflareM2M100Provider({
       run: vi.fn(async () => ({ translated_text: '' })),
-    }, detector)
+    })
     await expect(malformed.translate({
       title: 'Hello', body: 'World', sourceLanguage: 'en', targetLanguage: 'fr',
     })).rejects.toThrow('W03_TRANSLATION_PROVIDER_RESPONSE_INVALID')
 
-    const bounded = createCloudflareM2M100Provider({ run: vi.fn() }, detector)
+    const bounded = createCloudflareM2M100Provider({ run: vi.fn() })
     await expect(bounded.translate({
       title: 'Hello', body: '界'.repeat(120_001), sourceLanguage: 'zh', targetLanguage: 'en',
     })).rejects.toThrow('W03_TRANSLATION_PROVIDER_INPUT_TOO_LARGE')
   })
 
-  it('requires a detector and does not silently default the source language', () => {
-    expect(() => createCloudflareM2M100Provider({ run: vi.fn() }, null as never))
-      .toThrow('W03_TRANSLATION_LANGUAGE_DETECTOR_REQUIRED')
+  it('requires a Workers AI binding', () => {
+    expect(() => createCloudflareM2M100Provider(null as never))
+      .toThrow('W03_TRANSLATION_AI_BINDING_REQUIRED')
   })
 })
