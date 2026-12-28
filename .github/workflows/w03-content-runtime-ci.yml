@@ -300,6 +300,8 @@ jobs:
             }
           }
           NODE
+      - name: Run 53-locale corpus and short-text diagnostics
+        run: node run-corpus.mjs
       - name: Stop local runtime
         if: always()
         run: |
