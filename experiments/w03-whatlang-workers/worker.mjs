@@ -1,7 +1,7 @@
 import detectorWasm from "./whatlang.wasm";
 
 const ISO3_TO_LOCALE = {
-  eng: "en", cmn: "zh", spa: "es", por: "pt", ita: "it", ben: "bn",
+  eng: "en", rus: "ru", cmn: "zh", spa: "es", por: "pt", ita: "it", ben: "bn",
   fra: "fr", deu: "de", ukr: "uk", ara: "ar", hin: "hi", jpn: "ja",
   heb: "he", pol: "pl", amh: "am", jav: "jv", kor: "ko", nob: "no",
   dan: "da", swe: "sv", fin: "fi", tur: "tr", nld: "nl", hun: "hu",
