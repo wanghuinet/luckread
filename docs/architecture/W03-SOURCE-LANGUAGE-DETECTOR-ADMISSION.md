@@ -245,3 +245,32 @@ FastText remains **research-only**. No production detector, route, provider invo
 
 - Google Research, FLEURS: https://huggingface.co/datasets/google/fleurs (CC BY 4.0); paper: https://arxiv.org/abs/2205.12446
 - Amazon Science, MASSIVE 1.1: https://huggingface.co/datasets/AmazonScience/massive (CC BY 4.0); paper: https://arxiv.org/abs/2204.08582
+
+
+### Observed benchmark results (2026-12-28, CI run 52314460884)
+
+The final pinned benchmark completed in local workerd with 5,300 development samples and 5,300 held-out test samples across all 53 locale IDs (100 per locale per split). It used the existing Go/WASM FastText model and did not change production code.
+
+**Held-out test (5,300 samples):**
+- Raw top-1 accuracy: 5,015/5,300 = **94.623%**.
+- At raw score >= 0.55: 4,731 accepted, 569 abstained, 85 accepted-wrong; coverage **89.264%**, accepted precision **98.203%**, false-accept rate among accepted **1.797%**.
+- At raw score >= 0.95: 3,298 accepted, 2,002 abstained, 2 accepted-wrong; coverage **62.226%**, accepted precision **99.939%**, false-accept rate among accepted **0.061%**. The remaining high-score errors were Azerbaijani → Turkish and Icelandic → Danish.
+- Development split raw top-1 accuracy was 94.887%; its score curve was diagnostic only and was not used to claim test accuracy.
+
+**Per-locale failures at the 0.55 line:**
+- Malay: 32/100 correct; 52 accepted-wrong predictions were Malay → Indonesian.
+- Croatian: 63/100 correct.
+- Javanese: 65/100 correct.
+- Uzbek: 65/100 correct.
+- Icelandic: 84/100 correct.
+- Swahili: 85/100 correct.
+- Cebuano: 90/100 correct.
+- Norwegian: 91/100 correct.
+- Traditional Chinese: 91/100 correct.
+- Albanian: 92/100 correct.
+
+**Largest held-out confusion pairs:** Malay → Indonesian (52), Chinese → Japanese (7), Cebuano → Tagalog (3), Javanese → Indonesian (3), Azerbaijani → Turkish (2), Norwegian → Danish (2), and Slovak → Czech (2).
+
+**Length sensitivity:** samples <=20 Unicode code points achieved 83.212% accuracy and a 6.723% false-accept rate at 0.55; samples >100 code points achieved 95.320% accuracy and a 1.603% false-accept rate. This reinforces that short text needs explicit abstention handling; a universal minimum-length gate is still unsafe for short CJK/Thai content.
+
+**Decision: FastText is not admitted to production.** Overall accuracy hides unacceptable per-language failures. Raising the raw threshold to 0.95 reduces false acceptance but leaves Malay, Croatian, Javanese, and Uzbek with zero accepted coverage in this test, while Azerbaijani and Icelandic still produce high-score false accepts. A single global raw-score threshold therefore cannot meet the 53-language requirement. Do not wire this model into the W03 production translation service. A future candidate must demonstrate per-locale quality and calibrated abstention on independent held-out data, including the failing language pairs above.
