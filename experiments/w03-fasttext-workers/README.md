@@ -24,3 +24,17 @@ FLEURS consists of read-speech transcripts based on parallel benchmark sentences
 ## Reproducibility
 
 The model source, model revision, SHA-256, Go/WASM build, Wrangler runtime, dataset revisions, and sample selection are pinned in the workflow and runner. The benchmark runs in CI only; no Cloudflare credentials or production resources are used.
+
+
+## Observed benchmark result (2026-12-28)
+
+The final CI run completed with 5,300 development and 5,300 held-out test samples across all 53 locale IDs.
+
+- Held-out raw top-1 accuracy: 94.623% (5,015/5,300).
+- At raw score >= 0.55: 89.264% coverage, 85 accepted-wrong, 98.203% accepted precision.
+- At raw score >= 0.95: 62.226% coverage, 2 accepted-wrong (Azerbaijani → Turkish; Icelandic → Danish), 99.939% accepted precision.
+- Per-locale accuracy at 0.55: Malay 32%, Croatian 63%, Javanese 65%, Uzbek 65%, Icelandic 84%, Swahili 85%.
+- Most frequent confusion: Malay → Indonesian (52 held-out samples).
+- Text <=20 Unicode code points: 83.212% accuracy and 6.723% false-accept rate at 0.55.
+
+**Decision: FastText remains research-only.** The overall score masks severe language-specific failures. Raising the score threshold leaves some languages with zero accepted coverage and still permits high-score errors. Do not use a single global raw-score threshold as production source-language detection policy.
