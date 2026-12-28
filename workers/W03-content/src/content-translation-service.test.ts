@@ -144,6 +144,7 @@ describe('W03 translation orchestration', () => {
       contentId: input.contentId,
       principalUserId: input.principalUserId,
       targetLanguage: input.targetLanguage,
+      sourceLanguage: input.sourceLanguage,
     })
     expect(current?.artifact).toMatchObject({ title: 'Bonjour', body: 'Corps traduit' })
     expect(translateCalls).toBe(priorTranslateCalls)
@@ -156,6 +157,7 @@ describe('W03 translation orchestration', () => {
       contentId: input.contentId,
       principalUserId: input.principalUserId,
       targetLanguage: input.targetLanguage,
+      sourceLanguage: input.sourceLanguage,
     })
     expect(current).toBeNull()
     expect(translateCalls).toBe(0)
