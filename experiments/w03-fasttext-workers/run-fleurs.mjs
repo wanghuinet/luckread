@@ -4,9 +4,9 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 
 const endpoint = "http://127.0.0.1:8787/detect-batch";
-const fleursRevision = "70bb2e8";
+const fleursRevision = "70bb2e84b976b7e960aa89f1c648e09c59f894dd";
 const massiveRevision = "3bd4e0530ac0c00de08b40919a592a1644d57da7";
-const sampleCount = 200;
+const sampleCount = 150;
 const batchSize = 200;
 
 const fleursLocales = [
