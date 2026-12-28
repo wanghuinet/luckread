@@ -69,7 +69,7 @@ describe('W03 PostgreSQL translation metadata store', () => {
     ])
   })
 
-  it('finds a unique cache candidate without requiring language detection', async () => {
+  it('finds a cache candidate for the exact selected source language', async () => {
     let queryText = ''
     let queryValues: readonly unknown[] = []
     const db: ContentTranslationMetadataPostgresDatabase = {
@@ -82,26 +82,29 @@ describe('W03 PostgreSQL translation metadata store', () => {
     const store = createPostgresContentTranslationMetadataStore(db)
     await expect(store.findCandidate({
       contentId: identity.contentId, contentRevision: identity.contentRevision,
-      sourceContentHash: identity.sourceContentHash, targetLanguage: identity.targetLanguage,
+      sourceContentHash: identity.sourceContentHash, sourceLanguage: identity.sourceLanguage,
+      targetLanguage: identity.targetLanguage,
       providerId: identity.providerId, providerModel: identity.providerModel,
     })).resolves.toMatchObject({ identity })
     expect(queryText).toContain('source_content_hash = $3')
-    expect(queryText).toContain('target_language = $4')
+    expect(queryText).toContain('source_language = $4')
+    expect(queryText).toContain('target_language = $5')
     expect(queryText).toContain('LIMIT 2')
     expect(queryValues).toEqual([
       identity.contentId, identity.contentRevision, identity.sourceContentHash,
-      identity.targetLanguage, identity.providerId, identity.providerModel,
+      identity.sourceLanguage, identity.targetLanguage, identity.providerId, identity.providerModel,
     ])
   })
 
-  it('does not guess when multiple source-language candidates exist', async () => {
+  it('does not return a translation for a different source-language selection', async () => {
     const db: ContentTranslationMetadataPostgresDatabase = {
       query: async () => ({ rows: [row, { ...row, source_language: 'fr' }] as never[] }),
     }
     const store = createPostgresContentTranslationMetadataStore(db)
     await expect(store.findCandidate({
       contentId: identity.contentId, contentRevision: identity.contentRevision,
-      sourceContentHash: identity.sourceContentHash, targetLanguage: identity.targetLanguage,
+      sourceContentHash: identity.sourceContentHash, sourceLanguage: identity.sourceLanguage,
+      targetLanguage: identity.targetLanguage,
       providerId: identity.providerId, providerModel: identity.providerModel,
     })).resolves.toBeNull()
   })

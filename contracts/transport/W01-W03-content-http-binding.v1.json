@@ -158,11 +158,11 @@
       "internalPath": "/internal/content/contents/{contentId}/translations",
       "principalRequired": true,
       "idempotency": "Idempotency-Key",
-      "request": "{ targetLanguage: BCP-47; mode: MANUAL; expectedContentVersion?: integer }",
+      "request": "{ sourceLanguage: BCP-47; targetLanguage: BCP-47; mode: MANUAL; expectedContentVersion?: integer }",
       "response": "{ data: { translationId, contentId, contentVersion, sourceLanguage, targetLanguage, status: READY | FAILED, translatedTitle, translatedBody, provider, model, createdAt } }",
-      "authorization": "W03 loads canonical content and enforces its current visibility/access rules for the authenticated W02 principal. W01 never supplies ownerUserId or content text as authority.",
-      "sourceAuthority": "W03 first loads canonical content through the existing getContent() authorization path, then resolves only its validated first-party bodyRef through the W03-only TranslationR2Storage adapter. The adapter derives media/{filename} under the exact https://img.luckread.com/media/{filename} allowlist and reads from the configured source bucket. Client-supplied source text, owner identity, arbitrary URLs, and caller-supplied object keys are forbidden. The R2 source-read implementation exists; runtime permission and real-object round-trip evidence remain required before translation is enabled.",
-      "idempotencyScope": "principalUserId + contentId + sourceRevision + sourceContentHash + targetLanguage + providerId + providerModel",
+      "authorization": "W03 loads canonical content and enforces its current visibility/access rules for the authenticated W02 principal. W03 validates the explicitly selected sourceLanguage and targetLanguage; W01 never supplies ownerUserId or content text as authority.",
+      "sourceAuthority": "W03 loads canonical content through the existing authorization path and reads only its validated first-party bodyRef from the W03-only source R2 bucket. sourceLanguage is an explicit user-selected language declaration validated against the supported 53-locale M2M100 map; it is not evidence of source content and never grants access. Client-supplied source text, owner identity, arbitrary URLs, and caller-supplied object keys are forbidden.",
+      "idempotencyScope": "principalUserId + contentId + sourceRevision + sourceContentHash + sourceLanguage + targetLanguage + providerId + providerModel",
       "cacheKey": "contentId + sourceRevision + sourceContentHash + sourceLanguage + targetLanguage + providerId + providerModel",
       "providerSecrets": "W03-only secret bindings; never forwarded by W01",
       "failure": "Fail open at presentation: retain original content. Translation remains unavailable until the deployed W03 runtime passes source-object read and private translation-artifact write/read acceptance."
@@ -175,8 +175,9 @@
       "principalRequired": true,
       "idempotency": false,
       "response": "{ data: { translationId, contentId, contentRevision, contentVersion, sourceLanguage, targetLanguage, translatedTitle, translatedBody, provider, model, artifactSha256, createdAt } | null }",
-      "authorization": "Same W03 canonical content visibility/access check as getContent; only return a translation matching the current source revision and source hash. W03 reads the private R2 artifact and verifies its SHA-256 and size against Neon metadata before returning the translated payload.",
-      "cache": "NO_STORE at W01 and internal boundary."
+      "authorization": "Same W03 canonical content visibility/access check as getContent; return only a translation matching the current source revision, source hash, explicitly selected source language, and target language. W03 reads the private R2 artifact and verifies its SHA-256 and size against Neon metadata before returning the translated payload.",
+      "cache": "NO_STORE at W01 and internal boundary.",
+      "query": "{ sourceLanguage: BCP-47 }"
     }
   ],
   "headers": {
@@ -201,7 +202,7 @@
       "W01 does not forward end-user Authorization credentials to W03.",
       "W03 treats missing/invalid caller or required principal headers as fail-closed transport/authentication failure.",
       "W01 derives X-LuckRead-Resolved-Buyer-Market from Cloudflare edge country/region context and never forwards a public caller-supplied copy.",
-      "For V1 translation operations, W01 accepts only a direct user-initiated MANUAL request with an explicitly selected targetLanguage; AUTO and persisted translation preferences are not admitted. W01 forwards only the validated target language and authenticated W02 principal, never caller-supplied source text, source language, or owner identity.",
+      "For V1 translation operations, W01 accepts only a direct user-initiated MANUAL request with explicitly selected sourceLanguage and targetLanguage. W01 forwards only those validated language codes and the authenticated W02 principal, never caller-supplied source text or owner identity. GET current-translation reads also require the selected sourceLanguage as a query parameter.",
       "W03 is the terminal authority for content visibility, source revision/hash, translation persistence, provider selection, and translation response correctness.",
       "Translation provider credentials are bound only to W03 and are never present in W01, App, Web, or H5."
     ],
@@ -242,7 +243,7 @@
       "missing W08 ALLOW decision for a due candidate",
       "W08 decision ownerUserId or creatorId does not match the W03 candidate",
       "stale or concurrently changed content owner, Creator, lifecycle, scheduledAt or version at final W03 CAS",
-      "translation request missing/invalid target language",
+      "translation request missing/invalid source or target language",
       "translation caller does not have access to the canonical content",
       "source content or approved bodyRef resolver unavailable",
       "source revision/hash changed during translation generation",
@@ -275,10 +276,10 @@
     "publish preflight verdict/recheck evidence",
     "W03 username redirect eligibility positive/negative public-content evidence",
     "translation POST/GET authorization and no-store evidence",
-    "manual-only target-language validation and AUTO rejection",
+    "manual-only source/target-language validation, AUTO rejection, and rejection of caller-supplied source text",
     "source R2 read plus private translation R2 write/read round-trip evidence",
     "Neon translation metadata write/read and source-revision invalidation evidence",
-    "53-locale target-language mapping and source-language detector acceptance evidence"
+    "53-locale source and target language mapping evidence; automatic source-language detection is not used in manual V1"
   ],
   "nonGoals": [
     "No RPC surface.",

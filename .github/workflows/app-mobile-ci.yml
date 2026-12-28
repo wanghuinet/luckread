@@ -194,6 +194,8 @@ jobs:
         run: bun test tests/quote-post-preview.test.mjs
       - name: Test native post thread detail preview
         run: bun test tests/post-thread-preview.test.mjs
+      - name: Test native manual 53-locale translation controls
+        run: bun test tests/manual-content-translation.test.mjs
       - name: Test native image upload preparation and fallback behavior
         run: bun run test:image-upload-preparation
       - name: Test native publishing flow and owner-only post actions

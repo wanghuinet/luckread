@@ -5,10 +5,6 @@ export type WorkersAI = Readonly<{
   run(model: string, input: Record<string, unknown>): Promise<unknown>
 }>
 
-export type SourceLanguageDetector = Readonly<{
-  detectLanguage(text: string): Promise<Readonly<{ language: string; confidence: number }>>
-}>
-
 export const M2M100_MODEL = '@cf/meta/m2m100-1.2b'
 export const M2M100_PROVIDER_ID = 'cloudflare-workers-ai'
 
@@ -118,21 +114,16 @@ const translateText = async (
 }
 
 /**
- * Detection remains injected from W03's separately governed detector boundary.
- * This adapter owns only M2M100 translation and does not guess a source language.
+ * Source language is selected explicitly by the user and validated by W03.
+ * This adapter performs translation only; it never guesses or detects language.
  */
 export function createCloudflareM2M100Provider(
   ai: WorkersAI,
-  detector: SourceLanguageDetector,
 ): TranslationProvider {
   if (!ai || typeof ai.run !== 'function') throw new TypeError('W03_TRANSLATION_AI_BINDING_REQUIRED')
-  if (!detector || typeof detector.detectLanguage !== 'function') {
-    throw new TypeError('W03_TRANSLATION_LANGUAGE_DETECTOR_REQUIRED')
-  }
   return {
     id: M2M100_PROVIDER_ID,
     model: M2M100_MODEL,
-    detectLanguage: (text) => detector.detectLanguage(text),
     async translate(input) {
       const sourceLanguage = normalizeLanguageCode(input.sourceLanguage)
       const targetLanguage = normalizeLanguageCode(input.targetLanguage)

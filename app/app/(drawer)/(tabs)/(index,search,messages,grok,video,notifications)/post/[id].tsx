@@ -12,6 +12,7 @@ import { readSessionToken } from '~/lib/secure-session';
 import { blockUser, muteUser } from '~/lib/social-screen-api';
 import { useAuthStore } from '~/store/auth-store';
 import ReportPostDialog from '~/components/ReportPostDialog';
+import ManualContentTranslation from '~/components/ManualContentTranslation';
 
 import {
     BottomSheetModal,
@@ -362,6 +363,13 @@ const handleSelectSort = useCallback((sortType: SortType) => {
                         ? { ...current, reply_count: (current.reply_count ?? 0) + 1 }
                         : current)}
                 />
+                {!membershipRequired ? (
+                    <ManualContentTranslation
+                        contentId={postId}
+                        title={findPost.message}
+                        viewerId={viewerId}
+                    />
+                ) : null}
                 {membershipRequired ? (
                     <View className="mx-4 my-4 rounded-2xl border border-amber-200 bg-amber-50 p-5 dark:border-amber-900 dark:bg-amber-950/30">
                         <View className="flex-row items-center gap-2">
