@@ -66,7 +66,7 @@
       },
       {
         "path": ".github/workflows/neon-d1-02-reviewed-remote-schema-apply.yml",
-        "gitBlobSha1": "9f0ea475e29aa389008c4f5e83a52275e69dd707"
+        "gitBlobSha1": "6c559c7436284b96de365df6181471d12cd2bfe4"
       },
       {
         "path": "contracts/database/neon-d1-02-migration-manifest.v1.json",
@@ -261,7 +261,7 @@
           },
           {
             "path": ".github/workflows/neon-d1-02-reviewed-remote-schema-apply.yml",
-            "gitBlobSha1": "9f0ea475e29aa389008c4f5e83a52275e69dd707"
+            "gitBlobSha1": "6c559c7436284b96de365df6181471d12cd2bfe4"
           },
           {
             "path": "contracts/database/neon-d1-02-migration-manifest.v1.json",
@@ -322,6 +322,21 @@
         "result": "W03_TRANSLATION_SCHEMA_CONTRACT_STATUS_RECONCILED",
         "formalGitHubReviewSubmissions": 0,
         "limitations": "Documentation and source-pin refresh only; no remote Neon DDL/DML, Cloudflare D1 mutation, production cutover, or Worker deployment."
+      },
+      {
+        "reviewer": "GPT-6",
+        "reviewedAt": "2026-12-29",
+        "reviewedMainSha": "a8cd2fd6a76cd5307ed32b4d2da769c829eb48b4",
+        "scope": "Ensure the D1-02 protected remote apply gate re-runs when the source-pinned review record or W03 translation schema contract changes.",
+        "sourceFiles": [
+          {
+            "path": ".github/workflows/neon-d1-02-reviewed-remote-schema-apply.yml",
+            "gitBlobSha1": "6c559c7436284b96de365df6181471d12cd2bfe4"
+          }
+        ],
+        "result": "D1_02_REMOTE_REVIEW_AND_CONTRACT_CHANGES_TRIGGER_RELEASE_GATE",
+        "formalGitHubReviewSubmissions": 0,
+        "limitations": "CI trigger and source-pin refresh only; no remote Neon DDL/DML or production deployment."
       }
     ]
   },
