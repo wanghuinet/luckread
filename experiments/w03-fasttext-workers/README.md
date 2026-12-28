@@ -11,7 +11,7 @@ This directory contains a research-only pure-Go FastText detector compiled to WA
 `run-fleurs.mjs` downloads public text metadata at immutable dataset revisions, deduplicates repeated speaker recordings by sentence ID and samples 100 unique entries per locale from development and held-out test splits, uses pinned PyArrow to extract MASSIVE text fields, sends text in bounded batches to the local workerd endpoint, and prints only aggregate metrics (never utterance text).
 
 - Google FLEURS revision `70bb2e84b976b7e960aa89f1c648e09c59f894dd`: 50 LuckRead locales from `dev.tsv` and `test.tsv`. The benchmark uses only transcript columns, never audio. Product aliases are normalized explicitly: `fil -> tl`; `zh` uses Mandarin; `tw` is evaluated separately from MASSIVE Traditional Chinese.
-- Amazon MASSIVE 1.1 revision `3bd4e0530ac0c00de08b40919a592a1644d57da7`: `sq-AL`, `zh-TW`, and `is-IS` validation/test parquet files provide Albanian, Traditional Chinese, and Icelandic short utterances.
+- Amazon MASSIVE 1.1 revision `cf8448dca459d700b8a250b270e57f6d1444bf3e`: the pinned `all/massive-validation.parquet` and `all/massive-test.parquet` files, filtered by locale for `sq-AL`, `zh-TW`, and `is-IS` provide Albanian, Traditional Chinese, and Icelandic short utterances.
 - Combined coverage: all 53 LuckRead locale IDs; FLEURS contributes up to 100 per locale per split (minimum 25); MASSIVE contributes 100 per locale per split. Actual per-locale and total counts are printed by CI..
 - FLEURS and MASSIVE are CC BY 4.0. Their source links and attribution are recorded in the W03 detector admission document. CI downloads data transiently; no raw dataset or text is stored in this repository.
 
