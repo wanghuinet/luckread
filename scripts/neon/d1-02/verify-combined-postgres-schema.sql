@@ -49,7 +49,8 @@ DECLARE
     'ix_social_poll_votes_option_created','ix_social_content_reply_policies_owner',
     'ix_social_notification_push_outbox_status_created',
     'ix_social_notification_push_deliveries_due',
-    'ix_social_notification_push_deliveries_endpoint','uq_social_notification_push_ticket','ix_social_conversations_updated','ix_social_conversation_memberships_user','ux_social_message_requests_pending_pair','ix_social_message_requests_recipient_pending','ix_social_message_requests_sender','ix_social_message_request_audit_request','ix_social_message_request_audit_actor','ix_social_messages_attachments_gin','ux_social_conversations_direct_pair_key','ix_social_conversation_memberships_active','ix_social_messaging_outbox_pending','ix_social_messaging_outbox_delivered'
+    'ix_social_notification_push_deliveries_endpoint','uq_social_notification_push_ticket','ix_social_conversations_updated','ix_social_conversation_memberships_user','ux_social_message_requests_pending_pair','ix_social_message_requests_recipient_pending','ix_social_message_requests_sender','ix_social_message_request_audit_request','ix_social_message_request_audit_actor','ix_social_messages_attachments_gin','ux_social_conversations_direct_pair_key','ix_social_conversation_memberships_active','ix_social_messaging_outbox_pending','ix_social_messaging_outbox_delivered',
+    'content_translations_current_lookup_idx','content_translations_created_at_idx'
   ];
   expected_triggers TEXT[] := ARRAY[
     'contents_after_insert_outbox','contents_after_update_outbox',
