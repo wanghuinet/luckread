@@ -150,7 +150,7 @@
       },
       {
         "path": "scripts/neon/d1-02/remote-runner-review.mjs",
-        "gitBlobSha1": "24f403d7551f292fa00a4369db30c17ec400089e"
+        "gitBlobSha1": "3038fae2d023332743e5c02fe9f95c6cacfeda92"
       },
       {
         "path": "workers/W05-social/src/neon-postgres-migrations/0002_w05_messaging_core.sql",
@@ -293,7 +293,7 @@
           },
           {
             "path": "scripts/neon/d1-02/remote-runner-review.mjs",
-            "gitBlobSha1": "24f403d7551f292fa00a4369db30c17ec400089e"
+            "gitBlobSha1": "3038fae2d023332743e5c02fe9f95c6cacfeda92"
           },
           {
             "path": "scripts/neon/d1-02/remote-runner-review.test.mjs",
