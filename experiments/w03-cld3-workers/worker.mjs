@@ -2,8 +2,18 @@ import { loadModule } from "cld3-asm";
 
 let factoryPromise;
 
+function applyWorkerdGlobalShim() {
+  if (typeof globalThis.window === "undefined") {
+    Object.defineProperty(globalThis, "window", {
+      value: globalThis,
+      configurable: true,
+    });
+  }
+}
+
 async function getIdentifier() {
   if (!factoryPromise) {
+    applyWorkerdGlobalShim();
     factoryPromise = loadModule({ timeout: 10000 }).then((factory) => factory.create(0, 10000));
   }
   return factoryPromise;
