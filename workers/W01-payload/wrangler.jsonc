@@ -120,7 +120,7 @@
   "r2_buckets": [
     {
       "binding": "R2",
-      "bucket_name": "luckread-w01-assets-placeholder"
+      "bucket_name": "luckread-w01-assets"
     }
   ],
   "triggers": {
