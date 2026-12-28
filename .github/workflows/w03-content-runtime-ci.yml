@@ -359,18 +359,13 @@ jobs:
       - uses: dtolnay/rust-toolchain@1.91.1
         with:
           targets: wasm32-unknown-unknown
-      - name: Generate reproducible Cargo lockfile
-        run: cargo generate-lockfile
-      - name: Run Whatlang wrapper unit tests
-        run: cargo test
+      - name: Run Whatlang wrapper unit tests with locked dependencies
+        run: cargo test --locked
       - name: Build Whatlang WebAssembly module
         run: |
-          cargo build --target wasm32-unknown-unknown --release
+          cargo build --locked --target wasm32-unknown-unknown --release
           cp target/wasm32-unknown-unknown/release/luckread_whatlang_worker_spike.wasm whatlang.wasm
           stat -c "WHATLANG_WASM_BYTES=%s" whatlang.wasm
-          echo "----- BEGIN GENERATED CARGO LOCK -----"
-          cat Cargo.lock
-          echo "----- END GENERATED CARGO LOCK -----"
       - uses: actions/setup-node@v4
         with:
           node-version: "24"
