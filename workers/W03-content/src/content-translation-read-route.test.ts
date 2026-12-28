@@ -76,7 +76,7 @@ describe('W03 current translation read HTTP route', () => {
       contentDetailReadStoreProvider: () => ({ getContent } as never),
     })
     const response = await worker.fetch(new Request(
-      'https://w03.internal/internal/content/contents/content_public_1/translations/fr',
+      'https://w03.internal/internal/content/contents/content_public_1/translations/fr?sourceLanguage=en',
       {
         headers: {
           'X-LuckRead-Caller': 'W01',
