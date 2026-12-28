@@ -7,7 +7,7 @@ import {
 } from './translation-r2-storage.js'
 
 const accountId = '79bc4972db97457390c619aa8fb6d37e'
-const sourceBucket = 'luckread-w01-assets-placeholder'
+const sourceBucket = 'luckread-w01-assets'
 const targetBucket = 'luckread-content-translations'
 const env = {
   R2_ACCOUNT_ID: accountId,
