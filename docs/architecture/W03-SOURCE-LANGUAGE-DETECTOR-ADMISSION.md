@@ -274,3 +274,11 @@ The final pinned benchmark completed in local workerd with 5,300 development sam
 **Length sensitivity:** samples <=20 Unicode code points achieved 83.212% accuracy and a 6.723% false-accept rate at 0.55; samples >100 code points achieved 95.320% accuracy and a 1.603% false-accept rate. This reinforces that short text needs explicit abstention handling; a universal minimum-length gate is still unsafe for short CJK/Thai content.
 
 **Decision: FastText is not admitted to production.** Overall accuracy hides unacceptable per-language failures. Raising the raw threshold to 0.95 reduces false acceptance but leaves Malay, Croatian, Javanese, and Uzbek with zero accepted coverage in this test, while Azerbaijani and Icelandic still produce high-score false accepts. A single global raw-score threshold therefore cannot meet the 53-language requirement. Do not wire this model into the W03 production translation service. A future candidate must demonstrate per-locale quality and calibrated abstention on independent held-out data, including the failing language pairs above.
+
+## CLD3 Emscripten workerd compatibility follow-up (PR #2880)
+
+The isolated CLD3 package spike initially failed with `environment detection error`. A single `globalThis.window = globalThis` shim moved initialization forward, but the next failure was `ReferenceError: document is not defined`. This confirms the published browser-oriented Emscripten runtime depends on DOM globals that Cloudflare workerd does not provide.
+
+The experiment deliberately stops here. Adding a fake DOM, XMLHttpRequest, or Node filesystem emulation would create an increasingly fragile compatibility layer and is not admitted. The corpus was not run; this is a runtime incompatibility result, not a language-accuracy result.
+
+**Decision remains: CLD3 is not admitted to W03 production.** A future attempt would need a direct, independently compiled WASM module with a minimal Worker-compatible ABI, not more browser/Node shims around the existing package.
