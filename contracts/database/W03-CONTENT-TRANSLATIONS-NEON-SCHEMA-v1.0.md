@@ -135,4 +135,4 @@ The implementation migration must also:
 - W03-only DB grants are verified.
 - Public, owner, members-only, deleted, and inaccessible content behavior is tested.
 - Migration ledger and current Neon target identity are verified before DDL apply.
-- DDL is not applied by this contract-only change.
+- The additive migration is `workers/W03-content/src/neon-postgres-migrations/0005_w03_content_translations.sql`, admitted as D1-02 order 13. It must pass the canonical disposable PostgreSQL 18 rehearsal and refreshed append-only migration ledger review before remote application. Remote DDL remains unapplied until the separate protected-main manual workflow dispatch. Do not apply it through direct MCP/manual SQL.
