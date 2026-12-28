@@ -340,3 +340,34 @@ Model SHA-256: `0191bf4badd5e2e4f6c9ad704d0d24bf1c6f97232c3eba7be96966357054024d
 **Largest held-out confusion pairs:** Cebuano → Tagalog (100), Malay → Indonesian (61), Burmese → Chinese (40), Burmese → Khmer (36), Uzbek → Indonesian (22).
 
 **Decision: langid.js is not admitted.** It is Worker-compatible and covers 52/53 locale IDs, but its 91.566% top-1 accuracy and 7.948% false-accept rate are materially worse than FastText on the same benchmark (94.623% and 1.797%). The 2014 model confidently misclassifies Cebuano, Burmese, Uzbek, and Malay. Do not wire it into W03 production.
+## FastText + langid.js consensus diagnostic (PR #2884, 2026-12-28, CI run 52352357719)
+
+PR #2884 compared per-sample predictions from the isolated FastText and langid.js workerd experiments using the same pinned FLEURS/MASSIVE data. Both runs produced 5,300 development and 5,300 held-out test predictions across all 53 LuckRead locale IDs. The experiment exported only source/split/locale labels, predictions, raw diagnostic scores, code-point lengths, reliability flags, and SHA-256 text fingerprints. Raw utterance text was not written to artifacts or committed; GitHub Actions prediction artifacts expire after one day.
+
+### Held-out agreement and consensus
+
+**Raw model agreement (no threshold):**
+- The models agreed on 4,755/5,300 samples (89.717% coverage).
+- 63 of those agreements were wrong; agreement-only false-accept rate was **1.325%**.
+
+**Diagnostic threshold pairs (FastText score / langid.js softmax):**
+
+| FastText / langid.js | Accepted | Coverage | Accepted-wrong | Accepted precision | False-accept rate |
+|---|---:|---:|---:|---:|---:|
+| 0.55 / 0.55 | 4,442 | 83.811% | 41 | 99.077% | 0.923% |
+| 0.75 / 0.75 | 4,117 | 77.679% | 14 | 99.660% | 0.340% |
+| 0.95 / 0.75 | 3,177 | 59.943% | 1 | 99.969% | 0.031% |
+
+The individual held-out baselines at 0.55 were FastText 85 accepted-wrong (1.797% false-accept rate) and langid.js 418 accepted-wrong (7.948% false-accept rate). Agreement improves the aggregate result but does not make the pair safe across all product locales.
+
+### Per-locale failures
+
+- At 0.55 / 0.55, Malay (ms) had 43% coverage and 35 accepted-wrong predictions (81.395% false-accept rate); Cebuano (ceb) had 3% coverage and all 3 accepted predictions were wrong; Javanese (jv) had 9% coverage and 2 accepted-wrong predictions (22.222% false-accept rate). Burmese (my) and Uzbek (uz) had zero consensus coverage.
+- At 0.75 / 0.75, Malay still had 13% coverage with 12 accepted-wrong predictions (92.308% false-accept rate); Cebuano had 1% coverage with one accepted-wrong prediction; Burmese and Uzbek remained at zero coverage. Irish, Croatian, Javanese, Norwegian, Slovenian, and Swahili also had low coverage.
+- At 0.95 / 0.75, aggregate false acceptance fell to one Icelandic → Danish error, but consensus coverage fell to 59.943%. There was zero coverage for Cebuano, Irish, Croatian, Javanese, Malay, Burmese, Slovenian, Swahili, and Uzbek. Icelandic had only 34% coverage and still produced the remaining false accept.
+
+### Decision
+
+**FastText + langid.js consensus is not admitted to production.** No tested global threshold pair balances low false acceptance with acceptable per-locale coverage. Lower thresholds still accept serious Malay, Cebuano, and Javanese errors; higher thresholds suppress translation for many locales, while one high-score Icelandic → Danish error remains. The models' scores are not calibrated probabilities, and FLEURS/MASSIVE are read-speech and assistant-utterance datasets rather than representative social posts, captions, code-mixed text, and creator content.
+
+Do not wire this consensus into W03, do not use it as a silent fallback, and do not enable translation. A future detector must demonstrate independently calibrated per-locale quality and abstention on representative held-out user-generated text, with production bundle/startup/CPU/memory/concurrency measurements. The consensus experiment made no production W03, R2, Neon, secret, route, configuration, or deployment changes.
