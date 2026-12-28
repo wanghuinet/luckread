@@ -13,3 +13,11 @@ The local workerd runtime date is pinned to `2026-12-17`, matching the bundled r
 ## Isolated upstream compatibility shim
 
 The first actual workerd request exposed `TypeError: runtimeModule is not a function`. Upstream `cld3-asm@4.0.0` imports its Emscripten factory as an ESM namespace object (`import * as runtime`), while `emscripten-wasm-loader@3.0.3` calls it as a function. This spike applies a narrowly scoped, fail-closed postinstall shim to the experiment's installed copy only, changing that import to the default export. It does not patch or fork production dependencies. CI must still prove the patched package initializes and runs in workerd; if the next runtime boundary fails, record it rather than broadening the shim without evidence.
+
+## Final workerd result (2026-12-28)
+
+After pinning Wrangler `4.177.0` and its compatible local workerd date (`2026-12-17`), the runtime starts and the Worker bundle loads. A narrowly scoped postinstall shim also resolves the upstream ESM namespace/default-export mismatch. The first actual detection request then returns `Error: environment detection error`. The 53-locale and confusion corpora are therefore not executed; no accuracy result exists for CLD3 in this spike.
+
+This is a known upstream limitation, not a new generic Workers/WebAssembly limitation: `kwonoj/cld3-asm` issue #135 reported the same `environment detection error` when attempting to run this package in Cloudflare Workers. The maintainer stated that the generated browser bundle relies on Worker interfaces that may not be fully implemented by Cloudflare Workers and that raw WASM would require a separate build via `docker-cld3-wasm`. The package is therefore **not compatible with Cloudflare Workers as-is** and is not admitted for W03. The CI probe treats this exact known error as an expected negative compatibility finding and still fails on any other unexpected error; it never reports corpus success when the corpus was skipped.
+
+Upstream evidence: https://github.com/kwonoj/cld3-asm/issues/135
