@@ -51,7 +51,7 @@
   "vars": {
     "W03_CONTENT_READ_DRIVER": "neon",
     "R2_ACCOUNT_ID": "79bc4972db97457390c619aa8fb6d37e",
-    "SOURCE_R2_BUCKET_NAME": "luckread-w01-assets-placeholder",
+    "SOURCE_R2_BUCKET_NAME": "luckread-w01-assets",
     "TRANSLATION_R2_BUCKET_NAME": "luckread-content-translations"
   }
 }
