@@ -42,7 +42,7 @@ export function validateD1_02ReleaseState({ manifest: manifestValue, ledgerContr
 }
 
 export function validateD1_02BlockedReleaseState({ manifest: manifestValue = manifest } = {}) {
-  return manifestValue?.status === 'W05_MESSAGING_INCREMENTAL_MIGRATIONS_LOCAL_REHEARSAL_PENDING' &&
+  return manifestValue?.status === 'W03_CONTENT_TRANSLATIONS_LOCAL_REHEARSAL_PENDING' &&
     manifestValue?.domainId === 'D1-02' &&
     manifestValue?.databaseName === 'luckreadpro' &&
     manifestValue?.remoteApplyReady === false &&
@@ -51,8 +51,8 @@ export function validateD1_02BlockedReleaseState({ manifest: manifestValue = man
     manifestValue?.execution?.runnerStatus === 'IMPLEMENTED_LOCAL_ONLY_RELEASE_REVIEW_PENDING' &&
     manifestValue?.execution?.remoteApplyReady === false &&
     manifestValue?.execution?.reviewEvidenceRef === null &&
-    manifestValue?.expected?.migrationLedgerRows === 12 &&
-    manifestValue?.entries?.length === 12 &&
+    manifestValue?.expected?.migrationLedgerRows === 13 &&
+    manifestValue?.entries?.length === 13 &&
     manifestValue?.entries?.[2]?.migrationId === 'd1-02-w03-content-snowflake-timestamp-bigint-v1' &&
     manifestValue?.entries?.[2]?.ownerWorker === 'W03' &&
     manifestValue?.entries?.[2]?.kind === 'POSTGRESQL_SQL' &&
@@ -61,7 +61,12 @@ export function validateD1_02BlockedReleaseState({ manifest: manifestValue = man
     manifestValue?.entries?.[3]?.ownerWorker === 'W03' &&
     manifestValue?.entries?.[3]?.kind === 'POSTGRESQL_SQL' &&
     manifestValue?.entries?.[3]?.expectedTableCount === 0 &&
-    manifestValue?.entries?.slice(4).every((entry, index) => entry.ownerWorker === 'W05' && entry.order === index + 5 && entry.kind === 'POSTGRESQL_SQL' && entry.expectedForeignKeyCount === [2,2,0,0,0,1,0,0][index])
+    manifestValue?.entries?.slice(4, 12).every((entry, index) => entry.ownerWorker === 'W05' && entry.order === index + 5 && entry.kind === 'POSTGRESQL_SQL' && entry.expectedForeignKeyCount === [2,2,0,0,0,1,0,0][index]) &&
+    manifestValue?.entries?.[12]?.migrationId === 'd1-02-w03-content-translations-v1' &&
+    manifestValue?.entries?.[12]?.ownerWorker === 'W03' &&
+    manifestValue?.entries?.[12]?.order === 13 &&
+    manifestValue?.entries?.[12]?.expectedTableCount === 1 &&
+    manifestValue?.entries?.[12]?.expectedForeignKeyCount === 0
 }
 
 export function assertD1_02RemoteApplyReady({ root: repositoryRoot = root, currentHead } = {}) {
@@ -78,10 +83,19 @@ if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.ur
     console.log('D1_02_REMOTE_SCHEMA_APPLY_RELEASED ' + JSON.stringify(result))
   } else if (process.argv[2] === '--expect-blocked') {
     if (!validateD1_02BlockedReleaseState()) {
-      fail('D1-02 must remain blocked until the corrected source-pinned remote release review is merged')
+      fail('D1-02 must remain blocked until the W03 translation migration passes local rehearsal and receives a refreshed release review')
     }
-    console.log('D1_02_REMOTE_SCHEMA_APPLY_BLOCKED_RELEASE_REVIEW_PENDING')
+    console.log('D1_02_REMOTE_SCHEMA_APPLY_BLOCKED_LOCAL_REHEARSAL_PENDING')
+  } else if (process.argv[2] === '--assert-state') {
+    if (manifest.remoteApplyReady === true) {
+      const result = assertD1_02RemoteApplyReady({ currentHead: process.env.GITHUB_SHA || undefined })
+      console.log('D1_02_REMOTE_SCHEMA_APPLY_RELEASED ' + JSON.stringify(result))
+    } else if (validateD1_02BlockedReleaseState()) {
+      console.log('D1_02_REMOTE_SCHEMA_APPLY_BLOCKED_LOCAL_REHEARSAL_PENDING')
+    } else {
+      fail('D1-02 manifest must be either fully reviewed and ready or explicitly blocked for local rehearsal')
+    }
   } else {
-    fail('Select --assert-configured, --assert-ready or --expect-blocked')
+    fail('Select --assert-configured, --assert-ready, --assert-state or --expect-blocked')
   }
 }

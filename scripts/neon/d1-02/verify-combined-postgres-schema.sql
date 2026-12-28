@@ -9,7 +9,7 @@ DO $d1_02_combined_catalog$
 DECLARE
   expected_tables TEXT[] := ARRAY[
     'content_collections','content_id_snowflake_state','content_mutation_idempotency',
-    'content_outbox_events','content_relationships','content_revisions','content_series',
+    'content_outbox_events','content_relationships','content_revisions','content_series','content_translations',
     'content_txn_guard','contents','interaction_favorites','interaction_likes',
     'social_comments','social_content_reply_policies','social_follow_relationships',
     'social_mentions','social_notification_preferences','social_notification_push_deliveries',
@@ -49,7 +49,8 @@ DECLARE
     'ix_social_poll_votes_option_created','ix_social_content_reply_policies_owner',
     'ix_social_notification_push_outbox_status_created',
     'ix_social_notification_push_deliveries_due',
-    'ix_social_notification_push_deliveries_endpoint','uq_social_notification_push_ticket','ix_social_conversations_updated','ix_social_conversation_memberships_user','ux_social_message_requests_pending_pair','ix_social_message_requests_recipient_pending','ix_social_message_requests_sender','ix_social_message_request_audit_request','ix_social_message_request_audit_actor','ix_social_messages_attachments_gin','ux_social_conversations_direct_pair_key','ix_social_conversation_memberships_active','ix_social_messaging_outbox_pending','ix_social_messaging_outbox_delivered'
+    'ix_social_notification_push_deliveries_endpoint','uq_social_notification_push_ticket','ix_social_conversations_updated','ix_social_conversation_memberships_user','ux_social_message_requests_pending_pair','ix_social_message_requests_recipient_pending','ix_social_message_requests_sender','ix_social_message_request_audit_request','ix_social_message_request_audit_actor','ix_social_messages_attachments_gin','ux_social_conversations_direct_pair_key','ix_social_conversation_memberships_active','ix_social_messaging_outbox_pending','ix_social_messaging_outbox_delivered',
+    'content_translations_current_lookup_idx','content_translations_created_at_idx'
   ];
   expected_triggers TEXT[] := ARRAY[
     'contents_after_insert_outbox','contents_after_update_outbox',
@@ -124,6 +125,18 @@ BEGIN
     RAISE EXCEPTION 'Combined D1-02 trigger function inventory mismatch: actual %, missing %',actual,missing_count;
   END IF;
 
+  IF (SELECT count(*) FROM information_schema.columns
+       WHERE table_schema='public' AND table_name='content_translations') <> 16
+     OR (SELECT count(*) FROM information_schema.columns
+       WHERE table_schema='public' AND table_name='content_translations' AND is_nullable='NO') <> 16
+     OR (SELECT count(*) FROM pg_constraint
+       WHERE conrelid='public.content_translations'::regclass AND contype='c') <> 9
+     OR (SELECT count(*) FROM pg_constraint
+       WHERE conrelid='public.content_translations'::regclass AND contype='u') <> 2
+     OR (SELECT count(*) FROM pg_constraint
+       WHERE conrelid='public.content_translations'::regclass AND contype='p') <> 1 THEN
+    RAISE EXCEPTION 'W03 content_translations columns and integrity constraints differ from the contract';
+  END IF;
   IF (SELECT count(*) FROM pg_constraint c JOIN pg_class t ON t.oid=c.conrelid JOIN pg_namespace n ON n.oid=t.relnamespace WHERE n.nspname='public' AND c.contype='f') <> 5 THEN
     RAISE EXCEPTION 'D1-02 must contain exactly five approved W05 messaging-internal foreign keys';
   END IF;
@@ -165,11 +178,30 @@ BEGIN
   END IF;
 
   IF (SELECT count(*) FROM contents)+(SELECT count(*) FROM content_mutation_idempotency)+(SELECT count(*) FROM content_outbox_events)+(SELECT count(*) FROM content_txn_guard)+(SELECT count(*) FROM content_revisions)+(SELECT count(*) FROM content_relationships)+(SELECT count(*) FROM content_series)+(SELECT count(*) FROM content_collections)
-     + (SELECT count(*) FROM social_follow_relationships)+(SELECT count(*) FROM interaction_likes)+(SELECT count(*) FROM social_comments)+(SELECT count(*) FROM interaction_favorites)+(SELECT count(*) FROM social_share_links)+(SELECT count(*) FROM social_user_interactions)+(SELECT count(*) FROM social_topics)+(SELECT count(*) FROM social_target_topics)+(SELECT count(*) FROM social_mentions)+(SELECT count(*) FROM social_notifications)+(SELECT count(*) FROM social_notification_preferences)+(SELECT count(*) FROM social_reposts)+(SELECT count(*) FROM social_profile_pins)+(SELECT count(*) FROM social_polls)+(SELECT count(*) FROM social_poll_options)+(SELECT count(*) FROM social_poll_votes)+(SELECT count(*) FROM social_content_reply_policies)+(SELECT count(*) FROM social_notification_push_outbox)+(SELECT count(*) FROM social_notification_push_deliveries)+(SELECT count(*) FROM social_conversations)+(SELECT count(*) FROM social_conversation_memberships)+(SELECT count(*) FROM social_messages)+(SELECT count(*) FROM social_message_requests)+(SELECT count(*) FROM social_message_request_audit)+(SELECT count(*) FROM social_messaging_outbox) <> 0 THEN
+     + (SELECT count(*) FROM content_translations)+ (SELECT count(*) FROM social_follow_relationships)+(SELECT count(*) FROM interaction_likes)+(SELECT count(*) FROM social_comments)+(SELECT count(*) FROM interaction_favorites)+(SELECT count(*) FROM social_share_links)+(SELECT count(*) FROM social_user_interactions)+(SELECT count(*) FROM social_topics)+(SELECT count(*) FROM social_target_topics)+(SELECT count(*) FROM social_mentions)+(SELECT count(*) FROM social_notifications)+(SELECT count(*) FROM social_notification_preferences)+(SELECT count(*) FROM social_reposts)+(SELECT count(*) FROM social_profile_pins)+(SELECT count(*) FROM social_polls)+(SELECT count(*) FROM social_poll_options)+(SELECT count(*) FROM social_poll_votes)+(SELECT count(*) FROM social_content_reply_policies)+(SELECT count(*) FROM social_notification_push_outbox)+(SELECT count(*) FROM social_notification_push_deliveries)+(SELECT count(*) FROM social_conversations)+(SELECT count(*) FROM social_conversation_memberships)+(SELECT count(*) FROM social_messages)+(SELECT count(*) FROM social_message_requests)+(SELECT count(*) FROM social_message_request_audit)+(SELECT count(*) FROM social_messaging_outbox) <> 0 THEN
     RAISE EXCEPTION 'All W03/W05 business tables must be empty before synthetic verification';
   END IF;
 END;
 $d1_02_combined_catalog$;
+
+INSERT INTO content_translations (
+  translation_id,content_id,content_revision,content_version,source_language,target_language,
+  source_content_hash,provider_id,provider_model,artifact_object_key,artifact_content_type,
+  artifact_size_bytes,artifact_sha256,status,created_at,updated_at
+) VALUES (
+  'd102-test-translation','d102-test-content-1',1,1,'en','fr',repeat('a',64),
+  'test-provider','test-model','content-translations/d102-test-content/1/test/fr/test-provider/test-model.json',
+  'application/json; charset=utf-8',42,repeat('b',64),'READY',now(),now()
+);
+DO $translation_metadata$
+BEGIN
+  IF NOT EXISTS (SELECT 1 FROM content_translations
+      WHERE translation_id='d102-test-translation' AND target_language='fr'
+        AND artifact_size_bytes=42 AND status='READY') THEN
+    RAISE EXCEPTION 'W03 translation metadata insert/read contract failed';
+  END IF;
+END;
+$translation_metadata$;
 
 INSERT INTO contents (
   id,content_type,owner_user_id,state,version,revision,title,body_ref,etag,created_at,updated_at,slug

@@ -252,20 +252,30 @@ export function validateManifestShape(manifest) {
     dependsOn: ["d1-02-w05-messaging-group-outbox-v1"],
     expectedTableCount: 0,
     expectedForeignKeyCount: 0,
+  },
+  {
+    migrationId: "d1-02-w03-content-translations-v1",
+    order: 13,
+    ownerWorker: "W03",
+    kind: "POSTGRESQL_SQL",
+    artifactPaths: ["workers/W03-content/src/neon-postgres-migrations/0005_w03_content_translations.sql"],
+    dependsOn: ["d1-02-w05-messaging-membership-fencing-v1"],
+    expectedTableCount: 1,
+    expectedForeignKeyCount: 0,
   }
   ]
   if (!Array.isArray(entries) || canonicalJson(entries) !== canonicalJson(expected)) {
     errors.push('manifest entries must contain only W03 first and W05 second with exact committed PostgreSQL artifacts')
   }
-  if (manifest?.expected?.tables !== 34 ||
-      manifest?.expected?.explicitIndexes !== 75 ||
+  if (manifest?.expected?.tables !== 35 ||
+      manifest?.expected?.explicitIndexes !== 77 ||
       manifest?.expected?.triggers !== 13 ||
       manifest?.expected?.triggerFunctions !== 14 ||
       manifest?.expected?.businessRows !== 0 ||
       manifest?.expected?.snowflakeAllocatorRows !== 1 ||
       manifest?.expected?.foreignKeys !== 5 ||
       manifest?.expected?.d1_03EndpointTable !== false ||
-      manifest?.expected?.migrationLedgerRows !== 12) {
+      manifest?.expected?.migrationLedgerRows !== 13) {
     errors.push('manifest object inventory or empty-data invariants do not match the approved D1-02 contract')
   }
   if (errors.length) return { valid: false, errors }

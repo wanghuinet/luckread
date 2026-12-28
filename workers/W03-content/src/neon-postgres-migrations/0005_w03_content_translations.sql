@@ -1,5 +1,6 @@
--- W03 content translation metadata. Artifact payloads remain in private R2.
--- This additive migration is staged only; it is not applied by this commit.
+-- Migration: d1-02-w03-content-translations-v1
+-- Owner: W03. Additive translation metadata only; artifact payloads remain in private R2.
+-- This migration does not alter original content rows or import business data.
 BEGIN;
 
 CREATE TABLE content_translations (
