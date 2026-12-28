@@ -3,6 +3,9 @@
   "name": "luckread-w03",
   "main": "src/entry.ts",
   "compatibility_date": "2025-08-15",
+  "ai": {
+    "binding": "AI"
+  },
   "services": [
     {
       "binding": "W07_SUBSCRIPTION",
