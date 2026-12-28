@@ -1,4 +1,5 @@
 import { spawnSync } from "node:child_process";
+import { createHash } from "node:crypto";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { mkdtemp, rm, writeFile } from "node:fs/promises";
@@ -271,6 +272,26 @@ if (locales.length !== 53) {
 const dev = await detectAll(samples.filter((sample) => sample.split === "dev"));
 const test = await detectAll(samples.filter((sample) => sample.split === "test"));
 const thresholds = [0.55, 0.6, 0.65, 0.7, 0.75, 0.8, 0.85, 0.9, 0.95];
+
+const predictionsOutput = process.env.PREDICTIONS_OUTPUT;
+if (predictionsOutput) {
+  const predictions = [...dev, ...test].map((sample) => ({
+    source: sample.source,
+    split: sample.split,
+    locale: sample.locale,
+    expected: sample.expected,
+    actual: sample.actual,
+    score: sample.score,
+    reliable: sample.reliable === false ? false : null,
+    textLength: [...sample.text].length,
+    textSha256: createHash("sha256").update(sample.text, "utf8").digest("hex"),
+  }));
+  await writeFile(predictionsOutput, JSON.stringify({
+    schemaVersion: 1,
+    detector: process.env.DETECTOR_NAME || "unspecified",
+    predictions,
+  }));
+}
 
 console.log("FASTTEXT_FLEURS_MASSIVE_BENCHMARK=" + JSON.stringify({
   model: "fastText lid.176.ftz",
