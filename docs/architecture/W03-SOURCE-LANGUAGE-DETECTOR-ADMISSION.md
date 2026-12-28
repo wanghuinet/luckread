@@ -285,3 +285,22 @@ The final pinned benchmark completed in local workerd with 5,300 development sam
 PR #2879 adds an isolated `wasm32-unknown-unknown` wrapper with a small C ABI and direct `WebAssembly.Instance` initialization in workerd. The shared pinned FLEURS/MASSIVE benchmark is reused; Whatlang's native reliability flag is retained separately from its confidence score and incorporated into acceptance metrics. Unsupported languages remain visible as misses/abstentions; they are not silently remapped.
 
 **Admission status: pending experimental evidence, not production-admitted.** The experiment will establish whether direct WASM execution is compatible with workerd, measure module size, and compare per-locale accuracy and abstention with FastText. Its 46/53 coverage gap is a hard limitation; it could only be considered as part of a separately justified fallback/consensus design if that design remains simpler and safer than a single complete detector. No W03 production dependency, route, translation provider call, R2/Neon access, secret, or deployment is changed.
+
+### Observed Whatlang results (2026-12-28, CI run 52316287929)
+
+The pure-Rust WASM module initialized successfully in local workerd. The final optimized module was **284,929 bytes**. Cargo dependencies are pinned in the committed Cargo.lock; wrapper unit tests and locked WASM build passed.
+
+The Russian ISO 639-3 mapping (rus -> ru) was corrected before this final run. The held-out metrics below use that corrected mapping.
+
+**Held-out test (5,300 samples):**
+- Top-1 accuracy: 4,518/5,300 = **85.245%**.
+- Whatlang's built-in is_reliable() accepted 4,434/5,300 = **83.660%** of samples.
+- Among built-in-reliable samples, **315 were wrong**; accepted precision **92.896%**, false-accept rate **7.104%**.
+- At raw confidence >= 0.95 (still gated by is_reliable()): coverage **82.679%**, 307 accepted-wrong; accepted precision **92.994%**. Raising the threshold barely improves false acceptance.
+- This is materially worse than FastText on the same benchmark (94.623% top-1; 1.797% false-accept rate at raw score >= 0.55).
+
+**Unsupported LuckRead locales:** Cebuano (ceb), Irish (ga), Icelandic (is), Kazakh (kk), Malay (ms), Albanian (sq), and Swahili (sw) each had 0/100 correct predictions. More importantly, the built-in reliability flag still accepted many wrong predictions: Malay 93/100, Cebuano 84/100, Kazakh 75/100, Irish 30/100, Swahili 26/100.
+
+**Largest confusion pairs:** Malay -> Indonesian (100), Cebuano -> Tagalog (97), Kazakh -> Belarusian (82), Irish -> Welsh (54), Albanian -> French (54), Swahili -> Shona (48).
+
+**Decision: Whatlang is not admitted, including as an automatic fallback.** Its smaller WASM size and direct workerd compatibility do not compensate for 46/53 inventory coverage, 0% accuracy on seven LuckRead locales, and a 7.104% false-accept rate among samples marked reliable. Do not combine it with FastText or wire it into W03 without a separately justified consensus design that demonstrably improves held-out precision without silently failing unsupported locales.
