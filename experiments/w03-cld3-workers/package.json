@@ -7,6 +7,6 @@
   },
   "dependencies": {
     "cld3-asm": "4.0.0",
-    "wrangler": "4.116.0"
+    "wrangler": "4.177.0"
   }
 }
