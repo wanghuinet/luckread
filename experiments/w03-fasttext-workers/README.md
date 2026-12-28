@@ -8,11 +8,11 @@ This directory contains a research-only pure-Go FastText detector compiled to WA
 
 ## Multi-sample held-out benchmark
 
-`run-fleurs.mjs` downloads public text metadata at immutable dataset revisions, samples 200 entries per locale from development and held-out test splits, uses pinned PyArrow to extract MASSIVE text fields, sends text in bounded batches to the local workerd endpoint, and prints only aggregate metrics (never utterance text).
+`run-fleurs.mjs` downloads public text metadata at immutable dataset revisions, deduplicates repeated speaker recordings by sentence ID and samples 150 unique entries per locale from development and held-out test splits, uses pinned PyArrow to extract MASSIVE text fields, sends text in bounded batches to the local workerd endpoint, and prints only aggregate metrics (never utterance text).
 
 - Google FLEURS revision `70bb2e84b976b7e960aa89f1c648e09c59f894dd`: 51 LuckRead locales from `dev.tsv` and `test.tsv`. The benchmark uses only transcript columns, never audio. Product aliases are normalized explicitly: `fil -> tl`; `zh` uses Mandarin; `tw` is evaluated separately from MASSIVE Traditional Chinese.
 - Amazon MASSIVE 1.1 revision `3bd4e0530ac0c00de08b40919a592a1644d57da7`: `sq-AL` and `zh-TW` validation/test parquet files provide Albanian and Traditional Chinese short utterances.
-- Combined coverage: all 53 LuckRead locale IDs; 200 development samples and 200 held-out samples per locale (15,900 samples total).
+- Combined coverage: all 53 LuckRead locale IDs; 150 development samples and 150 held-out samples per locale (15,900 samples total).
 - FLEURS and MASSIVE are CC BY 4.0. Their source links and attribution are recorded in the W03 detector admission document. CI downloads data transiently; no raw dataset or text is stored in this repository.
 
 The report includes overall and per-locale accuracy, score-threshold curves, accepted-wrong counts, coverage, false-accept rate, length buckets, and top confusion pairs. The 0.55 line is diagnostic only. No production threshold is selected, and no model is admitted by a green CI result.
