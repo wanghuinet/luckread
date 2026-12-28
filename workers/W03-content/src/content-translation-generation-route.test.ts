@@ -1,5 +1,6 @@
 import { describe, expect, it, vi } from 'vitest'
 import { createW03ContentWorker } from './index.js'
+import type { ContentTranslationMetadata } from './content-translation-metadata-store-postgres.js'
 
 const sourceRow = {
   id: 'content_public_1',
@@ -52,7 +53,7 @@ describe('W03 manual translation generation HTTP route', () => {
         metadata: {
           findCandidate: vi.fn(async () => null),
           get: vi.fn(async () => null),
-          insertReady: vi.fn(async (record) => record),
+          insertReady: vi.fn(async (record: ContentTranslationMetadata) => record),
         },
         providerIdentity: { id: 'cloudflare-workers-ai', model: '@cf/meta/m2m100-1.2b' },
         provider: {
