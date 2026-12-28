@@ -274,3 +274,14 @@ The final pinned benchmark completed in local workerd with 5,300 development sam
 **Length sensitivity:** samples <=20 Unicode code points achieved 83.212% accuracy and a 6.723% false-accept rate at 0.55; samples >100 code points achieved 95.320% accuracy and a 1.603% false-accept rate. This reinforces that short text needs explicit abstention handling; a universal minimum-length gate is still unsafe for short CJK/Thai content.
 
 **Decision: FastText is not admitted to production.** Overall accuracy hides unacceptable per-language failures. Raising the raw threshold to 0.95 reduces false acceptance but leaves Malay, Croatian, Javanese, and Uzbek with zero accepted coverage in this test, while Azerbaijani and Icelandic still produce high-score false accepts. A single global raw-score threshold therefore cannot meet the 53-language requirement. Do not wire this model into the W03 production translation service. A future candidate must demonstrate per-locale quality and calibrated abstention on independent held-out data, including the failing language pairs above.
+
+
+## Whatlang pure-Rust/WASM candidate evaluation (PR #2879)
+
+**Candidate:** `whatlang-rs 0.18.0` (MIT), a pure-Rust trigram language identification library. Upstream lists 70 ISO 639-3 languages and exposes both a confidence value and an `is_reliable()` flag. Source: https://github.com/greyblake/whatlang-rs
+
+**LuckRead locale coverage from the upstream enum:** 46/53 after explicit aliases (`cmn -> zh`, `nob -> no`, `tgl -> fil`, `pes -> fa`, `mya -> my`, `khm -> km`, etc.). Missing locales are Malay (`ms`), Cebuano (`ceb`), Irish (`ga`), Kazakh (`kk`), Swahili (`sw`), Albanian (`sq`), and Icelandic (`is`). This means Whatlang cannot be a standalone 53-locale detector even if its accuracy on supported languages is high.
+
+PR #2879 adds an isolated `wasm32-unknown-unknown` wrapper with a small C ABI and direct `WebAssembly.Instance` initialization in workerd. The shared pinned FLEURS/MASSIVE benchmark is reused; Whatlang's native reliability flag is retained separately from its confidence score and incorporated into acceptance metrics. Unsupported languages remain visible as misses/abstentions; they are not silently remapped.
+
+**Admission status: pending experimental evidence, not production-admitted.** The experiment will establish whether direct WASM execution is compatible with workerd, measure module size, and compare per-locale accuracy and abstention with FastText. Its 46/53 coverage gap is a hard limitation; it could only be considered as part of a separately justified fallback/consensus design if that design remains simpler and safer than a single complete detector. No W03 production dependency, route, translation provider call, R2/Neon access, secret, or deployment is changed.
