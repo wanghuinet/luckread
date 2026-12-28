@@ -1,4 +1,4 @@
-import parquet from "parquetjs-lite";
+import { spawnSync } from "node:child_process";
 import { mkdtemp, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
@@ -118,19 +118,16 @@ async function readMassiveParquet(config, split) {
   const filePath = join(directory, "rows.parquet");
   try {
     await writeFile(filePath, bytes);
-    const reader = await parquet.ParquetReader.openFile(filePath);
-    const cursor = reader.getCursor();
-    const rows = [];
-    try {
-      let row;
-      while ((row = await cursor.next())) {
-        if (typeof row.utt === "string" && row.utt.trim()) rows.push(row.utt.trim());
-      }
-    } finally {
-      await reader.close();
+    const parsed = spawnSync("python3", ["read-massive-parquet.py", filePath], {
+      encoding: "utf8",
+      maxBuffer: 10 * 1024 * 1024,
+    });
+    if (parsed.status !== 0) {
+      throw new Error("MASSIVE parquet parsing failed: " + (parsed.stderr || parsed.stdout));
     }
-    if (rows.length < sampleCount) {
-      throw new Error(`MASSIVE ${config}/${split} only provided ${rows.length} utterances`);
+    const rows = JSON.parse(parsed.stdout);
+    if (!Array.isArray(rows) || rows.length < sampleCount) {
+      throw new Error(`MASSIVE ${config}/${split} only provided ${rows?.length ?? 0} utterances`);
     }
     return evenlySample(rows, sampleCount);
   } finally {
