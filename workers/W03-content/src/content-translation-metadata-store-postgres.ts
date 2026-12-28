@@ -12,7 +12,7 @@ export type ContentTranslationMetadata = Readonly<{
   updatedAt: string
 }>
 
-export type TranslationCacheCandidate = Readonly<Pick<TranslationIdentity, 'contentId' | 'contentRevision' | 'sourceContentHash' | 'targetLanguage' | 'providerId' | 'providerModel'>>
+export type TranslationCacheCandidate = Readonly<Pick<TranslationIdentity, 'contentId' | 'contentRevision' | 'sourceContentHash' | 'sourceLanguage' | 'targetLanguage' | 'providerId' | 'providerModel'>>
 
 export type ContentTranslationMetadataStore = Readonly<{
   get(identity: TranslationIdentity): Promise<ContentTranslationMetadata | null>
@@ -106,12 +106,12 @@ export function createPostgresContentTranslationMetadataStore(
         const result = await database.query<TranslationMetadataRow>(
           'SELECT ' + COLUMNS + ' FROM content_translations WHERE ' +
             'content_id = $1 AND content_revision = $2 AND source_content_hash = $3 ' +
-            'AND target_language = $4 AND provider_id = $5 AND provider_model = $6 ' +
+            'AND source_language = $4 AND target_language = $5 AND provider_id = $6 AND provider_model = $7 ' +
             "AND status = 'READY' ORDER BY created_at DESC LIMIT 2",
           [candidate.contentId, candidate.contentRevision, candidate.sourceContentHash,
-            candidate.targetLanguage, candidate.providerId, candidate.providerModel],
+            candidate.sourceLanguage, candidate.targetLanguage, candidate.providerId, candidate.providerModel],
         )
-        // Only a unique prior detector result can be trusted without redetection.
+        // Source language is explicitly selected by the user; only the exact language identity is reusable.
         return result.rows.length === 1 ? toMetadata(result.rows[0]!) : null
       } catch {
         throw new Error('W03_TRANSLATION_METADATA_READ_UNAVAILABLE')
