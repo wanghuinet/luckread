@@ -69,7 +69,11 @@ export default function ManualContentTranslation({
         router.push(('/login?returnTo=' + encodeURIComponent('/post/' + contentId)) as never)
         return
       }
-      if (cached.response.ok && cached.data?.data?.translatedBody) {
+      if (!cached.response.ok) {
+        setMessage(getApiErrorMessage(cached.data, 'Translation is temporarily unavailable.', cached.response.status))
+        return
+      }
+      if (cached.data?.data?.translatedBody) {
         setTranslated(cached.data.data)
         return
       }
