@@ -121,6 +121,71 @@ export function createContentTranslationService(
   const now = dependencies.now ?? (() => new Date())
 
   return {
+    /**
+     * Read the one current immutable translation for the caller's currently
+     * authorized source revision. This path never invokes language detection
+     * or the translation provider.
+     */
+    async readCurrent(input: Readonly<{
+      contentId: string
+      principalUserId: string
+      targetLanguage: string
+    }>): Promise<ContentTranslationServiceResult | null> {
+      if (!input.contentId.trim() || !input.principalUserId.trim()) {
+        throw new Error('W03_TRANSLATION_INVALID_REQUEST')
+      }
+      const target = resolveTranslationTargetLanguage(input.targetLanguage)
+      const source = await dependencies.loadAuthorizedSource(input.contentId, input.principalUserId)
+      if (!source) throw new Error('W03_TRANSLATION_CONTENT_NOT_ACCESSIBLE')
+      if (
+        source.id !== input.contentId ||
+        !Number.isSafeInteger(source.revision) || source.revision < 1 ||
+        !Number.isSafeInteger(source.version) || source.version < 1 ||
+        !source.title.trim() || !source.bodyRef.trim()
+      ) throw new Error('W03_TRANSLATION_SOURCE_INVALID')
+
+      const body = await dependencies.storage.readCanonicalSourceBody(source.bodyRef)
+      const sourceHash = await sha256Hex(sourceFingerprintText(source.title, body))
+      const candidate = await dependencies.metadata.findCandidate({
+        contentId: source.id,
+        contentRevision: source.revision,
+        sourceContentHash: sourceHash,
+        targetLanguage: target.languageTag,
+        providerId: dependencies.provider.id,
+        providerModel: dependencies.provider.model,
+      })
+      if (!candidate) return null
+
+      return dependencies.withIdentityLock(candidate.identity, async () => {
+        const currentCandidate = await dependencies.metadata.get(candidate.identity)
+        if (!currentCandidate) return null
+        const result = await readVerifiedCachedArtifact(
+          dependencies,
+          currentCandidate,
+          candidate.identity,
+          source.version,
+        )
+
+        // Re-authorize and re-fingerprint after the R2 read so an edit or
+        // visibility change racing the read cannot return an obsolete artifact.
+        const current = await dependencies.loadAuthorizedSource(input.contentId, input.principalUserId)
+        if (
+          !current ||
+          current.id !== source.id ||
+          current.revision !== source.revision ||
+          current.version !== source.version ||
+          current.title !== source.title ||
+          current.bodyRef !== source.bodyRef
+        ) throw new Error('W03_TRANSLATION_SOURCE_CHANGED_DURING_READ')
+        const currentBody = await dependencies.storage.readCanonicalSourceBody(current.bodyRef)
+        const currentHash = await sha256Hex(sourceFingerprintText(current.title, currentBody))
+        if (currentHash !== sourceHash) {
+          throw new Error('W03_TRANSLATION_SOURCE_CHANGED_DURING_READ')
+        }
+        return result
+      })
+    },
+
     async translate(input: ContentTranslationServiceInput): Promise<ContentTranslationServiceResult> {
       if (!input.contentId.trim() || !input.principalUserId.trim()) {
         throw new Error('W03_TRANSLATION_INVALID_REQUEST')
