@@ -1,6 +1,6 @@
 # W01 → W03 Content Translation API Contract v1.0
 
-> Status: **CONTRACTED PARTIAL — implementation and runtime evidence pending**
+> Status: **CONTRACTED PARTIAL — storage/provider foundations exist; request routes and runtime acceptance remain pending**
 >
 > Authority: Worker Master → Worker × D1 Mapping → `contracts/transport/W01-W03-content-http-binding.v1.json`.
 >
@@ -34,15 +34,15 @@ POST body:
 ```json
 {
   "targetLanguage": "fr",
-  "sourceLanguage": "en",
   "mode": "MANUAL",
   "expectedContentVersion": 7
 }
 ```
 
 - `targetLanguage` is required and must be a supported BCP-47 language tag.
-- `sourceLanguage` is optional. W03 detects the source language when omitted or when the supplied hint is not trustworthy.
-- `mode` is `MANUAL` or `AUTO`. AUTO is forbidden unless the existing Personal Settings record explicitly enables auto-translation and contains a configured native/preferred target language; the default is OFF. MANUAL is permitted only in response to an explicit user action. W01 resolves and forwards the target; W03 does not read or mutate account preferences.
+- V1 accepts `mode: "MANUAL"` only. `AUTO` is rejected; no preference persistence or automatic translation is admitted in this release.
+- `targetLanguage` must be explicitly selected by the user for this request. It is not inferred from UI locale and is not persisted as a preference.
+- W03 detects source language from canonical source text. The caller cannot submit a source-language value as authority.
 - `expectedContentVersion` is optional for read-only public content but, when supplied, must match the canonical W03 content version.
 - The caller cannot submit source text, ownerUserId, provider, model, or source hash as authoritative input.
 - POST requires `Idempotency-Key`, authenticated principal, correlation ID, caller marker, and transport version.
@@ -56,10 +56,10 @@ POST body:
 5. W09 is the canonical Platform / Storage / Reliability Worker, but its current README admits only AuditEvent and NotificationPushEndpoint physical schema/runtime slices; it does not define a general object-storage read service. No W09 service should be invented for this feature.
 6. **Least-privilege W03 access decision for implementation:** Do not add a broad R2 Worker binding to W03 because it would expose operations beyond translation's needs. Use two independent bucket-scoped R2 S3 API credentials held only by W03: (a) source-media bucket credential with GetObject only; (b) translation-artifact bucket credential with GetObject and PutObject only. Do not grant DeleteObject, bucket listing, or administration. The source credential is scoped to the existing W01 media bucket `luckread-w01-assets`; the artifact credential is scoped to the dedicated private bucket `luckread-content-translations`. Use the existing `aws4fetch` dependency with bounded request/response sizes, timeouts, strict object-key allowlists, conditional create-only artifact writes, and integrity verification. Credentials must have an explicit expiry/rotation policy and never be committed or logged. Use S3-compatible endpoints only; do not use Cloudflare REST APIs with object-level credentials. This adds no bucket, Worker, database, queue, or service.
 7. Before W03 deployment, provision and install a replacement bucket-scoped source credential for `luckread-w01-assets` with GetObject only; keep the separate translation-artifact credential scoped to `luckread-content-translations` with GetObject/PutObject only. Bind both secrets only to W03. Verify the deployed W01 media upload path and exact R2 bucket/key behavior with an isolated non-production text-body fixture; then test W03 source-read plus private-artifact write/read round trips. The runtime must derive the media/{filename} key only from a strictly validated first-party bodyRef, enforce content visibility in W03 before reading, enforce body size/content-type limits and timeouts. Do not route W03 through W01, accept client-supplied source text, or fetch arbitrary URLs.
-8. Once that boundary is provisioned, W03 resolves title/body from the canonical aggregate and approved storage adapter. If resolution fails, translation is unavailable.
-6. W03 calculates the source hash itself and binds the translation to the exact source revision/version and hash.
-7. Before persisting the result, W03 verifies that the source version/hash has not changed during generation. A stale result is rejected and must not be served as current.
-8. W03 returns only the current translation matching contentId, source revision/hash, target language, and provider/model identity.
+8. The W03-only `TranslationR2Storage` adapter is implemented. It accepts only the exact first-party `https://img.luckread.com/media/{filename}` bodyRef shape, derives the `media/{filename}` key, bounds the UTF-8 text read, and reads from the configured source bucket. It never accepts caller-supplied source text or arbitrary URLs.
+9. W03 calculates the source hash itself and binds the translation to the exact source revision/version and hash.
+10. Before persisting the result, W03 verifies that the source version/hash has not changed during generation. A stale result is rejected and must not be served as current.
+11. W03 returns only the current translation matching contentId, source revision/hash, target language, and provider/model identity.
 
 ## 6. Response and failure behavior
 
@@ -89,7 +89,7 @@ A successful response contains the translation identity, content identity/versio
 
 ## 9. Current implementation blocker
 
-**Translation generation remains blocked on runtime credential and E2E acceptance.** The least-privilege storage adapter for canonical source reads and private static translation artifact writes/reads is implemented; W01 source media is now stored in the WNAM bucket `luckread-w01-assets`. The source-media bucket credential is GetObject-only. The separate translation-artifact bucket credential permits only GetObject/PutObject. Do not grant DeleteObject, bucket listing, or unrestricted bucket administration. Verify source-body reads and translation-artifact round trips with isolated fixtures. Do not route W03 through W01, expose public object URLs, accept client-supplied source text, or fetch arbitrary URLs.
+**Translation generation remains blocked on production route wiring and live runtime acceptance.** The W03 source-body and private translation-artifact R2 adapter, Neon metadata store, PostgreSQL identity lock, translation service, and M2M100 provider are implemented. W03 has been deployed with `SOURCE_R2_BUCKET_NAME=luckread-w01-assets` and `TRANSLATION_R2_BUCKET_NAME=luckread-content-translations`; the required secret names are configured. This does not yet prove credential scope/permissions or successful source GET and artifact PUT/GET. The production request route is not wired, and the provider still requires an approved source-language detector. Do not enable translation until both route-level and live R2/Neon acceptance pass. Do not route W03 through W01 for source text, expose public object URLs, accept client-supplied source text, or fetch arbitrary URLs.
 
 ## 10. Acceptance evidence required
 
@@ -104,6 +104,6 @@ A successful response contains the translation identity, content identity/versio
 - No DDL is applied and no provider is enabled until the corresponding implementation and release gates pass.
 
 
-## 11. WNAM source-bucket migration rollout gate (2026-12-28)
+## 11. WNAM source-bucket runtime gate (2026-12-28)
 
-The W03 source-bucket name change in PR #2865 is configuration/fixture alignment only. It does not prove that a replacement S3 credential has been issued or installed. Until the new bucket-scoped GetObject-only credential for `luckread-w01-assets` is provisioned and installed as W03's `SOURCE_R2_ACCESS_KEY_ID` / `SOURCE_R2_SECRET_ACCESS_KEY`, the deployed W03 runtime must remain on its prior configuration and must not be deployed from this change. The old `luckread-w01-assets-placeholder` ENAM bucket remains the rollback source and must not be deleted until live W03 source reads, translation-artifact GetObject/PutObject round trips, metadata parity, and a full dependency scan are verified.
+PR #2865 switched W03 source configuration to `luckread-w01-assets`; W03 was subsequently deployed from merge commit `b17bac6f4d82215528816584442efbcc759ee4cd` as Worker version `96f2d1b6-1a37-4a8e-9d22-63912520c647` with 100% traffic. W01 production is already bound to the same WNAM bucket. The four required source/target S3 secret names are present on W03, but their effective bucket scopes and live authorization have not yet been proven. The old `luckread-w01-assets-placeholder` ENAM bucket remains the rollback source and must not be deleted until live W03 source reads, translation-artifact GetObject/PutObject round trips, metadata parity, and a full dependency scan are verified.
