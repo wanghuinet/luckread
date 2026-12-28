@@ -304,3 +304,13 @@ The Russian ISO 639-3 mapping (rus -> ru) was corrected before this final run. T
 **Largest confusion pairs:** Malay -> Indonesian (100), Cebuano -> Tagalog (97), Kazakh -> Belarusian (82), Irish -> Welsh (54), Albanian -> French (54), Swahili -> Shona (48).
 
 **Decision: Whatlang is not admitted, including as an automatic fallback.** Its smaller WASM size and direct workerd compatibility do not compensate for 46/53 inventory coverage, 0% accuracy on seven LuckRead locales, and a 7.104% false-accept rate among samples marked reliable. Do not combine it with FastText or wire it into W03 without a separately justified consensus design that demonstrably improves held-out precision without silently failing unsupported locales.
+## CLD3 Emscripten Worker-branch probe (PR #2881)
+
+Three isolated workerd probes were performed against pinned cld3-asm 4.0.0:
+- No global shim: Emscripten returned `environment detection error`.
+- Browser `window = globalThis` alias: initialization advanced but failed with `ReferenceError: document is not defined`.
+- Worker-only `importScripts` sentinel plus a minimal `location.href` URL: Wrangler bundling and workerd startup passed, but the actual detector request did not complete within the 15-second probe timeout. The corpus was not run.
+
+The Emscripten bundle still emits a runtime warning that the `nanoid` namespace import is not callable. This is another sign that the published loader path is not a clean Worker-compatible runtime.
+
+**Decision: CLD3 remains not admitted.** We stop rather than adding fake DOM, XMLHttpRequest, Node filesystem emulation, or further shims. A future CLD3 attempt would need a separately compiled direct WASM module with a minimal Worker ABI and independently verified initialization; the existing cld3-asm package is not usable in W03 workerd.
