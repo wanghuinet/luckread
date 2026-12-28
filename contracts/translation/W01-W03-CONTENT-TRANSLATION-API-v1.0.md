@@ -102,3 +102,8 @@ A successful response contains the translation identity, content identity/versio
 - Provider credentials are absent from W01, App, Web, and H5 bundles/logs.
 - Positive/negative tests cover public, owner-only, members-only, and deleted/unpublished content access.
 - No DDL is applied and no provider is enabled until the corresponding implementation and release gates pass.
+
+
+## 11. WNAM source-bucket migration rollout gate (2026-12-28)
+
+The W03 source-bucket name change in PR #2865 is configuration/fixture alignment only. It does not prove that a replacement S3 credential has been issued or installed. Until the new bucket-scoped GetObject-only credential for `luckread-w01-assets` is provisioned and installed as W03's `SOURCE_R2_ACCESS_KEY_ID` / `SOURCE_R2_SECRET_ACCESS_KEY`, the deployed W03 runtime must remain on its prior configuration and must not be deployed from this change. The old `luckread-w01-assets-placeholder` ENAM bucket remains the rollback source and must not be deleted until live W03 source reads, translation-artifact GetObject/PutObject round trips, metadata parity, and a full dependency scan are verified.
