@@ -14,7 +14,7 @@ let translateCalls = 0
 let detectCalls = 0
 let sourceLoads = 0
 
-const setup = (options: { stale?: boolean; cache?: boolean; noSource?: boolean } = {}) => {
+const setup = (options: { stale?: boolean; cache?: boolean; noSource?: boolean; readOnly?: boolean } = {}) => {
   cached = options.cache ? {
     translationId: 'tr_1',
     identity: {
@@ -64,11 +64,14 @@ const setup = (options: { stale?: boolean; cache?: boolean; noSource?: boolean }
     },
     storage,
     metadata,
-    provider: {
-      id: 'mock', model: 'v1',
-      detectLanguage: async () => { detectCalls += 1; return { language: 'en', confidence: 0.99 } },
-      translate: async () => { translateCalls += 1; return { title: 'Bonjour', body: 'Corps traduit' } },
-    },
+    providerIdentity: { id: 'mock', model: 'v1' },
+    ...(options.readOnly ? {} : {
+      provider: {
+        id: 'mock', model: 'v1',
+        detectLanguage: async () => { detectCalls += 1; return { language: 'en', confidence: 0.99 } },
+        translate: async () => { translateCalls += 1; return { title: 'Bonjour', body: 'Corps traduit' } },
+      },
+    }),
     withIdentityLock: async (_identity: TranslationIdentity, work) => work(),
     now: () => new Date('2026-12-27T12:00:00.000Z'),
   })
@@ -124,6 +127,18 @@ describe('W03 translation orchestration', () => {
     expect(detectCalls).toBe(priorDetectCalls)
     expect(translateCalls).toBe(priorTranslateCalls)
     expect(sourceLoads).toBe(2)
+  })
+
+  it('supports current reads without constructing or requiring a language detector/provider', async () => {
+    const { service } = setup({ readOnly: true })
+    const current = await service.readCurrent({
+      contentId: input.contentId,
+      principalUserId: input.principalUserId,
+      targetLanguage: input.targetLanguage,
+    })
+    expect(current).toBeNull()
+    expect(detectCalls).toBe(0)
+    expect(translateCalls).toBe(0)
   })
 
   it('returns no translation when the current source revision has no matching artifact', async () => {
