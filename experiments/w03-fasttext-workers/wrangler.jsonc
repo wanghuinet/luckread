@@ -3,11 +3,5 @@
   "name": "luckread-fasttext-isolated-spike",
   "main": "worker.mjs",
   "compatibility_date": "2026-12-28",
-  "workers_dev": true,
-  "rules": [
-    {
-      "type": "CompiledWasm",
-      "globs": ["**/*.wasm"]
-    }
-  ]
+  "workers_dev": true
 }
