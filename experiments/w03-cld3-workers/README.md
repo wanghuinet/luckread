@@ -7,3 +7,5 @@ The package uses an older Emscripten-generated CLD3 module and `emscripten-wasm-
 CI installs the exact package version, bundles it with Wrangler, starts local workerd, and evaluates the existing 53-locale smoke corpus, 16 confusion-pair samples, and short-text probes. The results are diagnostic only; the corpus is not statistically representative or held out.
 
 No W03 production source, route, dependencies, runtime configuration, R2, Neon, secrets, or deployment are changed. A successful workerd smoke test is not detector admission; production admission still requires a representative multi-sample corpus, calibrated abstention, and CPU/memory/startup measurements.
+
+The local workerd runtime date is pinned to `2026-12-17`, matching the bundled runtime supported by the pinned Wrangler `4.177.0`. This is a test-harness compatibility pin only; it does not change or imply any production W03 compatibility-date update. The first CI attempt failed before Worker initialization because Wrangler `4.116.0` bundled a runtime that only accepted dates through `2026-08-06`.
