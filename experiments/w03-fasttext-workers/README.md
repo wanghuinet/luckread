@@ -8,7 +8,7 @@ This directory contains a research-only pure-Go FastText detector compiled to WA
 
 ## Multi-sample held-out benchmark
 
-`run-fleurs.mjs` downloads public text metadata at immutable dataset revisions, samples 200 entries per locale from development and held-out test splits, sends text in bounded batches to the local workerd endpoint, and prints only aggregate metrics (never utterance text).
+`run-fleurs.mjs` downloads public text metadata at immutable dataset revisions, samples 200 entries per locale from development and held-out test splits, uses pinned PyArrow to extract MASSIVE text fields, sends text in bounded batches to the local workerd endpoint, and prints only aggregate metrics (never utterance text).
 
 - Google FLEURS revision `70bb2e8`: 51 LuckRead locales from `dev.tsv` and `test.tsv`. The benchmark uses only transcript columns, never audio. Product aliases are normalized explicitly: `fil -> tl`; `zh` uses Mandarin; `tw` is evaluated separately from MASSIVE Traditional Chinese.
 - Amazon MASSIVE 1.1 revision `3bd4e0530ac0c00de08b40919a592a1644d57da7`: `sq-AL` and `zh-TW` validation/test parquet files provide Albanian and Traditional Chinese short utterances.
