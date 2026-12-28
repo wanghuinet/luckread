@@ -1,0 +1,12 @@
+{
+  "name": "luckread-w03-cld3-isolated-spike",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "test": "node run-corpus.mjs"
+  },
+  "dependencies": {
+    "cld3-asm": "4.0.0",
+    "wrangler": "4.116.0"
+  }
+}
