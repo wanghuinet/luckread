@@ -39,6 +39,7 @@ const normalizeLanguageCode = (value: string): string => {
   const base = normalized.split('-')[0] ?? ''
   const aliases: Record<string, string> = {
     fil: 'tl',
+    no: 'nb',
     tw: 'zh',
   }
   const code = aliases[base] ?? base

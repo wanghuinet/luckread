@@ -54,6 +54,20 @@ describe('Cloudflare M2M100 provider', () => {
     expect(run).not.toHaveBeenCalled()
   })
 
+  it('rejects malformed model responses and over-limit input', async () => {
+    const malformed = createCloudflareM2M100Provider({
+      run: vi.fn(async () => ({ translated_text: '' })),
+    }, detector)
+    await expect(malformed.translate({
+      title: 'Hello', body: 'World', sourceLanguage: 'en', targetLanguage: 'fr',
+    })).rejects.toThrow('W03_TRANSLATION_PROVIDER_RESPONSE_INVALID')
+
+    const bounded = createCloudflareM2M100Provider({ run: vi.fn() }, detector)
+    await expect(bounded.translate({
+      title: 'Hello', body: '界'.repeat(120_001), sourceLanguage: 'zh', targetLanguage: 'en',
+    })).rejects.toThrow('W03_TRANSLATION_PROVIDER_INPUT_TOO_LARGE')
+  })
+
   it('requires a detector and does not silently default the source language', () => {
     expect(() => createCloudflareM2M100Provider({ run: vi.fn() }, null as never))
       .toThrow('W03_TRANSLATION_LANGUAGE_DETECTOR_REQUIRED')
