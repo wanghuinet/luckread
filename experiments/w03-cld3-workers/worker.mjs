@@ -2,6 +2,7 @@ import { loadModule } from "cld3-asm";
 
 let factoryPromise;
 
+// Expose the Workerd Worker-environment marker without adding browser DOM globals.
 function applyWorkerdGlobalShim() {
   if (typeof globalThis.importScripts === "undefined") {
     Object.defineProperty(globalThis, "importScripts", {
