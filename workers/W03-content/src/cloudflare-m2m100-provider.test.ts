@@ -29,6 +29,17 @@ describe('Cloudflare M2M100 provider', () => {
     })
   })
 
+  it('passes the official M2M100 Norwegian language code unchanged', async () => {
+    const run = vi.fn(async () => ({ translated_text: 'God morgen' }))
+    const provider = createCloudflareM2M100Provider({ run }, detector)
+    await provider.translate({
+      title: 'Hei', body: 'God morgen.', sourceLanguage: 'no', targetLanguage: 'en',
+    })
+    expect(run).toHaveBeenCalledWith(M2M100_MODEL, {
+      text: 'Hei', source_lang: 'no', target_lang: 'en',
+    })
+  })
+
   it('chunks long text at bounded Unicode-safe boundaries', async () => {
     const run = vi.fn(async (_model: string, input: Record<string, unknown>) => ({
       translated_text: String(input.text),
