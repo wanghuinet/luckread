@@ -130,7 +130,7 @@ BEGIN
      OR (SELECT count(*) FROM information_schema.columns
        WHERE table_schema='public' AND table_name='content_translations' AND is_nullable='NO') <> 16
      OR (SELECT count(*) FROM pg_constraint
-       WHERE conrelid='public.content_translations'::regclass AND contype='c') <> 7
+       WHERE conrelid='public.content_translations'::regclass AND contype='c') <> 9
      OR (SELECT count(*) FROM pg_constraint
        WHERE conrelid='public.content_translations'::regclass AND contype='u') <> 2
      OR (SELECT count(*) FROM pg_constraint
