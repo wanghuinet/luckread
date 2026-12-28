@@ -6,7 +6,7 @@ const SHA40 = /^[0-9a-f]{40}$/
 const BLOB_SHA1 = /^[0-9a-f]{40}$/
 const RUN_URL = /^https:\/\/github\.com\/wanghuinet\/luckread\/actions\/runs\/\d+$/
 const REVIEW_REF = 'contracts/database/neon-d1-02-remote-runner-review.v1.json'
-const IMPLEMENTATION_MERGE_SHA = 'eb272dc006ba2e565bb10e8aac1553ce2bce26b4'
+const IMPLEMENTATION_MERGE_SHA = 'a8cd2fd6a76cd5307ed32b4d2da769c829eb48b4'
 const fail = (errors, message) => errors.push(message)
 
 export function validateD1_02RemoteRunnerReview({
