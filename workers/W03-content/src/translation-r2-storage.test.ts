@@ -59,11 +59,15 @@ describe('W03 least-privilege S3-compatible R2 translation storage adapter', () 
     expect(resolveCanonicalTranslationBodyObjectKey(
       'https://img.luckread.com/media/luckread-post-abcdefgh1234.txt',
     )).toBe('media/luckread-post-abcdefgh1234.txt')
+    expect(resolveCanonicalTranslationBodyObjectKey(
+      'https://img.luckread.com/media/luckread-content-123e4567-e89b-12d3-a456-426614174000.txt',
+    )).toBe('media/luckread-content-123e4567-e89b-12d3-a456-426614174000.txt')
     for (const value of [
       'https://evil.example/media/luckread-post-abcdefgh1234.txt',
       'http://img.luckread.com/media/luckread-post-abcdefgh1234.txt',
       'https://img.luckread.com/media/../secret.txt',
       'https://img.luckread.com/media/luckread-post-short.txt',
+      'https://img.luckread.com/media/luckread-content-not-a-uuid.txt',
       'https://img.luckread.com/media/luckread-post-abcdefgh1234.txt?download=1',
       'https://img.luckread.com/media/a/b.txt',
     ]) {
@@ -85,14 +89,21 @@ describe('W03 least-privilege S3-compatible R2 translation storage adapter', () 
 
   it('reads bounded original source text only from the source-media bucket', async () => {
     objects.set(sourceBucket + '/media/luckread-post-abcdefgh1234.txt', {
-      bytes: new TextEncoder().encode('Original source text'),
+      bytes: new TextEncoder().encode('Original native-app source text'),
+      contentType: 'text/plain',
+    })
+    objects.set(sourceBucket + '/media/luckread-content-123e4567-e89b-12d3-a456-426614174000.txt', {
+      bytes: new TextEncoder().encode('Original H5 source text'),
       contentType: 'text/plain',
     })
     vi.stubGlobal('fetch', mockFetch)
     const storage = createTranslationR2Storage(env)
     await expect(storage.readCanonicalSourceBody(
       'https://img.luckread.com/media/luckread-post-abcdefgh1234.txt',
-    )).resolves.toBe('Original source text')
+    )).resolves.toBe('Original native-app source text')
+    await expect(storage.readCanonicalSourceBody(
+      'https://img.luckread.com/media/luckread-content-123e4567-e89b-12d3-a456-426614174000.txt',
+    )).resolves.toBe('Original H5 source text')
     const firstRequest = mockFetch.mock.calls[0]?.[0]
     expect(firstRequest instanceof Request ? firstRequest.url : String(firstRequest))
       .toContain('/' + sourceBucket + '/media/')
