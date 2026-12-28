@@ -1150,10 +1150,14 @@ export function createW03ContentWorker(dependencies: W03ContentWorkerDependencie
       if (translationReadMatch) {
         if (request.method !== 'GET') return new Response(null, { status: 405, headers: { Allow: 'GET' } })
         requireTransport(request)
-        if (url.search !== '') throw new ContentRuntimeError('VALIDATION_FAILED', 400)
+        const sourceLanguages = url.searchParams.getAll('sourceLanguage')
+        if (url.searchParams.size !== 1 || sourceLanguages.length !== 1 || !sourceLanguages[0] || sourceLanguages[0].length > 35) {
+          throw new ContentRuntimeError('VALIDATION_FAILED', 400)
+        }
         const principal = requiredPrincipal(request)
         const contentId = decodePathSegment(translationReadMatch[1] ?? '')
         const targetLanguage = decodePathSegment(translationReadMatch[2] ?? '')
+        const sourceLanguage = sourceLanguages[0]
         const runtime = dependencies.contentTranslationReadRuntimeProvider?.(env)
         if (!runtime) throw new ContentRuntimeError('SERVICE_UNAVAILABLE', 503)
 
@@ -1213,6 +1217,7 @@ export function createW03ContentWorker(dependencies: W03ContentWorkerDependencie
           contentId,
           principalUserId: principal.userId,
           targetLanguage,
+          sourceLanguage,
         })
         return json({
           data: result ? {
