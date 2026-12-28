@@ -15,7 +15,19 @@ import type {
   ContentTranslationMetadata,
   ContentTranslationMetadataStore,
 } from './content-translation-metadata-store-postgres.js'
-import type { TranslationR2Storage } from './translation-r2-storage.js'
+export type ContentTranslationStorage = Readonly<{
+  readCanonicalSourceBody(bodyRef: unknown): Promise<string>
+  readArtifact(objectKey: string, expectedSha256?: string): Promise<Readonly<{
+    bytes: Uint8Array
+    contentType: string
+    sha256: string
+  }>>
+  writeArtifact(objectKey: string, artifactJson: string): Promise<Readonly<{
+    bytes: Uint8Array
+    contentType: string
+    sha256: string
+  }>>
+}>
 
 export type TranslationSourceContent = Readonly<{
   id: string
@@ -53,7 +65,7 @@ export type ContentTranslationServiceResult = Readonly<{
 
 export type ContentTranslationServiceDependencies = Readonly<{
   loadAuthorizedSource(contentId: string, principalUserId: string): Promise<TranslationSourceContent | null>
-  storage: TranslationR2Storage
+  storage: ContentTranslationStorage
   metadata: ContentTranslationMetadataStore
   provider?: TranslationProvider
   providerIdentity?: Readonly<{ id: string; model: string }>
