@@ -1,6 +1,6 @@
 import { createW03ContentWorker } from './index.js'
 import { createTranslationR2Storage, type TranslationR2Environment } from './translation-r2-storage.js'
-import { M2M100_MODEL, M2M100_PROVIDER_ID } from './cloudflare-m2m100-provider.js'
+import { createCloudflareM2M100Provider, M2M100_MODEL, M2M100_PROVIDER_ID, type WorkersAI } from './cloudflare-m2m100-provider.js'
 import {
   getW03PublishedMediaReferenceReadStore,
   getW03PublishedContentsByIdsReadStore,
@@ -94,6 +94,9 @@ export default createW03ContentWorker({
     getW03ContentRevisionReadStore(env),
   contentTranslationReadRuntimeProvider: (env) => ({
     storage: createTranslationR2Storage(env as TranslationR2Environment),
+    provider: (env as TranslationR2Environment & { AI?: WorkersAI }).AI
+      ? createCloudflareM2M100Provider((env as TranslationR2Environment & { AI: WorkersAI }).AI)
+      : undefined,
     metadata: getW03ContentTranslationMetadataStore(env),
     withIdentityLock: (identity, work) =>
       withW03ContentTranslationIdentityLock(env, identity, work),
