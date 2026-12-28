@@ -40,36 +40,17 @@ describe('W03 translation domain primitives', () => {
     expect(() => assertTranslationModeAllowed({
       mode: 'MANUAL',
       userInitiated: false,
-      autoTranslationEnabled: false,
-      configuredTargetLanguage: null,
-      requestedTargetLanguage: 'fr',
     })).toThrow('W03_TRANSLATION_MANUAL_REQUIRES_USER_ACTION')
     expect(() => assertTranslationModeAllowed({
       mode: 'MANUAL',
       userInitiated: true,
-      autoTranslationEnabled: false,
-      configuredTargetLanguage: null,
-      requestedTargetLanguage: 'fr',
     })).not.toThrow()
   })
 
-  it('keeps automatic translation disabled unless the saved preference and target both match', () => {
-    const base = {
-      mode: 'AUTO' as const,
+  it('rejects automatic translation unconditionally in V1', () => {
+    expect(() => assertTranslationModeAllowed({
+      mode: 'AUTO',
       userInitiated: false,
-      autoTranslationEnabled: false,
-      configuredTargetLanguage: 'fr',
-      requestedTargetLanguage: 'fr',
-    }
-    expect(() => assertTranslationModeAllowed(base)).toThrow('W03_TRANSLATION_AUTO_NOT_ENABLED')
-    expect(() => assertTranslationModeAllowed({
-      ...base,
-      autoTranslationEnabled: true,
-    })).not.toThrow()
-    expect(() => assertTranslationModeAllowed({
-      ...base,
-      autoTranslationEnabled: true,
-      requestedTargetLanguage: 'de',
     })).toThrow('W03_TRANSLATION_AUTO_NOT_ENABLED')
   })
 
