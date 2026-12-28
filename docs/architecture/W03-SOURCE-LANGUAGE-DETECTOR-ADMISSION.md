@@ -85,3 +85,6 @@ This is a decision record, not a permanent rejection of any upstream project. Re
 - TinyLD benchmark and text-length discussion: https://github.com/komodojp/tinyld/blob/develop/docs/benchmark.md
 - TinyLD API and `detectAll` score semantics: https://github.com/komodojp/tinyld/blob/develop/docs/api.md
 - TinyLD package metadata: https://www.npmjs.com/package/tinyld
+- Official fastText language-identification model, supported language list, size, and license: https://fasttext.cc/docs/en/language-identification.html
+- Official fastText WebAssembly build guide: https://fasttext.cc/docs/en/webassembly-module.html
+- Cloudflare Workers WebAssembly runtime guide: https://developers.cloudflare.com/workers/runtime-apis/webassembly/javascript/
