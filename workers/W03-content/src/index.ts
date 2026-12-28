@@ -1049,7 +1049,7 @@ export function createW03ContentWorker(dependencies: W03ContentWorkerDependencie
         return json({ data: context, requestId: createRequestId() })
       }
 
-      const translationGenerateMatch = /^\\/internal\\/content\\/contents\\/([^/]+)\\/translations$/.exec(url.pathname)
+      const translationGenerateMatch = /^\/internal\/content\/contents\/([^/]+)\/translations$/.exec(url.pathname)
       if (translationGenerateMatch) {
         if (request.method !== 'POST') return new Response(null, { status: 405, headers: { Allow: 'POST' } })
         requireTransport(request)
