@@ -84,15 +84,18 @@ async function fetchWithRetry(url, label) {
 
 function parseFleursTsv(tsv, locale, expected, split) {
   const rows = [];
+  const seenSentenceIds = new Set();
   for (const line of tsv.split(/\r?\n/)) {
     if (!line) continue;
     const fields = line.split("\t");
+    const sentenceId = fields[0];
     const text = (fields[2] || fields[3] || "").trim();
-    if (!text) continue;
+    if (!sentenceId || seenSentenceIds.has(sentenceId) || !text) continue;
+    seenSentenceIds.add(sentenceId);
     rows.push({ source: "FLEURS", split, locale, expected, text });
   }
   if (rows.length < sampleCount) {
-    throw new Error(`FLEURS ${locale}/${split} only provided ${rows.length} text rows`);
+    throw new Error(`FLEURS ${locale}/${split} only provided ${rows.length} unique sentence rows`);
   }
   return evenlySample(rows, sampleCount);
 }
