@@ -127,3 +127,43 @@ The candidate's upstream source artifacts are small (the common Wasm binary is 4
 - Candidate wrapper source: https://github.com/yunsii/fasttext.wasm.js/tree/master/src
 
 This review does not authorize a dependency, model asset, W03 runtime code change, deployment, or translation activation.
+
+
+## Alternative candidate: pure-Go fastText port (2026-12-28)
+
+**Candidate reviewed:** `slavabobik/fasttext`, current inspected commit `f0b89dc346a52784856aad696e59f10b2c5393ae` (2026-11-24).
+
+This is a more promising implementation candidate than the Emscripten wrapper:
+
+- Pure Go, no cgo, standard-library-only runtime dependencies.
+- Provides `langid.Load(io.Reader)`, so W03 could feed pinned model bytes without a filesystem or third-party URL fetch.
+- The upstream README states it builds for WebAssembly and has a `GOOS=js GOARCH=wasm` path available in principle.
+- Upstream reports bit-for-bit comparison with the C++ fastText implementation across extensive reference corpora.
+- The compressed official `lid.176.ftz` model is 938,013 bytes in the referenced Hugging Face artifact; SHA-256 `8f3472cfe8738a7b6099e8e999c3cbfae0dcd15696aac7d7738a8039db603e83`. The official model is CC-BY-SA 3.0; the Go implementation's source license is MIT. Model attribution/share-alike obligations remain separate and must be included if distributed.
+
+**Accuracy caveat is material:** the upstream README reports `lid.176.ftz` accuracy of 95.6% across its 182,958 Tatoeba sentences, but only 89.0% for samples 1–20 characters and 98.1% for 41–80 characters. It explicitly warns that these figures are optimistic because fastText was partly trained on Tatoeba. It also identifies weak or confused neighboring languages, including Indonesian/Malay and Danish/Norwegian. This is not LuckRead's 53-locale held-out result and does not validate a universal confidence threshold.
+
+**Decision: advance to an isolated Cloudflare Workers compatibility spike; do not yet admit for production.**
+
+The next spike must prove all of the following before any W03 dependency or production wiring is considered:
+
+1. Build the Go program for `GOOS=js GOARCH=wasm` using a pinned Go toolchain and pinned upstream fastText commit.
+2. Run the generated WASM plus the matching Go `wasm_exec.js` under Cloudflare's actual workerd/Wrangler local runtime, not merely Node.js or a generic browser Worker.
+3. Load the quantized model from immutable embedded or build-time-pinned bytes using `langid.Load(bytes.NewReader(...))`; no runtime download, public URL, or filesystem assumption.
+4. Measure compiled WASM size, full Worker upload size, cold initialization time, warm prediction CPU, peak isolate memory, and behavior under concurrent requests. Cloudflare's 128 MB isolate memory limit includes WASM allocations; Worker startup is limited to 1 second and Worker upload size to 64 MiB.
+5. Verify the detector returns the expected product IDs for all 53 LuckRead locales. Explicit aliases: `tw -> zh`, `fil -> tl`; do not count aliases as additional model languages.
+6. Build a held-out LuckRead corpus by language and text length, including all 53 locales, title-only samples, short posts, long posts, mixed scripts, and confusing pairs. Report per-language precision/recall and abstention rate. Keep Tatoeba upstream numbers separate from LuckRead test results.
+7. Calibrate confidence thresholds on a validation set and report independent test results. The existing `0.55` service threshold is not accepted by this review.
+8. Reject/abstain on empty, URL-only, numeric-only, code-only, too-short, mixed-language, unsupported, and low-confidence input. The original content remains readable when detection abstains.
+9. Pin the exact model bytes by SHA-256 and include model attribution and CC-BY-SA 3.0 notice. Review the Go module's full source/testdata distribution size before adopting it as a build dependency.
+
+### References
+
+- Go implementation source and WebAssembly claim: https://github.com/slavabobik/fasttext
+- Language identification API: https://github.com/slavabobik/fasttext/blob/main/langid/langid.go
+- Upstream accuracy and short-text metrics: https://github.com/slavabobik/fasttext#how-well-does-lid176-detect-languages
+- Official fastText model inventory and CC-BY-SA 3.0 license: https://fasttext.cc/docs/en/language-identification.html
+- Pinned model artifact and SHA-256: https://huggingface.co/julien-c/fasttext-language-id/blob/0266da4549434de56667387618bc67dc6d2670ef/lid.176.ftz
+- Cloudflare Workers Wasm and resource limits: https://developers.cloudflare.com/workers/runtime-apis/webassembly/ ; https://developers.cloudflare.com/workers/platform/limits/
+
+This decision advances only a time-boxed, isolated compatibility experiment. It does not authorize a production dependency, new Worker, model upload, deployment, or translation activation.
