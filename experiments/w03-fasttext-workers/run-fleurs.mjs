@@ -180,6 +180,7 @@ async function detectAll(samples) {
     for (let i = 0; i < batch.length; i += 1) {
       predictions.push({
         ...batch[i],
+        sampleIndex: offset + i,
         actual: payload.results[i].code,
         score: Number(payload.results[i].prob),
         reliable: payload.results[i].reliable,
@@ -278,6 +279,7 @@ if (predictionsOutput) {
   const predictions = [...dev, ...test].map((sample) => ({
     source: sample.source,
     split: sample.split,
+    sampleIndex: sample.sampleIndex,
     locale: sample.locale,
     expected: sample.expected,
     actual: sample.actual,
