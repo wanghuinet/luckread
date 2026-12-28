@@ -84,7 +84,7 @@ describe('public frontend i18n', () => {
     expect(landing).toContain('normalizePublicLocale(localeCookie)')
     expect(locale).toContain("export const getPublicCopy = (locale: PublicLocale): Copy => copy[locale] ?? copy.en!")
     expect(landingView).toContain('<PublicLanguageToggle locale={locale} />')
-    expect(landingView).toContain('copy.landing.happeningNow')
+    expect(landingView).toContain('copy.landing.brandTagline')
     expect(cloneCopy).toContain('zh: {')
     expect(cloneCopy).toContain('tw: {')
     expect(shell).toContain('<PublicLanguageToggle locale={locale} />')
