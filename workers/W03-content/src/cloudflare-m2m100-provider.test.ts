@@ -12,7 +12,7 @@ describe('Cloudflare M2M100 provider', () => {
     expect(Object.keys(LUCKREAD_M2M100_LANGUAGE_CODES)).toHaveLength(53)
     expect(new Set(Object.values(LUCKREAD_M2M100_LANGUAGE_CODES)).size).toBe(52)
     expect(LUCKREAD_M2M100_LANGUAGE_CODES.fil).toBe('tl')
-    expect(LUCKREAD_M2M100_LANGUAGE_CODES.no).toBe('nb')
+    expect(LUCKREAD_M2M100_LANGUAGE_CODES.no).toBe('no')
     expect(LUCKREAD_M2M100_LANGUAGE_CODES.tw).toBe('zh')
   })
 
