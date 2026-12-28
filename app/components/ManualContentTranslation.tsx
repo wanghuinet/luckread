@@ -89,11 +89,12 @@ export default function ManualContentTranslation({
         router.push(('/login?returnTo=' + encodeURIComponent('/post/' + contentId)) as never)
         return
       }
-      if (!generated.response.ok || !generated.data?.data?.translatedBody) {
+      const generatedPayload = generated.data as TranslationResponse
+      if (!generated.response.ok || !generatedPayload?.data?.translatedBody) {
         setMessage(getApiErrorMessage(generated.data, 'Translation is temporarily unavailable.', generated.response.status))
         return
       }
-      setTranslated(generated.data.data)
+      setTranslated(generatedPayload.data)
     } catch {
       setMessage('Translation is temporarily unavailable.')
     } finally {
