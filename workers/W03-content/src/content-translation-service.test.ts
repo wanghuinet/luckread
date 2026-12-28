@@ -75,7 +75,7 @@ const setup = (options: { stale?: boolean; cache?: boolean; noSource?: boolean; 
     withIdentityLock: async (_identity: TranslationIdentity, work) => work(),
     now: () => new Date('2026-12-27T12:00:00.000Z'),
   })
-  return { service, storage }
+  return { service, storage, metadata }
 }
 
 const input = {
@@ -129,16 +129,31 @@ describe('W03 translation orchestration', () => {
     expect(sourceLoads).toBe(2)
   })
 
-  it('supports current reads without constructing or requiring a language detector/provider', async () => {
-    const { service } = setup({ readOnly: true })
-    const current = await service.readCurrent({
+  it('reads an existing artifact with provider identity only and no detector/provider instance', async () => {
+    const { service, storage, metadata } = setup()
+    await service.translate(input)
+    const priorDetectCalls = detectCalls
+    const priorTranslateCalls = translateCalls
+    sourceLoads = 0
+    const readOnly = createContentTranslationService({
+      loadAuthorizedSource: async () => {
+        sourceLoads += 1
+        return source
+      },
+      storage,
+      metadata,
+      providerIdentity: { id: 'mock', model: 'v1' },
+      withIdentityLock: async (_identity: TranslationIdentity, work) => work(),
+    })
+    const current = await readOnly.readCurrent({
       contentId: input.contentId,
       principalUserId: input.principalUserId,
       targetLanguage: input.targetLanguage,
     })
-    expect(current).toBeNull()
-    expect(detectCalls).toBe(0)
-    expect(translateCalls).toBe(0)
+    expect(current?.artifact).toMatchObject({ title: 'Bonjour', body: 'Corps traduit' })
+    expect(detectCalls).toBe(priorDetectCalls)
+    expect(translateCalls).toBe(priorTranslateCalls)
+    expect(sourceLoads).toBe(2)
   })
 
   it('returns no translation when the current source revision has no matching artifact', async () => {
