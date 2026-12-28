@@ -225,9 +225,9 @@ PR #2878 adds a reproducible diagnostic benchmark for the isolated pure-Go FastT
 
 ### Datasets and coverage
 
-- **Google FLEURS**: pinned dataset revision `70bb2e84b976b7e960aa89f1c648e09c59f894dd`; use only the text metadata from `dev.tsv` and `test.tsv`, never download audio. It provides 51 of the 53 LuckRead product locales in this harness (Chinese `zh` is `cmn_hans_cn`; Tagalog/Filipino `fil` normalizes to model code `tl`; Norwegian uses `nb_no` and normalizes to model code `no`). FLEURS is published under CC BY 4.0 and contains 2009 n-way parallel sentences derived from FLORES dev/devtest. We deduplicate repeated speaker recordings by sentence ID, then sample 150 evenly spaced unique sentences per locale from each split.
-- **Amazon MASSIVE 1.1**: pinned revision `3bd4e0530ac0c00de08b40919a592a1644d57da7`; use the `sq-AL` and `zh-TW` parquet test/validation splits to cover Albanian `sq` and Traditional Chinese `tw`. The dataset is published under CC BY 4.0 and contains short localized assistant utterances. We sample 150 evenly spaced utterances per locale from each split.
-- Combined benchmark coverage is all 53 product locale IDs: 7,950 development samples and 7,950 held-out test samples. Only public text fields are downloaded; raw corpus files and utterances are not committed or printed in CI logs.
+- **Google FLEURS**: pinned dataset revision `70bb2e84b976b7e960aa89f1c648e09c59f894dd`; use only the text metadata from `dev.tsv` and `test.tsv`, never download audio. It provides 51 of the 53 LuckRead product locales in this harness (Chinese `zh` is `cmn_hans_cn`; Tagalog/Filipino `fil` normalizes to model code `tl`; Norwegian uses `nb_no` and normalizes to model code `no`). FLEURS is published under CC BY 4.0 and contains 2009 n-way parallel sentences derived from FLORES dev/devtest. We deduplicate repeated speaker recordings by sentence ID, then sample 100 evenly spaced unique sentences per locale from each split.
+- **Amazon MASSIVE 1.1**: pinned revision `3bd4e0530ac0c00de08b40919a592a1644d57da7`; use the `sq-AL` and `zh-TW` parquet test/validation splits to cover Albanian `sq` and Traditional Chinese `tw`. The dataset is published under CC BY 4.0 and contains short localized assistant utterances. We sample 100 evenly spaced utterances per locale from each split.
+- Combined benchmark coverage is all 53 product locale IDs: 5,300 development samples and 5,300 held-out test samples. Only public text fields are downloaded; raw corpus files and utterances are not committed or printed in CI logs.
 
 ### Evaluation method
 
