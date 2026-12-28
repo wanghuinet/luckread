@@ -75,7 +75,7 @@ A detector candidate may be admitted only after all of the following are checked
 | TinyLD | Pure JS and small compared with native/WASM models; documented 62-language inventory; only 43/53 LuckRead locales covered after aliases; published benchmark evaluates a smaller subset; package release is old | Not admitted |
 | franc-min | Broad nominal language inventory, but upstream benchmark reports materially lower accuracy; short-text confidence is not calibrated for LuckRead | Not admitted |
 | Nito-ELD | Missing multiple LuckRead locales; published model variants have material memory footprints relative to Worker constraints | Not admitted |
-| fastText quantized model | Mature upstream language-identification model family, but no currently verified, maintained Workers-ready binding and measured runtime bundle have been established in this repository | Research only |
+| fastText `lid.176.ftz` + WASM | Official model documents 176 languages and a 917 kB compressed model; its language list covers the 53 LuckRead locales after `tw -> zh` and `fil -> tl`. Candidate JS/WASM wrappers are old/archived, and no verified W03 Workers build, model-loading path, CPU/memory profile, confidence calibration, or 53-locale held-out corpus exists yet. Model license is CC-BY-SA 3.0 and requires review before adoption | Strongest coverage candidate; research only |
 
 This is a decision record, not a permanent rejection of any upstream project. Re-evaluate only with a complete 53-locale implementation and the evidence above.
 
