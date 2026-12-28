@@ -87,7 +87,7 @@ export function validateWorkerBindings(config, owner) {
     if (actual.length !== 0) errors.push('W03 Neon production config must have zero D1 bindings')
     if (config?.vars?.W03_CONTENT_READ_DRIVER !== 'neon') errors.push('W03 must select Neon for all content runtime stores')
     if (!(config?.hyperdrive ?? []).some((item) =>
-      item.binding === 'HYPERDRIVE_CONTENT_PG' && item.id === 'a0dfc535907942d8ab29375498cb2652')) {
+      item.binding === 'HYPERDRIVE_CONTENT_PG' && item.id === '064481819eaa4833b19cf933adbdac76')) {
       errors.push('W03 HYPERDRIVE_CONTENT_PG target mismatch')
     }
     return errors
