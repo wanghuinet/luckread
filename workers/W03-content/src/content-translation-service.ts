@@ -167,6 +167,7 @@ export function createContentTranslationService(
         contentId: source.id,
         contentRevision: source.revision,
         sourceContentHash: sourceHash,
+        sourceLanguage: normalizeTranslationSourceLanguage(input.sourceLanguage),
         targetLanguage: target.languageTag,
         providerId: providerIdentity.id,
         providerModel: providerIdentity.model,
