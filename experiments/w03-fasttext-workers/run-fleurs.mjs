@@ -5,7 +5,7 @@ import { join } from "node:path";
 
 const endpoint = "http://127.0.0.1:8787/detect-batch";
 const fleursRevision = "70bb2e84b976b7e960aa89f1c648e09c59f894dd";
-const massiveRevision = "3bd4e0530ac0c00de08b40919a592a1644d57da7";
+const massiveRevision = "cf8448dca459d700b8a250b270e57f6d1444bf3e";
 const sampleCount = 100;
 const batchSize = 200;
 
@@ -115,46 +115,50 @@ async function loadFleurs() {
   return loaded.flat();
 }
 
-async function readMassiveParquet(config, split) {
-  const url = `https://huggingface.co/datasets/AmazonScience/massive/resolve/${massiveRevision}/${config}/${split}-00000-of-00001.parquet`;
-  const response = await fetchWithRetry(url, `MASSIVE ${config}/${split}`);
+async function readMassiveSplit(split) {
+  const url = `https://huggingface.co/datasets/AmazonScience/massive/resolve/${massiveRevision}/all/massive-${split}.parquet`;
+  const response = await fetchWithRetry(url, `MASSIVE all/${split}`);
   const bytes = Buffer.from(await response.arrayBuffer());
   const directory = await mkdtemp(join(tmpdir(), "luckread-massive-"));
   const filePath = join(directory, "rows.parquet");
   try {
     await writeFile(filePath, bytes);
-    const parsed = spawnSync("python3", ["read-massive-parquet.py", filePath], {
+    const locales = massiveLocales.map(([, config]) => config).join(",");
+    const parsed = spawnSync("python3", ["read-massive-parquet.py", filePath, locales, String(sampleCount)], {
       encoding: "utf8",
       maxBuffer: 10 * 1024 * 1024,
     });
     if (parsed.status !== 0) {
       throw new Error("MASSIVE parquet parsing failed: " + (parsed.stderr || parsed.stdout));
     }
-    const rows = JSON.parse(parsed.stdout);
-    if (!Array.isArray(rows) || rows.length < sampleCount) {
-      throw new Error(`MASSIVE ${config}/${split} only provided ${rows?.length ?? 0} utterances`);
+    const rowsByLocale = JSON.parse(parsed.stdout);
+    for (const [locale, config] of massiveLocales) {
+      if (!Array.isArray(rowsByLocale[config]?.samples) || rowsByLocale[config].samples.length !== sampleCount) {
+        throw new Error(`MASSIVE ${config}/${split} only provided ${rowsByLocale[config]?.available ?? 0} utterances`);
+      }
     }
-    return evenlySample(rows, sampleCount);
+    return rowsByLocale;
   } finally {
     await rm(directory, { recursive: true, force: true });
   }
 }
 
 async function loadMassive() {
-  const jobs = massiveLocales.flatMap(([locale, config]) =>
-    ["validation", "test"].map((split) => ({ locale, config, split }))
+  const splits = await mapLimit(["validation", "test"], 2, async (split) => ({
+    split,
+    rowsByLocale: await readMassiveSplit(split),
+  }));
+  return splits.flatMap(({ split, rowsByLocale }) =>
+    massiveLocales.flatMap(([locale, config]) =>
+      rowsByLocale[config].samples.map((text) => ({
+        source: "MASSIVE",
+        split: split === "validation" ? "dev" : "test",
+        locale,
+        expected: locale === "tw" ? "zh" : locale,
+        text,
+      }))
+    )
   );
-  const loaded = await mapLimit(jobs, 4, async ({ locale, config, split }) => {
-    const texts = await readMassiveParquet(config, split);
-    return texts.map((text) => ({
-      source: "MASSIVE",
-      split: split === "validation" ? "dev" : "test",
-      locale,
-      expected: locale === "tw" ? "zh" : locale,
-      text,
-    }));
-  });
-  return loaded.flat();
 }
 
 async function detectAll(samples) {
