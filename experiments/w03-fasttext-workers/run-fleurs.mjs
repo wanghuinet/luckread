@@ -29,7 +29,7 @@ const fleursLocales = [
   ["ceb", "ceb", "ceb_ph"], ["hr", "hr", "hr_hr"],
   ["cs", "cs", "cs_cz"], ["da", "da", "da_dk"],
   ["et", "et", "et_ee"], ["fi", "fi", "fi_fi"],
-  ["hu", "hu", "hu_hu"], ["is", "is", "is_is"],
+  ["hu", "hu", "hu_hu"],
   ["ga", "ga", "ga_ie"], ["jv", "jv", "jv_id"],
   ["kk", "kk", "kk_kz"], ["lv", "lv", "lv_lv"],
   ["lt", "lt", "lt_lt"], ["ro", "ro", "ro_ro"],
@@ -41,6 +41,7 @@ const fleursLocales = [
 const massiveLocales = [
   ["sq", "sq-AL"],
   ["tw", "zh-TW"],
+  ["is", "is-IS"],
 ];
 
 function evenlySample(rows, count) {
@@ -94,10 +95,11 @@ function parseFleursTsv(tsv, locale, expected, split) {
     seenSentenceIds.add(sentenceId);
     rows.push({ source: "FLEURS", split, locale, expected, text });
   }
-  if (rows.length < sampleCount) {
-    throw new Error(`FLEURS ${locale}/${split} only provided ${rows.length} unique sentence rows`);
+  const minimumSampleCount = 25;
+  if (rows.length < minimumSampleCount) {
+    throw new Error(`FLEURS ${locale}/${split} only provided ${rows.length} unique sentence rows; minimum is ${minimumSampleCount}`);
   }
-  return evenlySample(rows, sampleCount);
+  return evenlySample(rows, Math.min(sampleCount, rows.length));
 }
 
 async function loadFleurs() {
@@ -148,7 +150,7 @@ async function loadMassive() {
       source: "MASSIVE",
       split: split === "validation" ? "dev" : "test",
       locale,
-      expected: locale === "tw" ? "zh" : "sq",
+      expected: locale === "tw" ? "zh" : locale,
       text,
     }));
   });
