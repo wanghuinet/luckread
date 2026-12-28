@@ -282,7 +282,7 @@ if (predictionsOutput) {
     expected: sample.expected,
     actual: sample.actual,
     score: sample.score,
-    reliable: sample.reliable === false ? false : null,
+    reliable: typeof sample.reliable === "boolean" ? sample.reliable : null,
     textLength: [...sample.text].length,
     textSha256: createHash("sha256").update(sample.text, "utf8").digest("hex"),
   }));
