@@ -200,3 +200,20 @@ This decision advances only a time-boxed, isolated compatibility experiment. It 
 6. Include model attribution and CC-BY-SA 3.0 obligations in any distribution review. Keep all experiment artifacts isolated from production dependencies until every admission gate is met.
 
 PR #2875 is a diagnostics-only merge. It does not authorize a production dependency, model binding, detector wiring, route activation, deployment, or translation enablement.
+
+
+## CLD3 Emscripten/Cloudflare Workers compatibility result (2026-12-28)
+
+**Candidate tested:** `cld3-asm@4.0.0` with `emscripten-wasm-loader@3.0.3` in an isolated Wrangler/workerd Worker (PR #2877).
+
+**Runtime evidence:**
+- Initial harness attempt did not start because Wrangler `4.116.0` bundled workerd only through compatibility date `2026-08-06`. This was a harness version mismatch, not a CLD3 result.
+- After upgrading the isolated harness to Wrangler `4.177.0` and pinning the harness compatibility date to `2026-12-17`, Wrangler bundling and local workerd startup both passed.
+- The bundle emitted an additional warning that `emscripten-wasm-loader` invokes `nanoid` as a function even though it is imported as a namespace object. A test-only postinstall shim corrected the CLD3 runtime factory's namespace/default-export mismatch; no production dependency was patched.
+- The first actual detection request then failed with `Error: environment detection error`. The 53-locale, 16-pair, and short-text corpora were not run; CLD3 has no measured LuckRead accuracy from this experiment.
+
+**Upstream confirmation:** `kwonoj/cld3-asm` issue #135 (opened 2019-06-22) reports the same `environment detection error` when attempting to run `cld3-asm` in Cloudflare Workers. The maintainer said the generated browser bundle uses Worker interfaces that may not be fully implemented in Cloudflare Workers; raw WASM would require a separate build using `docker-cld3-wasm`. This matches the observed runtime failure.
+
+**Decision: CLD3 via `cld3-asm@4.0.0` is not admitted and should not be added to W03.** A raw-WASM port is theoretically a separate engineering project, not a simple configuration fix. Do not keep expanding local patches to the old Emscripten loader. If revisited, it requires a reproducible pinned source/build, direct Workers-supported WASM instantiation, model/module tests, and a fresh 53-locale held-out benchmark. The experiment's green CI status means the known incompatibility was detected and classified correctly; it does not mean CLD3 runs or that the corpus passed.
+
+Reference: https://github.com/kwonoj/cld3-asm/issues/135
