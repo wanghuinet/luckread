@@ -101,7 +101,7 @@ for (const dir of dirs) {
     (config?.d1_databases ?? []).length === 0 &&
     config.vars?.W03_CONTENT_READ_DRIVER === 'neon' &&
     (config.hyperdrive ?? []).some((entry) =>
-      entry.binding === 'HYPERDRIVE_CONTENT_PG' && entry.id === 'a0dfc535907942d8ab29375498cb2652')
+      entry.binding === 'HYPERDRIVE_CONTENT_PG' && entry.id === '064481819eaa4833b19cf933adbdac76')
   if (workerId === 'W03' && !w03NeonProduction) {
     throw new Error('W03 production must use the approved Neon content PostgreSQL Hyperdrive and no D1 bindings')
   }
