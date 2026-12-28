@@ -21,3 +21,15 @@ The model's softmax over returned log-probabilities is a diagnostic score only, 
 Reuses the pinned FLEURS/MASSIVE 53-locale benchmark runner from `experiments/w03-fasttext-workers/run-fleurs.mjs`. It reports overall and per-locale accuracy, confidence-threshold curves, false accepts, length buckets, and confusion pairs. Unsupported Cebuano remains in the benchmark and counts as a miss.
 
 Passing the workerd probe is not production admission. A candidate must meet per-locale quality, abstention, bundle-size, and runtime resource requirements.
+
+## Observed result (2026-12-28)
+
+- Workerd initialization passed. Model SHA-256: 0191bf4badd5e2e4f6c9ad704d0d24bf1c6f97232c3eba7be96966357054024d.
+- Model bytes: 14,033,305; generated bundle bytes: 14,036,677; Wrangler upload: 13,709.31 KiB, gzip: 2,340.15 KiB.
+- Held-out top-1 accuracy: 91.566% (4,853/5,300).
+- At softmax >=0.55: 99.226% coverage, 418 accepted-wrong, 7.948% false-accept rate.
+- At softmax >=0.95: 95.038% coverage, 306 accepted-wrong, 6.075% false-accept rate.
+- Weak locales: Cebuano 0/100, Burmese 0/100, Uzbek 0/100, Malay 39/100, Javanese 70/100.
+- Largest confusions: Cebuano -> Tagalog (100), Malay -> Indonesian (61), Burmese -> Chinese (40), Burmese -> Khmer (36), Uzbek -> Indonesian (22).
+
+**Decision: not admitted.** Workerd compatibility and bundle size are acceptable in this experiment, but detection quality and abstention are not.
