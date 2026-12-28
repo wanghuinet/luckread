@@ -1,0 +1,267 @@
+[
+  {
+    "locale": "en",
+    "expected": "en",
+    "text": "This is a complete sentence written in English to evaluate source language identification across a longer sample."
+  },
+  {
+    "locale": "zh",
+    "expected": "zh",
+    "text": "这是一段用于评估中文语言识别能力的完整句子，包含自然表达和常见词汇。"
+  },
+  {
+    "locale": "tw",
+    "expected": "zh",
+    "text": "這是一段用來評估繁體中文語言辨識能力的完整句子，包含自然表達和常見詞彙。"
+  },
+  {
+    "locale": "es",
+    "expected": "es",
+    "text": "Esta es una oración completa en español para evaluar la identificación del idioma de origen con vocabulario cotidiano."
+  },
+  {
+    "locale": "fr",
+    "expected": "fr",
+    "text": "Cette phrase complète en français permet d’évaluer la reconnaissance de la langue source avec un vocabulaire courant."
+  },
+  {
+    "locale": "de",
+    "expected": "de",
+    "text": "Dies ist ein vollständiger deutscher Satz, mit dem die Erkennung der Ausgangssprache anhand alltäglicher Wörter geprüft wird."
+  },
+  {
+    "locale": "pt",
+    "expected": "pt",
+    "text": "Esta é uma frase completa em português para avaliar a identificação do idioma de origem com vocabulário cotidiano."
+  },
+  {
+    "locale": "ja",
+    "expected": "ja",
+    "text": "これは日常的な語彙を含む日本語の文章で、入力された文章の言語を正しく判定できるか確認します。"
+  },
+  {
+    "locale": "ko",
+    "expected": "ko",
+    "text": "이 문장은 일상적인 어휘를 포함한 한국어 문장으로 입력된 글의 언어를 정확하게 식별하는지 확인합니다."
+  },
+  {
+    "locale": "ar",
+    "expected": "ar",
+    "text": "هذه جملة عربية كاملة تستخدم مفردات يومية لاختبار قدرة النظام على تحديد لغة النص الأصلي بدقة."
+  },
+  {
+    "locale": "hi",
+    "expected": "hi",
+    "text": "यह रोज़मर्रा के शब्दों वाला एक पूरा हिंदी वाक्य है जो मूल भाषा की पहचान की क्षमता की जाँच करता है।"
+  },
+  {
+    "locale": "id",
+    "expected": "id",
+    "text": "Ini adalah kalimat lengkap dalam bahasa Indonesia untuk menguji kemampuan sistem mengenali bahasa teks sumber."
+  },
+  {
+    "locale": "tr",
+    "expected": "tr",
+    "text": "Bu, kaynak metnin dilini tanıma becerisini değerlendirmek için hazırlanmış tam bir Türkçe cümledir."
+  },
+  {
+    "locale": "ru",
+    "expected": "ru",
+    "text": "Это полное предложение на русском языке, предназначенное для проверки определения исходного языка текста."
+  },
+  {
+    "locale": "vi",
+    "expected": "vi",
+    "text": "Đây là một câu tiếng Việt hoàn chỉnh dùng để đánh giá khả năng nhận diện ngôn ngữ của văn bản nguồn."
+  },
+  {
+    "locale": "it",
+    "expected": "it",
+    "text": "Questa è una frase completa in italiano, utile per verificare il riconoscimento della lingua del testo originale."
+  },
+  {
+    "locale": "pl",
+    "expected": "pl",
+    "text": "To jest pełne zdanie w języku polskim, które pozwala sprawdzić rozpoznawanie języka tekstu źródłowego."
+  },
+  {
+    "locale": "nl",
+    "expected": "nl",
+    "text": "Dit is een volledige Nederlandse zin waarmee we kunnen testen of de oorspronkelijke taal correct wordt herkend."
+  },
+  {
+    "locale": "th",
+    "expected": "th",
+    "text": "นี่คือประโยคภาษาไทยที่สมบูรณ์สำหรับทดสอบความสามารถในการระบุภาษาของข้อความต้นฉบับอย่างถูกต้อง"
+  },
+  {
+    "locale": "fa",
+    "expected": "fa",
+    "text": "این یک جمله کامل فارسی است که برای ارزیابی تشخیص زبان متن اصلی با واژگان روزمره نوشته شده است."
+  },
+  {
+    "locale": "bn",
+    "expected": "bn",
+    "text": "এটি একটি সম্পূর্ণ বাংলা বাক্য, যা সাধারণ শব্দ ব্যবহার করে মূল লেখার ভাষা শনাক্ত করার ক্ষমতা যাচাই করে।"
+  },
+  {
+    "locale": "ur",
+    "expected": "ur",
+    "text": "یہ روزمرہ الفاظ پر مشتمل ایک مکمل اردو جملہ ہے جو اصل متن کی زبان پہچاننے کی صلاحیت کو جانچتا ہے۔"
+  },
+  {
+    "locale": "ms",
+    "expected": "ms",
+    "text": "Ini ialah ayat lengkap dalam bahasa Melayu untuk menguji keupayaan sistem mengenal pasti bahasa teks sumber."
+  },
+  {
+    "locale": "fil",
+    "expected": "tl",
+    "text": "Ito ay isang buong pangungusap sa Filipino na ginagamit upang subukan ang pagkilala sa wika ng orihinal na teksto."
+  },
+  {
+    "locale": "sv",
+    "expected": "sv",
+    "text": "Det här är en fullständig svensk mening som används för att testa igenkänning av källspråket."
+  },
+  {
+    "locale": "no",
+    "expected": "no",
+    "text": "Dette er en fullstendig norsk setning som brukes til å teste gjenkjenning av kildespråket."
+  },
+  {
+    "locale": "he",
+    "expected": "he",
+    "text": "זהו משפט מלא בעברית שנועד לבדוק את היכולת לזהות את שפת הטקסט המקורי."
+  },
+  {
+    "locale": "el",
+    "expected": "el",
+    "text": "Αυτή είναι μια ολοκληρωμένη ελληνική πρόταση που ελέγχει την αναγνώριση της γλώσσας του αρχικού κειμένου."
+  },
+  {
+    "locale": "sq",
+    "expected": "sq",
+    "text": "Kjo është një fjali e plotë në gjuhën shqipe për të testuar njohjen e gjuhës së tekstit burimor."
+  },
+  {
+    "locale": "az",
+    "expected": "az",
+    "text": "Bu, mənbə mətnin dilinin tanınmasını yoxlamaq üçün hazırlanmış tam Azərbaycan cümləsidir."
+  },
+  {
+    "locale": "bg",
+    "expected": "bg",
+    "text": "Това е пълно изречение на български език, което проверява разпознаването на езика на изходния текст."
+  },
+  {
+    "locale": "my",
+    "expected": "my",
+    "text": "ဤစာကြောင်းသည် မူရင်းစာသား၏ ဘာသာစကားကို ခွဲခြားသိရှိနိုင်မှု စမ်းသပ်ရန် ရေးသားထားသော မြန်မာစာကြောင်းဖြစ်သည်။"
+  },
+  {
+    "locale": "km",
+    "expected": "km",
+    "text": "នេះជាប្រយោគភាសាខ្មែរពេញលេញមួយសម្រាប់សាកល្បងការសម្គាល់ភាសានៃអត្ថបទដើម។"
+  },
+  {
+    "locale": "ca",
+    "expected": "ca",
+    "text": "Aquesta és una frase completa en català per comprovar si el sistema identifica correctament la llengua del text original."
+  },
+  {
+    "locale": "ceb",
+    "expected": "ceb",
+    "text": "Kini usa ka kompleto nga hugpong sa mga pulong sa Cebuano aron sulayan ang pag-ila sa pinulongan sa orihinal nga teksto."
+  },
+  {
+    "locale": "hr",
+    "expected": "hr",
+    "text": "Ovo je potpuna rečenica na hrvatskom jeziku za provjeru prepoznavanja jezika izvornog teksta."
+  },
+  {
+    "locale": "cs",
+    "expected": "cs",
+    "text": "Toto je úplná česká věta, která slouží k ověření rozpoznávání jazyka původního textu."
+  },
+  {
+    "locale": "da",
+    "expected": "da",
+    "text": "Dette er en fuldstændig dansk sætning, der bruges til at teste genkendelsen af kildesproget."
+  },
+  {
+    "locale": "et",
+    "expected": "et",
+    "text": "See on täielik eestikeelne lause, mille abil kontrollitakse lähteteksti keele tuvastamist."
+  },
+  {
+    "locale": "fi",
+    "expected": "fi",
+    "text": "Tämä on täydellinen suomenkielinen lause, jolla testataan alkuperäisen tekstin kielen tunnistamista."
+  },
+  {
+    "locale": "hu",
+    "expected": "hu",
+    "text": "Ez egy teljes magyar mondat, amely az eredeti szöveg nyelvének felismerését vizsgálja."
+  },
+  {
+    "locale": "is",
+    "expected": "is",
+    "text": "Þetta er heil íslensk setning sem er notuð til að prófa greiningu á tungumáli upprunalegs texta."
+  },
+  {
+    "locale": "ga",
+    "expected": "ga",
+    "text": "Is abairt iomlán Ghaeilge í seo chun cumas an chórais teanga an bhuntéacs a aithint a thástáil."
+  },
+  {
+    "locale": "jv",
+    "expected": "jv",
+    "text": "Iki ukara basa Jawa sing jangkep kanggo nguji kemampuan sistem ngenali basa teks asli."
+  },
+  {
+    "locale": "kk",
+    "expected": "kk",
+    "text": "Бұл бастапқы мәтіннің тілін анықтау қабілетін тексеруге арналған толық қазақша сөйлем."
+  },
+  {
+    "locale": "lv",
+    "expected": "lv",
+    "text": "Šis ir pilns teikums latviešu valodā, lai pārbaudītu sākotnējā teksta valodas noteikšanu."
+  },
+  {
+    "locale": "lt",
+    "expected": "lt",
+    "text": "Tai yra visas lietuviškas sakinys, skirtas patikrinti pradinio teksto kalbos atpažinimą."
+  },
+  {
+    "locale": "ro",
+    "expected": "ro",
+    "text": "Aceasta este o propoziție completă în limba română, folosită pentru a testa identificarea limbii textului sursă."
+  },
+  {
+    "locale": "sk",
+    "expected": "sk",
+    "text": "Toto je úplná slovenská veta, ktorá slúži na testovanie rozpoznávania jazyka pôvodného textu."
+  },
+  {
+    "locale": "sl",
+    "expected": "sl",
+    "text": "To je celoten slovenski stavek za preverjanje prepoznavanja jezika izvirnega besedila."
+  },
+  {
+    "locale": "sw",
+    "expected": "sw",
+    "text": "Hii ni sentensi kamili ya Kiswahili inayotumika kupima utambuzi wa lugha ya maandishi ya chanzo."
+  },
+  {
+    "locale": "uk",
+    "expected": "uk",
+    "text": "Це повне українське речення, призначене для перевірки визначення мови вихідного тексту."
+  },
+  {
+    "locale": "uz",
+    "expected": "uz",
+    "text": "Bu manba matn tilini aniqlash qobiliyatini tekshirish uchun yozilgan to‘liq o‘zbekcha gap."
+  }
+]
