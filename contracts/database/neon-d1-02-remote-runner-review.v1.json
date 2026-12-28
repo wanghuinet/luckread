@@ -17,16 +17,16 @@
   "review": {
     "reviewer": "GPT-6",
     "reviewType": "GPT-6 code-path audit plus current-main SHA and CI evidence reconciliation",
-    "reviewedAt": "2026-12-16",
-    "reviewedMainSha": "eb272dc006ba2e565bb10e8aac1553ce2bce26b4",
-    "implementationMergeSha": "eb272dc006ba2e565bb10e8aac1553ce2bce26b4",
+    "reviewedAt": "2026-12-29",
+    "reviewedMainSha": "a8cd2fd6a76cd5307ed32b4d2da769c829eb48b4",
+    "implementationMergeSha": "a8cd2fd6a76cd5307ed32b4d2da769c829eb48b4",
     "result": "NO_BLOCKING_FINDINGS",
     "formalGitHubReviewSubmissions": 0,
     "findings": [],
     "reviewedFiles": [
       {
         "path": ".github/workflows/neon-d1-02-full-local-rehearsal.yml",
-        "gitBlobSha1": "34a24373b21feffd254f110616071fe8205f862c"
+        "gitBlobSha1": "8974ef6522e53b5fca5ada2ca4588f8b99559eee"
       },
       {
         "path": ".github/workflows/neon-w03-d1-02-postgres-schema.yml",
@@ -42,7 +42,7 @@
       },
       {
         "path": "scripts/neon/d1-02/assert-remote-apply-release.test.mjs",
-        "gitBlobSha1": "6618d548015d8f9c5fa5e22f2e78d7c802a208bd"
+        "gitBlobSha1": "c883dc423f23d9c1143237fd5b437acb94d4d990"
       },
       {
         "path": "scripts/neon/d1-02/verify-combined-schema-contract.test.mjs",
@@ -66,11 +66,11 @@
       },
       {
         "path": ".github/workflows/neon-d1-02-reviewed-remote-schema-apply.yml",
-        "gitBlobSha1": "d61f4246fce408548b72e42174f4dfe8656e3aed"
+        "gitBlobSha1": "9f0ea475e29aa389008c4f5e83a52275e69dd707"
       },
       {
         "path": "contracts/database/neon-d1-02-migration-manifest.v1.json",
-        "gitBlobSha1": "5fd73004045938498df2a0ad68ca846ec8b8d626"
+        "gitBlobSha1": "282b2e75ad11163ea93c131782d1bbbfea2ae78a"
       },
       {
         "path": "contracts/database/neon-schema-migration-ledger.v1.json",
@@ -78,15 +78,15 @@
       },
       {
         "path": "scripts/neon/d1-02/assert-remote-apply-release.mjs",
-        "gitBlobSha1": "852444d87b437af319e378313283517f7c9a3adf"
+        "gitBlobSha1": "993b56057b463410c018dfdd3049522d06c43158"
       },
       {
         "path": "scripts/neon/d1-02/schema-only-runner.mjs",
-        "gitBlobSha1": "b55823150fb08c0cff7afa89ac0dd9b3d6f1decf"
+        "gitBlobSha1": "7d2e51acadb126d9ba800c8efda15090373f213c"
       },
       {
         "path": "scripts/neon/d1-02/schema-only-runner.test.mjs",
-        "gitBlobSha1": "9858baf9b18a8c5cd88bebdce9c91cc25c99474c"
+        "gitBlobSha1": "6d94361d8fae9384ad8aa8ba49fe3599db845bca"
       },
       {
         "path": "scripts/neon/d1-01/0001_schema_migration_ledger.sql",
@@ -102,7 +102,7 @@
       },
       {
         "path": "scripts/neon/d1-02/verify-combined-postgres-schema.sql",
-        "gitBlobSha1": "e70f91500e0273605249ed925afa36f50bde90d3"
+        "gitBlobSha1": "70f8b857d22b2396477b7fca65d532b9af6b59db"
       },
       {
         "path": "scripts/neon/d1-02/verify-combined-schema-contract.mjs",
@@ -146,11 +146,11 @@
       },
       {
         "path": "scripts/neon/d1-02/remote-runner-review.test.mjs",
-        "gitBlobSha1": "c6d748f572caea18769bcc1837356ce6aea4fcbf"
+        "gitBlobSha1": "29f68080cb2523dd1066eb9a84b51c0ba216509c"
       },
       {
         "path": "scripts/neon/d1-02/remote-runner-review.mjs",
-        "gitBlobSha1": "89f62dd331b61e269ec1b0cc63eb698276c38ab3"
+        "gitBlobSha1": "24f403d7551f292fa00a4369db30c17ec400089e"
       },
       {
         "path": "workers/W05-social/src/neon-postgres-migrations/0002_w05_messaging_core.sql",
@@ -183,6 +183,14 @@
       {
         "path": "workers/W05-social/src/neon-postgres-migrations/0009_w05_messaging_membership_fencing.sql",
         "gitBlobSha1": "22b04b3bb2e40790c7db1d6b8c68be53a4f21996"
+      },
+      {
+        "path": "contracts/database/W03-CONTENT-TRANSLATIONS-NEON-SCHEMA-v1.0.md",
+        "gitBlobSha1": "2875d2e31d4f541e2c991c49d238d0b430df33c3"
+      },
+      {
+        "path": "workers/W03-content/src/neon-postgres-migrations/0005_w03_content_translations.sql",
+        "gitBlobSha1": "661c1a90d0351a21a82c7580432842315b1ef10c"
       }
     ],
     "controlsChecked": [
@@ -191,21 +199,21 @@
       "GitHub Actions workflow_dispatch only from refs/heads/main with the exact D1-02 confirmation token; no direct database DDL is used.",
       "Release gate validates this review record, exact reviewed Git blob SHAs and that the reviewed main commit is an ancestor of the dispatch commit.",
       "Shared append-only ledger DDL constrains domain/database/owner mappings to the approved D1-02 W03/W05 domain.",
-      "Preserve the four already-applied migration identities and checksums; append eight W05 messaging migrations as orders 5–12 without replaying existing migrations.",
       "The eight W05 incremental migrations add six messaging tables, twelve explicit indexes, four triggers, four additional functions and five W05-internal foreign keys.",
-      "The full PostgreSQL 18 rehearsal verifies 34 tables, 75 explicit indexes, 13 triggers, 14 functions, five approved W05 internal foreign keys and twelve ledger entries.",
       "Message creation and read-cursor changes write transactional outbox events; the rehearsal rolls back all synthetic business rows.",
       "No W09/D1-03 notification_push_endpoints table is added to D1-02; no cross-domain foreign keys are introduced.",
       "No business data is imported; existing Neon records are preserved.",
       "No Cloudflare D1 mutation, Worker binding change or production cutover is authorized by this schema-only review.",
-      "The remote workflow requires a manual workflow_dispatch on main; PR and push validation use no Neon credentials and skip the remote apply job."
+      "The remote workflow requires a manual workflow_dispatch on main; PR and push validation use no Neon credentials and skip the remote apply job.",
+      "Preserve the existing 12 committed D1-02 ledger rows and append W03 translation metadata as immutable migration order 13; the disposable PostgreSQL 18 rehearsal verifies 35 tables, 77 explicit indexes, 13 triggers, 14 functions, five W05-internal foreign keys and 13 ledger entries.",
+      "W03 content_translations stores only translation metadata and private R2 artifact pointers; translated payload text is not stored in Neon and no original content data is changed.",
+      "The new order-13 migration passed the main-branch PostgreSQL 18 full local rehearsal; the protected-main manual workflow remains the only remote DDL path."
     ],
     "limitations": [
-      "No submitted GitHub review records were present; this is a GPT-6 code-path review record, not a human GitHub APPROVE review.",
-      "Remote Neon DDL has not been executed; this review only assesses the guarded schema-only release path.",
+      "No formal GitHub review submission was recorded for the D1-02 order-13 change; this is a GPT-6 code-path review record, not a human GitHub APPROVE.",
+      "Remote Neon DDL has not yet been executed; this review assesses the guarded schema-only release path and local PostgreSQL 18 rehearsal.",
       "GitHub repository secrets cannot be enumerated by this review tool.",
-      "The database UUID is pinned as user-provided Neon metadata; PostgreSQL does not expose this UUID as a SQL identity field.",
-      "CI evidence is tied to the reviewed PR head and merged main commit; remote workflow_dispatch remains a separate explicit operation."
+      "The database UUID is pinned as user-provided Neon metadata; PostgreSQL does not expose this UUID as a SQL identity field."
     ],
     "sourcePinRefreshes": [
       {
@@ -240,21 +248,80 @@
         "result": "D1_02_SHARED_D1_01_RUNNER_COMPATIBILITY_SOURCE_PINS_REFRESHED",
         "formalGitHubReviewSubmissions": 0,
         "limitations": "Focused shared-runner compatibility source-pin reconciliation only; not a new full D1-02 review, independent third-party review, or formal GitHub APPROVE. No remote Neon DDL/DML, Cloudflare D1 mutation, production cutover, Worker deployment, or production configuration change."
+      },
+      {
+        "reviewer": "GPT-6",
+        "reviewedAt": "2026-12-29",
+        "reviewedMainSha": "a8cd2fd6a76cd5307ed32b4d2da769c829eb48b4",
+        "scope": "Full D1-02 order-13 review: verified the 13-entry immutable manifest, W03 translation metadata DDL, append-only ledger prefix, exact target/TLS/manual dispatch guards, disposable PostgreSQL 18 combined rehearsal, 35-table/77-index catalog and empty business-data postflight. No production schema has been applied.",
+        "sourceFiles": [
+          {
+            "path": ".github/workflows/neon-d1-02-full-local-rehearsal.yml",
+            "gitBlobSha1": "8974ef6522e53b5fca5ada2ca4588f8b99559eee"
+          },
+          {
+            "path": ".github/workflows/neon-d1-02-reviewed-remote-schema-apply.yml",
+            "gitBlobSha1": "9f0ea475e29aa389008c4f5e83a52275e69dd707"
+          },
+          {
+            "path": "contracts/database/neon-d1-02-migration-manifest.v1.json",
+            "gitBlobSha1": "282b2e75ad11163ea93c131782d1bbbfea2ae78a"
+          },
+          {
+            "path": "contracts/database/W03-CONTENT-TRANSLATIONS-NEON-SCHEMA-v1.0.md",
+            "gitBlobSha1": "2875d2e31d4f541e2c991c49d238d0b430df33c3"
+          },
+          {
+            "path": "scripts/neon/d1-02/assert-remote-apply-release.mjs",
+            "gitBlobSha1": "993b56057b463410c018dfdd3049522d06c43158"
+          },
+          {
+            "path": "scripts/neon/d1-02/assert-remote-apply-release.test.mjs",
+            "gitBlobSha1": "c883dc423f23d9c1143237fd5b437acb94d4d990"
+          },
+          {
+            "path": "scripts/neon/d1-02/schema-only-runner.mjs",
+            "gitBlobSha1": "7d2e51acadb126d9ba800c8efda15090373f213c"
+          },
+          {
+            "path": "scripts/neon/d1-02/schema-only-runner.test.mjs",
+            "gitBlobSha1": "6d94361d8fae9384ad8aa8ba49fe3599db845bca"
+          },
+          {
+            "path": "scripts/neon/d1-02/verify-combined-postgres-schema.sql",
+            "gitBlobSha1": "70f8b857d22b2396477b7fca65d532b9af6b59db"
+          },
+          {
+            "path": "scripts/neon/d1-02/remote-runner-review.mjs",
+            "gitBlobSha1": "24f403d7551f292fa00a4369db30c17ec400089e"
+          },
+          {
+            "path": "scripts/neon/d1-02/remote-runner-review.test.mjs",
+            "gitBlobSha1": "29f68080cb2523dd1066eb9a84b51c0ba216509c"
+          },
+          {
+            "path": "workers/W03-content/src/neon-postgres-migrations/0005_w03_content_translations.sql",
+            "gitBlobSha1": "661c1a90d0351a21a82c7580432842315b1ef10c"
+          }
+        ],
+        "result": "D1_02_W03_TRANSLATION_METADATA_ORDER_13_REVIEWED_AND_SOURCE_PINS_REFRESHED",
+        "formalGitHubReviewSubmissions": 0,
+        "limitations": "GPT-6 code-path review, not a formal GitHub APPROVE. No remote Neon DDL/DML, Cloudflare D1 mutation, production cutover, Worker deployment, or production configuration change."
       }
     ]
   },
   "verificationEvidence": {
     "fullD1_02LocalPostgres18Rehearsal": {
-      "runId": 49608242395,
-      "headSha": "eb272dc006ba2e565bb10e8aac1553ce2bce26b4",
+      "runId": 52371134703,
+      "headSha": "a8cd2fd6a76cd5307ed32b4d2da769c829eb48b4",
       "conclusion": "success",
-      "url": "https://github.com/wanghuinet/luckread/actions/runs/49608242395"
+      "url": "https://github.com/wanghuinet/luckread/actions/runs/52371134703"
     },
     "remoteRunnerGuardsNoCredentials": {
-      "runId": 49607771792,
-      "headSha": "fbe9ecca73d65aad85af4eb5cdba16e19069cd1f",
+      "runId": 52370616886,
+      "headSha": "49694ed01371115267277096cb7b13acd68daeb5",
       "conclusion": "success",
-      "url": "https://github.com/wanghuinet/luckread/actions/runs/49607771792",
+      "url": "https://github.com/wanghuinet/luckread/actions/runs/52370616886",
       "remoteApplyJob": "skipped"
     },
     "contractAdmission": {
