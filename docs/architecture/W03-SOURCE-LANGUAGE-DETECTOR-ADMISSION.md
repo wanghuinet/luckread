@@ -88,3 +88,42 @@ This is a decision record, not a permanent rejection of any upstream project. Re
 - Official fastText language-identification model, supported language list, size, and license: https://fasttext.cc/docs/en/language-identification.html
 - Official fastText WebAssembly build guide: https://fasttext.cc/docs/en/webassembly-module.html
 - Cloudflare Workers WebAssembly runtime guide: https://developers.cloudflare.com/workers/runtime-apis/webassembly/javascript/
+
+
+## FastText WASM wrapper compatibility review (2026-12-28)
+
+**Candidate reviewed:** `yunsii/fasttext.wasm.js`, repository HEAD `72c72a1462074ea465351596571a4cd87a5f2434` (last pushed 2024-09-17).
+
+**Decision: not compatible with Cloudflare Workers as-is; do not add it as a W03 dependency.**
+
+Source inspection found concrete runtime mismatches:
+
+1. `src/helpers/modules/common.ts` dynamically imports the generated Emscripten module `src/core/fastText.common.js` and configures `locateFile`.
+2. The generated Emscripten runtime determines Worker mode using `typeof importScripts === "function"`, and its Worker branch uses `XMLHttpRequest` for binary loading. This is not a Cloudflare Workers-compatible loading contract.
+3. `src/models/language-identification/common.ts` assumes a public-origin URL for both the WASM binary and model file.
+4. `src/models/language-identification/base.ts` delegates model loading to `FastText.loadModel(url)`; `src/FastText.ts` downloads the model through `fetchFile(url)` and writes it into Emscripten's virtual filesystem. It does not expose a first-class byte-array/model-module injection API for W03's existing R2 adapter or Wrangler module imports.
+5. The wrapper's README says Worker support, but does not identify Cloudflare Workers as a tested runtime or provide a Cloudflare-specific integration/test target. Its last source push is 2024-09-17, so the claim is not current runtime evidence.
+
+Cloudflare Workers has a supported and simpler Wasm integration model: import a precompiled `.wasm` module as a `WebAssembly.Module`, then instantiate it with `WebAssembly.instantiate()`. Cloudflare explicitly documents that `WebAssembly.instantiateStreaming()` is unsupported. A correct W03 port would need a deliberate Emscripten loader adaptation (or a small independently maintained ABI wrapper), a model byte injection path, and real Workers runtime tests. Merely changing `wasmPath` to a URL is insufficient.
+
+The candidate's upstream source artifacts are small (the common Wasm binary is 432,293 bytes; generated JS is 122,238 bytes; the official quantized model is 917 kB), but those file sizes do **not** establish model heap usage, isolate peak memory, initialization latency, or per-request CPU. Cloudflare's documented limits include 128 MB per isolate, 64 MiB Worker upload size, and a 1-second startup budget; Wasm allocations count toward isolate memory. Those must be measured in the actual Worker runtime before admission.
+
+### W03 implementation requirements if this candidate is revisited
+
+- Do not patch or vendor the generated Emscripten runtime without a documented reproducible source/build process and license review.
+- Prefer a loader that imports a precompiled Wasm module and instantiates it at module scope using the Cloudflare-supported API.
+- Inject the model bytes from a controlled, version-pinned artifact path; do not introduce public-origin model fetches, runtime third-party downloads, or arbitrary URL loading.
+- Keep one initialized model per isolate where safe; avoid request-scoped reinitialization and concurrent mutation of a shared Emscripten filesystem/model instance.
+- Demonstrate deterministic disposal/isolation behavior for concurrent requests or serialize access if the runtime's model wrapper is not re-entrant.
+- Add a Worker integration test that exercises real `fetch`, Wasm instantiation, model load, representative predictions, and uncertain/unsupported abstention.
+- Record cold-start and warm-request CPU, initialization time, memory peak, Worker bundle size, and 53-locale held-out corpus results.
+- Do not enable the detector in the translation service until all admission requirements above are met.
+
+### Cloudflare runtime references
+
+- Wasm module import and instantiation: https://developers.cloudflare.com/workers/runtime-apis/webassembly/javascript/
+- Wasm runtime limitations: https://developers.cloudflare.com/workers/runtime-apis/webassembly/
+- Worker resource limits: https://developers.cloudflare.com/workers/platform/limits/
+- Candidate wrapper source: https://github.com/yunsii/fasttext.wasm.js/tree/master/src
+
+This review does not authorize a dependency, model asset, W03 runtime code change, deployment, or translation activation.
