@@ -1,0 +1,98 @@
+[
+  {
+    "group": "balkan-sl-hr",
+    "locale": "sl",
+    "expected": "sl",
+    "text": "Danes je lep sončen dan, zato se bomo odpravili na dolg sprehod po mestu in obiskali staro knjižnico."
+  },
+  {
+    "group": "balkan-sl-hr",
+    "locale": "hr",
+    "expected": "hr",
+    "text": "Danas je lijep sunčan dan, zato ćemo krenuti u dugu šetnju gradom i posjetiti staru knjižnicu."
+  },
+  {
+    "group": "balkan-sl-sr",
+    "locale": "sl",
+    "expected": "sl",
+    "text": "Včeraj smo se pogovarjali o novih načrtih za prihodnost in o tem, kako izboljšati skupnost."
+  },
+  {
+    "group": "balkan-sl-sr",
+    "locale": "sr",
+    "expected": "sr",
+    "text": "Јуче смо разговарали о новим плановима за будућност и о томе како да унапредимо заједницу."
+  },
+  {
+    "group": "id-ms",
+    "locale": "id",
+    "expected": "id",
+    "text": "Pemerintah mengumumkan program baru untuk mendukung pendidikan dan meningkatkan kualitas layanan kesehatan masyarakat."
+  },
+  {
+    "group": "id-ms",
+    "locale": "ms",
+    "expected": "ms",
+    "text": "Kerajaan mengumumkan program baharu untuk menyokong pendidikan dan meningkatkan mutu perkhidmatan kesihatan masyarakat."
+  },
+  {
+    "group": "es-pt",
+    "locale": "es",
+    "expected": "es",
+    "text": "Mañana viajaremos a una ciudad cercana para conocer su historia, visitar sus museos y probar la comida tradicional."
+  },
+  {
+    "group": "es-pt",
+    "locale": "pt",
+    "expected": "pt",
+    "text": "Amanhã viajaremos para uma cidade próxima para conhecer sua história, visitar os museus e experimentar a comida tradicional."
+  },
+  {
+    "group": "cs-sk",
+    "locale": "cs",
+    "expected": "cs",
+    "text": "V současné době připravujeme nový projekt, který má zlepšit dostupnost informací pro všechny občany."
+  },
+  {
+    "group": "cs-sk",
+    "locale": "sk",
+    "expected": "sk",
+    "text": "V súčasnosti pripravujeme nový projekt, ktorý má zlepšiť dostupnosť informácií pre všetkých občanov."
+  },
+  {
+    "group": "da-no",
+    "locale": "da",
+    "expected": "da",
+    "text": "Vi arbejder sammen om at skabe bedre muligheder for børn og unge i hele landet."
+  },
+  {
+    "group": "da-no",
+    "locale": "no",
+    "expected": "no",
+    "text": "Vi arbeider sammen for å skape bedre muligheter for barn og unge i hele landet."
+  },
+  {
+    "group": "no-sv",
+    "locale": "no",
+    "expected": "no",
+    "text": "Jeg håper at vi kan finne en god løsning som fungerer for alle som bor i området."
+  },
+  {
+    "group": "no-sv",
+    "locale": "sv",
+    "expected": "sv",
+    "text": "Jag hoppas att vi kan hitta en bra lösning som fungerar för alla som bor i området."
+  },
+  {
+    "group": "hr-sr",
+    "locale": "hr",
+    "expected": "hr",
+    "text": "Tijekom ljeta mnogi ljudi putuju na obalu kako bi se odmorili i uživali u toplom vremenu."
+  },
+  {
+    "group": "hr-sr",
+    "locale": "sr",
+    "expected": "sr",
+    "text": "Током лета многи људи путују на обалу како би се одморили и уживали у топлом времену."
+  }
+]
