@@ -105,6 +105,8 @@ describe('W03 translation orchestration', () => {
     const { service } = setup()
     await expect(service.translate({ ...input, mode: 'AUTO', userInitiated: false }))
       .rejects.toThrow('W03_TRANSLATION_AUTO_NOT_ENABLED')
+    await expect(service.translate({ ...input, mode: 'AUTO', userInitiated: true }))
+      .rejects.toThrow('W03_TRANSLATION_AUTO_NOT_ENABLED')
     expect(sourceLoads).toBe(0)
     expect(detectCalls).toBe(0)
     expect(translateCalls).toBe(0)
