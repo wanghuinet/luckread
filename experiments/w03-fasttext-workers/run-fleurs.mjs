@@ -242,6 +242,19 @@ function topConfusions(samples) {
     .map(([pair, count]) => ({ pair, count }));
 }
 
+function topAcceptedWrong(samples, threshold) {
+  const counts = new Map();
+  for (const sample of samples) {
+    if (sample.actual === sample.expected || !Number.isFinite(sample.score) || sample.score < threshold) continue;
+    const key = `${sample.expected}->${sample.actual}`;
+    counts.set(key, (counts.get(key) || 0) + 1);
+  }
+  return [...counts.entries()]
+    .sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0]))
+    .slice(0, 30)
+    .map(([pair, count]) => ({ pair, count }));
+}
+
 const [fleurs, massive] = await Promise.all([loadFleurs(), loadMassive()]);
 const samples = [...fleurs, ...massive];
 const locales = [...new Set(samples.map((sample) => sample.locale))].sort();
@@ -269,8 +282,11 @@ console.log("FASTTEXT_FLEURS_MASSIVE_BENCHMARK=" + JSON.stringify({
     overall: metrics(test, 0.55),
     thresholdCurve: thresholds.map((threshold) => ({ threshold, ...metrics(test, threshold) })),
     byLocaleAt055: byLocale(test, 0.55),
+    byLocaleAt095: byLocale(test, 0.95),
     byLengthAt055: byLength(test, 0.55),
     topConfusions: topConfusions(test),
+    topAcceptedWrongAt055: topAcceptedWrong(test, 0.55),
+    topAcceptedWrongAt095: topAcceptedWrong(test, 0.95),
   },
   policy: "All thresholds are diagnostic only. No production threshold or detector admission is established by this benchmark.",
 }));
