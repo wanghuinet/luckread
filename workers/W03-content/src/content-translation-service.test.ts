@@ -11,7 +11,6 @@ const body = 'Original body'
 const bytesByKey = new Map<string, Uint8Array>()
 let cached: ContentTranslationMetadata | null = null
 let translateCalls = 0
-let detectCalls = 0
 let sourceLoads = 0
 
 const setup = (options: { stale?: boolean; cache?: boolean; noSource?: boolean; readOnly?: boolean } = {}) => {
@@ -29,7 +28,6 @@ const setup = (options: { stale?: boolean; cache?: boolean; noSource?: boolean; 
     createdAt: new Date(0).toISOString(), updatedAt: new Date(0).toISOString(),
   } : null
   translateCalls = 0
-  detectCalls = 0
   sourceLoads = 0
   bytesByKey.clear()
   const metadata: ContentTranslationMetadataStore = {
@@ -37,6 +35,7 @@ const setup = (options: { stale?: boolean; cache?: boolean; noSource?: boolean; 
       cached.identity.contentId === candidate.contentId &&
       cached.identity.contentRevision === candidate.contentRevision &&
       cached.identity.sourceContentHash === candidate.sourceContentHash &&
+      cached.identity.sourceLanguage === candidate.sourceLanguage &&
       cached.identity.targetLanguage === candidate.targetLanguage &&
       cached.identity.providerId === candidate.providerId &&
       cached.identity.providerModel === candidate.providerModel ? cached : null,
@@ -68,7 +67,6 @@ const setup = (options: { stale?: boolean; cache?: boolean; noSource?: boolean; 
     ...(options.readOnly ? {} : {
       provider: {
         id: 'mock', model: 'v1',
-        detectLanguage: async () => { detectCalls += 1; return { language: 'en', confidence: 0.99 } },
         translate: async () => { translateCalls += 1; return { title: 'Bonjour', body: 'Corps traduit' } },
       },
     }),
@@ -79,7 +77,7 @@ const setup = (options: { stale?: boolean; cache?: boolean; noSource?: boolean; 
 }
 
 const input = {
-  contentId: source.id, principalUserId: 'user_1', targetLanguage: 'fr',
+  contentId: source.id, principalUserId: 'user_1', sourceLanguage: 'en', targetLanguage: 'fr',
   mode: 'MANUAL' as const, userInitiated: true,
 }
 
@@ -101,13 +99,11 @@ describe('W03 translation orchestration', () => {
     expect(second.cacheHit).toBe(true)
     expect(second.artifact).toMatchObject({ title: 'Bonjour', body: 'Corps traduit', contentVersion: source.version })
     expect(translateCalls).toBe(1)
-    expect(detectCalls).toBe(1)
   })
 
   it('reads only the verified current artifact without invoking detection or translation', async () => {
     const { service } = setup()
     const generated = await service.translate(input)
-    const priorDetectCalls = detectCalls
     const priorTranslateCalls = translateCalls
     sourceLoads = 0
 
@@ -115,6 +111,7 @@ describe('W03 translation orchestration', () => {
       contentId: input.contentId,
       principalUserId: input.principalUserId,
       targetLanguage: input.targetLanguage,
+      sourceLanguage: input.sourceLanguage,
     })
 
     expect(current).not.toBeNull()
@@ -124,7 +121,6 @@ describe('W03 translation orchestration', () => {
       contentVersion: source.version,
     })
     expect(current?.metadata.translationId).toBe(generated.metadata.translationId)
-    expect(detectCalls).toBe(priorDetectCalls)
     expect(translateCalls).toBe(priorTranslateCalls)
     expect(sourceLoads).toBe(2)
   })
@@ -132,7 +128,6 @@ describe('W03 translation orchestration', () => {
   it('reads an existing artifact with provider identity only and no detector/provider instance', async () => {
     const { service, storage, metadata } = setup()
     await service.translate(input)
-    const priorDetectCalls = detectCalls
     const priorTranslateCalls = translateCalls
     sourceLoads = 0
     const readOnly = createContentTranslationService({
@@ -151,7 +146,6 @@ describe('W03 translation orchestration', () => {
       targetLanguage: input.targetLanguage,
     })
     expect(current?.artifact).toMatchObject({ title: 'Bonjour', body: 'Corps traduit' })
-    expect(detectCalls).toBe(priorDetectCalls)
     expect(translateCalls).toBe(priorTranslateCalls)
     expect(sourceLoads).toBe(2)
   })
@@ -164,7 +158,6 @@ describe('W03 translation orchestration', () => {
       targetLanguage: input.targetLanguage,
     })
     expect(current).toBeNull()
-    expect(detectCalls).toBe(0)
     expect(translateCalls).toBe(0)
   })
 
@@ -174,8 +167,8 @@ describe('W03 translation orchestration', () => {
       contentId: input.contentId,
       principalUserId: input.principalUserId,
       targetLanguage: input.targetLanguage,
+      sourceLanguage: input.sourceLanguage,
     })).rejects.toThrow('W03_TRANSLATION_CONTENT_NOT_ACCESSIBLE')
-    expect(detectCalls).toBe(0)
     expect(translateCalls).toBe(0)
   })
 
@@ -186,7 +179,6 @@ describe('W03 translation orchestration', () => {
     await expect(service.translate({ ...input, mode: 'AUTO', userInitiated: true }))
       .rejects.toThrow('W03_TRANSLATION_AUTO_NOT_ENABLED')
     expect(sourceLoads).toBe(0)
-    expect(detectCalls).toBe(0)
     expect(translateCalls).toBe(0)
   })
 
