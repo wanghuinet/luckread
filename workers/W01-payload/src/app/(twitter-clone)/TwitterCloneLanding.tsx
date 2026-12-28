@@ -18,7 +18,7 @@ export default function TwitterCloneLanding({ locale }: { locale: PublicLocale }
       <div className="flex flex-col items-center justify-between gap-6 p-8 lg:items-start lg:justify-center">
         <div className="flex w-full max-w-xs items-center justify-between lg:max-w-sm"><LuckReadWordmark className="text-3xl text-accent-blue lg:text-5xl dark:text-twitter-icon" /><div className="flex items-center gap-2"><TwitterCloneThemeToggle locale={locale} /><PublicLanguageToggle locale={locale} /></div></div>
         <div className="flex max-w-xs flex-col gap-4 font-twitter-chirp-extended lg:max-w-none lg:gap-16">
-          <h1 className="text-3xl leading-tight lg:text-6xl">{copy.landing.happeningNow}</h1>
+          <h1 className="text-3xl leading-tight lg:text-6xl">{copy.landing.brandTagline}</h1>
           <h2 className="hidden text-xl lg:block lg:text-3xl">{copy.landing.joinToday}</h2>
         </div>
         <div className="flex w-full max-w-xs flex-col gap-6 lg:max-w-sm">
