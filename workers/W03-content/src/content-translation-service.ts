@@ -43,8 +43,6 @@ export type ContentTranslationServiceInput = Readonly<{
   targetLanguage: string
   mode: TranslationMode
   userInitiated: boolean
-  autoTranslationEnabled: boolean
-  configuredTargetLanguage: string | null
 }>
 
 export type ContentTranslationServiceResult = Readonly<{
@@ -131,9 +129,6 @@ export function createContentTranslationService(
       assertTranslationModeAllowed({
         mode: input.mode,
         userInitiated: input.userInitiated,
-        autoTranslationEnabled: input.autoTranslationEnabled,
-        configuredTargetLanguage: input.configuredTargetLanguage,
-        requestedTargetLanguage: target.languageTag,
       })
 
       const source = await dependencies.loadAuthorizedSource(input.contentId, input.principalUserId)
