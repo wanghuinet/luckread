@@ -55,7 +55,8 @@ export type ContentTranslationServiceDependencies = Readonly<{
   loadAuthorizedSource(contentId: string, principalUserId: string): Promise<TranslationSourceContent | null>
   storage: TranslationR2Storage
   metadata: ContentTranslationMetadataStore
-  provider: TranslationProvider
+  provider?: TranslationProvider
+  providerIdentity?: Readonly<{ id: string; model: string }>
   withIdentityLock<T>(identity: TranslationIdentity, work: () => Promise<T>): Promise<T>
   now?: () => Date
 }>
@@ -119,6 +120,10 @@ export function createContentTranslationService(
   dependencies: ContentTranslationServiceDependencies,
 ) {
   const now = dependencies.now ?? (() => new Date())
+  const providerIdentity = dependencies.providerIdentity ?? dependencies.provider
+  if (!providerIdentity?.id || !providerIdentity.model) {
+    throw new Error('W03_TRANSLATION_PROVIDER_IDENTITY_REQUIRED')
+  }
 
   return {
     /**
@@ -151,8 +156,8 @@ export function createContentTranslationService(
         contentRevision: source.revision,
         sourceContentHash: sourceHash,
         targetLanguage: target.languageTag,
-        providerId: dependencies.provider.id,
-        providerModel: dependencies.provider.model,
+        providerId: providerIdentity.id,
+        providerModel: providerIdentity.model,
       })
       if (!candidate) return null
 
@@ -212,8 +217,8 @@ export function createContentTranslationService(
         contentRevision: source.revision,
         sourceContentHash: sourceHash,
         targetLanguage: target.languageTag,
-        providerId: dependencies.provider.id,
-        providerModel: dependencies.provider.model,
+        providerId: providerIdentity.id,
+        providerModel: providerIdentity.model,
       })
       if (cacheCandidate) {
         const cachedResult = await dependencies.withIdentityLock(cacheCandidate.identity, async () => {
@@ -224,7 +229,9 @@ export function createContentTranslationService(
         })
         if (cachedResult) return cachedResult
       }
-      const detection = await dependencies.provider.detectLanguage(source.title + '\n' + body)
+      const provider = dependencies.provider
+      if (!provider) throw new Error('W03_TRANSLATION_GENERATION_NOT_CONFIGURED')
+      const detection = await provider.detectLanguage(source.title + '\n' + body)
       if (
         !detection || typeof detection.language !== 'string' ||
         !Number.isFinite(detection.confidence) ||
@@ -240,15 +247,15 @@ export function createContentTranslationService(
         sourceContentHash: sourceHash,
         sourceLanguage,
         targetLanguage: target.languageTag,
-        providerId: dependencies.provider.id,
-        providerModel: dependencies.provider.model,
+        providerId: providerIdentity.id,
+        providerModel: providerIdentity.model,
       }
 
       return dependencies.withIdentityLock(identity, async () => {
         const cached = await dependencies.metadata.get(identity)
         if (cached) return readVerifiedCachedArtifact(dependencies, cached, identity, source.version)
 
-        const translated = validateProviderOutput(await dependencies.provider.translate({
+        const translated = validateProviderOutput(await provider.translate({
           title: source.title,
           body,
           sourceLanguage,
