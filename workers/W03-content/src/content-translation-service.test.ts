@@ -101,6 +101,54 @@ describe('W03 translation orchestration', () => {
     expect(detectCalls).toBe(1)
   })
 
+  it('reads only the verified current artifact without invoking detection or translation', async () => {
+    const { service } = setup()
+    const generated = await service.translate(input)
+    const priorDetectCalls = detectCalls
+    const priorTranslateCalls = translateCalls
+    sourceLoads = 0
+
+    const current = await service.readCurrent({
+      contentId: input.contentId,
+      principalUserId: input.principalUserId,
+      targetLanguage: input.targetLanguage,
+    })
+
+    expect(current).not.toBeNull()
+    expect(current?.artifact).toMatchObject({
+      title: generated.artifact.title,
+      body: generated.artifact.body,
+      contentVersion: source.version,
+    })
+    expect(current?.metadata.translationId).toBe(generated.metadata.translationId)
+    expect(detectCalls).toBe(priorDetectCalls)
+    expect(translateCalls).toBe(priorTranslateCalls)
+    expect(sourceLoads).toBe(2)
+  })
+
+  it('returns no translation when the current source revision has no matching artifact', async () => {
+    const { service } = setup()
+    const current = await service.readCurrent({
+      contentId: input.contentId,
+      principalUserId: input.principalUserId,
+      targetLanguage: input.targetLanguage,
+    })
+    expect(current).toBeNull()
+    expect(detectCalls).toBe(0)
+    expect(translateCalls).toBe(0)
+  })
+
+  it('does not read a translation when the canonical source authorization denies access', async () => {
+    const { service } = setup({ noSource: true })
+    await expect(service.readCurrent({
+      contentId: input.contentId,
+      principalUserId: input.principalUserId,
+      targetLanguage: input.targetLanguage,
+    })).rejects.toThrow('W03_TRANSLATION_CONTENT_NOT_ACCESSIBLE')
+    expect(detectCalls).toBe(0)
+    expect(translateCalls).toBe(0)
+  })
+
   it('rejects AUTO mode unconditionally in V1, before reading or translating content', async () => {
     const { service } = setup()
     await expect(service.translate({ ...input, mode: 'AUTO', userInitiated: false }))
