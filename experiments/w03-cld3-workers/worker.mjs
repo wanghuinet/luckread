@@ -3,9 +3,11 @@ import { loadModule } from "cld3-asm";
 let factoryPromise;
 
 function applyWorkerdGlobalShim() {
-  if (typeof globalThis.window === "undefined") {
-    Object.defineProperty(globalThis, "window", {
-      value: globalThis,
+  if (typeof globalThis.importScripts === "undefined") {
+    Object.defineProperty(globalThis, "importScripts", {
+      value: () => {
+        throw new Error("Emscripten attempted importScripts in workerd");
+      },
       configurable: true,
     });
   }
