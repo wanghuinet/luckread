@@ -3,7 +3,8 @@
   "private": true,
   "type": "module",
   "scripts": {
-    "test": "node run-corpus.mjs"
+    "test": "node run-corpus.mjs",
+    "postinstall": "node patch-cld3-loader.mjs"
   },
   "dependencies": {
     "cld3-asm": "4.0.0",
