@@ -252,7 +252,7 @@ const thresholds = [0.55, 0.6, 0.65, 0.7, 0.75, 0.8, 0.85, 0.9, 0.95];
 console.log("FASTTEXT_FLEURS_MASSIVE_BENCHMARK=" + JSON.stringify({
   model: "fastText lid.176.ftz",
   sources: {
-    fleurs: { revision: fleursRevision, license: "CC-BY-4.0", localeCount: fleursLocales.length, samplesPerLocalePerSplit: sampleCount },
+    fleurs: { revision: fleursRevision, license: "CC-BY-4.0", localeCount: fleursLocales.length, maxSamplesPerLocalePerSplit: sampleCount, minUniqueSentenceCount: 25 },
     massive: { revision: massiveRevision, license: "CC-BY-4.0", localeCount: massiveLocales.length, samplesPerLocalePerSplit: sampleCount },
   },
   coverage: { locales: locales.length, devSamples: dev.length, heldOutTestSamples: test.length },
