@@ -248,7 +248,7 @@ export default function ContentDetailPage({
     try {
       const base = '/api/v1/contents/' + encodeURIComponent(content.id) + '/translations'
       const query = '?sourceLanguage=' + encodeURIComponent(translationSourceLanguage)
-      const cached = await fetchJson<{ data?: { translatedTitle?: string; translatedBody?: string; sourceLanguage?: string; targetLanguage?: string } | null }>(
+      const cached = await fetchJson<{ data?: { translatedTitle?: string; translatedBody?: string; sourceLanguage?: string; targetLanguage?: string } | null; error?: { message?: string } }>(
         base + '/' + encodeURIComponent(translationTargetLanguage) + query,
         { credentials: 'include', headers: { accept: 'application/json' }, cache: 'no-store' },
       )
@@ -257,7 +257,11 @@ export default function ContentDetailPage({
         window.location.assign('/login?returnTo=' + encodeURIComponent(returnTo))
         return
       }
-      if (cached.response.ok && cached.data?.data?.translatedBody) {
+      if (!cached.response.ok) {
+        setTranslationMessage(getApiErrorMessage(cached.data, locale === 'en' ? 'Translation is temporarily unavailable.' : locale === 'tw' ? '翻譯暫時無法使用。' : '翻译暂时不可用。'))
+        return
+      }
+      if (cached.data?.data?.translatedBody) {
         setTranslatedContent({
           title: cached.data.data.translatedTitle ?? content.title,
           body: cached.data.data.translatedBody,
