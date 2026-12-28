@@ -31,6 +31,8 @@ const reviewedFiles = [
   "scripts/neon/assert-d1-01-migration-ledger-ready.mjs",
   "contracts/database/neon-d1-01-remote-runner-review.v1.json",
   "workers/W03-content/src/neon-postgres-migrations/0003_w03_content_quote_post_relationship.sql",
+  "workers/W03-content/src/neon-postgres-migrations/0005_w03_content_translations.sql",
+  "contracts/database/W03-CONTENT-TRANSLATIONS-NEON-SCHEMA-v1.0.md",
   "workers/W05-social/scripts/neon/generate-d1-02-postgres-migration.mjs",
   "workers/W05-social/scripts/neon/generate-d1-02-postgres-migration.test.mjs",
   "scripts/neon/d1-02/remote-runner-review.test.mjs",
@@ -52,9 +54,9 @@ const review = {
   review: {
     reviewer:'GPT-6',
     reviewType:'GPT-6 code-path audit plus current-main SHA and CI evidence reconciliation',
-    reviewedAt:'2026-12-16',
-    reviewedMainSha:'eb272dc006ba2e565bb10e8aac1553ce2bce26b4',
-    implementationMergeSha:'eb272dc006ba2e565bb10e8aac1553ce2bce26b4',
+    reviewedAt:'2026-12-29',
+    reviewedMainSha:'a8cd2fd6a76cd5307ed32b4d2da769c829eb48b4',
+    implementationMergeSha:'a8cd2fd6a76cd5307ed32b4d2da769c829eb48b4',
     result:'NO_BLOCKING_FINDINGS',
     formalGitHubReviewSubmissions:0,
     findings:[],
@@ -67,8 +69,8 @@ const review = {
     reviewedFiles:reviewedFiles.map(path=>({path,gitBlobSha1:sha})),
   },
   verificationEvidence:{
-    fullD1_02LocalPostgres18Rehearsal:{runId:49608242395,headSha:'eb272dc006ba2e565bb10e8aac1553ce2bce26b4',conclusion:'success',url:'https://github.com/wanghuinet/luckread/actions/runs/49608242395'},
-    remoteRunnerGuardsNoCredentials:{runId:49607771792,headSha:'fbe9ecca73d65aad85af4eb5cdba16e19069cd1f',conclusion:'success',url:'https://github.com/wanghuinet/luckread/actions/runs/49607771792',remoteApplyJob:'skipped'},
+    fullD1_02LocalPostgres18Rehearsal:{runId:52371134703,headSha:'a8cd2fd6a76cd5307ed32b4d2da769c829eb48b4',conclusion:'success',url:'https://github.com/wanghuinet/luckread/actions/runs/52371134703'},
+    remoteRunnerGuardsNoCredentials:{runId:52370616886,headSha:'49694ed01371115267277096cb7b13acd68daeb5',conclusion:'success',url:'https://github.com/wanghuinet/luckread/actions/runs/52370616886',remoteApplyJob:'skipped'},
     contractAdmission:{runId:49608242457,headSha:'eb272dc006ba2e565bb10e8aac1553ce2bce26b4',conclusion:'success',url:'https://github.com/wanghuinet/luckread/actions/runs/49608242457'},
     mapping0StructuralGate:{runId:49540461032,headSha:'32256cfbeff0f05036a8b26d3be89fcefe170999',conclusion:'success',url:'https://github.com/wanghuinet/luckread/actions/runs/49540461032'},
     featureInventory:{runId:49608242470,headSha:'eb272dc006ba2e565bb10e8aac1553ce2bce26b4',conclusion:'success',url:'https://github.com/wanghuinet/luckread/actions/runs/49608242470'},
@@ -92,11 +94,11 @@ test('rejects source drift, non-ancestor review and mismatched evidence', () => 
 })
 
 test('allows the PR-only no-credential guard evidence while requiring current-main ancestry for the other CI evidence', () => {
-  const isAncestor = (ancestor, descendant) => ancestor !== 'fbe9ecca73d65aad85af4eb5cdba16e19069cd1f'
+  const isAncestor = (ancestor, descendant) => ancestor !== '49694ed01371115267277096cb7b13acd68daeb5'
   const result = validateD1_02RemoteRunnerReview({ review, currentHead:'b'.repeat(40), hashBlob:()=>sha, isAncestor })
   assert.equal(result.valid, true, JSON.stringify(result.errors))
   const bad = structuredClone(review)
-  bad.verificationEvidence.contractAdmission.headSha = 'fbe9ecca73d65aad85af4eb5cdba16e19069cd1f'
+  bad.verificationEvidence.contractAdmission.headSha = '49694ed01371115267277096cb7b13acd68daeb5'
   assert.equal(validateD1_02RemoteRunnerReview({ review:bad, currentHead:'b'.repeat(40), hashBlob:()=>sha, isAncestor }).valid, false)
 })
 
