@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'vitest'
+import { describe, expect, it, vi } from 'vitest'
 import {
   createCloudflareM2M100Provider,
   LUCKREAD_M2M100_LANGUAGE_CODES,
