@@ -52,6 +52,10 @@ describe('W03 translation domain primitives', () => {
       mode: 'AUTO',
       userInitiated: false,
     })).toThrow('W03_TRANSLATION_AUTO_NOT_ENABLED')
+    expect(() => assertTranslationModeAllowed({
+      mode: 'AUTO',
+      userInitiated: true,
+    })).toThrow('W03_TRANSLATION_AUTO_NOT_ENABLED')
   })
 
   it('builds deterministic private artifact keys and escapes path segments', () => {
