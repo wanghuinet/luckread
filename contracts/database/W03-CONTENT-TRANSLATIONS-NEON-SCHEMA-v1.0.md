@@ -1,6 +1,6 @@
 # W03 Content Translation Neon Data Contract v1.0
 
-> Status: **SCHEMA CONTRACTED — DDL/runtime migration not applied**
+> Status: **SCHEMA CONTRACTED — ADDITIVE MIGRATION STAGED; LOCAL POSTGRESQL 18 REHEARSAL PENDING; REMOTE DDL NOT APPLIED**
 >
 > Logical authority: W03 / D1-02. Physical runtime: the current W03 Neon database and its existing `HYPERDRIVE_CONTENT_PG` binding. This is an additive extension to the existing content schema, not a new database.
 
