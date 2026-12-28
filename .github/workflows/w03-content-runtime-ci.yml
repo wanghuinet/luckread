@@ -6,6 +6,7 @@ on:
       - "workers/W03-content/**"
       - "workers/W03-content/package.json"
       - "experiments/w03-fasttext-workers/**"
+      - "experiments/w03-cld3-workers/**"
       - "scripts/neon/assert-production-cutover-authorized.*"
       - "contracts/database/neon-five-domain-schema-bootstrap.v1.json"
       - "contracts/database/neon-five-database-remote-schema-evidence.v1.json"
@@ -306,3 +307,35 @@ jobs:
         if: always()
         run: |
           if [ -f /tmp/wrangler-fasttext.pid ]; then kill "$(cat /tmp/wrangler-fasttext.pid)" || true; fi
+
+  cld3-workerd-spike:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    defaults:
+      run:
+        working-directory: experiments/w03-cld3-workers
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "24"
+      - name: Install pinned CLD3 package and Wrangler
+        run: npm install --no-audit --no-fund --package-lock=false
+      - name: Bundle CLD3 Worker for workerd
+        run: npx wrangler deploy --dry-run --config wrangler.jsonc
+      - name: Start local workerd runtime
+        run: |
+          npx wrangler dev --local --ip 127.0.0.1 --port 8788 > /tmp/wrangler-cld3.log 2>&1 &
+          echo $! > /tmp/wrangler-cld3.pid
+          deadline=$((SECONDS + 60))
+          while ! grep -q "Ready on" /tmp/wrangler-cld3.log && (( SECONDS < deadline )); do
+            sleep 1
+          done
+          cat /tmp/wrangler-cld3.log
+          grep -q "Ready on" /tmp/wrangler-cld3.log
+      - name: Exercise CLD3 in workerd across 53 locales and confusion pairs
+        run: node run-corpus.mjs
+      - name: Stop local runtime
+        if: always()
+        run: |
+          if [ -f /tmp/wrangler-cld3.pid ]; then kill "$(cat /tmp/wrangler-cld3.pid)" || true; fi
