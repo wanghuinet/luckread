@@ -217,3 +217,31 @@ PR #2875 is a diagnostics-only merge. It does not authorize a production depende
 **Decision: CLD3 via `cld3-asm@4.0.0` is not admitted and should not be added to W03.** A raw-WASM port is theoretically a separate engineering project, not a simple configuration fix. Do not keep expanding local patches to the old Emscripten loader. If revisited, it requires a reproducible pinned source/build, direct Workers-supported WASM instantiation, model/module tests, and a fresh 53-locale held-out benchmark. The experiment's green CI status means the known incompatibility was detected and classified correctly; it does not mean CLD3 runs or that the corpus passed.
 
 Reference: https://github.com/kwonoj/cld3-asm/issues/135
+
+
+## FastText multi-sample held-out benchmark harness (2026-12-28)
+
+PR #2878 adds a reproducible diagnostic benchmark for the isolated pure-Go FastText/workerd spike. It does not change production W03 code or admit a detector.
+
+### Datasets and coverage
+
+- **Google FLEURS**: pinned dataset revision `70bb2e8`; use only the text metadata from `dev.tsv` and `test.tsv`, never download audio. It provides 51 of the 53 LuckRead product locales in this harness (Chinese `zh` is `cmn_hans_cn`; Tagalog/Filipino `fil` normalizes to model code `tl`; Norwegian uses `nb_no` and normalizes to model code `no`). FLEURS is published under CC BY 4.0 and contains 2009 n-way parallel sentences derived from FLORES dev/devtest. We sample 200 evenly spaced sentences per locale from each split.
+- **Amazon MASSIVE 1.1**: pinned revision `3bd4e0530ac0c00de08b40919a592a1644d57da7`; use the `sq-AL` and `zh-TW` parquet test/validation splits to cover Albanian `sq` and Traditional Chinese `tw`. The dataset is published under CC BY 4.0 and contains short localized assistant utterances. We sample 200 evenly spaced utterances per locale from each split.
+- Combined benchmark coverage is all 53 product locale IDs: 10,600 development samples and 10,600 held-out test samples. Only public text fields are downloaded; raw corpus files and utterances are not committed or printed in CI logs.
+
+### Evaluation method
+
+- Development/validation samples are used only for diagnostic threshold curves; test samples are held out from threshold analysis.
+- Report overall accuracy, per-locale accuracy, confidence-score coverage, accepted-wrong count, accepted precision, false-accept rate, length buckets (<=20, 21-50, 51-100, >100 Unicode code points), and top confusion pairs.
+- The existing 0.55 score is retained only as a diagnostic comparison point. The runner reports a curve from 0.55 through 0.95 and does not choose a production threshold.
+- Scores emitted by fastText are raw model scores, not calibrated probabilities. This benchmark does not itself establish calibrated confidence or an acceptable production false-accept rate.
+- FLEURS is read-speech transcription from parallel benchmark sentences; MASSIVE is localized voice-assistant utterances. Neither is a complete proxy for LuckRead social posts, creator captions, code-mixed content, or arbitrary user-generated text. Passing results would still require additional natural-content, mixed-language, short-post, and resource tests.
+
+### Decision remains unchanged
+
+FastText remains **research-only**. No production detector, route, provider invocation, R2/Neon path, secret, or W03 deployment is changed. The benchmark must complete successfully and its per-locale/threshold output must be reviewed before deciding whether to invest in calibration/abstention work. A CI pass means the benchmark ran and reported results, not that a detector has been admitted.
+
+### Dataset attribution
+
+- Google Research, FLEURS: https://huggingface.co/datasets/google/fleurs (CC BY 4.0); paper: https://arxiv.org/abs/2205.12446
+- Amazon Science, MASSIVE 1.1: https://huggingface.co/datasets/AmazonScience/massive (CC BY 4.0); paper: https://arxiv.org/abs/2204.08582
