@@ -67,7 +67,7 @@ const decodeCanonicalBodyKey = (value: unknown): string => {
     filename === '.' || filename === '..' ||
     /[\u0000-\u001f\u007f]/.test(filename) ||
     !(/^luckread-post-[A-Za-z0-9_-]{8,200}\.txt$/.test(filename) ||
-      /^luckread-content-[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}\.txt$/i.test(filename))
+      /^luckread-content-[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}\.txt$/.test(filename))
   ) throw new TranslationR2StorageError('INVALID_BODY_REFERENCE')
   return 'media/' + filename
 }
