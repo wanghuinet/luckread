@@ -77,8 +77,7 @@ const setup = (options: { stale?: boolean; cache?: boolean; noSource?: boolean }
 
 const input = {
   contentId: source.id, principalUserId: 'user_1', targetLanguage: 'fr',
-  mode: 'MANUAL' as const, userInitiated: true, autoTranslationEnabled: false,
-  configuredTargetLanguage: null,
+  mode: 'MANUAL' as const, userInitiated: true,
 }
 
 describe('W03 translation orchestration', () => {
@@ -102,10 +101,12 @@ describe('W03 translation orchestration', () => {
     expect(detectCalls).toBe(1)
   })
 
-  it('does not translate when automatic mode is off', async () => {
+  it('rejects AUTO mode unconditionally in V1, before reading or translating content', async () => {
     const { service } = setup()
     await expect(service.translate({ ...input, mode: 'AUTO', userInitiated: false }))
       .rejects.toThrow('W03_TRANSLATION_AUTO_NOT_ENABLED')
+    expect(sourceLoads).toBe(0)
+    expect(detectCalls).toBe(0)
     expect(translateCalls).toBe(0)
   })
 
