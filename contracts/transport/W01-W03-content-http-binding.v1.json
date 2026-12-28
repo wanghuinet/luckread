@@ -162,7 +162,7 @@
       "response": "{ data: { translationId, contentId, contentVersion, sourceLanguage, targetLanguage, status: READY | FAILED, translatedTitle, translatedBody, provider, model, createdAt } }",
       "authorization": "W03 loads canonical content and enforces its current visibility/access rules for the authenticated W02 principal. W03 validates the explicitly selected sourceLanguage and targetLanguage; W01 never supplies ownerUserId or content text as authority.",
       "sourceAuthority": "W03 loads canonical content through the existing authorization path and reads only its validated first-party bodyRef from the W03-only source R2 bucket. sourceLanguage is an explicit user-selected language declaration validated against the supported 53-locale M2M100 map; it is not evidence of source content and never grants access. Client-supplied source text, owner identity, arbitrary URLs, and caller-supplied object keys are forbidden.",
-      "idempotencyScope": "principalUserId + contentId + sourceRevision + sourceContentHash + targetLanguage + providerId + providerModel",
+      "idempotencyScope": "principalUserId + contentId + sourceRevision + sourceContentHash + sourceLanguage + targetLanguage + providerId + providerModel",
       "cacheKey": "contentId + sourceRevision + sourceContentHash + sourceLanguage + targetLanguage + providerId + providerModel",
       "providerSecrets": "W03-only secret bindings; never forwarded by W01",
       "failure": "Fail open at presentation: retain original content. Translation remains unavailable until the deployed W03 runtime passes source-object read and private translation-artifact write/read acceptance."
