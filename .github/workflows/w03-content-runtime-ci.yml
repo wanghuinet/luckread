@@ -333,7 +333,7 @@ jobs:
           done
           cat /tmp/wrangler-cld3.log
           grep -q "Ready on" /tmp/wrangler-cld3.log
-      - name: Exercise CLD3 in workerd across 53 locales and confusion pairs
+      - name: Classify CLD3 workerd compatibility; run corpus only when runtime initializes
         run: node run-corpus.mjs
       - name: Stop local runtime
         if: always()
