@@ -7,6 +7,7 @@ const row = (overrides = {}) => ({
   source: "FLEURS",
   split: "test",
   locale: "en",
+  sampleIndex: 0,
   expected: "en",
   actual: "en",
   score: 0.9,
@@ -18,9 +19,9 @@ const row = (overrides = {}) => ({
 const payload = (predictions) => ({ schemaVersion: 1, predictions });
 
 test("joins detector outputs by text fingerprint, not array order", () => {
-  const fast = payload([row(), row({ locale: "fr", expected: "fr", actual: "fr", textSha256: hash("b") })]);
+  const fast = payload([row(), row({ locale: "fr", sampleIndex: 1, expected: "fr", actual: "fr", textSha256: hash("b") })]);
   const lang = payload([
-    row({ locale: "fr", expected: "fr", actual: "fr", textSha256: hash("b") }),
+    row({ locale: "fr", sampleIndex: 1, expected: "fr", actual: "fr", textSha256: hash("b") }),
     row(),
   ]);
   const joined = joinPredictions(fast, lang);
