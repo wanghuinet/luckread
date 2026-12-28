@@ -18,7 +18,7 @@ const row = (overrides = {}) => ({
 });
 const payload = (predictions) => ({ schemaVersion: 1, predictions });
 
-test("joins detector outputs by text fingerprint, not array order", () => {
+test("joins detector outputs by stable sample identity, not array order", () => {
   const fast = payload([row(), row({ locale: "fr", sampleIndex: 1, expected: "fr", actual: "fr", textSha256: hash("b") })]);
   const lang = payload([
     row({ locale: "fr", sampleIndex: 1, expected: "fr", actual: "fr", textSha256: hash("b") }),
