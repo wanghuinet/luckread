@@ -68,6 +68,7 @@ describe('W03 least-privilege S3-compatible R2 translation storage adapter', () 
       'https://img.luckread.com/media/../secret.txt',
       'https://img.luckread.com/media/luckread-post-short.txt',
       'https://img.luckread.com/media/luckread-content-not-a-uuid.txt',
+      'https://img.luckread.com/media/luckread-content-123E4567-E89B-12D3-A456-426614174000.txt',
       'https://img.luckread.com/media/luckread-post-abcdefgh1234.txt?download=1',
       'https://img.luckread.com/media/a/b.txt',
     ]) {
