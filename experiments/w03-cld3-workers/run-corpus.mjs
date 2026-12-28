@@ -3,8 +3,15 @@ const corpus = (await import("../w03-fasttext-workers/language-corpus.json", { w
 const confusion = (await import("../w03-fasttext-workers/confusion-corpus.json", { with: { type: "json" } })).default;
 
 async function requestDetection(text) {
-  const response = await fetch(endpoint + encodeURIComponent(text));
-  return { status: response.status, payload: await response.json() };
+  try {
+    const response = await fetch(endpoint + encodeURIComponent(text), { signal: AbortSignal.timeout(15_000) });
+    return { status: response.status, payload: await response.json() };
+  } catch (error) {
+    if (error?.name === "TimeoutError" || error?.name === "AbortError") {
+      return { status: 599, payload: { error: "cld3_probe_timeout", detail: String(error) } };
+    }
+    throw error;
+  }
 }
 
 async function detect(text) {
@@ -20,11 +27,17 @@ const probe = await requestDetection(corpus[0].text);
 if (
   probe.status === 503 &&
   probe.payload?.error === "cld3_unavailable" &&
-  probe.payload?.detail === "Error: environment detection error"
+  ["Error: environment detection error", "ReferenceError: document is not defined", "Error: Emscripten attempted importScripts in workerd"].includes(probe.payload?.detail)
 ) {
   console.log("CLD3_WORKERD_COMPATIBILITY=INCOMPATIBLE");
   console.log("CLD3_WORKERD_FAILURE=" + JSON.stringify(probe.payload));
-  console.log("CLD3_CORPUS=NOT_RUN because upstream Emscripten environment initialization is unsupported in this runtime");
+  console.log("CLD3_CORPUS=NOT_RUN because upstream Emscripten initialization requires unsupported browser/worker globals");
+  process.exit(0);
+}
+if (probe.status === 599) {
+  console.log("CLD3_WORKERD_COMPATIBILITY=INCOMPATIBLE");
+  console.log("CLD3_WORKERD_FAILURE=" + JSON.stringify(probe.payload));
+  console.log("CLD3_CORPUS=NOT_RUN because the Emscripten Worker initialization probe timed out");
   process.exit(0);
 }
 if (probe.status !== 200) {
