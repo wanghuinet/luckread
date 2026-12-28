@@ -73,8 +73,9 @@ export default function ManualContentTranslation({
         setMessage(getApiErrorMessage(cached.data, 'Translation is temporarily unavailable.', cached.response.status))
         return
       }
-      if (cached.data?.data?.translatedBody) {
-        setTranslated(cached.data.data)
+      const cachedPayload = cached.data as TranslationResponse
+      if (cachedPayload?.data?.translatedBody) {
+        setTranslated(cachedPayload.data)
         return
       }
       const generated = await apiRequest<TranslationResponse>(base, {
