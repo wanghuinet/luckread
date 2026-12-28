@@ -174,9 +174,9 @@
       "internalPath": "/internal/content/contents/{contentId}/translations/{targetLanguage}",
       "principalRequired": true,
       "idempotency": false,
-      "response": "{ data: translation record | null }",
-      "authorization": "Same W03 content visibility/access check as getContent; only return a translation matching the current source revision and source hash.",
-      "cache": "NO_STORE at W01 and internal boundary until explicit privacy-safe cache policy is admitted."
+      "response": "{ data: { translationId, contentId, contentVersion, sourceLanguage, targetLanguage, translatedTitle, translatedBody, provider, model, artifactSha256, createdAt } | null }",
+      "authorization": "Same W03 canonical content visibility/access check as getContent; only return a translation matching the current source revision and source hash. W03 reads the private R2 artifact and verifies its SHA-256 and size against Neon metadata before returning the translated payload.",
+      "cache": "NO_STORE at W01 and internal boundary."
     }
   ],
   "headers": {
