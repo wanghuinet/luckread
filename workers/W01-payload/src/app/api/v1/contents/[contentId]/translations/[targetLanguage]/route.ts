@@ -16,7 +16,10 @@ export async function GET(
 ): Promise<Response> {
   try {
     const { contentId, targetLanguage } = await context.params
-    if (!contentId || contentId.length > 256 || !targetLanguage || targetLanguage.length > 35) {
+    const url = new URL(request.url)
+    const sourceLanguages = url.searchParams.getAll('sourceLanguage')
+    if (!contentId || contentId.length > 256 || !targetLanguage || targetLanguage.length > 35 ||
+        url.searchParams.size !== 1 || sourceLanguages.length !== 1 || !sourceLanguages[0] || sourceLanguages[0].length > 35) {
       return errorResponse(422, 'VALIDATION_FAILED', 'Invalid translation resource')
     }
     const principal = await resolveContentPrincipal(request)
@@ -24,7 +27,7 @@ export async function GET(
 
     return await callW03Content({
       request,
-      pathname: `/internal/content/contents/${encodeURIComponent(contentId)}/translations/${encodeURIComponent(targetLanguage)}`,
+      pathname: `/internal/content/contents/${encodeURIComponent(contentId)}/translations/${encodeURIComponent(targetLanguage)}?sourceLanguage=${encodeURIComponent(sourceLanguages[0]!)}`,
       method: 'GET',
       principal,
     })
