@@ -15,13 +15,13 @@ export const M2M100_PROVIDER_ID = 'cloudflare-workers-ai'
 /**
  * LuckRead locale IDs/tags mapped to the language codes accepted by M2M100.
  * The two non-identical product locale mappings are Filipino -> Tagalog (tl)
- * and Norwegian -> Norwegian Bokmål (nb); Traditional Chinese shares zh.
+ * and Norwegian uses the model's `no` code; Traditional Chinese shares zh.
  */
 export const LUCKREAD_M2M100_LANGUAGE_CODES = Object.freeze({
   en: 'en', zh: 'zh', tw: 'zh', es: 'es', fr: 'fr', de: 'de', pt: 'pt',
   ja: 'ja', ko: 'ko', ar: 'ar', hi: 'hi', id: 'id', tr: 'tr', ru: 'ru',
   vi: 'vi', it: 'it', pl: 'pl', nl: 'nl', th: 'th', fa: 'fa', bn: 'bn',
-  ur: 'ur', ms: 'ms', fil: 'tl', sv: 'sv', no: 'nb', he: 'he', el: 'el',
+  ur: 'ur', ms: 'ms', fil: 'tl', sv: 'sv', no: 'no', he: 'he', el: 'el',
   sq: 'sq', az: 'az', bg: 'bg', my: 'my', km: 'km', ca: 'ca', ceb: 'ceb',
   hr: 'hr', cs: 'cs', da: 'da', et: 'et', fi: 'fi', hu: 'hu', is: 'is',
   ga: 'ga', jv: 'jv', kk: 'kk', lv: 'lv', lt: 'lt', ro: 'ro', sk: 'sk',
@@ -39,7 +39,6 @@ const normalizeLanguageCode = (value: string): string => {
   const base = normalized.split('-')[0] ?? ''
   const aliases: Record<string, string> = {
     fil: 'tl',
-    no: 'nb',
     tw: 'zh',
   }
   const code = aliases[base] ?? base
