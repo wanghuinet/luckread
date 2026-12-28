@@ -1,0 +1,5 @@
+.deps/
+model/
+detector.wasm
+wasm_exec.js
+node_modules/

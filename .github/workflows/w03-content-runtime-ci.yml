@@ -5,6 +5,7 @@ on:
     paths:
       - "workers/W03-content/**"
       - "workers/W03-content/package.json"
+      - "experiments/w03-fasttext-workers/**"
       - "scripts/neon/assert-production-cutover-authorized.*"
       - "contracts/database/neon-five-domain-schema-bootstrap.v1.json"
       - "contracts/database/neon-five-database-remote-schema-evidence.v1.json"
@@ -232,3 +233,74 @@ jobs:
           workers/W03-content/src/neon/runtime.ts
           workers/W03-content/src/neon/runtime.test.ts
           workers/W03-content/src/entry.ts
+
+  fasttext-workerd-spike:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    defaults:
+      run:
+        working-directory: experiments/w03-fasttext-workers
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-go@v5
+        with:
+          go-version: "1.24.x"
+          cache: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "24"
+      - name: Fetch pinned pure-Go implementation
+        run: |
+          git init .deps/fasttext
+          git -C .deps/fasttext remote add origin https://github.com/slavabobik/fasttext.git
+          git -C .deps/fasttext fetch --depth 1 origin f0b89dc346a52784856aad696e59f10b2c5393ae
+          git -C .deps/fasttext checkout --detach FETCH_HEAD
+          go mod edit -replace=github.com/slavabobik/fasttext=./.deps/fasttext
+          go mod tidy
+      - name: Fetch and verify immutable quantized model
+        run: |
+          mkdir -p model
+          curl --fail --location --retry 3 "https://huggingface.co/julien-c/fasttext-language-id/resolve/0266da4549434de56667387618bc67dc6d2670ef/lid.176.ftz" --output model/lid.176.ftz
+          echo "8f3472cfe8738a7b6099e8e999c3cbfae0dcd15696aac7d7738a8039db603e83  model/lid.176.ftz" | sha256sum --check
+          wc -c model/lid.176.ftz
+      - name: Build Go WebAssembly module
+        run: |
+          GOOS=js GOARCH=wasm CGO_ENABLED=0 go build -trimpath -ldflags="-s -w" -o detector.wasm .
+          cp "$(go env GOROOT)/lib/wasm/wasm_exec.js" ./wasm_exec.js
+          stat -c "WASM_BYTES=%s" detector.wasm
+          stat -c "WASM_EXEC_BYTES=%s" wasm_exec.js
+      - name: Install Wrangler
+        run: npm install --no-save wrangler@4
+      - name: Start local workerd runtime
+        run: |
+          npx wrangler dev --local --ip 127.0.0.1 --port 8787 > /tmp/wrangler-fasttext.log 2>&1 &
+          echo $! > /tmp/wrangler-fasttext.pid
+          deadline=$((SECONDS + 60))
+          while ! grep -q "Ready on" /tmp/wrangler-fasttext.log && (( SECONDS < deadline )); do
+            sleep 1
+          done
+          cat /tmp/wrangler-fasttext.log
+          grep -q "Ready on" /tmp/wrangler-fasttext.log
+      - name: Exercise language detection inside workerd
+        run: |
+          node --input-type=module <<'NODE'
+          const endpoint = "http://127.0.0.1:8787/detect?text=";
+          const cases = [
+            ["Bonjour tout le monde, comment allez-vous aujourd'hui ?", "fr"],
+            ["これは日本語の文章です。自然な言語判定を確認します。", "ja"],
+            ["这是用于验证中文语言识别的完整句子。", "zh"],
+            ["สวัสดี นี่คือข้อความภาษาไทยสำหรับทดสอบ", "th"]
+          ];
+          for (const [sample, expected] of cases) {
+            const response = await fetch(endpoint + encodeURIComponent(sample));
+            const result = await response.json();
+            console.log(JSON.stringify({ expected, ...result }));
+            if (!response.ok || result.code !== expected) {
+              throw new Error(`expected ${expected}, got ${JSON.stringify(result)}`);
+            }
+          }
+          NODE
+      - name: Stop local runtime
+        if: always()
+        run: |
+          if [ -f /tmp/wrangler-fasttext.pid ]; then kill "$(cat /tmp/wrangler-fasttext.pid)" || true; fi
