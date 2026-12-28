@@ -1,4 +1,6 @@
 import { createW03ContentWorker } from './index.js'
+import { createTranslationR2Storage, type TranslationR2Environment } from './translation-r2-storage.js'
+import { M2M100_MODEL, M2M100_PROVIDER_ID } from './cloudflare-m2m100-provider.js'
 import {
   getW03PublishedMediaReferenceReadStore,
   getW03PublishedContentsByIdsReadStore,
@@ -27,6 +29,8 @@ import {
   getW03CreatorContentsReadStore,
   getW03PublicContentListReadStore,
   getW03ContentRevisionReadStore,
+  getW03ContentTranslationMetadataStore,
+  withW03ContentTranslationIdentityLock,
 } from './neon/runtime.js'
 
 /**
@@ -88,4 +92,11 @@ export default createW03ContentWorker({
     getW03CreatorContentsReadStore(env),
   contentRevisionReadStoreProvider: (env) =>
     getW03ContentRevisionReadStore(env),
+  contentTranslationReadRuntimeProvider: (env) => ({
+    storage: createTranslationR2Storage(env as TranslationR2Environment),
+    metadata: getW03ContentTranslationMetadataStore(env),
+    withIdentityLock: (identity, work) =>
+      withW03ContentTranslationIdentityLock(env, identity, work),
+    providerIdentity: { id: M2M100_PROVIDER_ID, model: M2M100_MODEL },
+  }),
 })
