@@ -217,3 +217,60 @@ PR #2875 is a diagnostics-only merge. It does not authorize a production depende
 **Decision: CLD3 via `cld3-asm@4.0.0` is not admitted and should not be added to W03.** A raw-WASM port is theoretically a separate engineering project, not a simple configuration fix. Do not keep expanding local patches to the old Emscripten loader. If revisited, it requires a reproducible pinned source/build, direct Workers-supported WASM instantiation, model/module tests, and a fresh 53-locale held-out benchmark. The experiment's green CI status means the known incompatibility was detected and classified correctly; it does not mean CLD3 runs or that the corpus passed.
 
 Reference: https://github.com/kwonoj/cld3-asm/issues/135
+
+
+## FastText multi-sample held-out benchmark harness (2026-12-28)
+
+PR #2878 adds a reproducible diagnostic benchmark for the isolated pure-Go FastText/workerd spike. It does not change production W03 code or admit a detector.
+
+### Datasets and coverage
+
+- **Google FLEURS**: pinned dataset revision `70bb2e84b976b7e960aa89f1c648e09c59f894dd`; use only the text metadata from `dev.tsv` and `test.tsv`, never download audio. It provides 50 of the 53 LuckRead product locales in this harness (Chinese `zh` is `cmn_hans_cn`; Tagalog/Filipino `fil` normalizes to model code `tl`; Norwegian uses `nb_no` and normalizes to model code `no`). FLEURS is published under CC BY 4.0 and contains 2009 n-way parallel sentences derived from FLORES dev/devtest. We deduplicate repeated speaker recordings by sentence ID, then sample up to 100 evenly spaced unique sentences per locale from each split, with a minimum of 25 unique sentences; actual counts vary by locale.
+- **Amazon MASSIVE 1.1**: pinned revision `cf8448dca459d700b8a250b270e57f6d1444bf3e`; use the pinned `all/massive-validation.parquet` and `all/massive-test.parquet` files, filtering the `locale` column for `sq-AL`, `zh-TW`, and `is-IS` to cover Albanian `sq`, Traditional Chinese `tw`, and Icelandic `is`. The dataset is published under CC BY 4.0 and contains short localized assistant utterances. We sample 100 evenly spaced utterances per locale from each split.
+- Combined benchmark coverage is all 53 product locale IDs. FLEURS provides up to 100 samples per locale per split (minimum 25 unique sentences); MASSIVE provides 100 per locale per split. Exact total counts are emitted by CI. Only public text fields are downloaded; raw corpus files and utterances are not committed or printed in CI logs.
+
+### Evaluation method
+
+- Development/validation samples are used only for diagnostic threshold curves; test samples are held out from threshold analysis.
+- Report overall accuracy, per-locale accuracy, confidence-score coverage, accepted-wrong count, accepted precision, false-accept rate, length buckets (<=20, 21-50, 51-100, >100 Unicode code points), and top confusion pairs.
+- The existing 0.55 score is retained only as a diagnostic comparison point. The runner reports a curve from 0.55 through 0.95 and does not choose a production threshold.
+- Scores emitted by fastText are raw model scores, not calibrated probabilities. This benchmark does not itself establish calibrated confidence or an acceptable production false-accept rate.
+- FLEURS is read-speech transcription from parallel benchmark sentences; MASSIVE is localized voice-assistant utterances. Neither is a complete proxy for LuckRead social posts, creator captions, code-mixed content, or arbitrary user-generated text. Passing results would still require additional natural-content, mixed-language, short-post, and resource tests.
+
+### Decision remains unchanged
+
+FastText remains **research-only**. No production detector, route, provider invocation, R2/Neon path, secret, or W03 deployment is changed. The benchmark must complete successfully and its per-locale/threshold output must be reviewed before deciding whether to invest in calibration/abstention work. A CI pass means the benchmark ran and reported results, not that a detector has been admitted.
+
+### Dataset attribution
+
+- Google Research, FLEURS: https://huggingface.co/datasets/google/fleurs (CC BY 4.0); paper: https://arxiv.org/abs/2205.12446
+- Amazon Science, MASSIVE 1.1: https://huggingface.co/datasets/AmazonScience/massive (CC BY 4.0); paper: https://arxiv.org/abs/2204.08582
+
+
+### Observed benchmark results (2026-12-28, CI run 52314460884)
+
+The final pinned benchmark completed in local workerd with 5,300 development samples and 5,300 held-out test samples across all 53 locale IDs (100 per locale per split). It used the existing Go/WASM FastText model and did not change production code.
+
+**Held-out test (5,300 samples):**
+- Raw top-1 accuracy: 5,015/5,300 = **94.623%**.
+- At raw score >= 0.55: 4,731 accepted, 569 abstained, 85 accepted-wrong; coverage **89.264%**, accepted precision **98.203%**, false-accept rate among accepted **1.797%**.
+- At raw score >= 0.95: 3,298 accepted, 2,002 abstained, 2 accepted-wrong; coverage **62.226%**, accepted precision **99.939%**, false-accept rate among accepted **0.061%**. The remaining high-score errors were Azerbaijani → Turkish and Icelandic → Danish.
+- Development split raw top-1 accuracy was 94.887%; its score curve was diagnostic only and was not used to claim test accuracy.
+
+**Per-locale failures at the 0.55 line:**
+- Malay: 32/100 correct; 52 accepted-wrong predictions were Malay → Indonesian.
+- Croatian: 63/100 correct.
+- Javanese: 65/100 correct.
+- Uzbek: 65/100 correct.
+- Icelandic: 84/100 correct.
+- Swahili: 85/100 correct.
+- Cebuano: 90/100 correct.
+- Norwegian: 91/100 correct.
+- Traditional Chinese: 91/100 correct.
+- Albanian: 92/100 correct.
+
+**Largest held-out confusion pairs:** Malay → Indonesian (52), Chinese → Japanese (7), Cebuano → Tagalog (3), Javanese → Indonesian (3), Azerbaijani → Turkish (2), Norwegian → Danish (2), and Slovak → Czech (2).
+
+**Length sensitivity:** samples <=20 Unicode code points achieved 83.212% accuracy and a 6.723% false-accept rate at 0.55; samples >100 code points achieved 95.320% accuracy and a 1.603% false-accept rate. This reinforces that short text needs explicit abstention handling; a universal minimum-length gate is still unsafe for short CJK/Thai content.
+
+**Decision: FastText is not admitted to production.** Overall accuracy hides unacceptable per-language failures. Raising the raw threshold to 0.95 reduces false acceptance but leaves Malay, Croatian, Javanese, and Uzbek with zero accepted coverage in this test, while Azerbaijani and Icelandic still produce high-score false accepts. A single global raw-score threshold therefore cannot meet the 53-language requirement. Do not wire this model into the W03 production translation service. A future candidate must demonstrate per-locale quality and calibrated abstention on independent held-out data, including the failing language pairs above.
