@@ -41,6 +41,7 @@ import type {
 } from './published-media-reference-read-store.js'
 import type { ContentContextReadStore } from './content-context-read-store-postgres.js'
 import { createContentTranslationService, type ContentTranslationServiceDependencies, type TranslationSourceContent } from './content-translation-service.js'
+import type { WorkersAI } from './cloudflare-m2m100-provider.js'
 import {
   createContentRelationship,
   listContentRelationships,
@@ -97,6 +98,7 @@ import {
 type RateLimitBinding = { limit(input: { key: string }): Promise<{ success: boolean }> }
 
 interface Env extends W03PublishedMediaReferenceRuntimeEnv {
+  AI?: WorkersAI
   HYPERDRIVE_CONTENT_PG?: { connectionString?: string }
   W07_SUBSCRIPTION?: { fetch(input: RequestInfo | URL, init?: RequestInit): Promise<Response> }
   CONTENT_PUBLIC_READ_LIMITER?: RateLimitBinding
@@ -603,7 +605,7 @@ export type W03ContentWorkerDependencies = Readonly<{
   /** W03-only runtime dependencies for verified current translation reads. */
   contentTranslationReadRuntimeProvider?: (
     env: W03PublishedMediaReferenceRuntimeEnv,
-  ) => Pick<ContentTranslationServiceDependencies, 'storage' | 'metadata' | 'withIdentityLock' | 'providerIdentity'>
+  ) => Pick<ContentTranslationServiceDependencies, 'storage' | 'metadata' | 'withIdentityLock' | 'providerIdentity' | 'provider'>
 }>
 
 const requireStore = <T>(store: T | undefined): T => {
@@ -1045,6 +1047,103 @@ export function createW03ContentWorker(dependencies: W03ContentWorkerDependencie
         const contextReadStore = dependencies.contentContextReadStoreProvider?.(env)
         const context = await requireStore(contextReadStore).getPublishedContentAuthorContext(contentId)
         return json({ data: context, requestId: createRequestId() })
+      }
+
+      const translationGenerateMatch = /^\\/internal\\/content\\/contents\\/([^/]+)\\/translations$/.exec(url.pathname)
+      if (translationGenerateMatch) {
+        if (request.method !== 'POST') return new Response(null, { status: 405, headers: { Allow: 'POST' } })
+        requireTransport(request)
+        if (url.search !== '') throw new ContentRuntimeError('VALIDATION_FAILED', 400)
+        const principal = requiredPrincipal(request)
+        requireIdempotency(request)
+        const body = await parseBody(request)
+        if (
+          Object.keys(body).some((key) => !['sourceLanguage', 'targetLanguage', 'mode', 'expectedContentVersion'].includes(key)) ||
+          typeof body.sourceLanguage !== 'string' || body.sourceLanguage.length > 35 ||
+          typeof body.targetLanguage !== 'string' || body.targetLanguage.length > 35 ||
+          body.mode !== 'MANUAL' ||
+          (body.expectedContentVersion !== undefined && (!Number.isSafeInteger(body.expectedContentVersion) || Number(body.expectedContentVersion) < 1))
+        ) throw new ContentRuntimeError('VALIDATION_FAILED', 400)
+        const contentId = decodePathSegment(translationGenerateMatch[1] ?? '')
+        const runtime = dependencies.contentTranslationReadRuntimeProvider?.(env)
+        if (!runtime) throw new ContentRuntimeError('SERVICE_UNAVAILABLE', 503)
+        const service = createContentTranslationService({
+          ...runtime,
+          loadAuthorizedSource: async (requestedContentId, principalUserId): Promise<TranslationSourceContent | null> => {
+            const membershipCheckCache = new Map<string, Promise<boolean>>()
+            const resolveMembership = (creatorId: string): Promise<boolean> => {
+              let pending = membershipCheckCache.get(creatorId)
+              if (!pending) {
+                pending = resolveCreatorMembershipAccess(request, env, principalUserId, creatorId)
+                membershipCheckCache.set(creatorId, pending)
+              }
+              return pending
+            }
+            const detailStore = dependencies.contentDetailReadStoreProvider?.(env)
+            if (!detailStore) throw new ContentRuntimeError('SERVICE_UNAVAILABLE', 503)
+            const content = await getContent(
+              detailStore,
+              requestedContentId,
+              principalUserId,
+              resolveMembership,
+              (creatorId, currentContentId) =>
+                resolveSingleContentPurchaseAccess(request, env, principalUserId, creatorId, currentContentId),
+            )
+            if (!(content.accessGranted ?? content.accessMode !== 'MEMBERS_ONLY')) {
+              throw new ContentRuntimeError('PERMISSION_DENIED', 403)
+            }
+            if (!content.bodyRef) return null
+            const contextStore = dependencies.contentContextReadStoreProvider?.(env)
+            if (!contextStore) throw new ContentRuntimeError('SERVICE_UNAVAILABLE', 503)
+            const references = await contextStore.listPublishedMembersOnlyBodyReferences(content.bodyRef, 51)
+            if (references.length > 50) throw new ContentRuntimeError('SERVICE_UNAVAILABLE', 503)
+            for (const reference of references) {
+              if (principalUserId === reference.owner_user_id) continue
+              if (!reference.creator_id) throw new ContentRuntimeError('PERMISSION_DENIED', 403)
+              const member = await resolveMembership(reference.creator_id)
+              const purchased = !member
+                ? await resolveSingleContentPurchaseAccess(request, env, principalUserId, reference.creator_id, reference.content_id)
+                : false
+              if (!member && !purchased) throw new ContentRuntimeError('PERMISSION_DENIED', 403)
+            }
+            return {
+              id: content.id,
+              revision: content.revision,
+              version: content.version,
+              title: content.title,
+              bodyRef: content.bodyRef,
+            }
+          },
+        })
+        const result = await service.translate({
+          contentId,
+          principalUserId: principal.userId,
+          sourceLanguage: body.sourceLanguage,
+          targetLanguage: body.targetLanguage,
+          mode: 'MANUAL',
+          userInitiated: true,
+          ...(body.expectedContentVersion !== undefined ? { expectedContentVersion: Number(body.expectedContentVersion) } : {}),
+        })
+        return json({
+          data: {
+            translationId: result.metadata.translationId,
+            contentId: result.artifact.contentId,
+            contentRevision: result.artifact.contentRevision,
+            contentVersion: result.metadata.contentVersion,
+            sourceLanguage: result.artifact.sourceLanguage,
+            targetLanguage: result.artifact.targetLanguage,
+            translatedTitle: result.artifact.title,
+            translatedBody: result.artifact.body,
+            status: 'READY',
+            provider: result.artifact.providerId,
+            model: result.artifact.providerModel,
+            artifactContentType: result.metadata.artifactContentType,
+            artifactSizeBytes: result.metadata.artifactSizeBytes,
+            artifactSha256: result.metadata.artifactSha256,
+            createdAt: result.metadata.createdAt,
+          },
+          requestId: createRequestId(),
+        }, 201)
       }
 
       const translationReadMatch = /^\/internal\/content\/contents\/([^/]+)\/translations\/([^/]+)$/.exec(url.pathname)
