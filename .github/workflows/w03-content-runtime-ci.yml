@@ -237,7 +237,7 @@ jobs:
 
   fasttext-workerd-spike:
     runs-on: ubuntu-latest
-    timeout-minutes: 15
+    timeout-minutes: 25
     defaults:
       run:
         working-directory: experiments/w03-fasttext-workers
@@ -270,8 +270,8 @@ jobs:
           cp "$(go env GOROOT)/lib/wasm/wasm_exec.js" ./wasm_exec.js
           stat -c "WASM_BYTES=%s" detector.wasm
           stat -c "WASM_EXEC_BYTES=%s" wasm_exec.js
-      - name: Install Wrangler
-        run: npm install --no-save wrangler@4
+      - name: Install Wrangler and Parquet reader
+        run: npm install --no-save wrangler@4 parquetjs-lite@0.8.7
       - name: Start local workerd runtime
         run: |
           npx wrangler dev --local --ip 127.0.0.1 --port 8787 > /tmp/wrangler-fasttext.log 2>&1 &
@@ -303,6 +303,8 @@ jobs:
           NODE
       - name: Run 53-locale corpus and short-text diagnostics
         run: node run-corpus.mjs
+      - name: Run FLEURS and MASSIVE 53-locale held-out diagnostics
+        run: node run-fleurs.mjs
       - name: Stop local runtime
         if: always()
         run: |
