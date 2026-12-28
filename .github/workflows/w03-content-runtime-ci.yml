@@ -9,6 +9,7 @@ on:
       - "experiments/w03-cld3-workers/**"
       - "experiments/w03-whatlang-workers/**"
       - "experiments/w03-langid-js-workers/**"
+      - "experiments/w03-detector-consensus/**"
       - "scripts/neon/assert-production-cutover-authorized.*"
       - "contracts/database/neon-five-domain-schema-bootstrap.v1.json"
       - "contracts/database/neon-five-database-remote-schema-evidence.v1.json"
@@ -311,7 +312,17 @@ jobs:
       - name: Run 53-locale corpus and short-text diagnostics
         run: node run-corpus.mjs
       - name: Run FLEURS and MASSIVE 53-locale held-out diagnostics
+        env:
+          DETECTOR_NAME: fasttext
+          PREDICTIONS_OUTPUT: fasttext-predictions.json
         run: node run-fleurs.mjs
+      - name: Upload FastText held-out predictions for consensus analysis
+        uses: actions/upload-artifact@v4
+        with:
+          name: w03-fasttext-heldout-predictions
+          path: experiments/w03-fasttext-workers/fasttext-predictions.json
+          if-no-files-found: error
+          retention-days: 1
       - name: Stop local runtime
         if: always()
         run: |
@@ -433,8 +444,44 @@ jobs:
       - name: Run pinned FLEURS and MASSIVE 53-locale held-out diagnostics
         env:
           DETECTOR_ENDPOINT: http://127.0.0.1:8789/detect-batch
+          DETECTOR_NAME: langidjs
+          PREDICTIONS_OUTPUT: langidjs-predictions.json
         run: node ../w03-fasttext-workers/run-fleurs.mjs
+      - name: Upload langid.js held-out predictions for consensus analysis
+        uses: actions/upload-artifact@v4
+        with:
+          name: w03-langidjs-heldout-predictions
+          path: experiments/w03-langid-js-workers/langidjs-predictions.json
+          if-no-files-found: error
+          retention-days: 1
       - name: Stop local runtime
         if: always()
         run: |
           if [ -f /tmp/wrangler-langidjs.pid ]; then kill "$(cat /tmp/wrangler-langidjs.pid)" || true; fi
+
+  detector-consensus:
+    name: FastText and langid.js held-out consensus diagnostics
+    needs:
+      - fasttext-workerd-spike
+      - langidjs-workerd-spike
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "24"
+      - name: Download FastText predictions
+        uses: actions/download-artifact@v4
+        with:
+          name: w03-fasttext-heldout-predictions
+          path: artifacts/fasttext
+      - name: Download langid.js predictions
+        uses: actions/download-artifact@v4
+        with:
+          name: w03-langidjs-heldout-predictions
+          path: artifacts/langidjs
+      - name: Test consensus metrics and alignment
+        run: node --test experiments/w03-detector-consensus/consensus-metrics.test.mjs
+      - name: Evaluate detector agreement and abstention on held-out corpus
+        run: node experiments/w03-detector-consensus/run-consensus.mjs
