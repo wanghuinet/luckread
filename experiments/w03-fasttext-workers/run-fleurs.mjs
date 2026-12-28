@@ -1,9 +1,11 @@
 import { spawnSync } from "node:child_process";
+import { dirname, join } from "node:path";
+import { fileURLToPath } from "node:url";
 import { mkdtemp, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
-import { join } from "node:path";
 
-const endpoint = "http://127.0.0.1:8787/detect-batch";
+const endpoint = process.env.DETECTOR_ENDPOINT || "http://127.0.0.1:8787/detect-batch";
+const scriptDirectory = dirname(fileURLToPath(import.meta.url));
 const fleursRevision = "70bb2e84b976b7e960aa89f1c648e09c59f894dd";
 const massiveRevision = "cf8448dca459d700b8a250b270e57f6d1444bf3e";
 const sampleCount = 100;
@@ -124,7 +126,7 @@ async function readMassiveSplit(split) {
   try {
     await writeFile(filePath, bytes);
     const locales = massiveLocales.map(([, config]) => config).join(",");
-    const parsed = spawnSync("python3", ["read-massive-parquet.py", filePath, locales, String(sampleCount)], {
+    const parsed = spawnSync("python3", [join(scriptDirectory, "read-massive-parquet.py"), filePath, locales, String(sampleCount)], {
       encoding: "utf8",
       maxBuffer: 10 * 1024 * 1024,
     });
@@ -179,6 +181,7 @@ async function detectAll(samples) {
         ...batch[i],
         actual: payload.results[i].code,
         score: Number(payload.results[i].prob),
+        reliable: payload.results[i].reliable,
       });
     }
   }
@@ -186,13 +189,16 @@ async function detectAll(samples) {
 }
 
 function metrics(samples, threshold) {
-  const accepted = samples.filter((sample) => Number.isFinite(sample.score) && sample.score >= threshold);
+  const builtInReliable = samples.filter((sample) => sample.reliable !== false);
+  const accepted = samples.filter((sample) => sample.reliable !== false && Number.isFinite(sample.score) && sample.score >= threshold);
   const acceptedWrong = accepted.filter((sample) => sample.actual !== sample.expected);
   const correct = samples.filter((sample) => sample.actual === sample.expected).length;
   return {
     total: samples.length,
     correct,
     accuracy: Number((correct / samples.length).toFixed(5)),
+    builtInReliable: builtInReliable.length,
+    builtInReliabilityCoverage: Number((builtInReliable.length / samples.length).toFixed(5)),
     accepted: accepted.length,
     rejected: samples.length - accepted.length,
     coverage: Number((accepted.length / samples.length).toFixed(5)),
@@ -245,7 +251,7 @@ function topConfusions(samples) {
 function topAcceptedWrong(samples, threshold) {
   const counts = new Map();
   for (const sample of samples) {
-    if (sample.actual === sample.expected || !Number.isFinite(sample.score) || sample.score < threshold) continue;
+    if (sample.actual === sample.expected || sample.reliable === false || !Number.isFinite(sample.score) || sample.score < threshold) continue;
     const key = `${sample.expected}->${sample.actual}`;
     counts.set(key, (counts.get(key) || 0) + 1);
   }
