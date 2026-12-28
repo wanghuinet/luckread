@@ -210,7 +210,7 @@
       "The new order-13 migration passed the main-branch PostgreSQL 18 full local rehearsal; the protected-main manual workflow remains the only remote DDL path."
     ],
     "limitations": [
-      "No formal GitHub review submission was recorded for the D1-02 order-13 change; this is a GPT-6 code-path review record, not a human GitHub APPROVE.",
+      "No submitted GitHub review records exist for this D1-02 order-13 change; this is a GPT-6 code-path review record, not a human GitHub APPROVE.",
       "Remote Neon DDL has not yet been executed; this review assesses the guarded schema-only release path and local PostgreSQL 18 rehearsal.",
       "GitHub repository secrets cannot be enumerated by this review tool.",
       "The database UUID is pinned as user-provided Neon metadata; PostgreSQL does not expose this UUID as a SQL identity field."
