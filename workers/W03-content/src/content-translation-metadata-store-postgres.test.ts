@@ -103,7 +103,8 @@ describe('W03 PostgreSQL translation metadata store', () => {
     const store = createPostgresContentTranslationMetadataStore(db)
     await expect(store.findCandidate({
       contentId: identity.contentId, contentRevision: identity.contentRevision,
-      sourceContentHash: identity.sourceContentHash, targetLanguage: identity.targetLanguage,
+      sourceContentHash: identity.sourceContentHash, sourceLanguage: identity.sourceLanguage,
+      targetLanguage: identity.targetLanguage,
       providerId: identity.providerId, providerModel: identity.providerModel,
     })).resolves.toBeNull()
   })
