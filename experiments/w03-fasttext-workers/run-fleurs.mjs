@@ -104,7 +104,7 @@ async function loadFleurs() {
   const jobs = fleursLocales.flatMap(([locale, expected, config]) =>
     ["dev", "test"].map((split) => ({ locale, expected, config, split }))
   );
-  const loaded = await mapLimit(jobs, 8, async ({ locale, expected, config, split }) => {
+  const loaded = await mapLimit(jobs, 4, async ({ locale, expected, config, split }) => {
     const url = `https://huggingface.co/datasets/google/fleurs/resolve/${fleursRevision}/data/${config}/${split}.tsv`;
     const response = await fetchWithRetry(url, `FLEURS ${config}/${split}`);
     const text = await response.text();
