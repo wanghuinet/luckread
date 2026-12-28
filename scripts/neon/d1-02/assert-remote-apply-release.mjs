@@ -83,10 +83,19 @@ if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.ur
     console.log('D1_02_REMOTE_SCHEMA_APPLY_RELEASED ' + JSON.stringify(result))
   } else if (process.argv[2] === '--expect-blocked') {
     if (!validateD1_02BlockedReleaseState()) {
-      fail('D1-02 must remain blocked until the corrected source-pinned remote release review is merged')
+      fail('D1-02 must remain blocked until the W03 translation migration passes local rehearsal and receives a refreshed release review')
     }
-    console.log('D1_02_REMOTE_SCHEMA_APPLY_BLOCKED_RELEASE_REVIEW_PENDING')
+    console.log('D1_02_REMOTE_SCHEMA_APPLY_BLOCKED_LOCAL_REHEARSAL_PENDING')
+  } else if (process.argv[2] === '--assert-state') {
+    if (manifest.remoteApplyReady === true) {
+      const result = assertD1_02RemoteApplyReady({ currentHead: process.env.GITHUB_SHA || undefined })
+      console.log('D1_02_REMOTE_SCHEMA_APPLY_RELEASED ' + JSON.stringify(result))
+    } else if (validateD1_02BlockedReleaseState()) {
+      console.log('D1_02_REMOTE_SCHEMA_APPLY_BLOCKED_LOCAL_REHEARSAL_PENDING')
+    } else {
+      fail('D1-02 manifest must be either fully reviewed and ready or explicitly blocked for local rehearsal')
+    }
   } else {
-    fail('Select --assert-configured, --assert-ready or --expect-blocked')
+    fail('Select --assert-configured, --assert-ready, --assert-state or --expect-blocked')
   }
 }
