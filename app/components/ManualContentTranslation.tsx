@@ -1,7 +1,7 @@
 import React, { useState } from 'react'
 import { ActivityIndicator, FlatList, Modal, Text, TouchableOpacity, View } from 'react-native'
 import { useRouter } from 'expo-router'
-import { apiRequest, getApiErrorMessage } from '~/lib/api-client'
+import { apiRequest, createIdempotencyKey, getApiErrorMessage } from '~/lib/api-client'
 import { LOCALE_MANIFEST } from '../../packages/i18n/src/index.js'
 
 type TranslationPayload = {
@@ -82,7 +82,7 @@ export default function ManualContentTranslation({
         method: 'POST',
         headers: {
           'content-type': 'application/json',
-          'Idempotency-Key': 'content-translation:' + contentId + ':' + sourceLanguage + ':' + targetLanguage + ':' + crypto.randomUUID(),
+          'Idempotency-Key': 'content-translation:' + contentId + ':' + sourceLanguage + ':' + targetLanguage + ':' + createIdempotencyKey(),
         },
         body: JSON.stringify({ sourceLanguage, targetLanguage, mode: 'MANUAL' }),
       })
