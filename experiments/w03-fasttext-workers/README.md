@@ -1,0 +1,26 @@
+# FastText Cloudflare Workers isolated benchmark
+
+This directory contains a research-only pure-Go FastText detector compiled to WASM and executed inside local Cloudflare workerd. It is not imported by production W03 code.
+
+## Existing smoke diagnostics
+
+`run-corpus.mjs` runs the original 53-locale one-sentence smoke corpus, 16 hand-authored confusion pairs, and short/no-content probes. Those samples are useful regression checks but are not a representative accuracy benchmark.
+
+## Multi-sample held-out benchmark
+
+`run-fleurs.mjs` downloads public text metadata at immutable dataset revisions, samples 200 entries per locale from development and held-out test splits, sends text in bounded batches to the local workerd endpoint, and prints only aggregate metrics (never utterance text).
+
+- Google FLEURS revision `70bb2e8`: 51 LuckRead locales from `dev.tsv` and `test.tsv`. The benchmark uses only transcript columns, never audio. Product aliases are normalized explicitly: `fil -> tl`; `zh` uses Mandarin; `tw` is evaluated separately from MASSIVE Traditional Chinese.
+- Amazon MASSIVE 1.1 revision `3bd4e0530ac0c00de08b40919a592a1644d57da7`: `sq-AL` and `zh-TW` validation/test parquet files provide Albanian and Traditional Chinese short utterances.
+- Combined coverage: all 53 LuckRead locale IDs; 200 development samples and 200 held-out samples per locale (21,200 samples total).
+- FLEURS and MASSIVE are CC BY 4.0. Their source links and attribution are recorded in the W03 detector admission document. CI downloads data transiently; no raw dataset or text is stored in this repository.
+
+The report includes overall and per-locale accuracy, score-threshold curves, accepted-wrong counts, coverage, false-accept rate, length buckets, and top confusion pairs. The 0.55 line is diagnostic only. No production threshold is selected, and no model is admitted by a green CI result.
+
+## Limitations
+
+FLEURS consists of read-speech transcripts based on parallel benchmark sentences; MASSIVE consists of localized voice-assistant utterances. They are independent multi-sample diagnostic sources, not a complete proxy for social posts, creator captions, mixed-language text, or all real user-generated content. Passing this benchmark is necessary evidence, not sufficient production admission.
+
+## Reproducibility
+
+The model source, model revision, SHA-256, Go/WASM build, Wrangler runtime, dataset revisions, and sample selection are pinned in the workflow and runner. The benchmark runs in CI only; no Cloudflare credentials or production resources are used.
