@@ -1,7 +1,7 @@
 const DEFAULT_THRESHOLDS = [0.55, 0.75, 0.95];
 
 function predictionKey(row) {
-  return [row.source, row.split, row.locale, row.textSha256].join("|");
+  return [row.source, row.split, row.locale, row.sampleIndex].join("|");
 }
 
 function indexPredictions(payload, detector) {
@@ -15,6 +15,8 @@ function indexPredictions(payload, detector) {
       typeof row.source !== "string" ||
       !["dev", "test"].includes(row.split) ||
       typeof row.locale !== "string" ||
+      !Number.isInteger(row.sampleIndex) ||
+      row.sampleIndex < 0 ||
       typeof row.expected !== "string" ||
       typeof row.actual !== "string" ||
       !Number.isFinite(row.score) ||
@@ -48,6 +50,7 @@ export function joinPredictions(fasttextPayload, langidPayload) {
     if (
       ft.expected !== lid.expected ||
       ft.textLength !== lid.textLength ||
+      ft.textSha256 !== lid.textSha256 ||
       ft.source !== lid.source ||
       ft.split !== lid.split ||
       ft.locale !== lid.locale
