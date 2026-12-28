@@ -167,3 +167,36 @@ The next spike must prove all of the following before any W03 dependency or prod
 - Cloudflare Workers Wasm and resource limits: https://developers.cloudflare.com/workers/runtime-apis/webassembly/ ; https://developers.cloudflare.com/workers/platform/limits/
 
 This decision advances only a time-boxed, isolated compatibility experiment. It does not authorize a production dependency, new Worker, model upload, deployment, or translation activation.
+
+
+## FastText Cloudflare workerd spike results (2026-12-28)
+
+**Experiment PRs:** #2873 (isolated Go/WASM/workerd compatibility spike), #2874 (53-locale smoke corpus), #2875 (confusion-pair and short-text diagnostics).
+
+**Pinned artifacts and runtime evidence:**
+- Pure-Go implementation commit: `f0b89dc346a52784856aad696e59f10b2c5393ae`.
+- Model artifact revision: `0266da4549434de56667387618bc67dc6d2670ef`.
+- Model SHA-256: `8f3472cfe8738a7b6099e8e999c3cbfae0dcd15696aac7d7738a8039db603e83`.
+- Model bytes: 938,013; compiled WASM bytes: 3,969,448; `wasm_exec.js`: 16,992 bytes.
+- Go WASM build and local Wrangler/workerd execution passed. Four hard smoke cases (French, Japanese, Chinese, Thai) passed.
+- The local diagnostic `wallMs` values are not Cloudflare CPU time, isolate memory, production latency, or startup measurements. No production bundle or deployed Worker measurements were taken.
+
+**Observed corpus results:**
+- 53-locale one-sentence smoke corpus: 52/53 labels matched (98.11%); Slovenian was predicted as Serbian (raw score 0.2271).
+- At the exploratory raw-score line 0.55, 48/53 samples were accepted, 5 rejected, and none of the accepted five-dozen samples were wrong. This small hand-authored corpus cannot calibrate confidence or establish an acceptable false-accept rate.
+- 16 confusion-pair samples: 13/16 matched (81.25%). Errors were Slovenian → Croatian (0.4084), Malay → Indonesian (0.5132), and Norwegian → Danish (0.5915). The Norwegian error demonstrates that a score above 0.55 can still be wrong.
+- Short-text checks showed that valid Japanese, Chinese, Thai, Turkish, and Russian strings under 20 Unicode code points could have high scores. A universal 20-code-point minimum would reject legitimate short non-Latin content.
+- Latin-script `hola` and `ciao` were misclassified as English. `ok`, numeric-only text, and URL-only text also received language labels. Raw score and text length alone do not safely identify no-content or short-content cases.
+- Tiny score values slightly above 1 can occur from upstream floating-point behavior; these values are not calibrated probabilities.
+
+**Updated decision: FastText remains research-only and is not admitted as the production source-language detector.** Do not wire it into `content-translation-service.ts`, do not use the existing 0.55 threshold as a production acceptance threshold, and do not add a universal 20-character/code-point gate. No source-language guess may silently proceed to M2M100.
+
+**Required next evaluation before reconsidering FastText or another candidate:**
+1. Build a genuinely representative, multi-sample held-out corpus for all 53 locales. Separate training/reference material, validation material for calibration, and final held-out evaluation material. Include real post titles, captions, short posts, long posts, and native/Latin scripts where applicable.
+2. Report per-language precision, recall, false-accept rate, false-abstention rate, and confusion matrices by length bucket and script. Explicitly test the observed weak pairs above and mixed-script/mixed-language input.
+3. Calibrate confidence only on a validation set, then publish independent held-out results. A raw fastText score is not a probability.
+4. Define abstention behavior for empty, numeric-only, URL-only, code-only, mixed-language, unsupported, and genuinely ambiguous text. Do not implement a universal length rule that rejects short CJK/Thai content.
+5. Measure the exact production W03 bundle, module initialization, cold-start and warm-request CPU, peak isolate memory, and concurrency/re-entrancy under workerd. The existing 3.97 MB WASM artifact is not a memory measurement.
+6. Include model attribution and CC-BY-SA 3.0 obligations in any distribution review. Keep all experiment artifacts isolated from production dependencies until every admission gate is met.
+
+PR #2875 is a diagnostics-only merge. It does not authorize a production dependency, model binding, detector wiring, route activation, deployment, or translation enablement.
