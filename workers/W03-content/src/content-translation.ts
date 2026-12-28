@@ -74,21 +74,14 @@ export function normalizeTranslationSourceLanguage(value: unknown): string {
 export function assertTranslationModeAllowed(input: {
   mode: TranslationMode
   userInitiated: boolean
-  autoTranslationEnabled: boolean
-  configuredTargetLanguage: string | null
-  requestedTargetLanguage: string
 }): void {
-  if (input.mode === 'MANUAL') {
-    if (input.userInitiated !== true) {
-      throw new TypeError('W03_TRANSLATION_MANUAL_REQUIRES_USER_ACTION')
-    }
-    return
-  }
-  if (input.mode !== 'AUTO' ||
-      input.autoTranslationEnabled !== true ||
-      !input.configuredTargetLanguage ||
-      input.configuredTargetLanguage !== input.requestedTargetLanguage) {
+  // V1 is strictly manual. Do not let a saved preference, matching target
+  // language, or a caller-supplied AUTO flag enable background translation.
+  if (input.mode !== 'MANUAL') {
     throw new TypeError('W03_TRANSLATION_AUTO_NOT_ENABLED')
+  }
+  if (input.userInitiated !== true) {
+    throw new TypeError('W03_TRANSLATION_MANUAL_REQUIRES_USER_ACTION')
   }
 }
 
