@@ -25,7 +25,7 @@ test('local target guard accepts only the disposable D1-02 PostgreSQL 18 databas
   assert.equal(validateLocalTarget('https://example.com').valid, false)
 })
 
-test('D1-02 manifest is a frozen ordered W03/W05/W03/W03 baseline followed by eight append-only W05 messaging migrations', () => {
+test('D1-02 manifest is a frozen ordered W03/W05 schema followed by W03 corrections, eight W05 messaging migrations and the W03 translation metadata migration', () => {
   assert.equal(validateManifestShape(manifest).valid, true)
   const altered = structuredClone(manifest)
   altered.entries.reverse()
@@ -38,14 +38,14 @@ test('D1-02 manifest is a frozen ordered W03/W05/W03/W03 baseline followed by ei
   assert.equal(validateManifestShape(withImport).valid, false)
 })
 
-test('artifact checksums cover exact W03, W05 and zero-table W03 corrective SQL bytes', () => {
+test('artifact checksums cover exact W03, W05, corrective and translation metadata SQL bytes', () => {
   const checksums = buildArtifactChecksums(manifest, readArtifact)
-  assert.equal(checksums.length, 12)
-  assert.deepEqual(checksums.map((entry) => entry.ownerWorker), ['W03', 'W05', 'W03', 'W03', ...Array(8).fill('W05')])
-  assert.deepEqual(checksums.map((entry) => entry.order), Array.from({ length: 12 }, (_, index) => index + 1))
+  assert.equal(checksums.length, 13)
+  assert.deepEqual(checksums.map((entry) => entry.ownerWorker), ['W03', 'W05', 'W03', 'W03', ...Array(8).fill('W05'), 'W03'])
+  assert.deepEqual(checksums.map((entry) => entry.order), Array.from({ length: 13 }, (_, index) => index + 1))
   assert.equal(checksums.every((entry) => /^[0-9a-f]{64}$/.test(entry.artifactSha256)), true)
   assert.equal(checksums.every((entry) => /^[0-9a-f]{64}$/.test(entry.manifestEntrySha256)), true)
-  assert.deepEqual(checksums.map((entry) => entry.tableNames.length), [9, 19, 0, 0, 3, 2, 0, 0, 0, 1, 0, 0])
+  assert.deepEqual(checksums.map((entry) => entry.tableNames.length), [9, 19, 0, 0, 3, 2, 0, 0, 0, 1, 0, 0, 1])
 })
 
 test('manifest checksum canonicalization ignores object property insertion order but preserves array order', () => {
