@@ -211,7 +211,7 @@
     ],
     "limitations": [
       "No submitted GitHub review records exist for this D1-02 order-13 change; this is a GPT-6 code-path review record, not a human GitHub APPROVE.",
-      "Remote Neon DDL has not yet been executed; this review assesses the guarded schema-only release path and local PostgreSQL 18 rehearsal.",
+      "Remote Neon DDL has not been executed; this review assesses the guarded schema-only release path and successful local PostgreSQL 18 rehearsal.",
       "GitHub repository secrets cannot be enumerated by this review tool.",
       "The database UUID is pinned as user-provided Neon metadata; PostgreSQL does not expose this UUID as a SQL identity field."
     ],
