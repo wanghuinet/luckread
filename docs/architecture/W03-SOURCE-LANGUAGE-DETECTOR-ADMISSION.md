@@ -314,3 +314,29 @@ Three isolated workerd probes were performed against pinned cld3-asm 4.0.0:
 The Emscripten bundle still emits a runtime warning that the `nanoid` namespace import is not callable. This is another sign that the published loader path is not a clean Worker-compatible runtime.
 
 **Decision: CLD3 remains not admitted.** We stop rather than adding fake DOM, XMLHttpRequest, Node filesystem emulation, or further shims. A future CLD3 attempt would need a separately compiled direct WASM module with a minimal Worker ABI and independently verified initialization; the existing cld3-asm package is not usable in W03 workerd.
+## langid.js candidate evaluation (PR #2882)
+
+**Candidate:** saffsd/langid.js, a direct JavaScript port of langid.py, pinned to upstream commit 92b670ec3bed2aae5a6ba4c6321a169493dd7033. The full model contains 97 ISO 639-1 language classes and is trained from five domains (government documents, software documentation, newswire, Wikipedia, and web crawls). Its source uses byte n-grams and typed arrays and has a BSD-style redistribution license.
+
+**LuckRead locale coverage:** 52/53 with explicit aliases (`nb -> no`, `tl` retained as the Filipino/Tagalog alias, `zh` for both Chinese variants). Cebuano (`ceb`) is not in the model inventory. The upstream full model file is 14,033,105 bytes before bundling; Wrangler's actual compressed bundle size and workerd memory/runtime must be measured before considering it viable.
+
+PR #2882 builds a transient bundle from the pinned upstream model and classifier, strips verbose console logging, and runs the shared pinned FLEURS/MASSIVE 53-locale held-out benchmark in local workerd. The model is not committed to the repository and is not fetched at runtime. Its softmax over log-probabilities is diagnostic only and is not assumed to be calibrated.
+
+**Admission status: pending experimental evidence, not production-admitted.** This candidate is worth testing because it has much broader locale coverage than Whatlang and a pure JavaScript Worker-compatible implementation, but the model size, 2014 training snapshot, Cebuano gap, and per-locale false-accept behavior are open risks. No production W03 dependency, route, R2/Neon access, secret, deployment, or translation activation is changed.
+### Observed langid.js results (2026-12-28, CI run 52320246505)
+
+The pinned model initialized successfully in workerd. Upstream model size was 14,033,305 bytes; the generated bundle was 14,036,677 bytes; Wrangler reported 13,709.31 KiB upload and 2,340.15 KiB gzip. The bundle therefore fits the tested Worker upload path, but size alone does not admit the detector.
+
+Model SHA-256: `0191bf4badd5e2e4f6c9ad704d0d24bf1c6f97232c3eba7be96966357054024d`. Source classifier SHA-256: `185654612fad241f8a8d52ab849390bceb337077e2f6f7441678452c9e0442b7`. The upstream commit is pinned to `92b670ec3bed2aae5a6ba4c6321a169493dd7033`.
+
+**Held-out test (5,300 samples):**
+- Top-1 accuracy: 4,853/5,300 = **91.566%**.
+- At diagnostic softmax >= 0.55: 5,259 accepted, 41 abstained, 418 accepted-wrong; coverage **99.226%**, accepted precision **92.052%**, false-accept rate **7.948%**.
+- At softmax >= 0.95: 5,037 accepted, 263 abstained, 306 accepted-wrong; coverage **95.038%**, accepted precision **93.925%**, false-accept rate **6.075%**. The score threshold does not provide safe abstention.
+- Development split top-1 accuracy was 91.038%.
+
+**Per-locale failures at the 0.55 line:** Cebuano 0/100, Burmese 0/100, Uzbek 0/100, Malay 39/100, Javanese 70/100, Danish 89/100.
+
+**Largest held-out confusion pairs:** Cebuano → Tagalog (100), Malay → Indonesian (61), Burmese → Chinese (40), Burmese → Khmer (36), Uzbek → Indonesian (22).
+
+**Decision: langid.js is not admitted.** It is Worker-compatible and covers 52/53 locale IDs, but its 91.566% top-1 accuracy and 7.948% false-accept rate are materially worse than FastText on the same benchmark (94.623% and 1.797%). The 2014 model confidently misclassifies Cebuano, Burmese, Uzbek, and Malay. Do not wire it into W03 production.
