@@ -20,11 +20,11 @@ const probe = await requestDetection(corpus[0].text);
 if (
   probe.status === 503 &&
   probe.payload?.error === "cld3_unavailable" &&
-  probe.payload?.detail === "Error: environment detection error"
+  ["Error: environment detection error", "ReferenceError: document is not defined"].includes(probe.payload?.detail)
 ) {
   console.log("CLD3_WORKERD_COMPATIBILITY=INCOMPATIBLE");
   console.log("CLD3_WORKERD_FAILURE=" + JSON.stringify(probe.payload));
-  console.log("CLD3_CORPUS=NOT_RUN because upstream Emscripten environment initialization is unsupported in this runtime");
+  console.log("CLD3_CORPUS=NOT_RUN because the upstream Emscripten browser runtime requires unsupported browser globals");
   process.exit(0);
 }
 if (probe.status !== 200) {
