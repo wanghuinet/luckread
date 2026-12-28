@@ -19,7 +19,8 @@
       "W05 scoped access to W09-owned notification_push_endpoints in the current D1-03 partial schema",
       "Exact D1-01 manifest-to-live-ledger migration ID reconciliation and owner row counts",
       "W02 username redirect eligibility runtime column",
-      "W01 AUTH-001 stale reservation lease fencing runtime columns"
+      "W01 AUTH-001 stale reservation lease fencing runtime columns",
+      "D1-02 Hyperdrive ID, config name, direct origin host, database, runtime role and content-table emptiness revalidated on 2026-12-29"
     ],
     "readOnly": true,
     "ddlExecuted": false,
@@ -27,7 +28,7 @@
     "businessDataWritten": false,
     "legacyD1Touched": false,
     "runtimeBindingsChanged": false,
-    "scopeNote": "This snapshot is the identity baseline for current-target and remote-runner release gates; historical workflow evidence cannot substitute for a matching current project, branch, Neon host and Hyperdrive ID."
+    "scopeNote": "This snapshot is the identity baseline for current-target and remote-runner release gates; historical workflow evidence cannot substitute for a matching current project, branch, Neon host and Hyperdrive ID. Targeted refresh timestamps are recorded per domain; D1-02 Hyperdrive identity was revalidated on 2026-12-29."
   },
   "historicalEvidencePolicy": {
     "historicalEvidenceRef": "contracts/database/neon-five-database-remote-schema-evidence.v1.json",
@@ -126,9 +127,13 @@
         "update": 35,
         "delete": 35
       },
-      "hyperdriveConfigId": "a0dfc535907942d8ab29375498cb2652",
+      "hyperdriveConfigId": "064481819eaa4833b19cf933adbdac76",
       "schemaStatus": "SCHEMA_PRESENT_LEDGER_VERIFIED",
-      "neonHost": "ep-falling-breeze-bi4ggthe-pooler.c-5.ap-southeast-1.aws.neon.tech"
+      "neonHost": "ep-falling-breeze-bi4ggthe.c-5.ap-southeast-1.aws.neon.tech",
+      "hyperdriveConfigName": "luckread-content-neon",
+      "hyperdriveIdentityObservedOn": "2026-12-29",
+      "hyperdriveCachingDisabled": true,
+      "contentsRows": 0
     },
     "D1-03": {
       "databaseName": "luckread_governance",

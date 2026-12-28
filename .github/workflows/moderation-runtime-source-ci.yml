@@ -153,7 +153,7 @@ jobs:
           if ((w06.d1_databases || []).length !== 0 || w06.vars?.W06_MODERATION_DATABASE_DRIVER !== undefined) throw new Error('W06 production must be Neon-only with no legacy driver switch');
           if (!hyperdrive || hyperdrive.id !== 'c631df6c907b4664ab7863dbb31e5314') throw new Error('W06 D1-03 Hyperdrive binding mismatch');
           if ((w03.d1_databases || []).length !== 0 || w03.vars?.W03_CONTENT_READ_DRIVER !== 'neon' ||
-              !w03.hyperdrive?.some(x => x.binding === 'HYPERDRIVE_CONTENT_PG' && x.id === 'a0dfc535907942d8ab29375498cb2652')) {
+              !w03.hyperdrive?.some(x => x.binding === 'HYPERDRIVE_CONTENT_PG' && x.id === '064481819eaa4833b19cf933adbdac76')) {
             throw new Error('W03 content production must use the current dedicated Content Hyperdrive with no D1 bindings');
           }
           if (!w03D1Source) throw new Error('W03 historical D1-02 schema source identity mismatch');

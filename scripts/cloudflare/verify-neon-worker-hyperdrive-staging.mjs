@@ -31,7 +31,7 @@ export const STAGED_WORKERS = Object.freeze([
     script: 'luckread-w03',
     configPath: 'workers/W03-content/wrangler.jsonc',
     binding: 'HYPERDRIVE_CONTENT_PG',
-    hyperdriveId: 'a0dfc535907942d8ab29375498cb2652',
+    hyperdriveId: '064481819eaa4833b19cf933adbdac76',
     d1Bindings: [],
     driver: 'W03_CONTENT_READ_DRIVER',
     driverValue: 'neon',
