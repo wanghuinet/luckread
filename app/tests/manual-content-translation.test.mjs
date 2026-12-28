@@ -1,5 +1,4 @@
-import test from 'node:test'
-import assert from 'node:assert/strict'
+import { expect, test } from 'bun:test'
 import { readFileSync } from 'node:fs'
 import { resolve } from 'node:path'
 
@@ -10,15 +9,15 @@ const postDetail = readFileSync(
 )
 
 test('native post detail exposes explicit 53-locale manual translation', () => {
-  assert.match(translation, /LOCALE_MANIFEST\.locales/)
-  assert.match(translation, /sourceLanguage/)
-  assert.match(translation, /targetLanguage/)
-  assert.match(translation, /mode: 'MANUAL'/)
-  assert.match(translation, /\/translations/)
-  assert.match(postDetail, /ManualContentTranslation/)
+  expect(translation).toMatch(/LOCALE_MANIFEST\.locales/)
+  expect(translation).toMatch(/sourceLanguage/)
+  expect(translation).toMatch(/targetLanguage/)
+  expect(translation).toMatch(/mode: 'MANUAL'/)
+  expect(translation).toMatch(/\/translations/)
+  expect(postDetail).toMatch(/ManualContentTranslation/)
 })
 
 test('native translation is user-triggered and does not auto-translate on mount', () => {
-  assert.doesNotMatch(translation, /useEffect\s*\(/)
-  assert.match(translation, /onPress=\{\(\) => void translate\(\)\}/)
+  expect(translation).not.toMatch(/useEffect\s*\(/)
+  expect(translation).toMatch(/onPress=\{\(\) => void translate\(\)\}/)
 })
