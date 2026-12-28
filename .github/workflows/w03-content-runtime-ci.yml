@@ -275,8 +275,8 @@ jobs:
         run: |
           npx wrangler dev --local --ip 127.0.0.1 --port 8787 > /tmp/wrangler-fasttext.log 2>&1 &
           echo $! > /tmp/wrangler-fasttext.pid
-          for attempt in $(seq 1 60); do
-            if grep -q "Ready on" /tmp/wrangler-fasttext.log; then break; fi
+          deadline=$((SECONDS + 60))
+          while ! grep -q "Ready on" /tmp/wrangler-fasttext.log && (( SECONDS < deadline )); do
             sleep 1
           done
           cat /tmp/wrangler-fasttext.log
