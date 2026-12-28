@@ -648,7 +648,7 @@ export default function ContentDetailPage({
             {content.creatorId ? <Link className="mt-4 inline-flex min-h-10 items-center justify-center rounded-full bg-main-accent px-5 py-2 text-sm font-bold text-white" href={'/users/' + encodeURIComponent(content.creatorId)}>{locale === 'en' ? 'View membership plans' : '查看订阅方案'}</Link> : null}
           </section>
         ) : null}
-        {content.accessMode !== 'MEMBERS_ONLY' || content.accessGranted === true ? (!(content.contentType === 'post' && body.trim() === content.title.trim()) ? (
+        {content.accessMode !== 'MEMBERS_ONLY' || content.accessGranted === true ? (
           <div className="px-4 py-4 sm:py-6">
             <section className="mb-6 rounded-2xl border border-light-border p-4 dark:border-dark-border" aria-label={locale === 'en' ? 'Manual translation' : locale === 'tw' ? '手動翻譯' : '手动翻译'}>
               <div className="mb-3 text-sm font-bold">{locale === 'en' ? 'Translate this content' : locale === 'tw' ? '翻譯此內容' : '翻译此内容'}</div>
@@ -695,7 +695,7 @@ export default function ContentDetailPage({
               <p className="text-sm text-light-secondary dark:text-dark-secondary">{copy.detail.bodyPreparing}</p>
             )}
           </div>
-        ) : null) : null}
+        ) : null}
       </article>
       <ContentComments
         contentId={content.id}
