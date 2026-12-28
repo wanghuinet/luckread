@@ -99,7 +99,7 @@ export function validateD1_02RemoteRunnerReview({
 
   const evidence = record.verificationEvidence ?? {}
   const required = {
-    fullD1_02LocalPostgres18Rehearsal: 49608242395,
+    fullD1_02LocalPostgres18Rehearsal: 52371134703,
     contractAdmission: 49608242457,
     mapping0StructuralGate: 49540461032,
     featureInventory: 49608242470,
@@ -118,7 +118,7 @@ export function validateD1_02RemoteRunnerReview({
   // and require the remote apply job to have been skipped; current reviewed source blobs
   // and main-ancestor unit/contract CI independently cover the implementation.
   const guard = evidence.remoteRunnerGuardsNoCredentials
-  if (guard?.runId !== 49607771792 ||
+  if (guard?.runId !== 52370616886 ||
       !SHA40.test(guard?.headSha ?? '') ||
       guard?.conclusion !== 'success' ||
       typeof guard?.url !== 'string' ||
