@@ -147,11 +147,14 @@ export function createContentTranslationService(
       contentId: string
       principalUserId: string
       targetLanguage: string
+      sourceLanguage: string
     }>): Promise<ContentTranslationServiceResult | null> {
       if (!input.contentId.trim() || !input.principalUserId.trim()) {
         throw new Error('W03_TRANSLATION_INVALID_REQUEST')
       }
       const target = resolveTranslationTargetLanguage(input.targetLanguage)
+      const sourceLanguage = normalizeTranslationSourceLanguage(input.sourceLanguage)
+      if (sourceLanguage === 'und') throw new Error('W03_TRANSLATION_SOURCE_LANGUAGE_REQUIRED')
       const source = await dependencies.loadAuthorizedSource(input.contentId, input.principalUserId)
       if (!source) throw new Error('W03_TRANSLATION_CONTENT_NOT_ACCESSIBLE')
       if (
@@ -209,6 +212,8 @@ export function createContentTranslationService(
         throw new Error('W03_TRANSLATION_INVALID_REQUEST')
       }
       const target = resolveTranslationTargetLanguage(input.targetLanguage)
+      const sourceLanguage = normalizeTranslationSourceLanguage(input.sourceLanguage)
+      if (sourceLanguage === 'und') throw new Error('W03_TRANSLATION_SOURCE_LANGUAGE_REQUIRED')
       assertTranslationModeAllowed({
         mode: input.mode,
         userInitiated: input.userInitiated,
@@ -232,6 +237,7 @@ export function createContentTranslationService(
         contentId: source.id,
         contentRevision: source.revision,
         sourceContentHash: sourceHash,
+        sourceLanguage,
         targetLanguage: target.languageTag,
         providerId: providerIdentity.id,
         providerModel: providerIdentity.model,
@@ -247,9 +253,6 @@ export function createContentTranslationService(
       }
       const provider = dependencies.provider
       if (!provider) throw new Error('W03_TRANSLATION_GENERATION_NOT_CONFIGURED')
-      const sourceLanguage = normalizeTranslationSourceLanguage(input.sourceLanguage)
-      if (sourceLanguage === 'und') throw new Error('W03_TRANSLATION_SOURCE_LANGUAGE_REQUIRED')
-
       const identity: TranslationIdentity = {
         contentId: source.id,
         contentRevision: source.revision,
