@@ -314,3 +314,12 @@ Three isolated workerd probes were performed against pinned cld3-asm 4.0.0:
 The Emscripten bundle still emits a runtime warning that the `nanoid` namespace import is not callable. This is another sign that the published loader path is not a clean Worker-compatible runtime.
 
 **Decision: CLD3 remains not admitted.** We stop rather than adding fake DOM, XMLHttpRequest, Node filesystem emulation, or further shims. A future CLD3 attempt would need a separately compiled direct WASM module with a minimal Worker ABI and independently verified initialization; the existing cld3-asm package is not usable in W03 workerd.
+## langid.js candidate evaluation (PR #2882)
+
+**Candidate:** saffsd/langid.js, a direct JavaScript port of langid.py, pinned to upstream commit 92b670ec3bed2aae5a6ba4c6321a169493dd7033. The full model contains 97 ISO 639-1 language classes and is trained from five domains (government documents, software documentation, newswire, Wikipedia, and web crawls). Its source uses byte n-grams and typed arrays and has a BSD-style redistribution license.
+
+**LuckRead locale coverage:** 52/53 with explicit aliases (`nb -> no`, `tl` retained as the Filipino/Tagalog alias, `zh` for both Chinese variants). Cebuano (`ceb`) is not in the model inventory. The upstream full model file is 14,033,105 bytes before bundling; Wrangler's actual compressed bundle size and workerd memory/runtime must be measured before considering it viable.
+
+PR #2882 builds a transient bundle from the pinned upstream model and classifier, strips verbose console logging, and runs the shared pinned FLEURS/MASSIVE 53-locale held-out benchmark in local workerd. The model is not committed to the repository and is not fetched at runtime. Its softmax over log-probabilities is diagnostic only and is not assumed to be calibrated.
+
+**Admission status: pending experimental evidence, not production-admitted.** This candidate is worth testing because it has much broader locale coverage than Whatlang and a pure JavaScript Worker-compatible implementation, but the model size, 2014 training snapshot, Cebuano gap, and per-locale false-accept behavior are open risks. No production W03 dependency, route, R2/Neon access, secret, deployment, or translation activation is changed.
