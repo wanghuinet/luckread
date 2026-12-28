@@ -11,6 +11,7 @@ import { useEffect, useMemo, useState } from 'react'
 import { apiFetch, fetchJson, getApiErrorMessage } from '../../../../lib/client-api.js'
 import PublicLanguageToggle, { usePublicLocale } from '../../i18n/PublicLanguageToggle'
 import { getPublicCopy, type PublicLocale } from '../../i18n/public-locale'
+import { LOCALE_MANIFEST } from '../../../../../../../packages/i18n/src/index.js'
 
 type ContentType = 'article' | 'post' | 'video'
 type Content = {
@@ -55,6 +56,11 @@ export default function ContentDetailPage({
 
   const [content, setContent] = useState<Content | null>(initialContent ?? null)
   const [body, setBody] = useState('')
+  const [translationSourceLanguage, setTranslationSourceLanguage] = useState('')
+  const [translationTargetLanguage, setTranslationTargetLanguage] = useState('')
+  const [translatedContent, setTranslatedContent] = useState<{ title: string; body: string; sourceLanguage: string; targetLanguage: string } | null>(null)
+  const [translationBusy, setTranslationBusy] = useState(false)
+  const [translationMessage, setTranslationMessage] = useState('')
   const [loading, setLoading] = useState(!initialContent)
   const [error, setError] = useState('')
   const [copied, setCopied] = useState(false)
@@ -229,6 +235,75 @@ export default function ContentDetailPage({
     )
   }
 
+
+  async function requestManualTranslation() {
+    if (!content || translationBusy) return
+    if (!translationSourceLanguage || !translationTargetLanguage || translationSourceLanguage === translationTargetLanguage) {
+      setTranslationMessage(locale === 'en' ? 'Choose different source and target languages.' : locale === 'tw' ? '請選擇不同的原文與目標語言。' : '请选择不同的原文语言和目标语言。')
+      return
+    }
+    setTranslationBusy(true)
+    setTranslationMessage('')
+    setTranslatedContent(null)
+    try {
+      const base = '/api/v1/contents/' + encodeURIComponent(content.id) + '/translations'
+      const query = '?sourceLanguage=' + encodeURIComponent(translationSourceLanguage)
+      const cached = await fetchJson<{ data?: { translatedTitle?: string; translatedBody?: string; sourceLanguage?: string; targetLanguage?: string } | null }>(
+        base + '/' + encodeURIComponent(translationTargetLanguage) + query,
+        { credentials: 'include', headers: { accept: 'application/json' }, cache: 'no-store' },
+      )
+      if (cached.response.status === 401) {
+        const returnTo = window.location.pathname + window.location.search + window.location.hash
+        window.location.assign('/login?returnTo=' + encodeURIComponent(returnTo))
+        return
+      }
+      if (cached.response.ok && cached.data?.data?.translatedBody) {
+        setTranslatedContent({
+          title: cached.data.data.translatedTitle ?? content.title,
+          body: cached.data.data.translatedBody,
+          sourceLanguage: cached.data.data.sourceLanguage ?? translationSourceLanguage,
+          targetLanguage: cached.data.data.targetLanguage ?? translationTargetLanguage,
+        })
+        return
+      }
+      const generated = await fetchJson<{ data?: { translatedTitle?: string; translatedBody?: string; sourceLanguage?: string; targetLanguage?: string }; error?: { message?: string } }>(
+        base,
+        {
+          method: 'POST',
+          credentials: 'include',
+          headers: {
+            accept: 'application/json',
+            'content-type': 'application/json',
+            'Idempotency-Key': 'content-translation:' + content.id + ':' + translationSourceLanguage + ':' + translationTargetLanguage + ':' + crypto.randomUUID(),
+          },
+          body: JSON.stringify({
+            sourceLanguage: translationSourceLanguage,
+            targetLanguage: translationTargetLanguage,
+            mode: 'MANUAL',
+          }),
+        },
+      )
+      if (generated.response.status === 401) {
+        const returnTo = window.location.pathname + window.location.search + window.location.hash
+        window.location.assign('/login?returnTo=' + encodeURIComponent(returnTo))
+        return
+      }
+      if (!generated.response.ok || !generated.data?.data?.translatedBody) {
+        setTranslationMessage(getApiErrorMessage(generated.data, locale === 'en' ? 'Translation is temporarily unavailable.' : locale === 'tw' ? '翻譯暫時無法使用。' : '翻译暂时不可用。'))
+        return
+      }
+      setTranslatedContent({
+        title: generated.data.data.translatedTitle ?? content.title,
+        body: generated.data.data.translatedBody,
+        sourceLanguage: generated.data.data.sourceLanguage ?? translationSourceLanguage,
+        targetLanguage: generated.data.data.targetLanguage ?? translationTargetLanguage,
+      })
+    } catch {
+      setTranslationMessage(locale === 'en' ? 'Translation is temporarily unavailable.' : locale === 'tw' ? '翻譯暫時無法使用。' : '翻译暂时不可用。')
+    } finally {
+      setTranslationBusy(false)
+    }
+  }
 
   async function toggleLike() {
     if (!content || likeBusy) return
@@ -575,6 +650,39 @@ export default function ContentDetailPage({
         ) : null}
         {content.accessMode !== 'MEMBERS_ONLY' || content.accessGranted === true ? (!(content.contentType === 'post' && body.trim() === content.title.trim()) ? (
           <div className="px-4 py-4 sm:py-6">
+            <section className="mb-6 rounded-2xl border border-light-border p-4 dark:border-dark-border" aria-label={locale === 'en' ? 'Manual translation' : locale === 'tw' ? '手動翻譯' : '手动翻译'}>
+              <div className="mb-3 text-sm font-bold">{locale === 'en' ? 'Translate this content' : locale === 'tw' ? '翻譯此內容' : '翻译此内容'}</div>
+              <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+                <label className="flex flex-col gap-1 text-xs text-light-secondary dark:text-dark-secondary">
+                  {locale === 'en' ? 'Original language' : locale === 'tw' ? '原文語言' : '原文语言'}
+                  <select className="min-h-10 rounded-lg border border-light-border bg-transparent px-3 text-sm text-light-primary dark:border-dark-border dark:text-dark-primary" value={translationSourceLanguage} onChange={(event) => { setTranslationSourceLanguage(event.target.value); setTranslatedContent(null) }}>
+                    <option value="">{locale === 'en' ? 'Select original language' : locale === 'tw' ? '選擇原文語言' : '选择原文语言'}</option>
+                    {LOCALE_MANIFEST.locales.map((language) => <option key={language.id} value={language.tag}>{language.label} ({language.tag})</option>)}
+                  </select>
+                </label>
+                <label className="flex flex-col gap-1 text-xs text-light-secondary dark:text-dark-secondary">
+                  {locale === 'en' ? 'Translate into' : locale === 'tw' ? '目標語言' : '目标语言'}
+                  <select className="min-h-10 rounded-lg border border-light-border bg-transparent px-3 text-sm text-light-primary dark:border-dark-border dark:text-dark-primary" value={translationTargetLanguage} onChange={(event) => { setTranslationTargetLanguage(event.target.value); setTranslatedContent(null) }}>
+                    <option value="">{locale === 'en' ? 'Select target language' : locale === 'tw' ? '選擇目標語言' : '选择目标语言'}</option>
+                    {LOCALE_MANIFEST.locales.map((language) => <option key={language.id} value={language.tag}>{language.label} ({language.tag})</option>)}
+                  </select>
+                </label>
+              </div>
+              <div className="mt-3 flex flex-wrap items-center gap-3">
+                <button type="button" disabled={translationBusy || !translationSourceLanguage || !translationTargetLanguage || translationSourceLanguage === translationTargetLanguage} onClick={() => void requestManualTranslation()} className="rounded-full bg-main-accent px-4 py-2 text-sm font-bold text-white disabled:cursor-not-allowed disabled:opacity-50">
+                  {translationBusy ? (locale === 'en' ? 'Translating…' : locale === 'tw' ? '翻譯中…' : '翻译中…') : (locale === 'en' ? 'Translate' : locale === 'tw' ? '翻譯' : '翻译')}
+                </button>
+                <span className="text-xs text-light-secondary dark:text-dark-secondary">{locale === 'en' ? 'Only runs when you press Translate.' : locale === 'tw' ? '只有按下翻譯後才會執行。' : '仅在你点击翻译后执行。'}</span>
+              </div>
+              {translationMessage ? <p className="mt-3 text-sm text-light-secondary dark:text-dark-secondary" role="status">{translationMessage}</p> : null}
+            </section>
+            {translatedContent ? (
+              <section className="mb-6 rounded-2xl bg-light-secondary/10 p-4 dark:bg-dark-secondary/10" aria-live="polite">
+                <p className="mb-2 text-xs font-bold uppercase tracking-wide text-main-accent">{locale === 'en' ? 'Translation' : locale === 'tw' ? '譯文' : '译文'}</p>
+                <h2 className="mb-3 text-lg font-bold text-light-primary dark:text-dark-primary">{translatedContent.title}</h2>
+                <div className="flex flex-col gap-4">{splitBodyIntoParagraphs(translatedContent.body).map((paragraph, index) => <p className="whitespace-pre-wrap break-words text-[15px] leading-6 text-light-primary dark:text-dark-primary" key={index}>{paragraph}</p>)}</div>
+              </section>
+            ) : null}
             {structuredArticle ? (
               <ArticleStructuredRenderer document={structuredArticle} mentions={socialMentions} />
             ) : body ? (
