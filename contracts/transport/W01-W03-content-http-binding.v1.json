@@ -2,7 +2,7 @@
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "https://luckread.com/contracts/v1/transport/W01-W03-content-http-binding.v1.json",
   "title": "1.0 W01 to W03 Content Internal HTTP Binding",
-  "version": "1.1.0",
+  "version": "1.2.0",
   "status": "CONTRACTED_PARTIAL",
   "caller": {
     "logicalWorker": "W01",
@@ -158,14 +158,14 @@
       "internalPath": "/internal/content/contents/{contentId}/translations",
       "principalRequired": true,
       "idempotency": "Idempotency-Key",
-      "request": "{ targetLanguage: BCP-47; sourceLanguage?: BCP-47; mode: MANUAL | AUTO; expectedContentVersion?: integer }",
+      "request": "{ targetLanguage: BCP-47; mode: MANUAL; expectedContentVersion?: integer }",
       "response": "{ data: { translationId, contentId, contentVersion, sourceLanguage, targetLanguage, status: READY | FAILED, translatedTitle, translatedBody, provider, model, createdAt } }",
       "authorization": "W03 loads canonical content and enforces its current visibility/access rules for the authenticated W02 principal. W01 never supplies ownerUserId or content text as authority.",
-      "sourceAuthority": "BLOCKED_PENDING_APPROVED_BODYREF_STORAGE_READ_CONTRACT: current W03 source stores body_ref but repository inspection found no W03 bodyRef text resolver. Do not implement provider invocation until an explicit least-privilege storage read path is approved and tested. W01 publish-preflight R2 reads are scoped to preflight and are not a general W03 translation storage API. Caller-supplied source text and arbitrary URL fetch are forbidden.",
-      "idempotencyScope": "principalUserId + contentId + sourceRevision + targetLanguage + mode",
+      "sourceAuthority": "W03 first loads canonical content through the existing getContent() authorization path, then resolves only its validated first-party bodyRef through the W03-only TranslationR2Storage adapter. The adapter derives media/{filename} under the exact https://img.luckread.com/media/{filename} allowlist and reads from the configured source bucket. Client-supplied source text, owner identity, arbitrary URLs, and caller-supplied object keys are forbidden. The R2 source-read implementation exists; runtime permission and real-object round-trip evidence remain required before translation is enabled.",
+      "idempotencyScope": "principalUserId + contentId + sourceRevision + sourceContentHash + targetLanguage + providerId + providerModel",
       "cacheKey": "contentId + sourceRevision + sourceContentHash + sourceLanguage + targetLanguage + providerId + providerModel",
       "providerSecrets": "W03-only secret bindings; never forwarded by W01",
-      "failure": "Fail open at presentation: retain original content. Translation generation is not admitted until W03 can resolve canonical source text through an approved storage boundary."
+      "failure": "Fail open at presentation: retain original content. Translation remains unavailable until the deployed W03 runtime passes source-object read and private translation-artifact write/read acceptance."
     },
     {
       "operationId": "getContentTranslation",
@@ -201,7 +201,7 @@
       "W01 does not forward end-user Authorization credentials to W03.",
       "W03 treats missing/invalid caller or required principal headers as fail-closed transport/authentication failure.",
       "W01 derives X-LuckRead-Resolved-Buyer-Market from Cloudflare edge country/region context and never forwards a public caller-supplied copy.",
-      "For translation operations W01 resolves targetLanguage from the user's existing Translation Preferences when mode=AUTO; for mode=MANUAL it validates the explicit target language. W01 forwards only the resolved language and authenticated W02 principal, never caller-supplied source text or owner identity.",
+      "For V1 translation operations, W01 accepts only a direct user-initiated MANUAL request with an explicitly selected targetLanguage; AUTO and persisted translation preferences are not admitted. W01 forwards only the validated target language and authenticated W02 principal, never caller-supplied source text, source language, or owner identity.",
       "W03 is the terminal authority for content visibility, source revision/hash, translation persistence, provider selection, and translation response correctness.",
       "Translation provider credentials are bound only to W03 and are never present in W01, App, Web, or H5."
     ],
@@ -248,7 +248,8 @@
       "source revision/hash changed during translation generation",
       "provider timeout, invalid response, or unsupported language pair",
       "translation record does not match the current source revision/hash",
-      "no approved W03 bodyRef text resolver/storage-read contract"
+      "source bodyRef does not match the exact first-party media URL allowlist",
+      "source R2 read or private translation artifact round-trip fails runtime verification"
     ]
   },
   "security": {
@@ -272,7 +273,12 @@
     "cross-user exclusion evidence",
     "creator list filter/cursor evidence",
     "publish preflight verdict/recheck evidence",
-    "W03 username redirect eligibility positive/negative public-content evidence"
+    "W03 username redirect eligibility positive/negative public-content evidence",
+    "translation POST/GET authorization and no-store evidence",
+    "manual-only target-language validation and AUTO rejection",
+    "source R2 read plus private translation R2 write/read round-trip evidence",
+    "Neon translation metadata write/read and source-revision invalidation evidence",
+    "53-locale target-language mapping and source-language detector acceptance evidence"
   ],
   "nonGoals": [
     "No RPC surface.",
