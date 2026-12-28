@@ -3,6 +3,12 @@ import { loadModule } from "cld3-asm";
 let factoryPromise;
 
 function applyWorkerdWorkerShim() {
+  if (typeof globalThis.location === "undefined") {
+    Object.defineProperty(globalThis, "location", {
+      value: new URL("https://workerd.local/"),
+      configurable: true,
+    });
+  }
   if (typeof globalThis.importScripts === "undefined") {
     Object.defineProperty(globalThis, "importScripts", {
       value: () => {
