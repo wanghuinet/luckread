@@ -957,5 +957,7 @@
   "thread.nextPlaceholder": "继续写下一条…",
   "thread.delete": "删除",
   "thread.addNext": "添加下一条",
-  "thread.lockedNotice": "为防止重复发布，提交开始后内容和条目数量已锁定。遇到失败请点击发布重试。"
+  "thread.lockedNotice": "为防止重复发布，提交开始后内容和条目数量已锁定。遇到失败请点击发布重试。",
+  "comments.publishAction": "发布",
+  "thread.description": "每条帖子独立发布，再按顺序连接成一个线程。首版支持纯文本和立即发布；每条最多 500 字。"
 }
