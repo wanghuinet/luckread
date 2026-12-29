@@ -143,7 +143,7 @@ export default function SocialPoll({ contentId }: { contentId: string }) {
     if (!errorMessage) return null;
     return (
       <View style={[styles.card, isDark && { backgroundColor: '#09090b', borderColor: '#3f3f46' }]}>
-        <Text style={[styles.title, isDark && { color: '#f9fafb' }]}{t('poll.unavailable')}</Text>
+        <Text style={[styles.title, isDark && { color: '#f9fafb' }]}>{t('poll.unavailable')}</Text>
         <Text style={[styles.description, isDark && { color: '#9ca3af' }]}>{errorMessage}</Text>
         <Pressable accessibilityRole="button" onPress={() => setRefreshKey((value) => value + 1)} style={[styles.retryButton, isDark && { borderColor: '#52525b' }]}>
           <Text style={styles.retryText}{t('poll.retry')}</Text>
@@ -160,8 +160,8 @@ export default function SocialPoll({ contentId }: { contentId: string }) {
   return (
     <View accessibilityLabel={t('poll.title')} style={[styles.card, isDark && { backgroundColor: '#09090b', borderColor: '#3f3f46' }]}>
       <View style={styles.header}>
-        <Text style={[styles.title, isDark && { color: '#f9fafb' }]}{t('poll.title')}</Text>
-        {poll.closed ? <Text style={[styles.closedLabel, isDark && { color: '#9ca3af' }]}{t('poll.closed')}</Text> : null}
+        <Text style={[styles.title, isDark && { color: '#f9fafb' }]}>{t('poll.title')}</Text>
+        {poll.closed ? <Text style={[styles.closedLabel, isDark && { color: '#9ca3af' }]}>{t('poll.closed')}</Text> : null}
       </View>
 
       {poll.options.map((option) => {
