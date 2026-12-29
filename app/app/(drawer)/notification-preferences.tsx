@@ -273,36 +273,36 @@ export default function NotificationPreferencesScreen() {
       <View className="flex-row items-center border-b border-neutral-200 px-4 py-3 dark:border-neutral-800">
         <Pressable
           accessibilityRole="button"
-          accessibilityLabel="返回"
+          accessibilityLabel={t('common.back')}
           onPress={() => router.back()}
           className="mr-3 h-10 w-10 items-center justify-center rounded-full"
         >
           <Feather name="arrow-left" size={22} color={isDark ? '#d1d5db' : '#536471'} />
         </Pressable>
         <View className="flex-1">
-          <Text className="text-lg font-bold text-neutral-900 dark:text-white">通知设置</Text>
-          <Text className="text-xs text-neutral-500 dark:text-neutral-400">管理哪些互动会通知你</Text>
+          <Text className="text-lg font-bold text-neutral-900 dark:text-white">{t('notification.title')}</Text>
+          <Text className="text-xs text-neutral-500 dark:text-neutral-400">{t('notification.subtitle')}</Text>
         </View>
       </View>
 
       {loading ? (
         <View className="flex-1 items-center justify-center px-6">
           <ActivityIndicator color={PRIMARY} size="large" />
-          <Text className="mt-3 text-sm text-neutral-500 dark:text-neutral-400">正在加载通知偏好设置…</Text>
+          <Text className="mt-3 text-sm text-neutral-500 dark:text-neutral-400">{t('notification.loading')}</Text>
         </View>
       ) : authRequired ? (
         <View className="flex-1 items-center justify-center px-6">
           <Feather name="bell" size={38} color={PRIMARY} />
-          <Text className="mt-4 text-lg font-bold text-neutral-900 dark:text-white">登录后管理通知</Text>
+          <Text className="mt-4 text-lg font-bold text-neutral-900 dark:text-white">{t('notification.loginTitle')}</Text>
           <Text className="mt-2 text-center text-sm leading-6 text-neutral-500 dark:text-neutral-400">
-            通知偏好会保存到你的 LuckRead 账户。
+            {t('notification.loginDescription')}
           </Text>
           <Pressable
             accessibilityRole="button"
             className="mt-5 rounded-full bg-sky-500 px-6 py-3"
             onPress={() => router.push(('/login?returnTo=' + encodeURIComponent('/notification-preferences')) as never)}
           >
-            <Text className="font-bold text-white">登录</Text>
+            <Text className="font-bold text-white">{t('common.signIn')}</Text>
           </Pressable>
         </View>
       ) : error && !preferences ? (
@@ -314,7 +314,7 @@ export default function NotificationPreferencesScreen() {
             className="mt-4 rounded-full border border-neutral-300 px-5 py-2.5 dark:border-neutral-700"
             onPress={() => setRetryKey((value) => value + 1)}
           >
-            <Text className="font-bold text-neutral-900 dark:text-white">重试</Text>
+            <Text className="font-bold text-neutral-900 dark:text-white">{t('common.retry')}</Text>
           </Pressable>
         </View>
       ) : preferences ? (
@@ -324,12 +324,12 @@ export default function NotificationPreferencesScreen() {
         >
           <View className="px-4 py-4">
             <Text className="text-sm leading-6 text-neutral-500 dark:text-neutral-400">
-              选择哪些社交活动可以通知你。保存后设置会同步到你的账号，并用于后续通知投递。
+              {t('notification.intro')}
             </Text>
           </View>
 
           <View className="mx-4 mb-3 rounded-2xl border border-neutral-200 px-4 py-4 dark:border-neutral-800">
-            <Text className="text-base font-bold text-neutral-900 dark:text-white">此设备的推送通知</Text>
+            <Text className="text-base font-bold text-neutral-900 dark:text-white">{t('notification.devicePushTitle')}</Text>
             <Text className="mt-1 text-sm leading-5 text-neutral-500 dark:text-neutral-400">
               {devicePushPermission.supported
                 ? devicePushPermission.status === 'granted'
@@ -367,7 +367,7 @@ export default function NotificationPreferencesScreen() {
               onPress={() => void openSystemNotificationSettings()}
               className="mt-2 min-h-10 items-center justify-center rounded-full px-5 py-2"
             >
-              <Text className="font-semibold text-sky-600 dark:text-sky-400">管理系统通知</Text>
+              <Text className="font-semibold text-sky-600 dark:text-sky-400">{t('notification.manageSystem')}</Text>
             </Pressable>
           </View>
 
@@ -426,7 +426,7 @@ export default function NotificationPreferencesScreen() {
               onPress={() => setRetryKey((value) => value + 1)}
               className="mt-3 min-h-10 items-center justify-center"
             >
-              <Text className="font-semibold text-neutral-500 dark:text-neutral-400">重新加载服务器设置</Text>
+              <Text className="font-semibold text-neutral-500 dark:text-neutral-400">{t('notification.reloadServer')}</Text>
             </Pressable>
           </View>
         </ScrollView>
