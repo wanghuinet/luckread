@@ -3,12 +3,11 @@ import { redirect } from 'next/navigation'
 
 import { fetchJson } from '../../../lib/client-api.js'
 import { CreatorStudio } from './CreatorStudio'
+import { normalizePublicLocale } from '../i18n/public-locale'
 
 export const dynamic = 'force-dynamic'
 
 const PUBLIC_API_ORIGIN = 'https://api.luckread.com'
-
-type StudioLocale = 'zh-CN' | 'en-US'
 
 type AuthPrincipal = {
   active: boolean
@@ -25,7 +24,7 @@ type AuthPrincipalResponse = {
 export default async function CreatorCenterPage() {
   const requestHeaders = await headers()
   const localeCookie = (await cookies()).get('luckread-ui-locale')?.value
-  const locale: StudioLocale = localeCookie === 'en-US' ? 'en-US' : 'zh-CN'
+  const locale = normalizePublicLocale(localeCookie)
   const forwardedHeaders = new Headers({ accept: 'application/json' })
 
   for (const name of ['cookie', 'authorization', 'cf-connecting-ip', 'accept-language', 'x-luckread-session-token']) {

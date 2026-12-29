@@ -303,7 +303,7 @@ describe('v1 subscription adapter', () => {
 
   it('connects creator studio to owner-scoped membership plan management without claiming paid checkout is live', () => {
     expect(creatorStudio).toContain("import CreatorMembershipPlans from './CreatorMembershipPlans'")
-    expect(creatorStudio).toContain('<CreatorMembershipPlans locale={locale} />')
+    expect(creatorStudio).toContain('<CreatorMembershipPlans locale={copyLocale} />')
     expect(creatorMembershipPlans).toContain("'/api/v1/membership/plans?'")
     expect(creatorMembershipPlans).toContain("'/api/v1/membership/plans'")
     expect(creatorMembershipPlans).toContain("'/publish'")
