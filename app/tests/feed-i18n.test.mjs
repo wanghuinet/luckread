@@ -26,7 +26,7 @@ test('Native App feed catalogs have identical key coverage', () => {
 
 test('all Native App feed translation calls resolve in English, Simplified Chinese, and Traditional Chinese', () => {
   const usedKeys = new Set(
-    feedSources.flatMap((source) => [...source.matchAll(/\\bt\\('([^']+)'\\)/g)].map((match) => match[1]))
+    feedSources.flatMap((source) => [...source.matchAll(/\bt\('([^']+)'\)/g)].map((match) => match[1]))
       .filter((key) => key.startsWith('feed.') || key.startsWith('post.') || key === 'common.cancel'),
   )
   expect(usedKeys.size).toBeGreaterThan(0)
@@ -37,7 +37,7 @@ test('all Native App feed translation calls resolve in English, Simplified Chine
 
 test('Native App feed cards and engagement controls contain no hard-coded Chinese UI copy', () => {
   for (const source of feedSources) {
-    expect(source).not.toMatch(/[\\u4e00-\\u9fff]/)
+    expect(source).not.toMatch(/[\u4e00-\u9fff]/)
     expect(source).toContain('useTranslation')
   }
 })
