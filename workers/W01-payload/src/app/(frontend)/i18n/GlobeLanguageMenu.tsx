@@ -10,7 +10,7 @@ function normalizeInitialLanguage(locale: string): PublicLocale {
   return normalizePublicLocale(locale)
 }
 
-export default function GlobeLanguageMenu({ initialLocale = 'en' }: { initialLocale?: string }) {
+export default function GlobeLanguageMenu({ initialLocale = 'en', reloadOnChange = true }: { initialLocale?: string; reloadOnChange?: boolean }) {
   const [open, setOpen] = useState(false)
   const [selectedLanguage, setSelectedLanguage] = useState(() => normalizeInitialLanguage(initialLocale))
   const [saving, setSaving] = useState(false)
@@ -81,7 +81,10 @@ export default function GlobeLanguageMenu({ initialLocale = 'en' }: { initialLoc
                     const canSyncAccount = ['luckread.com', 'www.luckread.com', 'mp.luckread.com'].includes(window.location.hostname)
                     if (!canSyncAccount) {
                       setPublicLocaleCookie(language.value, 'guest')
-                      window.location.reload()
+                      setSelectedLanguage(language.value)
+                      setOpen(false)
+                      if (reloadOnChange) window.location.reload()
+                      else setSaving(false)
                       return
                     }
                     // W02 owns the signed-in display-language preference. Anonymous
@@ -113,7 +116,8 @@ export default function GlobeLanguageMenu({ initialLocale = 'en' }: { initialLoc
                     setSelectedLanguage(language.value)
                     setOpen(false)
                     setPublicLocaleCookie(language.value, 'account')
-                    window.location.reload()
+                    if (reloadOnChange) window.location.reload()
+                    else setSaving(false)
                   } catch (cause) {
                     setSaveError(cause instanceof Error ? cause.message : 'Could not save your language preference.')
                     setSaving(false)
