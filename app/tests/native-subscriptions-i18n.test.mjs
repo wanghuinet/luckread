@@ -11,6 +11,8 @@ test('native subscriptions screen uses shared translation keys with EN/ZH/TW cat
   const statusKeys = ['subscriptions.statusPending', 'subscriptions.statusTrialing', 'subscriptions.statusActive',
     'subscriptions.statusPastDue', 'subscriptions.statusPaused', 'subscriptions.statusCanceled', 'subscriptions.statusExpired'];
   expect(keys.length).toBeGreaterThan(35);
+  expect(statusKeys).toHaveLength(7);
+  expect(screen).toContain('STATUS_KEYS[item.status]');
   for (const catalog of catalogs) {
     for (const key of [...keys, ...statusKeys]) expect(catalog[key], key).toBeTruthy();
   }
