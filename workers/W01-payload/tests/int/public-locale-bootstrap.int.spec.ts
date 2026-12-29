@@ -101,6 +101,27 @@ describe('Web account locale bootstrap', () => {
     expect(reload).not.toHaveBeenCalled()
   })
 
+  it('wires account locale hydration into both W01 route roots and browser auth transitions', async () => {
+    const { readFile } = await import('node:fs/promises')
+    const { resolve } = await import('node:path')
+    const read = (file: string) => readFile(resolve(process.cwd(), file), 'utf8')
+
+    const frontendLayout = await read('src/app/(frontend)/layout.tsx')
+    const twitterLayout = await read('src/app/(twitter-clone)/layout.tsx')
+    const loginForm = await read('src/app/(frontend)/login/LoginForm.tsx')
+    const mfaPage = await read('src/app/(frontend)/login/two-factor/page.tsx')
+    const profilePage = await read('src/app/(twitter-clone)/me/profile/page.tsx')
+
+    expect(frontendLayout).toContain('<PublicLocaleBootstrap hasSession={hasSession} />')
+    expect(twitterLayout).toContain('<PublicLocaleBootstrap hasSession={hasSession} />')
+    expect(frontendLayout).toContain('better-auth.session_token')
+    expect(twitterLayout).toContain('__Secure-better-auth.session_token')
+    expect(loginForm).toContain('PUBLIC_AUTH_STATE_CHANGE_EVENT')
+    expect(mfaPage).toContain('PUBLIC_AUTH_STATE_CHANGE_EVENT')
+    expect(profilePage).toContain('clearAccountPublicLocaleCookie()')
+    expect(profilePage).toContain("setPublicLocaleCookie(savedLocale, 'account')")
+  })
+
   it('discards an account response if the visitor changes locale while the request is in flight', async () => {
     let resolveRequest: ((value: Response) => void) | undefined
     fetchMock.mockReturnValueOnce(new Promise<Response>((resolve) => { resolveRequest = resolve }))
