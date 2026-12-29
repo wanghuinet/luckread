@@ -417,7 +417,7 @@ export default function NotificationPreferencesScreen() {
               }
             >
               {saving ? <ActivityIndicator color="#ffffff" /> : (
-                <Text className="font-bold text-white">{dirty ? t('notification.save') : t('common.saved')}</Text>
+                <Text className="font-bold text-white">{dirty ? t('notification.save') : t('notification.saved')}</Text>
               )}
             </Pressable>
             <Pressable
