@@ -230,6 +230,8 @@ jobs:
         run: bun test tests/auth-i18n.test.mjs
       - name: Test Native App feed UI localization
         run: bun test tests/feed-i18n.test.mjs
+      - name: Test Native App comments, polls, and thread composer localization
+        run: bun test tests/native-social-i18n.test.mjs
       - name: Test native Help and About page
         run: bun test tests/settings-about.test.mjs
       - name: Test native session management API and settings entry

@@ -462,7 +462,7 @@ test('native thread composer creates a bounded text-only thread through existing
   expect(threadComposer).toContain('item.published');
   expect(threadComposer).toContain('item.linked');
   expect(threadComposer).toContain('startedRef.current = true');
-  expect(threadComposer).toContain('为防止重复发布');
+  expect(threadComposer).toContain("t('thread.lockedNotice')");
   expect(composer).toContain("import PostThreadComposer from '~/components/PostThreadComposer';");
   expect(composer).toContain('setThreadComposerVisible(true)');
   expect(composer).toContain('<PostThreadComposer');
