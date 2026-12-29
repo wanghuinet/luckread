@@ -2,7 +2,10 @@
 import { readdir, readFile, mkdir, writeFile } from 'node:fs/promises'
 import { dirname, relative, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
-import ts from 'typescript'
+import { createRequire } from 'node:module'
+
+const require = createRequire(import.meta.url)
+const ts = require(process.env.TYPESCRIPT_PATH || 'typescript')
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '../..')
 const SOURCE_ROOTS = [
@@ -88,9 +91,9 @@ export function extractUiStringCandidates(source, filePath = '<memory>') {
 function classifyRoute(sourceRoot, file) {
   const relativePath = relative(sourceRoot.root, file).replaceAll('\\', '/')
   const leaf = relativePath.split('/').at(-1) ?? ''
-  const kind = /^(page|layout|loading|error|not-found)\.tsx?$/.exec(leaf)?.[1] ?? 'component-or-route-support'
+  const kind = /^(page|layout|loading|error|not-found|index)\.tsx?$/.exec(leaf)?.[1] ?? 'component-or-route-support'
   const routePath = relativePath
-    .replace(/\/(page|layout|loading|error|not-found)\.tsx?$/, '')
+    .replace(/\/(page|layout|loading|error|not-found|index)\.tsx?$/, '')
     .replace(/\.(tsx?|jsx?)$/, '')
     .split('/')
     .filter((segment) => !/^\(.+\)$/.test(segment))
