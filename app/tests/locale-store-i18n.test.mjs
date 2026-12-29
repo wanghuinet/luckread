@@ -92,3 +92,18 @@ test('does not turn an implicit device-language fallback into an account prefere
   expect(calls).toHaveLength(1);
   expect(storage.size).toBe(0);
 });
+
+test('does not migrate one account pending locale into a different account', async () => {
+  await useLocaleStore.getState().changeLocale('it', null);
+  requestHandler = async () => { throw new Error('network unavailable'); };
+  await useLocaleStore.getState().hydrate('account-a');
+
+  calls.length = 0;
+  requestHandler = async () => response(null);
+  await useLocaleStore.getState().hydrate('account-b');
+
+  expect(useLocaleStore.getState()).toMatchObject({ locale: 'en', ready: true });
+  expect(calls).toHaveLength(1);
+  expect(calls[0]?.options?.method ?? 'GET').toBe('GET');
+  expect(storage.get('luckread.ui-locale.pending-account.v1:account-a')).toBe('it');
+});
