@@ -11,6 +11,7 @@ function normalizeInitialLanguage(locale: string): PublicLocale {
 }
 
 export default function GlobeLanguageMenu({ initialLocale = 'en', reloadOnChange = true }: { initialLocale?: string; reloadOnChange?: boolean }) {
+  const t = (key: Parameters<typeof getPublicMessage>[1]) => getPublicMessage(selectedLanguage, key)
   const [open, setOpen] = useState(false)
   const [selectedLanguage, setSelectedLanguage] = useState(() => normalizeInitialLanguage(initialLocale))
   const [saving, setSaving] = useState(false)
@@ -103,9 +104,9 @@ export default function GlobeLanguageMenu({ initialLocale = 'en', reloadOnChange
                       else setSaving(false)
                       return
                     }
-                    if (!current.ok) throw new Error('Could not load your account language preference.')
+                    if (!current.ok) throw new Error(t('common.languageLoadFailed'))
                     const etag = current.headers.get('ETag')
-                    if (!etag) throw new Error('Your account preference version could not be verified.')
+                    if (!etag) throw new Error(t('common.languageLoadFailed'))
                     const savedResult = await fetchJson('https://sso.luckread.com/v1/users/me', {
                       method: 'PATCH',
                       credentials: 'include',
@@ -114,22 +115,22 @@ export default function GlobeLanguageMenu({ initialLocale = 'en', reloadOnChange
                       body: JSON.stringify({ locale: getPublicLocaleTag(language.value) }),
                     })
                     const saved = savedResult.response
-                    if (saved.status === 412) throw new Error('Your account settings changed elsewhere. Refresh and try again.')
-                    if (!saved.ok) throw new Error('Could not save your account language preference.')
+                    if (saved.status === 412) throw new Error(t('common.languageVersionConflict'))
+                    if (!saved.ok) throw new Error(t('common.languageSaveFailed'))
                     setSelectedLanguage(language.value)
                     setOpen(false)
                     setPublicLocaleCookie(language.value, 'account')
                     if (reloadOnChange) window.location.reload()
                     else setSaving(false)
                   } catch (cause) {
-                    setSaveError(cause instanceof Error ? cause.message : 'Could not save your language preference.')
+                    setSaveError(cause instanceof Error ? cause.message : t('common.languageSaveGeneric'))
                     setSaving(false)
                   }
                 })()
               }}
               type="button"
             >
-              {saving ? 'Saving…' : language.label}
+              {saving ? t('common.languageSaving') : language.label}
             </button>
           ))}
         </div>
