@@ -24,28 +24,11 @@ export const isPublicLocaleRtl = isLocaleRtl
 
 const readCookieValue = (name: string): string | null => {
   if (typeof document === 'undefined') return null
-  const escapedName = name.replace(/[.*+?^${}()|[\]\\]/g, '\\export const PUBLIC_LOCALE_COOKIE = 'luckread-ui-locale'
-export const PUBLIC_LOCALES = LOCALE_MANIFEST.locales.map(({ id, label }) => ({ value: id, label })) as ReadonlyArray<{ value: PublicLocale; label: string }>
-
-export const normalizePublicLocale = normalizeLocale
-export const getPublicLocaleTag = getLocaleTag
-export const isPublicLocaleRtl = isLocaleRtl
-
-export const readPublicLocaleCookie = (): PublicLocale => {
-  if (typeof document === 'undefined') return 'en'
-  const match = document.cookie.match(/(?:^|; )luckread-ui-locale=([^;]*)/)
-  if (!match) return 'en'
+  const prefix = name + '='
+  const entry = document.cookie.split(';').map((part) => part.trim()).find((part) => part.startsWith(prefix))
+  if (!entry) return null
   try {
-    return normalizePublicLocale(decodeURIComponent(match[1]))
-  } catch {
-    return 'en'
-  }
-}
-')
-  const match = document.cookie.match(new RegExp('(?:^|; )' + escapedName + '=([^;]*)'))
-  if (!match) return null
-  try {
-    return decodeURIComponent(match[1])
+    return decodeURIComponent(entry.slice(prefix.length))
   } catch {
     return null
   }
