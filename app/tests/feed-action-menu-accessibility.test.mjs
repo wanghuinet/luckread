@@ -12,8 +12,8 @@ test('feed post action menu trigger exposes an accessible name and purpose', () 
 
   expect(menu).toContain('accessible');
   expect(menu).toContain('accessibilityRole="button"');
-  expect(menu).toContain('accessibilityLabel="更多动态操作"');
-  expect(menu).toContain('accessibilityHint="打开动态操作菜单"');
+  expect(menu).toContain('accessibilityLabel={t('post.moreActions')}');
+  expect(menu).toContain('accessibilityHint={t('post.openActionsMenu')}');
   expect(menu).toContain('onPressAction={({ nativeEvent }) => runMenuAction(nativeEvent.event)}');
 });
 
