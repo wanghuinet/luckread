@@ -3,7 +3,7 @@ import { readFileSync } from 'node:fs';
 
 const screen = readFileSync(new URL('../app/(drawer)/subscriptions.tsx', import.meta.url), 'utf8');
 const catalogs = ['en', 'zh', 'tw'].map((locale) =>
-  JSON.parse(readFileSync(new URL(`../../packages/i18n/catalogs/\${locale}.json`, import.meta.url), 'utf8')),
+  JSON.parse(readFileSync(new URL(`../../packages/i18n/catalogs/${locale}.json`, import.meta.url), 'utf8')),
 );
 
 test('native subscriptions screen uses shared translation keys with EN/ZH/TW catalog parity', () => {
