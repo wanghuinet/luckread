@@ -1123,7 +1123,7 @@ describe('Creator Center admin extension', () => {
     expect(globeMenu).toContain('PUBLIC_LOCALES')
     expect(globeMenu).toContain('getPublicMessage(selectedLanguage')
     expect(globeMenu).toContain('normalizePublicLocale')
-    expect(globeMenu).toContain("document.cookie")
+    expect(globeMenu).toContain('setPublicLocaleCookie(language.value)')
     expect(globeMenu).toContain("window.location.reload()")
     expect(page).toContain("(await cookies()).get('luckread-ui-locale')?.value")
     expect(page).toContain("localeCookie === 'en-US' ? 'en-US' : 'zh-CN'")
