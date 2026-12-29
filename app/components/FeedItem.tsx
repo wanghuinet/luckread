@@ -799,7 +799,7 @@ export const FeedItem: React.FC<FeedItemProps> = ({ itemData, onPress, detailVie
                         <TouchableOpacity
                             accessibilityRole="button"
                             accessibilityLabel={t('feed.access.authorLabel').replace('{username}', authorHandle)}
-                            accessibilityHint={t('feed.access.authorHint)}
+                            accessibilityHint={t('feed.access.authorHint')}
                             style={{ flex: 1, marginRight: 8 }}
                             onPress={() => router.push('/profile/' + encodeURIComponent(profileIdentifier))}
                         >
@@ -953,7 +953,7 @@ export const FeedItemDetailView: React.FC<FeedItemProps> = ({ itemData, onPress,
                     <TouchableOpacity
                         accessibilityRole="button"
                         accessibilityLabel={t('feed.access.authorLabel').replace('{username}', authorHandle)}
-                        accessibilityHint={t('feed.access.authorHint)}
+                        accessibilityHint={t('feed.access.authorHint')}
                         onPress={() => router.push(`/profile/${encodeURIComponent(profileIdentifier)}`)}
                     >
                         <View className="flex-col">
