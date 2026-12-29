@@ -61,8 +61,8 @@ describe('native X-style search center', () => {
     expect(screen).toContain('addSearchHistoryEntry(SecureStore, scope, query)');
     expect(screen).toContain('removeSearchHistoryEntry(SecureStore, scope, term)');
     expect(screen).toContain('clearSearchHistory(SecureStore, scope)');
-    expect(screen).toContain('最近搜索');
-    expect(screen).toContain('清空');
+    expect(screen).toContain("t('search.recent')");
+    expect(screen).toContain("t('common.clear')");
   });
 
   it('runs a selected recent or trending term through the same canonical content search flow', () => {
