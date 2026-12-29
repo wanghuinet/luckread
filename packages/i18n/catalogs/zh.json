@@ -573,5 +573,6 @@
   "auth.turnstile.loginLoadFailed": "安全验证加载失败。请检查网络后重试；验证失败时不会提交登录。",
   "auth.turnstile.registerLoadFailed": "安全验证加载失败。请检查网络后重试；验证失败时不会提交注册。",
   "auth.turnstile.reload": "重新加载安全验证",
-  "auth.login.addAndSwitchAccount": "添加并切换到此账号"
+  "auth.login.addAndSwitchAccount": "添加并切换到此账号",
+  "auth.and": "和"
 }
