@@ -770,5 +770,8 @@
   "search.removeRecent": "Remove recent search {term}",
   "search.searchTrendingTerm": "Search trending term {term}",
   "post.deletedTitle": "Deleted",
-  "post.ownPostOnly": "You can only manage posts you published."
+  "post.ownPostOnly": "You can only manage posts you published.",
+  "comments.refreshing": "Refreshing replies",
+  "comments.replyTo": "Reply to {username}",
+  "search.clearHistory": "Clear search history"
 }
