@@ -768,5 +768,7 @@
   "search.openTopicFailed": "Could not open this topic. Please try again later.",
   "search.repeatSearch": "Search again for {term}",
   "search.removeRecent": "Remove recent search {term}",
-  "search.searchTrendingTerm": "Search trending term {term}"
+  "search.searchTrendingTerm": "Search trending term {term}",
+  "post.deletedTitle": "Deleted",
+  "post.ownPostOnly": "You can only manage posts you published."
 }
