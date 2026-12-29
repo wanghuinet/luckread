@@ -70,7 +70,7 @@ export default function FollowButton({ targetUserId, targetUsername }: FollowBut
     : pending
       ? t('feed.follow.saving')
       : profileResolutionError || !loaded
-        ? 'Retry'
+        ? t('feed.follow.retry')
         : following
           ? t('feed.follow.following')
            : t('feed.follow.follow');
