@@ -176,7 +176,10 @@ describe('public frontend i18n', () => {
     for (const source of [forgot, reset, verifyPage, verifyForm, mfa, twoFactor]) {
       expect(source).toContain('getPublicMessage(locale, key)')
     }
+    expect(forgot).toContain('<PublicLanguageToggle locale={locale} />')
+    expect(reset).toContain('<PublicLanguageToggle locale={locale} />')
     expect(reset).toContain('<ResetPasswordForm locale={locale} />')
+    expect(verifyPage).toContain('<PublicLanguageToggle locale={locale} />')
     expect(verifyPage).toContain('<VerifyEmailForm locale={locale} />')
     expect(mfa).toContain('<PublicLanguageToggle locale={locale} />')
     expect(twoFactor).toContain('<PublicLanguageToggle locale={locale} />')
