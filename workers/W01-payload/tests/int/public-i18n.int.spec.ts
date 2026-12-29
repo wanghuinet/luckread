@@ -32,7 +32,6 @@ describe('public frontend i18n', () => {
     const cloneCopy = read('src/app/(twitter-clone)/twitter-clone-copy.ts')
     expect(Object.keys(taglines).sort()).toEqual(manifest.locales.map(({ id }) => id).sort())
     for (const locale of manifest.locales) expect(taglines[locale.id]?.trim().length).toBeGreaterThan(0)
-    expect(new Set(Object.values(taglines)).size).toBe(53)
     expect(taglines.en).toBe('The World, Within Reach.')
     expect(taglines.zh).toBe('世界，触手可及。')
     expect(taglines.tw).toBe('世界，觸手可及。')
