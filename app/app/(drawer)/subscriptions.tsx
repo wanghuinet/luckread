@@ -12,6 +12,9 @@ import {
 import { Feather } from '@expo/vector-icons';
 import { useFocusEffect, useRouter } from 'expo-router';
 import { useColorScheme } from 'nativewind';
+import { getLocaleTag } from '~/lib/i18n/locale';
+import { useTranslation } from '~/lib/i18n/use-translation';
+import { useLocaleStore } from '~/lib/i18n/locale-store';
 
 import { getApiErrorMessage } from '~/lib/api-client';
 import { unwrapApiData } from '~/lib/content-adapter';
@@ -30,14 +33,14 @@ const PRIMARY = '#1d9bf0';
 const EMPTY_SUBSCRIPTIONS: MySubscription[] = [];
 const EMPTY_PAYMENT_METHODS: SavedPaymentMethod[] = [];
 
-const STATUS_LABELS: Record<SubscriptionStatus, string> = {
-  PENDING: '待处理',
-  TRIALING: '试用中',
-  ACTIVE: '有效',
-  PAST_DUE: '付款逾期',
-  PAUSED: '已暂停',
-  CANCELED: '已取消',
-  EXPIRED: '已到期',
+const STATUS_KEYS: Record<SubscriptionStatus, string> = {
+  PENDING: 'subscriptions.statusPending',
+  TRIALING: 'subscriptions.statusTrialing',
+  ACTIVE: 'subscriptions.statusActive',
+  PAST_DUE: 'subscriptions.statusPastDue',
+  PAUSED: 'subscriptions.statusPaused',
+  CANCELED: 'subscriptions.statusCanceled',
+  EXPIRED: 'subscriptions.statusExpired',
 };
 
 const statusClasses: Record<SubscriptionStatus, string> = {
@@ -50,14 +53,14 @@ const statusClasses: Record<SubscriptionStatus, string> = {
   EXPIRED: 'border-neutral-200 bg-neutral-50 text-neutral-600 dark:border-neutral-700 dark:bg-neutral-900 dark:text-neutral-400',
 };
 
-const formatDate = (value: string | null | undefined): string => {
+const formatDate = (value: string | null | undefined, localeTag: string): string => {
   if (!value) return '—';
   const timestamp = Date.parse(value);
-  return Number.isFinite(timestamp) ? new Date(timestamp).toLocaleDateString('zh-CN') : '—';
+  return Number.isFinite(timestamp) ? new Date(timestamp).toLocaleDateString(localeTag) : '—';
 };
 
 function isSubscriptionStatus(value: unknown): value is SubscriptionStatus {
-  return typeof value === 'string' && Object.prototype.hasOwnProperty.call(STATUS_LABELS, value);
+  return typeof value === 'string' && Object.prototype.hasOwnProperty.call(STATUS_KEYS, value);
 }
 
 function isSubscriptionRecord(value: unknown): value is MySubscription {
@@ -72,12 +75,12 @@ function isSubscriptionRecord(value: unknown): value is MySubscription {
     typeof item.etag === 'string' && item.etag.length > 0;
 }
 
-function SubscriptionCard({ item, onManage }: { item: MySubscription; onManage: () => void }) {
+function SubscriptionCard({ item, onManage, t, localeTag }: { item: MySubscription; onManage: () => void; t: ReturnType<typeof useTranslation>; localeTag: string }) {
   return (
     <View className="mx-4 mb-3 rounded-2xl border border-neutral-200 bg-white p-4 dark:border-neutral-800 dark:bg-neutral-950">
       <View className="flex-row items-start justify-between gap-3">
         <View className="min-w-0 flex-1">
-          <Text className="text-xs font-bold uppercase tracking-wider text-neutral-500">订阅方案 ID</Text>
+          <Text className="text-xs font-bold uppercase tracking-wider text-neutral-500">{t('subscriptions.planId')}</Text>
           <Text selectable className="mt-1 text-base font-extrabold text-neutral-900 dark:text-white">
             {item.planId}
           </Text>
@@ -86,7 +89,7 @@ function SubscriptionCard({ item, onManage }: { item: MySubscription; onManage: 
           ) : null}
         </View>
         <View className={'rounded-full border px-3 py-1 ' + statusClasses[item.status]}>
-          <Text className="text-xs font-bold">{STATUS_LABELS[item.status]}</Text>
+          <Text className="text-xs font-bold">{t(STATUS_KEYS[item.status] as Parameters<typeof t>[0])}</Text>
         </View>
       </View>
 
@@ -94,18 +97,18 @@ function SubscriptionCard({ item, onManage }: { item: MySubscription; onManage: 
         <View className="flex-row items-start gap-3">
           <Feather name="calendar" size={16} color="#667085" />
           <View className="flex-1">
-            <Text className="text-xs text-neutral-500">当前订阅周期</Text>
+            <Text className="text-xs text-neutral-500">{t('subscriptions.currentPeriod')}</Text>
             <Text className="mt-1 text-sm font-semibold text-neutral-800 dark:text-neutral-200">
-              {formatDate(item.currentPeriodStart)} — {formatDate(item.currentPeriodEnd)}
+              {formatDate(item.currentPeriodStart, localeTag)} — {formatDate(item.currentPeriodEnd, localeTag)}
             </Text>
           </View>
         </View>
         <View className="mt-3 flex-row items-start gap-3">
           <Feather name="clock" size={16} color="#667085" />
           <View className="flex-1">
-            <Text className="text-xs text-neutral-500">订阅创建时间</Text>
+            <Text className="text-xs text-neutral-500">{t('subscriptions.createdAt')}</Text>
             <Text className="mt-1 text-sm text-neutral-700 dark:text-neutral-300">
-              {formatDate(item.startedAt)}
+              {formatDate(item.startedAt, localeTag)}
             </Text>
           </View>
         </View>
@@ -113,9 +116,9 @@ function SubscriptionCard({ item, onManage }: { item: MySubscription; onManage: 
           <View className="mt-3 flex-row items-start gap-3">
             <Feather name="calendar" size={16} color="#667085" />
             <View className="flex-1">
-              <Text className="text-xs text-neutral-500">取消时间</Text>
+              <Text className="text-xs text-neutral-500">{t('subscriptions.cancelAt')}</Text>
               <Text className="mt-1 text-sm text-neutral-700 dark:text-neutral-300">
-                {formatDate(item.cancelAt)}
+                {formatDate(item.cancelAt, localeTag)}
               </Text>
             </View>
           </View>
@@ -128,11 +131,11 @@ function SubscriptionCard({ item, onManage }: { item: MySubscription; onManage: 
       {item.status === 'ACTIVE' ? (
         <Pressable
           accessibilityRole="button"
-          accessibilityLabel="管理订阅套餐"
+          accessibilityLabel={t('subscriptions.manageSubscription')}
           onPress={onManage}
           className="mt-4 min-h-10 items-center justify-center rounded-full border border-sky-500 px-4 py-2"
         >
-          <Text className="text-sm font-bold text-sky-600 dark:text-sky-400">管理套餐</Text>
+          <Text className="text-sm font-bold text-sky-600 dark:text-sky-400">{t('subscriptions.managePlan')}</Text>
         </Pressable>
       ) : null}
     </View>
@@ -140,6 +143,9 @@ function SubscriptionCard({ item, onManage }: { item: MySubscription; onManage: 
 }
 
 export default function MySubscriptionsScreen() {
+  const t = useTranslation();
+  const locale = useLocaleStore((state) => state.locale);
+  const localeTag = getLocaleTag(locale);
   const { colorScheme } = useColorScheme();
   const isDark = colorScheme === 'dark';
   const router = useRouter();
@@ -228,16 +234,16 @@ export default function MySubscriptionsScreen() {
       if (!result.response.ok) {
         throw new Error(result.error?.message || getApiErrorMessage(
           result.data,
-          '订阅读取失败，请稍后重试。',
+          t('subscriptions.errorLoadSubscriptions'),
           result.response.status,
         ));
       }
       const payload = unwrapApiData<MySubscriptionPage>(result.data);
       if (!payload || !Array.isArray(payload.docs) || typeof payload.hasNextPage !== 'boolean') {
-        throw new Error('订阅服务返回的数据格式无效，请重试。');
+        throw new Error(t('subscriptions.errorInvalidSubscriptionPage'));
       }
       if (!payload.docs.every(isSubscriptionRecord)) {
-        throw new Error('订阅服务返回了无效的订阅记录，请重试。');
+        throw new Error(t('subscriptions.errorInvalidSubscription'));
       }
 
       setItems((current) => {
@@ -252,7 +258,7 @@ export default function MySubscriptionsScreen() {
       setAuthRequired(false);
     } catch (cause) {
       if (isCurrent()) {
-        setError(cause instanceof Error ? cause.message : '订阅读取失败，请稍后重试。');
+        setError(cause instanceof Error ? cause.message : t('subscriptions.errorLoadSubscriptions'));
         setErrorViewerId(requestViewerId);
       }
     } finally {
@@ -292,7 +298,7 @@ export default function MySubscriptionsScreen() {
       if (!result.response.ok) {
         throw new Error(result.error?.message || getApiErrorMessage(
           result.data,
-          '付款方式读取失败，请稍后重试。',
+          t('subscriptions.errorLoadPaymentMethods'),
           result.response.status,
         ));
       }
@@ -304,14 +310,14 @@ export default function MySubscriptionsScreen() {
         typeof item.status === 'string' &&
         ['ACTIVE', 'SETUP_PENDING', 'NO_RECURRING', 'REVOCATION_PENDING'].includes(item.status)
       )) {
-        throw new Error('付款方式服务返回的数据格式无效。');
+        throw new Error(t('subscriptions.errorInvalidPaymentMethods'));
       }
       setPaymentMethods(payload.docs);
       setPaymentMethodsViewerId(requestViewerId);
       setErrorViewerId(null);
     } catch (cause) {
       if (isCurrent()) {
-        setError(cause instanceof Error ? cause.message : '付款方式读取失败，请稍后重试。');
+        setError(cause instanceof Error ? cause.message : t('subscriptions.errorLoadPaymentMethods'));
         setErrorViewerId(requestViewerId);
       }
     } finally {
@@ -328,14 +334,14 @@ export default function MySubscriptionsScreen() {
         )) return;
     const label = method.brand
       ? method.brand + (method.last4 ? ' •••• ' + method.last4 : '')
-      : '该付款方式';
+      : t('subscriptions.paymentMethodFallback');
     Alert.alert(
-      '移除付款方式？',
-      '移除后会立即阻止新的自动续费扣款，并请求支付渠道撤销授权。已完成的付款不会退款；若支付渠道确认仍在处理中，页面会显示“撤销处理中”。\n\n' + label,
+      t('subscriptions.removePaymentMethodTitle'),
+      t('subscriptions.removePaymentMethodMessage') + label,
       [
-        { text: '暂不移除', style: 'cancel' },
+        { text: t('subscriptions.cancelRemove'), style: 'cancel' },
         {
-          text: '确认移除',
+          text: t('subscriptions.confirmRemove'),
           style: 'destructive',
           onPress: () => {
             if (viewerIdRef.current !== requestViewerId) return;
@@ -361,21 +367,21 @@ export default function MySubscriptionsScreen() {
                 if (!result.response.ok) {
                   throw new Error(result.error?.message || getApiErrorMessage(
                     result.data,
-                    '付款方式移除失败，请稍后重试。',
+                    t('subscriptions.errorRemovePaymentMethod'),
                     result.response.status,
                   ));
                 }
                 await loadPaymentMethods();
                 if (viewerIdRef.current !== requestViewerId) return;
                 if (result.response.status === 202) {
-                  Alert.alert('撤销处理中', '新的自动续费扣款已暂缓。收到 Hyperswitch 的签名确认事件后，请返回此页点击“重试移除”，完成支付渠道中的付款方式删除。');
+                  Alert.alert(t('subscriptions.revocationPending'), t('subscriptions.revocationPendingMessage'));
                 } else {
                   paymentMethodIdempotencyKeys.current.delete(method.savedPaymentMethodId);
-                  Alert.alert('已移除', '付款方式已从支付渠道确认移除。');
+                  Alert.alert(t('subscriptions.removed'), t('subscriptions.removedMessage'));
                 }
               } catch (cause) {
                 if (viewerIdRef.current !== requestViewerId) return;
-                setError(cause instanceof Error ? cause.message : '付款方式移除失败，请稍后重试。');
+                setError(cause instanceof Error ? cause.message : t('subscriptions.errorRemovePaymentMethod'));
                 setErrorViewerId(requestViewerId);
                 // The first request may already have committed the MIT block
                 // even when the provider replay failed; refresh authoritative state.
@@ -437,12 +443,12 @@ export default function MySubscriptionsScreen() {
       <View className="flex-1 items-center justify-center bg-white px-7 dark:bg-black">
         <StatusBar style={isDark ? 'light' : 'dark'} />
         <Feather name="credit-card" size={36} color={PRIMARY} />
-        <Text className="mt-4 text-lg font-extrabold text-neutral-900 dark:text-white">登录后管理订阅</Text>
+        <Text className="mt-4 text-lg font-extrabold text-neutral-900 dark:text-white">{t('subscriptions.loginTitle')}</Text>
         <Text className="mt-2 text-center text-sm leading-6 text-neutral-500 dark:text-neutral-400">
           {t('subscriptions.loginDescription')}
         </Text>
         <Pressable accessibilityRole="button" onPress={openLogin} className="mt-5 rounded-full bg-sky-500 px-6 py-3">
-          <Text className="font-bold text-white">登录</Text>
+          <Text className="font-bold text-white">{t('subscriptions.signIn')}</Text>
         </Pressable>
       </View>
     );
@@ -453,14 +459,14 @@ export default function MySubscriptionsScreen() {
       <StatusBar style={isDark ? 'light' : 'dark'} />
       <View className="flex-row items-center justify-between border-b border-neutral-200 bg-white px-4 py-3 dark:border-neutral-800 dark:bg-black">
         <View className="flex-row items-center">
-          <Pressable accessibilityRole="button" accessibilityLabel="返回" onPress={() => router.back()} className="mr-3 rounded-full p-1">
+          <Pressable accessibilityRole="button" accessibilityLabel={t('subscriptions.back')} onPress={() => router.back()} className="mr-3 rounded-full p-1">
             <Feather name="arrow-left" size={23} color="#667085" />
           </Pressable>
-          <Text className="text-xl font-extrabold text-neutral-900 dark:text-white">我的订阅</Text>
+          <Text className="text-xl font-extrabold text-neutral-900 dark:text-white">{t('subscriptions.title')}</Text>
         </View>
         <Pressable
           accessibilityRole="button"
-          accessibilityLabel="刷新订阅"
+          accessibilityLabel={t('subscriptions.refreshSubscriptions')}
           accessibilityState={{ disabled: currentLoading || currentLoadingMore }}
           disabled={currentLoading || currentLoadingMore}
           onPress={() => void loadPage(1, false)}
@@ -480,7 +486,7 @@ export default function MySubscriptionsScreen() {
         <View className="mx-4 mt-3 flex-row items-center gap-3 rounded-xl border border-rose-200 bg-rose-50 px-3 py-3 dark:border-rose-900 dark:bg-rose-950/30">
           <Text accessibilityRole="alert" className="flex-1 text-sm leading-5 text-rose-700 dark:text-rose-300">{currentError}</Text>
           <Pressable accessibilityRole="button" onPress={() => void loadPage(1, false)} disabled={currentLoading}>
-            <Text className="font-bold text-sky-600">重试</Text>
+            <Text className="font-bold text-sky-600">{t('subscriptions.retry')}</Text>
           </Pressable>
         </View>
       ) : null}
@@ -496,9 +502,9 @@ export default function MySubscriptionsScreen() {
         ListHeaderComponent={(
           <View className="mx-4 mb-4 rounded-2xl border border-neutral-200 bg-white p-4 dark:border-neutral-800 dark:bg-neutral-950">
             <View className="flex-row items-center justify-between">
-              <Text className="text-base font-extrabold text-neutral-900 dark:text-white">已保存的付款方式</Text>
+              <Text className="text-base font-extrabold text-neutral-900 dark:text-white">{t('subscriptions.savedPaymentMethods')}</Text>
               <Pressable accessibilityRole="button" onPress={() => void loadPaymentMethods()} disabled={currentPaymentMethodsLoading}>
-                <Text className="text-xs font-bold text-sky-600">刷新</Text>
+                <Text className="text-xs font-bold text-sky-600">{t('subscriptions.refresh')}</Text>
               </Pressable>
             </View>
             <Text className="mt-1 text-xs leading-5 text-neutral-500 dark:text-neutral-400">
@@ -507,7 +513,7 @@ export default function MySubscriptionsScreen() {
             {currentPaymentMethodsLoading ? (
               <ActivityIndicator className="mt-4" color={PRIMARY} />
             ) : currentPaymentMethods.length === 0 ? (
-              <Text className="mt-4 text-sm text-neutral-500 dark:text-neutral-400">暂无已保存的付款方式</Text>
+              <Text className="mt-4 text-sm text-neutral-500 dark:text-neutral-400">{t('subscriptions.emptyPaymentMethods')}</Text>
             ) : currentPaymentMethods.map((method) => (
               <View key={method.savedPaymentMethodId} className="mt-3 flex-row items-center justify-between border-t border-neutral-100 pt-3 dark:border-neutral-800">
                 <View className="min-w-0 flex-1 pr-3">
@@ -517,12 +523,12 @@ export default function MySubscriptionsScreen() {
                   </Text>
                   <Text className="mt-1 text-xs text-neutral-500 dark:text-neutral-400">
                     {method.status === 'REVOCATION_PENDING'
-                      ? '撤销处理中 · 自动扣款已暂缓'
+                      ? t('subscriptions.paymentMethodRevocationPending')
                       : method.status === 'ACTIVE'
-                        ? '自动续费授权有效'
+                        ? t('subscriptions.recurringAuthorizationActive')
                         : method.status === 'SETUP_PENDING'
-                          ? '授权确认中'
-                          : '无有效自动续费授权'}
+                          ? t('subscriptions.authorizationPending')
+                          : t('subscriptions.noRecurringAuthorization')}
                     {method.expiryMonth && method.expiryYear ? t('subscriptions.expiryPrefix') + method.expiryMonth + '/' + method.expiryYear : ''}
                   </Text>
                 </View>
@@ -535,24 +541,24 @@ export default function MySubscriptionsScreen() {
                   {revokingPaymentMethodId === method.savedPaymentMethodId
                     ? <ActivityIndicator size="small" color={PRIMARY} />
                     : <Text className="text-xs font-bold text-rose-700 dark:text-rose-300">
-                        {method.status === 'REVOCATION_PENDING' ? '重试移除' : '移除'}
+                        {method.status === 'REVOCATION_PENDING' ? t('subscriptions.retryRemove') : t('subscriptions.remove')}
                       </Text>}
                 </Pressable>
               </View>
             ))}
           </View>
         )}
-        renderItem={({ item }) => <SubscriptionCard item={item} onManage={() => router.push(('/subscription-change?subscriptionId=' + encodeURIComponent(item.subscriptionId)) as never)} />}
+        renderItem={({ item }) => <SubscriptionCard item={item} localeTag={localeTag} t={t} onManage={() => router.push(('/subscription-change?subscriptionId=' + encodeURIComponent(item.subscriptionId)) as never)} />}
         ListEmptyComponent={(
           <View className="flex-1 items-center justify-center px-8 py-12">
             {currentLoading ? <ActivityIndicator size="large" color={PRIMARY} /> : (
               <>
                 <Feather name="credit-card" size={34} color="#9ca3af" />
                 <Text className="mt-4 text-base font-bold text-neutral-800 dark:text-neutral-100">
-                  {currentError ? '暂时无法显示订阅' : '暂无订阅记录'}
+                  {currentError ? t('subscriptions.unavailableTitle') : t('subscriptions.emptyTitle')}
                 </Text>
                 <Text className="mt-2 text-center text-sm leading-6 text-neutral-500 dark:text-neutral-400">
-                  {currentError ? '检查网络后重试。' : '你的真实订阅记录会显示在这里。目前无法直接购买新方案。'}
+                  {currentError ? t('subscriptions.checkNetworkRetry') : t('subscriptions.emptyDescription')}
                 </Text>
               </>
             )}
@@ -567,7 +573,7 @@ export default function MySubscriptionsScreen() {
             onPress={() => void loadPage(currentPageNumber + 1, true)}
             className="items-center py-5"
           >
-            <Text className="font-bold text-sky-600">加载更多订阅</Text>
+            <Text className="font-bold text-sky-600">{t('subscriptions.loadMore')}</Text>
           </Pressable>
         ) : <View className="h-5" />}
       />
