@@ -28,8 +28,8 @@ import { router, useRouter } from 'expo-router';
 import LikeButton from './LikeButton';
 import FollowButton from './FollowButton';
 import { VideoView, useVideoPlayer } from 'expo-video';
-import dayjs from 'dayjs';
-import relativeTime from 'dayjs/plugin/relativeTime';
+import { getLocaleTag, type LocaleId } from '~/lib/i18n/locale';
+import { useLocaleStore } from '~/lib/i18n/locale-store';
 import { EngagementActions } from './EngagementActions';
 import { MenuView, type MenuAction } from '@expo/ui/community/menu';
 import { apiRequest, getApiErrorMessage } from '~/lib/api-client';
@@ -43,9 +43,6 @@ import QuotePostPreview from './QuotePostPreview';
 import PostThreadPreview from './PostThreadPreview';
 import { getXDesignColors, X_DESIGN_TOKENS } from '~/constants/x-design-tokens';
 import { useTranslation } from '~/lib/i18n/use-translation';
-
-
-dayjs.extend(relativeTime);
 
 
 type ProfileImageSize = 'xxs' | 'xs' | 's' | 'm' | 'l';
@@ -902,6 +899,7 @@ export const FeedItem: React.FC<FeedItemProps> = ({ itemData, onPress, detailVie
 
 export const FeedItemDetailView: React.FC<FeedItemProps> = ({ itemData, onPress, detailView, onCommentPress, replyDisabled, onReplySubmitted }) => {
     const t = useTranslation();
+    const locale = useLocaleStore((state) => state.locale);
     const { colorScheme } = useColorScheme();
     const effectiveReplyDisabled = replyDisabled ?? (
         itemData.accessMode === 'MEMBERS_ONLY' && itemData.accessGranted !== true
