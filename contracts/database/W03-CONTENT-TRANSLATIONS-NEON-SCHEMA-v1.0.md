@@ -1,6 +1,6 @@
 # W03 Content Translation Neon Data Contract v1.0
 
-> Status: **SCHEMA CONTRACTED — ADDITIVE MIGRATION STAGED; LOCAL POSTGRESQL 18 REHEARSAL PENDING; REMOTE DDL NOT APPLIED**
+> Status: **SCHEMA CONTRACTED — LOCAL POSTGRESQL 18 REHEARSAL PASSED; REMOTE RELEASE REVIEWED; REMOTE DDL NOT APPLIED**
 >
 > Logical authority: W03 / D1-02. Physical runtime: the current W03 Neon database and its existing `HYPERDRIVE_CONTENT_PG` binding. This is an additive extension to the existing content schema, not a new database.
 
@@ -135,4 +135,4 @@ The implementation migration must also:
 - W03-only DB grants are verified.
 - Public, owner, members-only, deleted, and inaccessible content behavior is tested.
 - Migration ledger and current Neon target identity are verified before DDL apply.
-- The additive migration is `workers/W03-content/src/neon-postgres-migrations/0005_w03_content_translations.sql`, admitted as D1-02 order 13. It must pass the canonical disposable PostgreSQL 18 rehearsal and refreshed append-only migration ledger review before remote application. Remote DDL remains unapplied until the separate protected-main manual workflow dispatch. Do not apply it through direct MCP/manual SQL.
+- The additive migration is `workers/W03-content/src/neon-postgres-migrations/0005_w03_content_translations.sql`, admitted as D1-02 order 13. It passed the canonical disposable PostgreSQL 18 full rehearsal on main (GitHub Actions run `52371134703`), and the source-pinned append-only remote release review was merged in PR `#2890`. Remote DDL remains unapplied until the separate protected-main manual workflow dispatch. Do not apply it through direct MCP/manual SQL.
