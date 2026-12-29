@@ -99,15 +99,15 @@ function classifyRoute(sourceRoot, file) {
     else if (leaf === '+html.tsx' || leaf === '+html.ts') kind = 'framework'
     else kind = 'route'
   } else {
-    kind = /^(page|layout|loading|error|not-found)\\.tsx?$/.exec(leaf)?.[1] ?? 'component-or-route-support'
+    kind = /^(page|layout|loading|error|not-found)\.tsx?$/.exec(leaf)?.[1] ?? 'component-or-route-support'
   }
   const routePath = relativePath
-    .replace(/\\/(page|layout|loading|error|not-found|index)\\.tsx?$/, '')
-    .replace(/\\.(tsx?|jsx?)$/, '')
+    .replace(/\/(page|layout|loading|error|not-found|index)\.tsx?$/, '')
+    .replace(/\.(tsx?|jsx?)$/, '')
     .split('/')
-    .filter((segment) => !/^\\(.+\\)$/.test(segment) && segment !== 'index')
+    .filter((segment) => !/^\(.+\)$/.test(segment) && segment !== 'index')
     .join('/')
-  return { routePath: '/' + routePath.replace(/^\\/+/, ''), fileKind: kind }
+  return { routePath: '/' + routePath.replace(/^\/+/, ''), fileKind: kind }
 }
 
 export async function buildGlobalUiInventory(root = ROOT) {
