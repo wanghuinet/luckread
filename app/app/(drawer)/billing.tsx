@@ -226,7 +226,7 @@ function PaymentRow({
         >
           {refundBusy ? <ActivityIndicator size="small" color="#e11d48" /> : null}
           <Text className="ml-2 text-sm font-bold text-rose-600 dark:text-rose-400">
-            {t('billing.requestRefundAmount') + formatAmount(refundBalance(item), item.currency, localeTag)}
+            {t('billing.requestRefundAmount') + formatAmount(refundBalance(item), item.currency, localeTag) + t('billing.requestRefundAmountSuffix')}
           </Text>
         </Pressable>
       ) : null}
