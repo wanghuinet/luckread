@@ -183,7 +183,7 @@ export default function PostThreadComposer({
               idempotencyKey: item.stateKey,
             },
           );
-          if (!transitioned.response.ok) throw new Error(apiFailureDiagnostic(transitioned, '帖子已创建，但发布失败。点击重试继续完成。'));
+          if (!transitioned.response.ok) throw new Error(apiFailureDiagnostic(transitioned, t('thread.publishError')));
           item.published = true;
           updateItems(working);
         }
@@ -225,9 +225,9 @@ export default function PostThreadComposer({
           <Pressable accessibilityRole="button" disabled={!canClose || busy} onPress={onClose} style={{ padding: 8, opacity: canClose ? 1 : 0.35 }}>
             <Feather name="x" size={22} color="#344054" />
           </Pressable>
-          <Text style={{ fontSize: 17, fontWeight: '700', color: '#101828' }}>连续发布线程</Text>
+          <Text style={{ fontSize: 17, fontWeight: '700', color: '#101828' }}{t('thread.title')}</Text>
           <Pressable accessibilityRole="button" disabled={busy} onPress={() => { void submit(); }} style={{ backgroundColor: PRIMARY, borderRadius: 20, paddingHorizontal: 16, paddingVertical: 9, opacity: busy ? 0.6 : 1 }}>
-            {busy ? <ActivityIndicator size="small" color="#ffffff" /> : <Text style={{ color: '#ffffff', fontWeight: '700' }}>发布</Text>}
+            {busy ? <ActivityIndicator size="small" color="#ffffff" /> : <Text style={{ color: '#ffffff', fontWeight: '700' }}{t('thread.publish')}</Text>}
           </Pressable>
         </View>
         <ScrollView contentContainerStyle={{ padding: 18, paddingBottom: 36 }} keyboardShouldPersistTaps="handled">
@@ -237,7 +237,7 @@ export default function PostThreadComposer({
           {items.map((item, index) => (
             <View key={item.key} style={{ borderWidth: 1, borderColor: '#e4e7ec', borderRadius: 14, padding: 12, marginBottom: 12 }}>
               <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginBottom: 8 }}>
-                <Text style={{ color: '#344054', fontWeight: '700' }}>第 {index + 1} 条</Text>
+                <Text style={{ color: '#344054', fontWeight: '700' }}{t('thread.item').replace('{number}', String(index + 1))}</Text>
                 <Text style={{ color: '#98a2b3', fontSize: 12 }}>{item.body.length}/{MAX_TEXT}</Text>
               </View>
               <TextInput
@@ -247,14 +247,14 @@ export default function PostThreadComposer({
                 editable={!busy && !startedRef.current}
                 value={item.body}
                 onChangeText={value => updateBody(index, value)}
-                placeholder="继续写下一条…"
+                placeholder={t('thread.nextPlaceholder')}
                 placeholderTextColor="#98a2b3"
                 textAlignVertical="top"
                 style={{ minHeight: 104, color: '#101828', fontSize: 16, lineHeight: 23 }}
               />
               {items.length > 2 && !startedRef.current ? (
                 <Pressable accessibilityRole="button" onPress={() => updateItems(itemsRef.current.filter((_, itemIndex) => itemIndex !== index))} style={{ alignSelf: 'flex-end', padding: 6 }}>
-                  <Text style={{ color: '#b42318', fontSize: 13 }}>删除</Text>
+                  <Text style={{ color: '#b42318', fontSize: 13 }}{t('thread.delete')}</Text>
                 </Pressable>
               ) : null}
             </View>
@@ -262,12 +262,12 @@ export default function PostThreadComposer({
           {items.length < MAX_ITEMS && !startedRef.current ? (
             <Pressable accessibilityRole="button" onPress={() => updateItems([...itemsRef.current, createItem()])} style={{ borderWidth: 1, borderStyle: 'dashed', borderColor: '#98a2b3', borderRadius: 12, padding: 14, alignItems: 'center', flexDirection: 'row', justifyContent: 'center', gap: 8 }}>
               <Feather name="plus" size={17} color={PRIMARY} />
-              <Text style={{ color: PRIMARY, fontWeight: '600' }}>添加下一条</Text>
+              <Text style={{ color: PRIMARY, fontWeight: '600' }}{t('thread.addNext')}</Text>
             </Pressable>
           ) : null}
           {progress ? <Text accessibilityLiveRegion="polite" style={{ color: '#027a48', marginTop: 14 }}>{progress}</Text> : null}
           {error ? <Text accessibilityLiveRegion="assertive" style={{ color: '#b42318', marginTop: 14, lineHeight: 20 }}>{error}</Text> : null}
-          {startedRef.current ? <Text style={{ color: '#667085', fontSize: 12, marginTop: 12 }}>为防止重复发布，提交开始后内容和条目数量已锁定。遇到失败请点击发布重试。</Text> : null}
+          {startedRef.current ? <Text style={{ color: '#667085', fontSize: 12, marginTop: 12 }}>{t('thread.lockedNotice')}</Text> : null}
         </ScrollView>
       </View>
     </Modal>
