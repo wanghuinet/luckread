@@ -25,7 +25,19 @@
 
 The repository currently contains `docs/architecture/GLOBAL-CONTENT-TRANSLATION-CONTRACT.md`, which links to `docs/architecture/GLOBAL-I18N-CONTRACT.md` as its parent contract, but that parent UI internationalization contract is absent from the inspected `main` tree. This audit adds the missing governing contract as a reviewable documentation change; it does not alter runtime behavior.
 
-## 3. Not yet established by this audit
+## 3. Source-tree route inventory snapshot
+
+A recursive Git tree inspection of the exact inspected main commit returned 4,631 entries (not truncated). The following are source-file counts, not unique user-visible screen counts:
+
+- Native App: 38 `.ts/.tsx` files under `app/app/`, including route layouts, HTML/not-found handlers and authentication entry points.
+- W01 public frontend route group: 21 `page/layout/loading/error` TSX files under `workers/W01-payload/src/app/(frontend)/`; this includes two E2E-only creator pages.
+- W01 Twitter-style route group: 28 `page/layout/loading/error` TSX files under `workers/W01-payload/src/app/(twitter-clone)/`.
+- W01 API: 123 `route.ts` files under `workers/W01-payload/src/app/api/`; these are API endpoints and must not be counted as UI screens.
+- Payload admin: 15 TSX files under `workers/W01-payload/src/app/(payload)/`; these are a separate admin surface and require an explicit inclusion/exclusion decision.
+
+The 21 + 28 W01 page/layout files are not a verified Web-vs-H5 split. The source tree alone does not establish which routes are rendered as desktop Web, responsive Web or H5. I18N-0 must inspect route metadata, hostnames, layouts, navigation and actual runtime behavior before assigning route coverage. Nested layouts and route groups also mean file counts are not equivalent to user-visible page counts.
+
+## 4. Not yet established by this audit
 
 The following must not be claimed complete until I18N-0 inventory and tests provide evidence:
 
@@ -42,7 +54,7 @@ The following must not be claimed complete until I18N-0 inventory and tests prov
 - ICU plural/select and interpolation coverage.
 - Complete critical-flow visual regression evidence.
 
-## 4. Initial coverage snapshot
+## 5. Initial coverage snapshot
 
 | Dimension | Verified state | Release interpretation |
 |---|---|---|
@@ -56,7 +68,7 @@ The following must not be claimed complete until I18N-0 inventory and tests prov
 | Authenticated preference | Native store calls W02 `/users/me` | Web/H5 and cross-device reconciliation pending |
 | Content translation | Separate W03 capability | Not a substitute for UI localization |
 
-## 5. Phase-0 inventory requirements
+## 6. Phase-0 inventory requirements
 
 The inventory must be generated from current source, not copied from PR descriptions. It must include:
 - App Expo route files and user-facing shared components.
@@ -69,6 +81,6 @@ The inventory must be generated from current source, not copied from PR descript
 
 The report must identify duplicate message keys, hard-coded strings, unreferenced keys, untranslated fallback, route gaps and untested language/viewport combinations.
 
-## 6. Release rule
+## 7. Release rule
 
 No "complete", "53 languages fully translated", or "App/Web/H5 perfect" claim is allowed until I18N-5 evidence is published. Each locale must be individually marked `draft`, `linguistically-reviewed`, `functionally-verified`, or `release-ready`; unknown status is not treated as passed.
