@@ -14,6 +14,17 @@ export const getPublicMessage = (locale: PublicLocale, key: MessageKey): string 
 export { getLocaleDirection, LOCALE_MANIFEST }
 
 export const PUBLIC_LOCALE_COOKIE = 'luckread-ui-locale'
+export const PUBLIC_LOCALE_SOURCE_COOKIE = 'luckread-ui-locale-source'
+export type PublicLocalePreferenceSource = 'guest' | 'account'
+export const PUBLIC_LOCALES = LOCALE_MANIFEST.locales.map(({ id, label }) => ({ value: id, label })) as ReadonlyArray<{ value: PublicLocale; label: string }>
+
+export const normalizePublicLocale = normalizeLocale
+export const getPublicLocaleTag = getLocaleTag
+export const isPublicLocaleRtl = isLocaleRtl
+
+const readCookieValue = (name: string): string | null => {
+  if (typeof document === 'undefined') return null
+  const escapedName = name.replace(/[.*+?^${}()|[\]\\]/g, '\\export const PUBLIC_LOCALE_COOKIE = 'luckread-ui-locale'
 export const PUBLIC_LOCALES = LOCALE_MANIFEST.locales.map(({ id, label }) => ({ value: id, label })) as ReadonlyArray<{ value: PublicLocale; label: string }>
 
 export const normalizePublicLocale = normalizeLocale
@@ -30,6 +41,27 @@ export const readPublicLocaleCookie = (): PublicLocale => {
     return 'en'
   }
 }
+')
+  const match = document.cookie.match(new RegExp('(?:^|; )' + escapedName + '=([^;]*)'))
+  if (!match) return null
+  try {
+    return decodeURIComponent(match[1])
+  } catch {
+    return null
+  }
+}
+
+export const readStoredPublicLocaleCookie = (): PublicLocale | null => {
+  const stored = readCookieValue(PUBLIC_LOCALE_COOKIE)
+  return stored ? normalizePublicLocale(stored) : null
+}
+
+export const readPublicLocaleCookieSource = (): PublicLocalePreferenceSource | null => {
+  const source = readCookieValue(PUBLIC_LOCALE_SOURCE_COOKIE)
+  return source === 'guest' || source === 'account' ? source : null
+}
+
+export const readPublicLocaleCookie = (): PublicLocale => readStoredPublicLocaleCookie() ?? 'en'
 
 type Copy = {
   common: {
@@ -236,10 +268,24 @@ export const subscribePublicLocale = (listener: () => void): (() => void) => {
   return () => window.removeEventListener(PUBLIC_LOCALE_CHANGE_EVENT, listener)
 }
 
-export const setPublicLocaleCookie = (locale: PublicLocale): void => {
+const publicLocaleCookieAttributes = '; Path=/; Max-Age=31536000; SameSite=Lax' + (window.location.protocol === 'https:' ? '; Secure' : '')
+
+export const setPublicLocaleCookie = (
+  locale: PublicLocale,
+  source: PublicLocalePreferenceSource = 'guest',
+): void => {
   if (typeof document === 'undefined') return
-  document.cookie = PUBLIC_LOCALE_COOKIE + '=' + encodeURIComponent(locale) + '; Path=/; Max-Age=31536000; SameSite=Lax' + (window.location.protocol === 'https:' ? '; Secure' : '')
+  document.cookie = PUBLIC_LOCALE_COOKIE + '=' + encodeURIComponent(locale) + publicLocaleCookieAttributes
+  document.cookie = PUBLIC_LOCALE_SOURCE_COOKIE + '=' + source + publicLocaleCookieAttributes
   window.dispatchEvent(new Event(PUBLIC_LOCALE_CHANGE_EVENT))
+}
+
+export const clearAccountPublicLocaleCookie = (): boolean => {
+  if (typeof document === 'undefined' || readPublicLocaleCookieSource() !== 'account') return false
+  document.cookie = PUBLIC_LOCALE_COOKIE + '=; Path=/; Max-Age=0; SameSite=Lax' + (window.location.protocol === 'https:' ? '; Secure' : '')
+  document.cookie = PUBLIC_LOCALE_SOURCE_COOKIE + '=; Path=/; Max-Age=0; SameSite=Lax' + (window.location.protocol === 'https:' ? '; Secure' : '')
+  window.dispatchEvent(new Event(PUBLIC_LOCALE_CHANGE_EVENT))
+  return true
 }
 
 export const getPublicCopy = (locale: PublicLocale): Copy => copy[locale] ?? copy.en!
