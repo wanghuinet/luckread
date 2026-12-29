@@ -11,6 +11,7 @@ import Animated, {
 import Like from "~/assets/svg/like.svg"
 import LikeFilled from "~/assets/svg/like-filled.svg"
 import { useContentLike } from "~/lib/content-like-state";
+import { useTranslation } from '~/lib/i18n/use-translation';
 
 
 const ConfettiParticle = ({ 
@@ -91,6 +92,7 @@ const ConfettiParticle = ({
 };
 
 function LikeButton({ iconColor, textColor, likes, contentId, initialLiked }: { iconColor: string; textColor: string; likes?: number; contentId?: string; initialLiked?: boolean }) {
+    const t = useTranslation();
     const { liked: isLiked, likeCount, loading: isLoadingLike, pending: isSavingLike, toggleLike } = useContentLike(contentId, likes, initialLiked);
     const [showConfetti, setShowConfetti] = useState(false);
     const [currentIconColor, setCurrentIconColor] = useState(iconColor);
@@ -189,15 +191,15 @@ function LikeButton({ iconColor, textColor, likes, contentId, initialLiked }: { 
         const result = await toggleLike();
         if (!result.ok) {
             const title = result.status === 401
-                ? "Sign in required"
+                ? t('feed.like.signIn')
                 : result.status === 403
-                    ? "Action not allowed"
+                    ? t('feed.like.notAllowed')
                     : result.status === 409
-                        ? "Like could not be updated"
+                        ? t('feed.like.updateConflict')
                         : result.status === 429
-                            ? "Please slow down"
-                            : "Like failed";
-            Alert.alert(title, result.message || "Please try again.");
+                            ? t('feed.like.slowDown')
+                            : t('feed.like.failed');
+            Alert.alert(title, result.message || t('feed.common.tryAgain'));
         }
     };
 
@@ -220,8 +222,8 @@ function LikeButton({ iconColor, textColor, likes, contentId, initialLiked }: { 
     return (
         <TouchableOpacity
             accessibilityRole="button"
-            accessibilityLabel={isLiked ? "Unlike" : "Like"}
-            accessibilityHint={isLiked ? "Removes your like from this post" : "Likes this post"}
+            accessibilityLabel={isLiked ? t('feed.like.unlike') : t('feed.like.like')}
+            accessibilityHint={isLiked ? t('feed.like.unlikeHint') : t('feed.like.likeHint')}
             accessibilityState={{
                 disabled: !contentId?.trim() || isLoadingLike || isSavingLike,
                 selected: isLiked,

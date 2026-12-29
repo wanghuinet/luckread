@@ -124,7 +124,7 @@ test('native quote composer preserves and validates the canonical public post ta
   expect(composer).toContain("target.contentType !== 'post' || target.state !== 'PUBLISHED' || target.accessMode !== 'PUBLIC'");
   expect(composer).toContain("relationType: 'quote-post'");
   expect(composer).toContain("'/contents/' + encodeURIComponent(draft.id) + '/relationships'");
-  expect(feedItem).toContain("{ id: 'quote-post', title: 'Quote post' }");
+  expect(feedItem).toContain("{ id: 'quote-post', title: t('feed.menu.quote') }");
   expect(feedItem).toContain("params: { quoteContentId: itemData.contentId }");
 });
 
@@ -438,7 +438,7 @@ test('native composer persists warning metadata and hides media until the reader
   expect(composer).toContain('setMediaWarning(record.mediaWarning ?? null)');
   expect(composer).toContain('媒体内容警告');
   expect(composer).toContain('mediaWarning,');
-  expect(feedItem).toContain('可能包含敏感内容');
+  expect(feedItem).toContain("t('feed.media.warningOther')");
   expect(feedItem).toContain('onPress={() => setRevealedMediaKey(mediaRevealKey)}');
   expect(feedItem).toContain('mediaWarning={itemData.accessGranted === false ? null : itemData.mediaWarning}');
 });

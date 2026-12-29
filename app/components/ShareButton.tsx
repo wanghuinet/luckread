@@ -12,6 +12,7 @@ import { useColorScheme } from 'nativewind';
 import { Feather } from '@expo/vector-icons';
 import { createContentShareLink } from '~/lib/content-share';
 import { createIdempotencyKey } from '~/lib/api-client';
+import { useTranslation } from '~/lib/i18n/use-translation';
 
 type ShareButtonProps = {
   contentId?: string;
@@ -20,6 +21,7 @@ type ShareButtonProps = {
 };
 
 export default function ShareButton({ contentId, contentText, iconColor }: ShareButtonProps) {
+  const t = useTranslation();
   const { colorScheme } = useColorScheme();
   const [sharing, setSharing] = useState(false);
   const pendingShareKeyRef = useRef<{ contentId: string; key: string } | null>(null);
@@ -30,24 +32,24 @@ export default function ShareButton({ contentId, contentText, iconColor }: Share
     try {
       const copied = await Clipboard.setStringAsync(url);
       if (copied === false) {
-        throw new Error('The link could not be copied. Please try again.');
+        throw new Error(t('feed.share.copyUnavailable'));
       }
-      Alert.alert('Link copied', 'The public LuckRead link is ready to paste.');
+      Alert.alert(t('feed.share.linkCopied'), t('feed.share.linkCopiedDescription'));
     } catch (cause) {
       Alert.alert(
-        'Copy failed',
-        cause instanceof Error ? cause.message : 'Could not copy this LuckRead link. Please try again.',
+        t('feed.share.copyFailed'),
+        cause instanceof Error ? cause.message : t('feed.share.copyFallback'),
       );
     }
   }
 
   async function openNativeShare(message: string) {
     try {
-      await Share.share({ message, title: 'Share on LuckRead' });
+      await Share.share({ message, title: t('feed.share.title') });
     } catch (cause) {
       Alert.alert(
-        'Share failed',
-        cause instanceof Error ? cause.message : 'Could not open the native share sheet. Please try again.',
+        t('feed.share.failed'),
+        cause instanceof Error ? cause.message : t('feed.share.nativeFailed'),
       );
     }
   }
@@ -70,8 +72,8 @@ export default function ShareButton({ contentId, contentText, iconColor }: Share
           status >= 500 || (status >= 200 && status < 300);
         if (!ambiguous) pendingShareKeyRef.current = null;
         Alert.alert(
-          result.status === 401 ? 'Sign in required' : 'Share failed',
-          result.message || 'Could not create a share link. Please try again.',
+          result.status === 401 ? t('feed.share.signIn') : t('feed.share.failed'),
+          result.message || t('feed.share.createLinkFailed'),
         );
         return;
       }
@@ -80,12 +82,12 @@ export default function ShareButton({ contentId, contentText, iconColor }: Share
       const preview = contentText?.trim();
       const message = preview
         ? preview + '\n\n' + result.url
-        : 'Check out this post on LuckRead:\n' + result.url;
+        : t('feed.share.preview') + '\n' + result.url;
 
       if (Platform.OS === 'ios') {
         ActionSheetIOS.showActionSheetWithOptions(
           {
-            options: ['Copy link', 'More sharing options', 'Cancel'],
+            options: [t('feed.share.copyLink'), t('feed.share.moreOptions'), t('feed.share.cancel')],
             cancelButtonIndex: 2,
             userInterfaceStyle: colorScheme === 'dark' ? 'dark' : 'light',
           },
@@ -95,16 +97,16 @@ export default function ShareButton({ contentId, contentText, iconColor }: Share
           },
         );
       } else {
-        Alert.alert('Share post', 'Choose how to share this LuckRead link.', [
-          { text: 'Cancel', style: 'cancel' },
-          { text: 'Copy link', onPress: () => { void copyLink(result.url); } },
-          { text: 'More sharing options', onPress: () => { void openNativeShare(message); } },
+        Alert.alert(t('feed.share.post'), t('feed.share.choose'), [
+          { text: t('feed.share.cancel'), style: 'cancel' },
+          { text: t('feed.share.copyLink'), onPress: () => { void copyLink(result.url); } },
+          { text: t('feed.share.moreOptions'), onPress: () => { void openNativeShare(message); } },
         ]);
       }
     } catch (cause) {
       Alert.alert(
-        'Share failed',
-        cause instanceof Error ? cause.message : 'Could not create a share link. Please try again.',
+        t('feed.share.failed'),
+        cause instanceof Error ? cause.message : t('feed.share.createLinkFailed'),
       );
     } finally {
       setSharing(false);
@@ -114,7 +116,7 @@ export default function ShareButton({ contentId, contentText, iconColor }: Share
   return (
     <TouchableOpacity
       accessibilityRole="button"
-      accessibilityLabel="Share or copy post link"
+      accessibilityLabel={t('feed.share.accessibility')}
       accessibilityState={{ disabled }}
       className="flex-row items-center gap-1.5"
       disabled={disabled}

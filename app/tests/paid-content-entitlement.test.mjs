@@ -113,7 +113,7 @@ test('connects the paywall detail CTA to creator plans and returns through W03 e
   expect(plans).toContain('返回内容并重新检查权益');
 
   expect(feedItem).toContain("itemData.accessMode === 'MEMBERS_ONLY'");
-  expect(feedItem).toContain('会员专享');
+  expect(feedItem).toContain("t('feed.access.membersOnly')");
   expect(feedItem).toContain("itemData.accessMode === 'MEMBERS_ONLY' && itemData.accessGranted !== true");
   expect(feedItem.match(/replyDisabled=\{effectiveReplyDisabled\}/g)).toHaveLength(2);
 });

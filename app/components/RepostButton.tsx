@@ -1,6 +1,7 @@
 import { Alert, Text, TouchableOpacity } from 'react-native';
 import Repost from '~/assets/svg/repost.svg';
 import { useContentRepost } from '~/lib/content-repost-state';
+import { useTranslation } from '~/lib/i18n/use-translation';
 
 type RepostButtonProps = {
   contentId?: string;
@@ -17,6 +18,7 @@ export default function RepostButton({
   iconColor,
   textColor,
 }: RepostButtonProps) {
+  const t = useTranslation();
   const {
     reposted,
     repostCount,
@@ -31,21 +33,21 @@ export default function RepostButton({
     if (result.ok) return;
 
     const title = result.status === 401
-      ? 'Sign in required'
+      ? t('feed.repost.signIn')
       : result.status === 403
-        ? 'Action not allowed'
+        ? t('feed.repost.notAllowed')
         : result.status === 409
-          ? 'Repost could not be updated'
+          ? t('feed.repost.updateConflict')
           : result.status === 429
-            ? 'Please slow down'
-            : 'Repost failed';
-    Alert.alert(title, result.message || 'Please try again.');
+            ? t('feed.repost.slowDown')
+            : t('feed.repost.failed');
+    Alert.alert(title, result.message || t('feed.common.tryAgain'));
   };
 
   return (
     <TouchableOpacity
       accessibilityRole="button"
-      accessibilityLabel={reposted ? 'Undo repost' : 'Repost'}
+      accessibilityLabel={reposted ? t('feed.repost.undo') : t('feed.repost.action')}
       accessibilityState={{ disabled: !contentId || loading || pending, selected: reposted }}
       className="flex-row items-center gap-1.5"
       disabled={!contentId || loading || pending}

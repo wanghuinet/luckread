@@ -42,6 +42,7 @@ import SocialPoll from './SocialPoll';
 import QuotePostPreview from './QuotePostPreview';
 import PostThreadPreview from './PostThreadPreview';
 import { getXDesignColors, X_DESIGN_TOKENS } from '~/constants/x-design-tokens';
+import { useTranslation } from '~/lib/i18n/use-translation';
 
 
 dayjs.extend(relativeTime);
@@ -211,6 +212,7 @@ const ActiveFeedVideoPlayer = ({ uri, headers }: { uri: string; headers?: Record
 };
 
 const FeedVideoAttachment = ({ uri, headers }: { uri: string; headers?: Record<string, string> }) => {
+    const t = useTranslation();
     const [activated, setActivated] = useState(false);
 
     if (activated) return <ActiveFeedVideoPlayer uri={uri} headers={headers} />;
@@ -218,8 +220,8 @@ const FeedVideoAttachment = ({ uri, headers }: { uri: string; headers?: Record<s
     return (
         <TouchableOpacity
             accessibilityRole="button"
-            accessibilityLabel="播放视频"
-            accessibilityHint="点击后加载并播放视频"
+            accessibilityLabel={t('feed.media.playVideoLabel')}
+            accessibilityHint={t('feed.media.playVideoHint')}
             activeOpacity={0.9}
             onPress={() => setActivated(true)}
             style={{
@@ -231,7 +233,7 @@ const FeedVideoAttachment = ({ uri, headers }: { uri: string; headers?: Record<s
             }}
         >
             <Feather name="play-circle" size={52} color="#ffffff" />
-            <Text className="mt-2 text-sm font-semibold text-white">点击播放视频</Text>
+            <Text className="mt-2 text-sm font-semibold text-white">{t('feed.media.playVideo')}</Text>
         </TouchableOpacity>
     );
 };
@@ -247,6 +249,7 @@ const FeedMediaGallery = ({
     mediaWarning?: 'NUDITY' | 'VIOLENCE' | 'SENSITIVE' | null;
     detailView?: boolean;
 }) => {
+    const t = useTranslation();
     const [viewerStartIndex, setViewerStartIndex] = useState<number | null>(null);
     const [viewerIndex, setViewerIndex] = useState(0);
     const [resolvedAltText, setResolvedAltText] = useState<Record<string, string>>({});
@@ -283,7 +286,7 @@ const FeedMediaGallery = ({
 
     const accessibleItems = items.map((media) => ({
         ...media,
-        alt: media.alt || resolvedAltText[media.src] || (media.kind === 'video' ? '视频附件' : '图片附件'),
+        alt: media.alt || resolvedAltText[media.src] || (media.kind === 'video' ? t('feed.media.videoAlt') : t('feed.media.imageAlt')),
     }));
     const imageItems = accessibleItems.filter((media) => media.kind === 'image');
     const requiresAuthenticatedViewer = imageItems.some(
@@ -307,8 +310,8 @@ const FeedMediaGallery = ({
                         ) : requiresAuthenticatedViewer ? (
                             <TouchableOpacity
                                 accessibilityRole="button"
-                                accessibilityLabel={`查看图片：${media.alt}`}
-                                accessibilityHint="打开图片查看器"
+                                accessibilityLabel={t('feed.media.viewImageLabel').replace('{alt}', media.alt)}
+                                accessibilityHint={t('feed.media.openViewerHint')}
                                 activeOpacity={0.9}
                                 onPress={() => {
                                     setViewerStartIndex(currentImageIndex);
@@ -345,8 +348,8 @@ const FeedMediaGallery = ({
             {mediaWarning && !mediaRevealed ? (
                 <TouchableOpacity
                     accessibilityRole="button"
-                    accessibilityLabel="查看可能含有敏感内容的媒体"
-                    accessibilityHint="媒体由作者标记了内容警告。点击后查看。"
+                    accessibilityLabel={t('feed.media.revealLabel')}
+                    accessibilityHint={t('feed.media.revealHint')}
                     activeOpacity={0.9}
                     onPress={() => setRevealedMediaKey(mediaRevealKey)}
                     className={detailView
@@ -354,12 +357,12 @@ const FeedMediaGallery = ({
                         : "mt-2 min-h-[220px] w-full items-center justify-center gap-3 rounded-xl bg-neutral-900 px-6 py-8"}
                 >
                     <Feather name="eye-off" size={28} color="#d1d5db" />
-                    <Text className="text-base font-semibold text-white">可能包含敏感内容</Text>
+                    <Text className="text-base font-semibold text-white">{t('feed.media.sensitiveTitle')}</Text>
                     <Text className="text-center text-sm leading-5 text-neutral-300">
-                        {mediaWarning === 'NUDITY' ? '作者标记：裸露或成人内容' : mediaWarning === 'VIOLENCE' ? '作者标记：暴力内容' : '作者标记：敏感事件或其他敏感内容'}
+                        {mediaWarning === 'NUDITY' ? t('feed.media.warningNudity') : mediaWarning === 'VIOLENCE' ? t('feed.media.warningViolence') : t('feed.media.warningOther')}
                     </Text>
                     <View className="rounded-full border border-neutral-500 px-5 py-2">
-                        <Text className="text-sm font-semibold text-white">点击查看媒体</Text>
+                        <Text className="text-sm font-semibold text-white">{t('feed.media.revealAction')}</Text>
                     </View>
                 </TouchableOpacity>
             ) : (
@@ -415,8 +418,8 @@ const FeedMediaGallery = ({
                         />
                         <TouchableOpacity
                             accessibilityRole="button"
-                            accessibilityLabel="关闭图片查看器"
-                            accessibilityHint="关闭图片查看器并返回动态"
+                            accessibilityLabel={t('feed.media.closeViewer')}
+                            accessibilityHint={t('feed.media.closeViewerHint')}
                             onPress={() => setViewerStartIndex(null)}
                             style={{
                                 position: 'absolute',
@@ -467,6 +470,7 @@ interface FeedItemProps {
 
 
 export const FeedItem: React.FC<FeedItemProps> = ({ itemData, onPress, detailView, onDeleted, onCommentPress, replyDisabled, onReplySubmitted }) => {
+    const t = useTranslation();
     const { colorScheme } = useColorScheme();
     const palette = getXDesignColors(colorScheme);
     const effectiveReplyDisabled = replyDisabled ?? (
@@ -485,7 +489,7 @@ export const FeedItem: React.FC<FeedItemProps> = ({ itemData, onPress, detailVie
             : [];
 
 
-    const authorName = itemData.authorName || 'LuckRead 用户';
+    const authorName = itemData.authorName || t('feed.author.fallback');
     const authorHandle = itemData.authorHandle || 'unknown';
     const profileIdentifier = itemData.contentId && itemData.poster_id && itemData.poster_id !== 'unknown'
         ? itemData.poster_id
@@ -510,7 +514,7 @@ export const FeedItem: React.FC<FeedItemProps> = ({ itemData, onPress, detailVie
         const contentId = itemData.contentId;
         if (!contentId || !isOwnPost || !currentUser?.id) return;
         if (profilePinSnapshot.loading || profilePinSnapshot.pending) {
-            Alert.alert('置顶状态同步中', '请等待当前置顶操作完成后重试。');
+            Alert.alert(t('feed.pin.syncingTitle'), t('feed.pin.syncingDescription'));
             return;
         }
         const nextPinned = !isProfilePinned;
@@ -518,14 +522,14 @@ export const FeedItem: React.FC<FeedItemProps> = ({ itemData, onPress, detailVie
             const result = await setProfilePin(currentUser.id, contentId, nextPinned);
             if (!result.ok) {
                 Alert.alert(
-                    nextPinned ? '置顶失败' : '取消置顶失败',
-                    result.message || '请刷新后重试。',
+                    nextPinned ? t('feed.pin.failed') : t('feed.pin.unpinFailed'),
+                    result.message || t('feed.pin.retry'),
                 );
                 return;
             }
             Alert.alert(
-                nextPinned ? '已置顶' : '已取消置顶',
-                nextPinned ? '这条动态已置顶在个人主页。' : '这条动态已从个人主页移除置顶。',
+                nextPinned ? t('feed.pin.pinned') : t('feed.pin.unpinned'),
+                nextPinned ? t('feed.pin.pinnedDescription') : t('feed.pin.unpinnedDescription'),
             );
         })();
     };
@@ -536,21 +540,21 @@ export const FeedItem: React.FC<FeedItemProps> = ({ itemData, onPress, detailVie
         const contentId = itemData.contentId;
         if (!contentId || !isOwnPost) return;
         Alert.alert(
-            '编辑动态',
-            '为保留已发布内容的历史版本，这条动态会先下线，再进入编辑。保存后会重新发布。继续吗？',
+            t('feed.edit.title'),
+            t('feed.edit.description'),
             [
-                { text: '取消', style: 'cancel' },
-                { text: '下线并编辑', onPress: () => {
+                { text: t('feed.edit.cancel'), style: 'cancel' },
+                { text: t('feed.edit.unpublishAndEdit'), onPress: () => {
                     void (async () => {
                         try {
                             const readLatest = async () => {
                                 const result = await apiRequest<any>('/contents/' + encodeURIComponent(contentId), { method: 'GET', expectedAccountId: currentUser?.id });
-                                if (!result.response.ok) throw new Error(result.error?.message || getApiErrorMessage(result.data, '无法读取动态当前状态。', result.response.status));
+                                if (!result.response.ok) throw new Error(result.error?.message || getApiErrorMessage(result.data, t('feed.error.readCurrent'), result.response.status));
                                 const envelope = result.data as any;
                                 const record = envelope?.data?.id ? envelope.data : envelope?.doc?.id ? envelope.doc : envelope;
-                                if (!record?.id) throw new Error('服务器未返回动态信息。');
+                                if (!record?.id) throw new Error(t('feed.error.serverPost'));
                                 if (record.ownerUserId && currentUser?.id && record.ownerUserId !== currentUser.id) {
-                                    throw new Error('只能编辑自己发布的动态。');
+                                    throw new Error(t('feed.error.editOwn'));
                                 }
                                 return {
                                     state: typeof record.state === 'string' ? record.state : '',
@@ -568,31 +572,31 @@ export const FeedItem: React.FC<FeedItemProps> = ({ itemData, onPress, detailVie
                                     expectedAccountId: currentUser?.id,
                                 });
                                 if (!result.response.ok) {
-                                    throw new Error(result.error?.message || getApiErrorMessage(result.data, '无法安全切换动态状态。', result.response.status));
+                                    throw new Error(result.error?.message || getApiErrorMessage(result.data, t('feed.error.safeTransition'), result.response.status));
                                 }
                                 assertActiveOwner();
                                 const envelope = result.data as any;
                                 const record = envelope?.data ?? envelope;
                                 const nextEtag = typeof record?.etag === 'string' ? record.etag : result.response.headers.get('ETag') || '';
-                                if (!nextEtag) throw new Error('状态已更新但版本号未返回。再次点击编辑即可继续。');
+                                if (!nextEtag) throw new Error(t('feed.error.versionMissing'));
                                 return { state: typeof record?.to === 'string' ? record.to : to, etag: nextEtag, contentType: 'post' };
                             };
 
                             assertActiveOwner();
                             let current = await readLatest();
                             assertActiveOwner();
-                            if (current.contentType !== 'post') throw new Error('当前页面只支持编辑普通社交动态。');
-                            if (!current.etag) throw new Error('服务器未返回内容版本，无法安全编辑。');
+                            if (current.contentType !== 'post') throw new Error(t('feed.error.editOnlyPost'));
+                            if (!current.etag) throw new Error(t('feed.error.noVersion'));
                             if (current.state === 'PUBLISHED') {
                                 current = await transition('UNPUBLISHED', current.etag);
                             }
                             if (current.state === 'UNPUBLISHED') {
                                 current = await transition('DRAFT', current.etag);
                             }
-                            if (current.state !== 'DRAFT') throw new Error('当前状态不支持编辑，请刷新信息流后重试。');
+                            if (current.state !== 'DRAFT') throw new Error(t('feed.error.editState'));
                             router.push(('/publish?contentId=' + encodeURIComponent(contentId)) as never);
                         } catch (error) {
-                            if (useAuthStore.getState().user?.id === currentUser?.id) Alert.alert('无法编辑动态', error instanceof Error ? error.message : '请稍后重试。');
+                            if (useAuthStore.getState().user?.id === currentUser?.id) Alert.alert(t('feed.error.cannotEdit'), error instanceof Error ? error.message : t('feed.error.tryAgain'));
                         }
                     })();
                 } },
@@ -602,7 +606,7 @@ export const FeedItem: React.FC<FeedItemProps> = ({ itemData, onPress, detailVie
 
     const assertActiveOwner = () => {
         if (sessionStatus !== 'authenticated' || !currentUser?.id || useAuthStore.getState().user?.id !== currentUser.id) {
-            throw new Error('账号已切换，请重新打开动态后操作。');
+            throw new Error(t('feed.error.accountSwitched'));
         }
     };
 
@@ -610,7 +614,7 @@ export const FeedItem: React.FC<FeedItemProps> = ({ itemData, onPress, detailVie
 
     const muteAuthor = () => {
         if (!targetUserId || isOwnPost) {
-            Alert.alert('无法静音', '当前内容未提供可验证的作者账号 ID。');
+            Alert.alert(t('feed.mute.unavailable'), t('post.authorIdUnavailable'));
             return;
         }
         void (async () => {
@@ -619,27 +623,27 @@ export const FeedItem: React.FC<FeedItemProps> = ({ itemData, onPress, detailVie
                 const result = await muteUser(targetUserId, currentUser?.id);
                 assertActiveOwner();
                 if (!result.response.ok) {
-                    throw new Error(result.error?.message || getApiErrorMessage(result.data, '静音用户失败，请稍后重试。', result.response.status));
+                    throw new Error(result.error?.message || getApiErrorMessage(result.data, t('post.muteFailed'), result.response.status));
                 }
-                Alert.alert('已静音', '已静音 @' + authorHandle + '。静音不会屏蔽该用户。');
+                Alert.alert(t('post.muted'), t('post.mutedDescription').replace('{username}', authorHandle));
             } catch (error) {
-                if (useAuthStore.getState().user?.id === currentUser?.id) Alert.alert('静音失败', error instanceof Error ? error.message : '静音用户失败，请稍后重试。');
+                if (useAuthStore.getState().user?.id === currentUser?.id) Alert.alert(t('post.muteFailedTitle'), error instanceof Error ? error.message : t('post.muteFailed'));
             }
         })();
     };
 
     const confirmBlockAuthor = () => {
         if (!targetUserId || isOwnPost) {
-            Alert.alert('无法屏蔽', '当前内容未提供可验证的作者账号 ID。');
+            Alert.alert(t('feed.block.unavailable'), t('post.authorIdUnavailable'));
             return;
         }
         Alert.alert(
-            '屏蔽 @' + authorHandle,
-            '屏蔽后，LuckRead 会按服务端规则过滤双方的相关内容与互动。确定继续吗？',
+            t('post.blockConfirmTitle').replace('{username}', authorHandle),
+            t('post.blockConfirmDescription'),
             [
-                { text: '取消', style: 'cancel' },
+                { text: t('feed.edit.cancel'), style: 'cancel' },
                 {
-                    text: '屏蔽',
+                    text: t('post.block'),
                     style: 'destructive',
                     onPress: () => {
                         void (async () => {
@@ -648,11 +652,11 @@ export const FeedItem: React.FC<FeedItemProps> = ({ itemData, onPress, detailVie
                                 const result = await blockUser(targetUserId, currentUser?.id);
                                 assertActiveOwner();
                                 if (!result.response.ok) {
-                                    throw new Error(result.error?.message || getApiErrorMessage(result.data, '屏蔽用户失败，请稍后重试。', result.response.status));
+                                    throw new Error(result.error?.message || getApiErrorMessage(result.data, t('post.blockFailed'), result.response.status));
                                 }
-                                Alert.alert('已屏蔽', '@' + authorHandle + ' 已加入屏蔽名单。刷新信息流以同步过滤结果。');
+                                Alert.alert(t('post.blocked'), t('post.blockedDescription').replace('{username}', authorHandle));
                             } catch (error) {
-                                if (useAuthStore.getState().user?.id === currentUser?.id) Alert.alert('屏蔽失败', error instanceof Error ? error.message : '屏蔽用户失败，请稍后重试。');
+                                if (useAuthStore.getState().user?.id === currentUser?.id) Alert.alert(t('post.blockFailedTitle'), error instanceof Error ? error.message : t('post.blockFailed'));
                             }
                         })();
                     },
@@ -664,9 +668,9 @@ export const FeedItem: React.FC<FeedItemProps> = ({ itemData, onPress, detailVie
     const removeOwnPost = () => {
         const contentId = itemData.contentId;
         if (!contentId || !isOwnPost) return;
-        Alert.alert('删除动态', '确定删除这条动态吗？删除后无法恢复。', [
-            { text: '取消', style: 'cancel' },
-            { text: '删除', style: 'destructive', onPress: () => {
+        Alert.alert(t('feed.delete.title'), t('feed.delete.confirm'), [
+            { text: t('feed.edit.cancel'), style: 'cancel' },
+            { text: t('feed.delete.action'), style: 'destructive', onPress: () => {
                 void (async () => {
                     try {
                         // Always read the current ETag; the timeline version may be stale.
@@ -674,19 +678,19 @@ export const FeedItem: React.FC<FeedItemProps> = ({ itemData, onPress, detailVie
                         const latest = await apiRequest<any>('/contents/' + encodeURIComponent(contentId), { method: 'GET', expectedAccountId: currentUser?.id });
                         assertActiveOwner();
                         if (!latest.response.ok) {
-                            throw new Error(latest.error?.message || getApiErrorMessage(latest.data, '无法读取动态当前状态。', latest.response.status));
+                            throw new Error(latest.error?.message || getApiErrorMessage(latest.data, t('feed.error.readCurrent'), latest.response.status));
                         }
                         const payload = latest.data as any;
                         const record = payload?.data?.id ? payload.data : payload?.doc?.id ? payload.doc : payload;
-                        if (!record?.id) throw new Error('服务器未返回动态信息。');
-                        if (record.contentType && record.contentType !== 'post') throw new Error('当前页面只能删除普通社交动态。');
+                        if (!record?.id) throw new Error(t('feed.error.serverPost'));
+                        if (record.contentType && record.contentType !== 'post') throw new Error(t('feed.error.deleteOnlyPost'));
                         if (record.ownerUserId && currentUser?.id && record.ownerUserId !== currentUser.id) {
-                            throw new Error('只能删除自己发布的动态。');
+                            throw new Error(t('feed.error.deleteOwn'));
                         }
                         const etag = typeof record.etag === 'string'
                             ? record.etag
                             : latest.response.headers.get('ETag') || '';
-                        if (!etag) throw new Error('服务器未返回内容版本，不能安全删除。请刷新后重试.');
+                        if (!etag) throw new Error(t('feed.error.deleteNoVersion'));
                         assertActiveOwner();
                         const result = await apiRequest('/contents/' + encodeURIComponent(contentId), {
                             method: 'DELETE',
@@ -696,12 +700,12 @@ export const FeedItem: React.FC<FeedItemProps> = ({ itemData, onPress, detailVie
                         });
                         assertActiveOwner();
                         if (!result.response.ok) {
-                            throw new Error(result.error?.message || getApiErrorMessage(result.data, '删除动态失败，请重试。', result.response.status));
+                            throw new Error(result.error?.message || getApiErrorMessage(result.data, t('feed.error.deleteFailed'), result.response.status));
                         }
                         onDeleted?.(contentId);
-                        Alert.alert('已删除', '这条动态已删除。');
+                        Alert.alert(t('feed.delete.done'), t('feed.delete.doneDescription'));
                     } catch (error) {
-                        if (useAuthStore.getState().user?.id === currentUser?.id) Alert.alert('删除失败', error instanceof Error ? error.message : '删除动态失败，请稍后重试。');
+                        if (useAuthStore.getState().user?.id === currentUser?.id) Alert.alert(t('feed.delete.failed'), error instanceof Error ? error.message : t('feed.error.tryAgain'));
                     }
                 })();
             } },
@@ -713,7 +717,7 @@ export const FeedItem: React.FC<FeedItemProps> = ({ itemData, onPress, detailVie
     const openPostInteractions = () => {
         const postId = itemData.contentId;
         if (!postId) {
-            Alert.alert('无法查看帖子互动', '这条动态缺少有效的内容 ID。');
+            Alert.alert(t('feed.interactions.unavailable'), t('feed.interactions.missingId'));
             return;
         }
         router.push(('/post-interactions/' + encodeURIComponent(postId)) as never);
@@ -729,30 +733,30 @@ export const FeedItem: React.FC<FeedItemProps> = ({ itemData, onPress, detailVie
     };
 
     const contextMenuActions: MenuAction[] = [
-        { id: 'view-post', title: 'View post' },
+        { id: 'view-post', title: t('feed.menu.viewPost') },
         ...(isOwnPost ? [
-            { id: 'pin-profile-post', title: isProfilePinned ? 'Unpin from profile' : 'Pin to profile', attributes: { disabled: profilePinSnapshot.pending || profilePinSnapshot.loading } },
-            { id: 'edit-own-post', title: 'Edit post' },
-            { id: 'delete-own-post', title: 'Delete post', attributes: { destructive: true } },
+            { id: 'pin-profile-post', title: isProfilePinned ? t('feed.menu.unpin') : t('feed.menu.pin'), attributes: { disabled: profilePinSnapshot.pending || profilePinSnapshot.loading } },
+            { id: 'edit-own-post', title: t('feed.menu.edit') },
+            { id: 'delete-own-post', title: t('feed.menu.delete'), attributes: { destructive: true } },
         ] : []),
     ];
 
     const dropdownMenuActions: MenuAction[] = [
         ...(isOwnPost ? [
-            { id: 'pin-profile-post', title: isProfilePinned ? 'Unpin from profile' : 'Pin to profile', attributes: { disabled: profilePinSnapshot.pending || profilePinSnapshot.loading } },
-            { id: 'edit-own-post', title: 'Edit post' },
-            { id: 'delete-own-post', title: 'Delete post', attributes: { destructive: true } },
+            { id: 'pin-profile-post', title: isProfilePinned ? t('feed.menu.unpin') : t('feed.menu.pin'), attributes: { disabled: profilePinSnapshot.pending || profilePinSnapshot.loading } },
+            { id: 'edit-own-post', title: t('feed.menu.edit') },
+            { id: 'delete-own-post', title: t('feed.menu.delete'), attributes: { destructive: true } },
         ] : []),
-        ...(itemData.contentId && itemData.contentType === 'post' ? [{ id: 'quote-post', title: 'Quote post' }] : []),
-        { id: 'view-post', title: 'View post', attributes: { disabled: !itemData.contentId } },
-        { id: 'interactions', title: 'View post interactions', attributes: { disabled: !itemData.contentId } },
-        { id: 'report', title: 'Report post', attributes: { disabled: !itemData.contentId } },
+        ...(itemData.contentId && itemData.contentType === 'post' ? [{ id: 'quote-post', title: t('feed.menu.quote') }] : []),
+        { id: 'view-post', title: t('feed.menu.viewPost'), attributes: { disabled: !itemData.contentId } },
+        { id: 'interactions', title: t('feed.menu.interactions'), attributes: { disabled: !itemData.contentId } },
+        { id: 'report', title: t('feed.menu.report'), attributes: { disabled: !itemData.contentId } },
         ...(!isOwnPost && targetUserId ? [{
             id: 'user-actions',
             title: '@' + authorHandle,
             subactions: [
-                { id: 'mute', title: 'Mute @' + authorHandle },
-                { id: 'block', title: 'Block @' + authorHandle, attributes: { destructive: true } },
+                { id: 'mute', title: t('feed.menu.mute').replace('{username}', authorHandle) },
+                { id: 'block', title: t('feed.menu.block').replace('{username}', authorHandle), attributes: { destructive: true } },
             ],
         }] : []),
     ];
@@ -785,7 +789,7 @@ export const FeedItem: React.FC<FeedItemProps> = ({ itemData, onPress, detailVie
             {isProfilePinned ? (
                 <View className="ml-11 mb-1 flex-row items-center gap-1">
                     <Feather name="bookmark" size={13} color={colorScheme === 'dark' ? '#a3a3a3' : '#737373'} />
-                    <Text className="text-xs font-semibold text-neutral-500 dark:text-neutral-400">Pinned</Text>
+                    <Text className="text-xs font-semibold text-neutral-500 dark:text-neutral-400">{t('feed.access.pinned')}</Text>
                 </View>
             ) : null}
             <View className="flex-row">
@@ -794,8 +798,8 @@ export const FeedItem: React.FC<FeedItemProps> = ({ itemData, onPress, detailVie
                     <View className="flex-row items-start justify-between">
                         <TouchableOpacity
                             accessibilityRole="button"
-                            accessibilityLabel={`查看作者 @${authorHandle}`}
-                            accessibilityHint="打开作者个人资料"
+                            accessibilityLabel={t('feed.access.authorLabel').replace('{username}', authorHandle)}
+                            accessibilityHint={t('feed.access.authorHint')}
                             style={{ flex: 1, marginRight: 8 }}
                             onPress={() => router.push('/profile/' + encodeURIComponent(profileIdentifier))}
                         >
@@ -822,8 +826,8 @@ export const FeedItem: React.FC<FeedItemProps> = ({ itemData, onPress, detailVie
                                 <View
                                     accessible
                                     accessibilityRole="button"
-                                    accessibilityLabel="更多动态操作"
-                                    accessibilityHint="打开动态操作菜单"
+                                    accessibilityLabel={t('feed.access.moreActions')}
+                                    accessibilityHint={t('feed.access.moreActionsHint')}
                                     className="p-1 -m-1 opacity-70"
                                 >
                                     <Feather name="more-horizontal" size={18} color={colorScheme === 'dark' ? 'white' : 'black'} />
@@ -834,14 +838,14 @@ export const FeedItem: React.FC<FeedItemProps> = ({ itemData, onPress, detailVie
                     {itemData.accessMode === 'MEMBERS_ONLY' && itemData.accessGranted !== true ? (
                         <View className="mt-2 self-start flex-row items-center gap-1 rounded-full bg-amber-50 px-2 py-1 dark:bg-amber-950/40">
                             <Feather name="lock" size={12} color="#b45309" />
-                            <Text className="text-xs font-semibold text-amber-800 dark:text-amber-300">会员专享</Text>
+                            <Text className="text-xs font-semibold text-amber-800 dark:text-amber-300">{t('feed.access.membersOnly')}</Text>
                         </View>
                     ) : null}
                     {onPress ? (
                         <TouchableOpacity
                             accessibilityRole="button"
-                            accessibilityLabel="打开动态详情"
-                            accessibilityHint="打开这条动态的完整内容和回复"
+                            accessibilityLabel={t('feed.access.openPost')}
+                            accessibilityHint={t('feed.access.openPostHint')}
                             activeOpacity={0.85}
                             onPress={onPress}
                             style={{ marginTop: X_DESIGN_TOKENS.spacing.bodyTop }}
@@ -895,6 +899,7 @@ export const FeedItem: React.FC<FeedItemProps> = ({ itemData, onPress, detailVie
 
 
 export const FeedItemDetailView: React.FC<FeedItemProps> = ({ itemData, onPress, detailView, onCommentPress, replyDisabled, onReplySubmitted }) => {
+    const t = useTranslation();
     const { colorScheme } = useColorScheme();
     const effectiveReplyDisabled = replyDisabled ?? (
         itemData.accessMode === 'MEMBERS_ONLY' && itemData.accessGranted !== true
@@ -912,7 +917,7 @@ export const FeedItemDetailView: React.FC<FeedItemProps> = ({ itemData, onPress,
             : [];
 
 
-    const authorName = itemData.authorName || 'LuckRead 用户';
+    const authorName = itemData.authorName || t('feed.author.fallback');
     const authorHandle = itemData.authorHandle || 'unknown';
     const profileIdentifier = itemData.contentId && itemData.poster_id && itemData.poster_id !== 'unknown'
         ? itemData.poster_id
@@ -947,8 +952,8 @@ export const FeedItemDetailView: React.FC<FeedItemProps> = ({ itemData, onPress,
                     />
                     <TouchableOpacity
                         accessibilityRole="button"
-                        accessibilityLabel={`查看作者 @${authorHandle}`}
-                        accessibilityHint="打开作者个人资料"
+                        accessibilityLabel={t('feed.access.authorLabel').replace('{username}', authorHandle)}
+                        accessibilityHint={t('feed.access.authorHint')}
                         onPress={() => router.push(`/profile/${encodeURIComponent(profileIdentifier)}`)}
                     >
                         <View className="flex-col">
@@ -975,7 +980,7 @@ export const FeedItemDetailView: React.FC<FeedItemProps> = ({ itemData, onPress,
 
                 <View className="flex-row items-center mt-2 gap-2">
                     <Text className="text-neutral-500 dark:text-neutral-400 mt-2 text-lg">{formatTime(itemData.posted_time, true)}</Text>
-                    <Text className="text-neutral-500 dark:text-neutral-400 mt-2 text-lg"><Text className="text-black dark:text-white font-semibold">{itemData.view_count}</Text> Views</Text>
+                    <Text className="text-neutral-500 dark:text-neutral-400 mt-2 text-lg"><Text className="text-black dark:text-white font-semibold">{itemData.view_count}</Text> {t('feed.detail.views')}</Text>
                 </View>
 
 

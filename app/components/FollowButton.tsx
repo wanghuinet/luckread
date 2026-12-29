@@ -4,6 +4,7 @@ import { useColorScheme } from 'nativewind';
 import { useAuthStore } from '~/store/auth-store';
 import { Button } from '~/components/ui/button';
 import { Text } from '~/components/ui/text';
+import { useTranslation } from '~/lib/i18n/use-translation';
 import {
   getUserFollowSnapshot,
   resolveUserProfileId,
@@ -16,6 +17,7 @@ type FollowButtonProps = {
 };
 
 export default function FollowButton({ targetUserId, targetUsername }: FollowButtonProps) {
+  const t = useTranslation();
   const { colorScheme } = useColorScheme();
   const viewerId = useAuthStore((state) => state.user?.id ?? null);
   const [resolvedTargetId, setResolvedTargetId] = useState(targetUserId?.trim() ?? '');
@@ -64,14 +66,14 @@ export default function FollowButton({ targetUserId, targetUsername }: FollowBut
   const noTargetInput = !targetUserId?.trim() && !targetUsername?.trim();
   const disabled = noTargetInput || resolvingProfile || loading || pending || retrying;
   const label = resolvingProfile || loading || retrying
-    ? 'Loading…'
+    ? t('feed.follow.loading')
     : pending
-      ? 'Saving…'
+      ? t('feed.follow.saving')
       : profileResolutionError || !loaded
-        ? 'Retry'
+        ? t('feed.follow.retry')
         : following
-          ? 'Following'
-          : 'Follow';
+          ? t('feed.follow.following')
+           : t('feed.follow.follow');
 
   async function handlePress() {
     if (noTargetInput || resolvingProfile || loading || pending || retrying) return;
@@ -82,8 +84,8 @@ export default function FollowButton({ targetUserId, targetUsername }: FollowBut
       setRetrying(false);
       if (!result.id) {
         Alert.alert(
-          result.status === 404 ? 'Profile not found' : 'Unable to load profile',
-          result.message || 'Please try again.',
+          result.status === 404 ? t('feed.follow.profileNotFound') : t('feed.follow.loadFailed'),
+          result.message || t('feed.common.tryAgain'),
         );
       }
       return;
@@ -95,7 +97,7 @@ export default function FollowButton({ targetUserId, targetUsername }: FollowBut
       setRetrying(false);
       const latest = getUserFollowSnapshot(resolvedTargetId, viewerId);
       if (!latest.loaded && latest.error) {
-        Alert.alert('Unable to load follow status', latest.error);
+        Alert.alert(t('feed.follow.statusFailed'), latest.error);
       }
       return;
     }
@@ -103,8 +105,8 @@ export default function FollowButton({ targetUserId, targetUsername }: FollowBut
     const result = await toggleFollow();
     if (!result.ok) {
       Alert.alert(
-        result.status === 401 ? 'Sign in required' : 'Follow update failed',
-        result.message || error || 'Please try again.',
+        result.status === 401 ? t('feed.follow.signIn') : t('feed.follow.updateFailed'),
+        result.message || error || t('feed.common.tryAgain'),
       );
     }
   }
@@ -116,21 +118,21 @@ export default function FollowButton({ targetUserId, targetUsername }: FollowBut
       accessibilityRole="button"
       accessibilityLabel={
         resolvingProfile || loading || retrying
-          ? "Loading follow status"
+          ? t('feed.follow.loadingA11y')
           : pending
-            ? "Saving follow status"
+            ? t('feed.follow.savingA11y')
             : profileResolutionError || !loaded
-              ? "Retry follow status"
+              ? t('feed.follow.retryA11y')
               : following
-                ? "Unfollow"
-                : "Follow"
+                ? t('feed.follow.unfollow')
+                 : t('feed.follow.followA11y')
       }
       accessibilityHint={
         profileResolutionError || !loaded
-          ? "Retries loading this profile’s follow status"
+          ? t('feed.follow.retryHint')
           : following
-            ? "Stops following this profile"
-            : "Follows this profile"
+            ? t('feed.follow.unfollowHint')
+             : t('feed.follow.followHint')
       }
       accessibilityState={{ disabled, selected: loaded && following }}
       disabled={disabled}
