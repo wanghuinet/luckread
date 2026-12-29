@@ -52,7 +52,6 @@ export default function ForgotPasswordPage() {
         if (response.status >= 500) {
           throw new Error(t('auth.recovery.serviceUnavailable'))
         }
-        const apiMessage = getApiErrorMessage(data, '')
         throw new Error(/[\u3400-\u9fff]/.test(apiMessage) ? apiMessage : t('auth.recovery.requestFailed'))
       }
 
