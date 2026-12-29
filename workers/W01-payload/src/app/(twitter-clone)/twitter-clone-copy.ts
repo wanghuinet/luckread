@@ -1,4 +1,4 @@
-import { getBrandTagline } from '../../../../../../packages/i18n/src'
+import { getBrandTagline } from '../../../../../packages/i18n/src'
 import type { PublicLocale } from '../(frontend)/i18n/public-locale'
 
 export type TwitterCloneCopy = {
