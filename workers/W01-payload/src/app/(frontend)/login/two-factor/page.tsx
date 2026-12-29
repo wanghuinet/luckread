@@ -82,7 +82,7 @@ export default function TwoFactorChallengePage() {
 
   return (
     <>
-    <div className="fixed right-4 top-4 z-50"><PublicLanguageToggle locale={locale} /></div>
+    <div className="fixed right-4 top-4 z-50"><PublicLanguageToggle locale={locale} reloadOnChange={false} /></div>
     <main className="lr-account-auth-page mx-auto flex min-h-[70vh] w-full max-w-md items-center px-4 py-10">
       <section className="w-full rounded-2xl border border-light-line-reply bg-main-background p-6 shadow-sm dark:border-dark-border">
         <h1 className="text-2xl font-bold text-light-primary dark:text-dark-primary">{t('auth.recovery.twoFactorTitle')}</h1>
