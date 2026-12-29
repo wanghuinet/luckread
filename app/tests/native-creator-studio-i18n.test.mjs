@@ -24,8 +24,10 @@ test('every Creator Studio translation key resolves in all shipped catalogs', ()
 
 test('Creator Studio screen uses locale-aware date and currency formatting', () => {
   expect(source).toContain('useTranslation')
-  expect(source).toContain('new Intl.DateTimeFormat(locale')
-  expect(source).toContain('new Intl.NumberFormat(locale')
+  expect(source).toContain('getLocaleTag(locale)')
+  expect(source).toContain('new Intl.DateTimeFormat(localeTag')
+  expect(source).toContain('new Intl.NumberFormat(localeTag')
+  expect(source).not.toContain('creatorType === t[0]')
   expect(source).not.toMatch(/[一-龥]/)
   expect(source).not.toMatch(/(?:accessibilityLabel|placeholder|title|label)="[一-龥]/)
 })
