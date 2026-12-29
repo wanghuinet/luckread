@@ -264,12 +264,19 @@ export const setPublicLocaleCookie = (
   window.dispatchEvent(new Event(PUBLIC_LOCALE_CHANGE_EVENT))
 }
 
-export const clearAccountPublicLocaleCookie = (): boolean => {
-  if (typeof document === 'undefined' || readPublicLocaleCookieSource() !== 'account') return false
-  document.cookie = PUBLIC_LOCALE_COOKIE + '=; Path=/; Max-Age=0; SameSite=Lax' + (window.location.protocol === 'https:' ? '; Secure' : '')
-  document.cookie = PUBLIC_LOCALE_SOURCE_COOKIE + '=; Path=/; Max-Age=0; SameSite=Lax' + (window.location.protocol === 'https:' ? '; Secure' : '')
+export const clearPublicLocaleCookie = (): boolean => {
+  if (typeof document === 'undefined') return false
+  const hadLocale = readStoredPublicLocaleCookie() !== null
+  const hadSource = readPublicLocaleCookieSource() !== null
+  if (!hadLocale && !hadSource) return false
+  const secure = window.location.protocol === 'https:' ? '; Secure' : ''
+  document.cookie = PUBLIC_LOCALE_COOKIE + '=; Path=/; Max-Age=0; SameSite=Lax' + secure
+  document.cookie = PUBLIC_LOCALE_SOURCE_COOKIE + '=; Path=/; Max-Age=0; SameSite=Lax' + secure
   window.dispatchEvent(new Event(PUBLIC_LOCALE_CHANGE_EVENT))
   return true
 }
+
+export const clearAccountPublicLocaleCookie = (): boolean =>
+  readPublicLocaleCookieSource() === 'account' ? clearPublicLocaleCookie() : false
 
 export const getPublicCopy = (locale: PublicLocale): Copy => copy[locale] ?? copy.en!
