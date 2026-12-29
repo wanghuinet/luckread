@@ -225,9 +225,9 @@ export default function PostThreadComposer({
           <Pressable accessibilityRole="button" disabled={!canClose || busy} onPress={onClose} style={{ padding: 8, opacity: canClose ? 1 : 0.35 }}>
             <Feather name="x" size={22} color="#344054" />
           </Pressable>
-          <Text style={{ fontSize: 17, fontWeight: '700', color: '#101828' }}{t('thread.title')}</Text>
+          <Text style={{ fontSize: 17, fontWeight: '700', color: '#101828' }}>{t('thread.title')}</Text>
           <Pressable accessibilityRole="button" disabled={busy} onPress={() => { void submit(); }} style={{ backgroundColor: PRIMARY, borderRadius: 20, paddingHorizontal: 16, paddingVertical: 9, opacity: busy ? 0.6 : 1 }}>
-            {busy ? <ActivityIndicator size="small" color="#ffffff" /> : <Text style={{ color: '#ffffff', fontWeight: '700' }}{t('thread.publish')}</Text>}
+            {busy ? <ActivityIndicator size="small" color="#ffffff" /> : <Text style={{ color: '#ffffff', fontWeight: '700' }}>{t('thread.publish')}</Text>}
           </Pressable>
         </View>
         <ScrollView contentContainerStyle={{ padding: 18, paddingBottom: 36 }} keyboardShouldPersistTaps="handled">
@@ -237,7 +237,7 @@ export default function PostThreadComposer({
           {items.map((item, index) => (
             <View key={item.key} style={{ borderWidth: 1, borderColor: '#e4e7ec', borderRadius: 14, padding: 12, marginBottom: 12 }}>
               <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginBottom: 8 }}>
-                <Text style={{ color: '#344054', fontWeight: '700' }}{t('thread.item').replace('{number}', String(index + 1))}</Text>
+                <Text style={{ color: '#344054', fontWeight: '700' }}>{t('thread.item').replace('{number}', String(index + 1))}</Text>
                 <Text style={{ color: '#98a2b3', fontSize: 12 }}>{item.body.length}/{MAX_TEXT}</Text>
               </View>
               <TextInput
@@ -254,7 +254,7 @@ export default function PostThreadComposer({
               />
               {items.length > 2 && !startedRef.current ? (
                 <Pressable accessibilityRole="button" onPress={() => updateItems(itemsRef.current.filter((_, itemIndex) => itemIndex !== index))} style={{ alignSelf: 'flex-end', padding: 6 }}>
-                  <Text style={{ color: '#b42318', fontSize: 13 }}{t('thread.delete')}</Text>
+                  <Text style={{ color: '#b42318', fontSize: 13 }}>{t('thread.delete')}</Text>
                 </Pressable>
               ) : null}
             </View>
@@ -262,7 +262,7 @@ export default function PostThreadComposer({
           {items.length < MAX_ITEMS && !startedRef.current ? (
             <Pressable accessibilityRole="button" onPress={() => updateItems([...itemsRef.current, createItem()])} style={{ borderWidth: 1, borderStyle: 'dashed', borderColor: '#98a2b3', borderRadius: 12, padding: 14, alignItems: 'center', flexDirection: 'row', justifyContent: 'center', gap: 8 }}>
               <Feather name="plus" size={17} color={PRIMARY} />
-              <Text style={{ color: PRIMARY, fontWeight: '600' }}{t('thread.addNext')}</Text>
+              <Text style={{ color: PRIMARY, fontWeight: '600' }}>{t('thread.addNext')}</Text>
             </Pressable>
           ) : null}
           {progress ? <Text accessibilityLiveRegion="polite" style={{ color: '#027a48', marginTop: 14 }}>{progress}</Text> : null}
