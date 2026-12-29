@@ -31,6 +31,9 @@ import {
 } from '~/lib/subscriptions-api';
 import { assertNativeHyperswitchConfigured, presentNativeMembershipPayment } from '~/lib/hyperswitch-payment';
 import { useAuthStore } from '~/store/auth-store';
+import { getLocaleTag } from '~/lib/i18n/locale';
+import { useTranslation } from '~/lib/i18n/use-translation';
+import { useLocaleStore } from '~/lib/i18n/locale-store';
 
 const PRIMARY = '#1d9bf0';
 const PAGE_SIZE = 50;
@@ -173,26 +176,29 @@ function isPaymentIntent(value: unknown, orderId: string, amountMinor: number, c
     !/[\u0000-\u001f\u007f]/.test(value.sdkAuthorization);
 }
 
-function formatPrice(priceMinor: number, currency: string): string {
+function formatPrice(priceMinor: number, currency: string, localeTag: string): string {
   try {
     const digits = new Intl.NumberFormat('en-US', { style: 'currency', currency }).resolvedOptions().maximumFractionDigits ?? 2;
-    return new Intl.NumberFormat('zh-CN', { style: 'currency', currency }).format(priceMinor / (10 ** digits));
+    return new Intl.NumberFormat(localeTag, { style: 'currency', currency }).format(priceMinor / (10 ** digits));
   } catch {
     return currency + ' ' + String(priceMinor);
   }
 }
 
-function formatDate(value: string | null | undefined): string {
+function formatDate(value: string | null | undefined, localeTag: string): string {
   if (!value) return '—';
   const date = new Date(value);
-  return Number.isFinite(date.getTime()) ? date.toLocaleString('zh-CN') : '—';
+  return Number.isFinite(date.getTime()) ? date.toLocaleString(localeTag) : '—';
 }
 
-function planInterval(value: 'MONTHLY' | 'YEARLY'): string {
-  return value === 'MONTHLY' ? '每月' : '每年';
+function planInterval(value: 'MONTHLY' | 'YEARLY', t: ReturnType<typeof useTranslation>): string {
+  return value === 'MONTHLY' ? t('subscriptionChange.monthly') : t('subscriptionChange.yearly');
 }
 
 export default function SubscriptionChangeScreen() {
+  const t = useTranslation();
+  const locale = useLocaleStore((state) => state.locale);
+  const localeTag = getLocaleTag(locale);
   const { colorScheme } = useColorScheme();
   const isDark = colorScheme === 'dark';
   const router = useRouter();
@@ -238,7 +244,7 @@ export default function SubscriptionChangeScreen() {
 
   const assertCurrentViewer = useCallback((expectedViewerId: string, generation: number) => {
     if (!expectedViewerId || viewerIdRef.current !== expectedViewerId || viewerGenerationRef.current !== generation) {
-      throw new Error('账号已切换，请重新打开订阅管理页面。');
+      throw new Error(t('subscriptionChange.accountChanged'));
     }
   }, []);
 
@@ -247,14 +253,14 @@ export default function SubscriptionChangeScreen() {
   }, []);
 
   const loadSubscription = useCallback(async (signal?: AbortSignal, expectedViewerId = viewerId, generation = viewerGenerationRef.current) => {
-    if (!subscriptionId) throw new Error('订阅 ID 无效，请从“我的订阅”重新进入。');
-    if (!expectedViewerId) throw new Error('请先登录后再管理订阅。');
+    if (!subscriptionId) throw new Error(t('subscriptionChange.invalidSubscriptionId'));
+    if (!expectedViewerId) throw new Error(t('subscriptionChange.loginRequired'));
     const result = await fetchMySubscription(subscriptionId, { signal, expectedAccountId: expectedViewerId });
     assertCurrentViewer(expectedViewerId, generation);
     if (signal?.aborted) return null;
-    if (!result.response.ok) throw new Error(readFailure(result, '无法读取订阅详情。'));
+    if (!result.response.ok) throw new Error(readFailure(result, t('subscriptionChange.subscriptionReadFailed')));
     const payload = unwrapApiData<unknown>(result.data);
-    if (!isSubscription(payload)) throw new Error('订阅服务返回的数据格式无效。');
+    if (!isSubscription(payload)) throw new Error(t('subscriptionChange.invalidSubscriptionResponse'));
     setSubscription(payload);
     return payload;
   }, [assertCurrentViewer, readFailure, subscriptionId, viewerId]);
@@ -264,9 +270,9 @@ export default function SubscriptionChangeScreen() {
     const result = await fetchActiveMembershipPlansPage({ limit: PAGE_SIZE, cursor, signal, expectedAccountId: expectedViewerId ?? undefined });
     assertCurrentViewer(expectedViewerId ?? '', generation);
     if (signal?.aborted) return;
-    if (!result.response.ok) throw new Error(readFailure(result, '会员方案读取失败。'));
+    if (!result.response.ok) throw new Error(readFailure(result, t('subscriptionChange.plansReadFailed')));
     const payload = unwrapApiData<unknown>(result.data);
-    if (!isPlanPage(payload)) throw new Error('会员方案服务返回的数据格式无效。');
+    if (!isPlanPage(payload)) throw new Error(t('subscriptionChange.invalidPlansResponse'));
     setPlans((current) => {
       if (!append) return payload.docs;
       const known = new Set(current.map((plan) => plan.planId));
@@ -300,7 +306,7 @@ export default function SubscriptionChangeScreen() {
         loadPlans(null, false, controller.signal, expectedViewerId, generation),
       ]);
     } catch (cause) {
-      if (!controller.signal.aborted && viewerIdRef.current === expectedViewerId && viewerGenerationRef.current === generation) setError(cause instanceof Error ? cause.message : '订阅信息读取失败。');
+      if (!controller.signal.aborted && viewerIdRef.current === expectedViewerId && viewerGenerationRef.current === generation) setError(cause instanceof Error ? cause.message : t('subscriptionChange.subscriptionInfoFailed'));
     } finally {
       if (requestRef.current === controller) requestRef.current = null;
       if (!controller.signal.aborted && viewerIdRef.current === expectedViewerId && viewerGenerationRef.current === generation) setLoading(false);
@@ -350,15 +356,15 @@ export default function SubscriptionChangeScreen() {
       });
       assertCurrentViewer(expectedViewerId ?? '', generation);
       if (controller.signal.aborted) return;
-      if (!result.response.ok) throw new Error(readFailure(result, '无法计算套餐变更报价。'));
+      if (!result.response.ok) throw new Error(readFailure(result, t('subscriptionChange.previewFailed')));
       const payload = unwrapApiData<unknown>(result.data);
       if (!isPreview(payload) || payload.subscriptionId !== subscription.subscriptionId ||
           payload.targetPlan.planId !== plan.planId || payload.etag !== subscription.etag) {
-        throw new Error('套餐变更报价与当前订阅版本不匹配，请刷新后重试。');
+        throw new Error(t('subscriptionChange.previewMismatch'));
       }
       setPreview(payload);
     } catch (cause) {
-      if (!controller.signal.aborted && viewerIdRef.current === expectedViewerId && viewerGenerationRef.current === generation) setError(cause instanceof Error ? cause.message : '套餐报价读取失败。');
+      if (!controller.signal.aborted && viewerIdRef.current === expectedViewerId && viewerGenerationRef.current === generation) setError(cause instanceof Error ? cause.message : t('subscriptionChange.quoteReadFailed'));
     } finally {
       if (previewRequestRef.current === controller) previewRequestRef.current = null;
       if (!controller.signal.aborted && viewerIdRef.current === expectedViewerId && viewerGenerationRef.current === generation) setLoadingPreview(false);
@@ -377,12 +383,12 @@ export default function SubscriptionChangeScreen() {
   const executeChange = useCallback(async () => {
     if (!subscription || !preview || !selectedPlanId || busy) return;
     if (preview.etag !== subscription.etag || preview.currentPlan.planId !== subscription.planId) {
-      setError('订阅版本已发生变化，请刷新后重新选择套餐。');
+      setError(t('subscriptionChange.subscriptionChanged'));
       return;
     }
     const targetPlan = availablePlans.find((plan) => plan.planId === selectedPlanId);
     if (!targetPlan) {
-      setError('目标套餐已不在可选目录中，请刷新方案列表。');
+      setError(t('subscriptionChange.planUnavailable'));
       return;
     }
     const expectedViewerId = viewerId;
@@ -404,14 +410,14 @@ export default function SubscriptionChangeScreen() {
         );
         assertCurrentViewer(expectedViewerId, generation);
         if (!checkoutResult.response.ok) {
-          throw new Error(readFailure(checkoutResult, '升级结账暂时无法启动。'));
+          throw new Error(readFailure(checkoutResult, t('subscriptionChange.checkoutStartFailed')));
         }
         const checkout = unwrapApiData<unknown>(checkoutResult.data);
         if (!isUpgradeCheckout(checkout) || checkout.subscriptionId !== subscription.subscriptionId) {
-          throw new Error('升级结账服务返回了无效订单，支付已停止。');
+          throw new Error(t('subscriptionChange.invalidCheckout'));
         }
         if (checkout.status === 'APPLIED') {
-          setMessage('服务端已确认该次升级完成。会员权益状态以 W07/W03 的最新授权结果为准。');
+          setMessage(t('subscriptionChange.upgradeApplied'));
           await loadSubscription(undefined, expectedViewerId, generation);
           return;
         }
@@ -420,22 +426,22 @@ export default function SubscriptionChangeScreen() {
         const intentResult = await createMembershipPaymentIntent(checkout.order.orderId, { expectedAccountId: expectedViewerId });
         assertCurrentViewer(expectedViewerId, generation);
         if (!intentResult.response.ok) {
-          throw new Error(readFailure(intentResult, '升级付款会话创建失败。'));
+          throw new Error(readFailure(intentResult, t('subscriptionChange.paymentSessionFailed')));
         }
         const intent = unwrapApiData<unknown>(intentResult.data);
         if (!isPaymentIntent(intent, checkout.order.orderId, checkout.order.totalMinor, checkout.order.currency)) {
-          throw new Error('支付服务未返回与升级订单匹配的有效 Hyperswitch 会话，支付已停止。');
+          throw new Error(t('subscriptionChange.invalidPaymentSession'));
         }
         assertCurrentViewer(expectedViewerId, generation);
         const paymentResult = await presentNativeMembershipPayment(intent.sdkAuthorization);
         assertCurrentViewer(expectedViewerId, generation);
         if (paymentResult.status === 'completed') {
-          setMessage('支付表单已提交。LuckRead 正在等待 Hyperswitch 签名 Webhook 与 W07 履约确认；在服务端确认前，当前套餐和会员权益不会被客户端回调修改。');
+          setMessage(t('subscriptionChange.paymentPending'));
           await loadSubscription(undefined, expectedViewerId, generation);
         } else if (paymentResult.status === 'canceled') {
-          setMessage('你已取消本次升级付款，原订阅和权益保持不变。');
+          setMessage(t('subscriptionChange.paymentCanceled'));
         } else {
-          setMessage('本次升级付款未完成，原订阅和权益保持不变。请核对付款方式后重试。');
+          setMessage(t('subscriptionChange.paymentIncomplete'));
         }
         return;
       }
@@ -449,15 +455,15 @@ export default function SubscriptionChangeScreen() {
           { expectedAccountId: expectedViewerId },
         );
         assertCurrentViewer(expectedViewerId, generation);
-        if (!result.response.ok) throw new Error(readFailure(result, '降级排期失败。'));
+        if (!result.response.ok) throw new Error(readFailure(result, t('subscriptionChange.downgradeScheduleFailed')));
         const payload = unwrapApiData<unknown>(result.data);
         if (!isScheduledChange(payload) || payload.changeType !== 'DOWNGRADE' ||
             payload.subscriptionId !== subscription.subscriptionId || payload.targetPlanId !== targetPlan.planId) {
-          throw new Error('服务端未返回有效的降级排期确认。');
+          throw new Error(t('subscriptionChange.invalidDowngradeConfirmation'));
         }
         setMessage(payload.status === 'APPLIED'
-          ? '服务端已确认该套餐变更完成。'
-          : '降级已排期，将于 ' + formatDate(payload.effectiveAt) + ' 生效；当前周期内仍保留原套餐及权益。');
+          ? t('subscriptionChange.changeApplied')
+          : t('subscriptionChange.downgradeScheduled', { date: formatDate(payload.effectiveAt, localeTag) }));
         return;
       }
 
@@ -470,22 +476,22 @@ export default function SubscriptionChangeScreen() {
           { expectedAccountId: expectedViewerId },
         );
         assertCurrentViewer(expectedViewerId, generation);
-        if (!result.response.ok) throw new Error(readFailure(result, '计费周期变更排期失败。'));
+        if (!result.response.ok) throw new Error(readFailure(result, t('subscriptionChange.intervalScheduleFailed')));
         const payload = unwrapApiData<unknown>(result.data);
         if (!isScheduledChange(payload) || payload.changeType !== 'BILLING_INTERVAL_CHANGE' ||
             payload.subscriptionId !== subscription.subscriptionId || payload.targetPlanId !== targetPlan.planId) {
-          throw new Error('服务端未返回有效的计费周期变更确认。');
+          throw new Error(t('subscriptionChange.invalidIntervalConfirmation'));
         }
         setMessage(payload.status === 'APPLIED'
-          ? '服务端已确认计费周期变更完成。'
+          ? t('subscriptionChange.intervalApplied')
           : '计费周期变更已排期，将于 ' + formatDate(payload.effectiveAt) + ' 生效；本周期不会提前改变。');
         return;
       }
 
-      setError('当前方案组合暂不支持在线切换。请刷新套餐目录或保持现有订阅。');
+      setError(t('subscriptionChange.unsupportedCombination'));
     } catch (cause) {
       if (viewerIdRef.current === expectedViewerId && viewerGenerationRef.current === generation) {
-        setError(cause instanceof Error ? cause.message : '套餐变更失败，请稍后重试。');
+        setError(cause instanceof Error ? cause.message : t('subscriptionChange.changeFailed'));
       }
     } finally {
       if (viewerIdRef.current === expectedViewerId && viewerGenerationRef.current === generation) setBusy(false);
@@ -504,7 +510,7 @@ export default function SubscriptionChangeScreen() {
       <View className="flex-1 items-center justify-center bg-white dark:bg-black">
         <StatusBar style={isDark ? 'light' : 'dark'} />
         <ActivityIndicator size="large" color={PRIMARY} />
-        <Text className="mt-3 text-sm text-neutral-500">正在读取订阅和可用套餐…</Text>
+        <Text className="mt-3 text-sm text-neutral-500">{t('subscriptionChange.loading')}</Text>
       </View>
     );
   }
@@ -514,9 +520,9 @@ export default function SubscriptionChangeScreen() {
       <View className="flex-1 items-center justify-center bg-white px-7 dark:bg-black">
         <StatusBar style={isDark ? 'light' : 'dark'} />
         <Feather name="lock" size={34} color={PRIMARY} />
-        <Text className="mt-4 text-lg font-extrabold text-neutral-900 dark:text-white">登录后管理订阅</Text>
+        <Text className="mt-4 text-lg font-extrabold text-neutral-900 dark:text-white">{t('subscriptionChange.loginTitle')}</Text>
         <Pressable onPress={() => router.replace(('/login?returnTo=' + encodeURIComponent('/subscriptions')) as never)} className="mt-5 rounded-full bg-sky-500 px-6 py-3">
-          <Text className="font-bold text-white">登录</Text>
+          <Text className="font-bold text-white">{t('subscriptionChange.signIn')}</Text>
         </Pressable>
       </View>
     );
@@ -527,12 +533,12 @@ export default function SubscriptionChangeScreen() {
       <StatusBar style={isDark ? 'light' : 'dark'} />
       <View className="flex-row items-center justify-between border-b border-neutral-200 bg-white px-4 py-3 dark:border-neutral-800 dark:bg-black">
         <View className="flex-row items-center">
-          <Pressable accessibilityRole="button" accessibilityLabel="返回" onPress={() => router.back()} className="mr-3 rounded-full p-1">
+          <Pressable accessibilityRole="button" accessibilityLabel={t('subscriptionChange.back')} onPress={() => router.back()} className="mr-3 rounded-full p-1">
             <Feather name="arrow-left" size={23} color="#667085" />
           </Pressable>
-          <Text className="text-xl font-extrabold text-neutral-900 dark:text-white">管理订阅套餐</Text>
+          <Text className="text-xl font-extrabold text-neutral-900 dark:text-white">{t('subscriptionChange.title')}</Text>
         </View>
-        <Pressable accessibilityRole="button" accessibilityLabel="刷新订阅和套餐" onPress={() => void refresh()} disabled={busy} className="rounded-full p-2">
+        <Pressable accessibilityRole="button" accessibilityLabel={t('subscriptionChange.refreshA11y')} onPress={() => void refresh()} disabled={busy} className="rounded-full p-2">
           <Feather name="refresh-cw" size={19} color={PRIMARY} />
         </Pressable>
       </View>
@@ -541,7 +547,7 @@ export default function SubscriptionChangeScreen() {
         <View className="mx-4 mt-3 flex-row items-start gap-3 rounded-xl border border-rose-200 bg-rose-50 px-3 py-3 dark:border-rose-900 dark:bg-rose-950/30">
           <Text accessibilityRole="alert" className="flex-1 text-sm leading-5 text-rose-700 dark:text-rose-300">{error}</Text>
           <Pressable accessibilityRole="button" onPress={() => void refresh()}>
-            <Text className="font-bold text-sky-600">刷新</Text>
+            <Text className="font-bold text-sky-600">{t('subscriptionChange.refresh')}</Text>
           </Pressable>
         </View>
       ) : null}
@@ -552,29 +558,29 @@ export default function SubscriptionChangeScreen() {
       >
         {subscription ? (
           <View className="mx-4 mb-4 rounded-2xl border border-neutral-200 bg-white p-4 dark:border-neutral-800 dark:bg-neutral-950">
-            <Text className="text-xs font-bold uppercase tracking-wider text-neutral-500">当前订阅</Text>
+            <Text className="text-xs font-bold uppercase tracking-wider text-neutral-500">{t('subscriptionChange.currentSubscription')}</Text>
             <Text className="mt-2 text-base font-extrabold text-neutral-900 dark:text-white">{subscription.planId}</Text>
-            <Text className="mt-2 text-sm text-neutral-600 dark:text-neutral-300">状态：{subscription.status}</Text>
+            <Text className="mt-2 text-sm text-neutral-600 dark:text-neutral-300">{t('subscriptionChange.status', { status: subscription.status })}</Text>
             <Text className="mt-1 text-sm text-neutral-600 dark:text-neutral-300">
-              当前周期：{formatDate(subscription.currentPeriodStart)} 至 {formatDate(subscription.currentPeriodEnd)}
+              {t('subscriptionChange.currentPeriod', { start: formatDate(subscription.currentPeriodStart, localeTag), end: formatDate(subscription.currentPeriodEnd, localeTag) })}
             </Text>
             <Text className="mt-3 text-xs leading-5 text-neutral-500">
-              套餐变更由 W07 根据当前订阅版本报价。升级需补差价并通过原生 Hyperswitch 付款；降级和计费周期切换在当前周期结束时生效。
+              {t('subscriptionChange.subscriptionPolicy')}
             </Text>
           </View>
         ) : null}
 
         <View className="mx-4 mb-3">
-          <Text className="text-base font-extrabold text-neutral-900 dark:text-white">可切换的创作者套餐</Text>
+          <Text className="text-base font-extrabold text-neutral-900 dark:text-white">{t('subscriptionChange.availablePlans')}</Text>
           <Text className="mt-1 text-xs leading-5 text-neutral-500 dark:text-neutral-400">
-            仅列出同一创作者的有效付费套餐。最终价格、税费和应付金额由服务端确定，不使用客户端报价扣款。
+            {t('subscriptionChange.availablePlansDescription')}
           </Text>
         </View>
 
         {subscription && (subscription.status !== 'ACTIVE' || subscription.cancelAt !== null) ? (
           <View className="mx-4 mb-3 rounded-2xl border border-neutral-200 bg-white p-4 dark:border-neutral-800 dark:bg-neutral-950">
             <Text className="text-sm leading-6 text-neutral-500 dark:text-neutral-400">
-              当前订阅状态为 {subscription.status}。套餐报价仅对未设置取消时间的 ACTIVE 订阅开放；此记录仍可查看，但不会提交套餐变更。
+              {t('subscriptionChange.inactiveStatus', { status: subscription.status })}
             </Text>
           </View>
         ) : null}
@@ -582,7 +588,7 @@ export default function SubscriptionChangeScreen() {
         {availablePlans.length === 0 ? (
           <View className="mx-4 rounded-2xl border border-neutral-200 bg-white p-4 dark:border-neutral-800 dark:bg-neutral-950">
             <Text className="text-sm leading-6 text-neutral-500 dark:text-neutral-400">
-              当前没有可切换的同创作者付费套餐。免费方案、跨创作者迁移和同价套餐直接替换暂不开放。
+              {t('subscriptionChange.noPlans')}
             </Text>
           </View>
         ) : availablePlans.map((plan) => {
@@ -600,15 +606,15 @@ export default function SubscriptionChangeScreen() {
               <View className="flex-row items-start justify-between gap-3">
                 <View className="min-w-0 flex-1">
                   <Text className="text-base font-extrabold text-neutral-900 dark:text-white">{plan.name}</Text>
-                  <Text className="mt-1 text-xs text-neutral-500">{plan.tier} · {planInterval(plan.billingInterval)}</Text>
+                  <Text className="mt-1 text-xs text-neutral-500">{plan.tier} · {planInterval(plan.billingInterval, t)}</Text>
                 </View>
-                <Text className="font-bold text-neutral-900 dark:text-white">{formatPrice(plan.priceMinor ?? 0, plan.currency)}</Text>
+                <Text className="font-bold text-neutral-900 dark:text-white">{formatPrice(plan.priceMinor ?? 0, plan.currency, localeTag)}</Text>
               </View>
               {plan.benefits.length > 0 ? (
                 <Text className="mt-2 text-xs leading-5 text-neutral-500">{plan.benefits.join(' · ')}</Text>
               ) : null}
               <View className="mt-3 flex-row items-center justify-between">
-                <Text className="text-xs font-semibold text-sky-600">{selected ? '已选择' : '查看变更报价'}</Text>
+                <Text className="text-xs font-semibold text-sky-600">{selected ? t('subscriptionChange.selected') : t('subscriptionChange.viewQuote')}</Text>
                 <Feather name={selected ? 'check-circle' : 'chevron-right'} size={17} color={PRIMARY} />
               </View>
             </Pressable>
@@ -622,70 +628,70 @@ export default function SubscriptionChangeScreen() {
             onPress={() => {
               setLoadingPlans(true);
               void loadPlans(nextCursor, true).catch((cause) => {
-                setError(cause instanceof Error ? cause.message : '更多套餐读取失败。');
+                setError(cause instanceof Error ? cause.message : t('subscriptionChange.morePlansFailed'));
               }).finally(() => setLoadingPlans(false));
             }}
             className="mx-4 mb-4 items-center rounded-full border border-neutral-300 py-3 dark:border-neutral-700"
           >
-            {loadingPlans ? <ActivityIndicator color={PRIMARY} /> : <Text className="font-bold text-sky-600">加载更多套餐</Text>}
+            {loadingPlans ? <ActivityIndicator color={PRIMARY} /> : <Text className="font-bold text-sky-600">{t('subscriptionChange.loadMore')}</Text>}
           </Pressable>
         ) : null}
 
         {loadingPreview ? (
           <View className="mx-4 my-4 items-center rounded-2xl border border-neutral-200 bg-white p-5 dark:border-neutral-800 dark:bg-neutral-950">
             <ActivityIndicator color={PRIMARY} />
-            <Text className="mt-2 text-sm text-neutral-500">正在向 W07 获取套餐变更报价…</Text>
+            <Text className="mt-2 text-sm text-neutral-500">{t('subscriptionChange.loadingQuote')}</Text>
           </View>
         ) : null}
 
         {preview && selectedPlan ? (
           <View className="mx-4 mt-2 rounded-2xl border border-neutral-200 bg-white p-4 dark:border-neutral-800 dark:bg-neutral-950">
-            <Text className="text-base font-extrabold text-neutral-900 dark:text-white">变更报价</Text>
+            <Text className="text-base font-extrabold text-neutral-900 dark:text-white">{t('subscriptionChange.quoteTitle')}</Text>
             <View className="mt-3 flex-row justify-between">
-              <Text className="text-sm text-neutral-500">变更类型</Text>
+              <Text className="text-sm text-neutral-500">{t('subscriptionChange.changeType')}</Text>
               <Text className="text-sm font-bold text-neutral-900 dark:text-white">
-                {preview.changeType === 'UPGRADE' ? '立即升级' :
-                  preview.changeType === 'DOWNGRADE' ? '周期末降级' :
-                    preview.changeType === 'BILLING_INTERVAL_CHANGE' ? '周期切换' :
-                      preview.changeType === 'NO_CHANGE' ? '无需变更' : '暂不支持'}
+                {preview.changeType === 'UPGRADE' ? t('subscriptionChange.upgrade') :
+                  preview.changeType === 'DOWNGRADE' ? t('subscriptionChange.downgrade') :
+                    preview.changeType === 'BILLING_INTERVAL_CHANGE' ? t('subscriptionChange.intervalChange') :
+                      preview.changeType === 'NO_CHANGE' ? t('subscriptionChange.noChange') : t('subscriptionChange.unsupported')}
               </Text>
             </View>
             <View className="mt-2 flex-row justify-between">
-              <Text className="text-sm text-neutral-500">当前套餐</Text>
+              <Text className="text-sm text-neutral-500">{t('subscriptionChange.currentPlan')}</Text>
               <Text className="ml-4 flex-1 text-right text-sm font-semibold text-neutral-900 dark:text-white">{preview.currentPlan.name}</Text>
             </View>
             <View className="mt-2 flex-row justify-between">
-              <Text className="text-sm text-neutral-500">目标套餐</Text>
+              <Text className="text-sm text-neutral-500">{t('subscriptionChange.targetPlan')}</Text>
               <Text className="ml-4 flex-1 text-right text-sm font-semibold text-neutral-900 dark:text-white">{preview.targetPlan.name}</Text>
             </View>
             <View className="mt-2 flex-row justify-between">
-              <Text className="text-sm text-neutral-500">目标价格</Text>
+              <Text className="text-sm text-neutral-500">{t('subscriptionChange.targetPrice')}</Text>
               <Text className="text-sm font-semibold text-neutral-900 dark:text-white">
-                {formatPrice(preview.targetPlan.priceMinor, preview.targetPlan.currency)} / {planInterval(preview.targetPlan.billingInterval)}
+                {formatPrice(preview.targetPlan.priceMinor, preview.targetPlan.currency, localeTag)} / {planInterval(preview.targetPlan.billingInterval)}
               </Text>
             </View>
             <View className="mt-2 flex-row justify-between">
-              <Text className="text-sm text-neutral-500">预计生效</Text>
+              <Text className="text-sm text-neutral-500">{t('subscriptionChange.effectiveAt')}</Text>
               <Text className="ml-4 flex-1 text-right text-sm font-semibold text-neutral-900 dark:text-white">
-                {preview.changeType === 'UPGRADE' ? '付款成功并经服务端验签履约后' : formatDate(preview.effectiveAt)}
+                {preview.changeType === 'UPGRADE' ? t('subscriptionChange.upgradeEffective') : formatDate(preview.effectiveAt, localeTag)}
               </Text>
             </View>
             {preview.changeType === 'UPGRADE' ? (
               <View className="mt-3 rounded-xl bg-sky-50 p-3 dark:bg-sky-950/30">
                 <Text className="text-sm font-bold text-sky-800 dark:text-sky-200">
-                  初步补差价：{formatPrice(preview.prorationBaseMinor, preview.currency)}
+                  {t('subscriptionChange.initialProration', { amount: formatPrice(preview.prorationBaseMinor, preview.currency, localeTag) })}
                 </Text>
                 <Text className="mt-1 text-xs leading-5 text-sky-700 dark:text-sky-300">
-                  这是税费和折扣前的列表价差额估算，并非最终扣款金额。最终订单金额和税费由 W07 服务端计算并在付款前展示。
+                  {t('subscriptionChange.prorationDisclaimer')}
                 </Text>
               </View>
             ) : preview.changeType === 'DOWNGRADE' || preview.changeType === 'BILLING_INTERVAL_CHANGE' ? (
               <Text className="mt-3 text-xs leading-5 text-neutral-500">
-                本次不会立即改变当前权益，也不会现在创建扣款。目标套餐将在当前计费周期结束时生效。
+                {t('subscriptionChange.deferredChange')}
               </Text>
             ) : (
               <Text className="mt-3 text-xs leading-5 text-amber-700 dark:text-amber-300">
-                当前套餐组合没有受支持的安全变更路径，不会提交任何修改。
+                {t('subscriptionChange.unsupportedPath')}
               </Text>
             )}
             {canSubmit ? (
@@ -697,8 +703,8 @@ export default function SubscriptionChangeScreen() {
               >
                 {busy ? <ActivityIndicator color="#ffffff" /> : (
                   <Text className="font-bold text-white">
-                    {preview.changeType === 'UPGRADE' ? '确认升级并付款' :
-                      preview.changeType === 'DOWNGRADE' ? '确认周期末降级' : '确认切换计费周期'}
+                    {preview.changeType === 'UPGRADE' ? t('subscriptionChange.confirmUpgrade') :
+                      preview.changeType === 'DOWNGRADE' ? t('subscriptionChange.confirmDowngrade') : t('subscriptionChange.confirmInterval')}
                   </Text>
                 )}
               </Pressable>
@@ -713,9 +719,9 @@ export default function SubscriptionChangeScreen() {
         ) : null}
 
         <View className="mx-4 mt-4 rounded-2xl border border-neutral-200 bg-white p-4 dark:border-neutral-800 dark:bg-neutral-950">
-          <Text className="text-sm font-bold text-neutral-900 dark:text-white">管理权限说明</Text>
+          <Text className="text-sm font-bold text-neutral-900 dark:text-white">{t('subscriptionChange.permissionsTitle')}</Text>
           <Text className="mt-2 text-xs leading-5 text-neutral-500 dark:text-neutral-400">
-            本页面只开放已接通 W07 的套餐升级、周期末降级和计费周期切换。取消、暂停、恢复操作仍由服务端验证与支付渠道生命周期同步门禁保护，APP 不会显示无法完成的操作，也不会仅凭客户端状态改变订阅权益。
+            {t('subscriptionChange.permissionsDescription')}
           </Text>
         </View>
       </ScrollView>
