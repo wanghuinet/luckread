@@ -957,5 +957,7 @@
   "thread.nextPlaceholder": "Write the next post…",
   "thread.delete": "Delete",
   "thread.addNext": "Add another post",
-  "thread.lockedNotice": "To prevent duplicate publishing, the content and number of posts are locked after submission starts. If a failure occurs, tap Publish to retry."
+  "thread.lockedNotice": "To prevent duplicate publishing, the content and number of posts are locked after submission starts. If a failure occurs, tap Publish to retry.",
+  "comments.publishAction": "Post",
+  "thread.description": "Each post is published independently, then linked in order to form a thread. The first version supports plain text and immediate publishing; each post can contain up to 500 characters."
 }
