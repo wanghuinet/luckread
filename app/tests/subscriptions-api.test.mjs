@@ -389,7 +389,7 @@ test('connects supported plan changes and keeps unverified subscription lifecycl
   expect(planChangeScreen).toContain('scheduleSubscriptionPlanDowngrade');
   expect(planChangeScreen).toContain('scheduleSubscriptionBillingIntervalChange');
   expect(planChangeScreen).toContain('presentNativeMembershipPayment');
-  expect(planChangeScreen).toContain('签名 Webhook');
+  expect(planChangeScreen).toContain("t('subscriptionChange.paymentPending')");
   expect(planChangeScreen).not.toContain("transition(item, 'cancel')");
   expect(planChangeScreen).not.toContain("transition(item, 'pause')");
   expect(planChangeScreen).not.toContain("transition(item, 'resume')");
