@@ -17,5 +17,5 @@ const policyVersion =
 
 export default async function RegisterPage() {
   const locale = normalizePublicLocale((await cookies()).get('luckread-ui-locale')?.value)
-  return <><div className="fixed right-4 top-4 z-50"><PublicLanguageToggle locale={locale} /></div><RegisterForm policyVersion={policyVersion} /></>
+  return <><div className="fixed right-4 top-4 z-50"><PublicLanguageToggle locale={locale} /></div><RegisterForm policyVersion={policyVersion} locale={locale} /></>
 }
