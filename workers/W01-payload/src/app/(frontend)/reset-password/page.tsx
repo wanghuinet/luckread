@@ -85,7 +85,6 @@ function ResetPasswordForm({ locale }: { locale: PublicLocale }) {
         if (response.status >= 500) {
           throw new Error(t('auth.recovery.resetUnavailable'))
         }
-        if (/[\u3400-\u9fff]/.test(apiMessage) && data?.error?.code?.toUpperCase() !== 'RESET_TOKEN_INVALID_OR_EXPIRED') {
         }
         if (response.status === 400 || response.status === 401 || response.status === 422) {
           throw new Error(t('auth.recovery.tokenInvalid'))
