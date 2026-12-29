@@ -99,7 +99,8 @@ describe('public frontend i18n', () => {
     }
     expect(localeManifest.rtlLocales).toEqual(['ar', 'fa', 'ur', 'he'])
     expect(localeManifest.locales.filter(({ direction }) => direction === 'rtl').map(({ id }) => id)).toEqual(localeManifest.rtlLocales)
-    expect(globeMenu).toContain('document.cookie')
+    expect(globeMenu).toContain('setPublicLocaleCookie(language.value)')
+    expect(locale).toContain('document.cookie = PUBLIC_LOCALE_COOKIE')
     expect(globeMenu).toContain('window.location.reload()')
     expect(landing).toContain('normalizePublicLocale(localeCookie)')
     expect(locale).toContain("export const getPublicCopy = (locale: PublicLocale): Copy => copy[locale] ?? copy.en!")
