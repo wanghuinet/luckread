@@ -22,7 +22,7 @@ import { resolveNativeMediaSource, unwrapApiData } from '~/lib/content-adapter';
 import { readSessionToken } from '~/lib/secure-session';
 import { useAuthStore } from '~/store/auth-store';
 import { useTranslation } from '~/lib/i18n/use-translation';
-import { getLocaleTag } from '~/lib/i18n/locale';
+import { getLocaleTag, type LocaleId } from '~/lib/i18n/locale';
 import { useLocaleStore } from '~/lib/i18n/locale-store';
 
 type ApiComment = {
@@ -72,10 +72,10 @@ type CommentsProps = {
   onReplySubmitted?: () => void;
 };
 
-const formatDate = (value: string, locale: string): string => {
+const formatDate = (value: string, locale: LocaleId): string => {
   const timestamp = Date.parse(value);
   return Number.isFinite(timestamp)
-    ? new Intl.DateTimeFormat(getLocaleTag(locale as import('~/lib/i18n/locale').LocaleId), { dateStyle: 'medium', timeStyle: 'short' }).format(new Date(timestamp))
+    ? new Intl.DateTimeFormat(getLocaleTag(locale), { dateStyle: 'medium', timeStyle: 'short' }).format(new Date(timestamp))
     : '';
 };
 
