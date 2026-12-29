@@ -5,6 +5,7 @@ import Link from 'next/link'
 import { useRouter, useSearchParams } from 'next/navigation'
 import { fetchJson, getApiErrorMessage, jsonHeaders } from '../../../lib/client-api.js'
 import LoginTurnstile from './LoginTurnstile'
+import { PUBLIC_AUTH_STATE_CHANGE_EVENT } from '../i18n/public-locale'
 
 type ApiError = {
   data?: {
@@ -138,6 +139,7 @@ export default function LoginForm() {
         router.push('/login/two-factor?returnTo=' + encodeURIComponent(returnTo))
         return
       }
+      window.dispatchEvent(new Event(PUBLIC_AUTH_STATE_CHANGE_EVENT))
       router.push(returnTo)
     } catch {
       setError('网络连接异常，登录请求未能完成。请检查网络后重试。')
