@@ -33,8 +33,8 @@ const PRIMARY = '#1d9bf0';
 
 const OPTIONS: Array<{
   key: NotificationPreferenceKey;
-  title: string;
-  description: string;
+  titleKey: string;
+  descriptionKey: string;
 }> = [
   {
     key: 'follow',
