@@ -16,7 +16,7 @@ describe('registration Turnstile UI boundary', () => {
   it('fails closed when the public site key is absent or the widget fails', () => {
     const widget = read('src/app/(frontend)/register/RegisterTurnstile.tsx')
     expect(widget).toContain('if (!siteKey || !containerRef.current) return')
-    expect(widget).toContain('注册安全验证尚未配置')
+    expect(widget).toContain("t('auth.turnstile.registerNotConfigured')")
     expect(widget).toContain("onTokenChange('')")
     expect(widget).toContain("'error-callback'")
     expect(widget).toContain("'expired-callback'")
@@ -46,14 +46,15 @@ describe('registration Turnstile UI boundary', () => {
     expect(form).toContain("code === 'VALIDATION_FAILED'")
     expect(form).toContain("code === 'USERNAME_TAKEN' || code === 'USERNAME_ALREADY_EXISTS'")
     expect(form).toContain("code || 'UNKNOWN_ERROR'")
-    expect(form).toContain('联系支持并提供此错误代码')
+    expect(form).toContain("t('auth.register.failed')")
     expect(form).not.toContain('注册信息未通过校验，请检查邮箱、用户名和密码格式后重试。')
   })
 
-  it('reads RFC 9457 root codes and detail while retaining legacy error envelopes', () => {
+  it('reads stable RFC 9457 and legacy error codes while localizing messages', () => {
     const form = read('src/app/(frontend)/register/RegisterForm.tsx')
     expect(form).toContain('apiError?.code ?? apiError?.error?.code')
-    expect(form).toContain('apiError?.detail ?? apiError?.error?.message')
+    expect(form).toContain("t('auth.register.failed')")
+    expect(form).not.toContain('apiError?.detail ?? apiError?.error?.message')
     expect(form).toContain("candidateCode.toUpperCase()")
   })
 
