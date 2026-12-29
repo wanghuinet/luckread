@@ -575,5 +575,7 @@
   "auth.turnstile.reload": "重新加载安全验证",
   "auth.login.addAndSwitchAccount": "添加并切换到此账号",
   "auth.and": "和",
-  "auth.forgot.send": "发送找回邮件"
+  "auth.forgot.send": "发送找回邮件",
+  "auth.turnstile.loginNotConfigured": "当前客户端尚未接入登录安全验证。为保护账号安全，暂不能继续登录。",
+  "auth.turnstile.registerNotConfigured": "当前客户端尚未接入注册安全验证。为保护账号安全，暂不能提交注册。"
 }
