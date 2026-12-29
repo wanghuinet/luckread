@@ -5,7 +5,8 @@ import Link from 'next/link'
 import '../../../../styles/account-auth.css'
 import { useRouter } from 'next/navigation'
 import { fetchJson, jsonHeaders } from '../../../../lib/client-api.js'
-import { PUBLIC_AUTH_STATE_CHANGE_EVENT } from '../../i18n/public-locale'
+import { getPublicMessage, PUBLIC_AUTH_STATE_CHANGE_EVENT } from '../../i18n/public-locale'
+import PublicLanguageToggle, { usePublicLocale } from '../../i18n/PublicLanguageToggle'
 
 type ChallengeResponse = {
   data?: { authenticated?: boolean }
@@ -21,6 +22,8 @@ function safeReturnTo(): string {
 
 export default function TwoFactorChallengePage() {
   const router = useRouter()
+  const locale = usePublicLocale()
+  const t = (key: Parameters<typeof getPublicMessage>[1]) => getPublicMessage(locale, key)
   const [code, setCode] = useState('')
   const [method, setMethod] = useState<'totp' | 'recovery_code'>('totp')
   const [error, setError] = useState('')
@@ -31,15 +34,15 @@ export default function TwoFactorChallengePage() {
     setError('')
     const normalizedCode = code.trim()
     if (!normalizedCode) {
-      setError(method === 'totp' ? '请输入身份验证器中的 6 位验证码。' : '请输入备用恢复码。')
+      setError(method === 'totp' ? t('auth.recovery.twoFactorCodeMissing') : t('auth.recovery.twoFactorRecoveryMissing'))
       return
     }
     if (method === 'totp' && !/^\d{6}$/.test(normalizedCode)) {
-      setError('验证码应为 6 位数字。')
+      setError(t('auth.recovery.twoFactorCodeInvalid'))
       return
     }
     if (method === 'recovery_code' && (normalizedCode.length > 128 || !/^[\x21-\x7E]+$/.test(normalizedCode))) {
-      setError('恢复码格式无效。')
+      setError(t('auth.recovery.twoFactorRecoveryInvalid'))
       return
     }
 
@@ -53,13 +56,13 @@ export default function TwoFactorChallengePage() {
       })
       if (!response.ok || payload?.data?.authenticated !== true) {
         if (response.status === 429) {
-          setError('验证码尝试次数过多，请稍后再试。')
+          setError(t('auth.recovery.twoFactorTooManyAttempts'))
         } else if (response.status === 401) {
-          setError('验证码无效、已过期，或二次验证会话已失效。请重新登录再试。')
+          setError(t('auth.recovery.twoFactorSessionExpired'))
         } else if (response.status >= 500) {
-          setError('二次验证服务暂时不可用，请稍后重试。')
+          setError(t('auth.recovery.twoFactorUnavailable'))
         } else {
-          setError('无法完成二次验证，请检查验证码后重试。')
+          setError(t('auth.recovery.twoFactorFailed'))
         }
         return
       }
@@ -71,22 +74,24 @@ export default function TwoFactorChallengePage() {
       router.replace(safeReturnTo())
       router.refresh()
     } catch {
-      setError('网络连接异常，二次验证请求未能完成。')
+      setError(t('auth.recovery.twoFactorNetworkError'))
     } finally {
       setBusy(false)
     }
   }
 
   return (
+    <>
+    <div className="fixed right-4 top-4 z-50"><PublicLanguageToggle locale={locale} /></div>
     <main className="lr-account-auth-page mx-auto flex min-h-[70vh] w-full max-w-md items-center px-4 py-10">
       <section className="w-full rounded-2xl border border-light-line-reply bg-main-background p-6 shadow-sm dark:border-dark-border">
-        <h1 className="text-2xl font-bold text-light-primary dark:text-dark-primary">双重验证</h1>
+        <h1 className="text-2xl font-bold text-light-primary dark:text-dark-primary">{t('auth.recovery.twoFactorTitle')}</h1>
         <p className="mt-2 text-sm text-light-secondary dark:text-dark-secondary">
-          密码验证已完成。请继续完成第二因素验证；此步骤完成前不会建立已认证登录。
+          {t('auth.recovery.twoFactorIntro')}
         </p>
         <form className="mt-6 grid gap-4" onSubmit={submit} aria-busy={busy} noValidate>
           <label className="grid gap-2 text-sm font-semibold text-light-primary dark:text-dark-primary">
-            {method === 'totp' ? '6 位验证码' : '备用恢复码'}
+            {method === 'totp' ? t('auth.recovery.twoFactorCodeLabel') : t('auth.recovery.twoFactorRecoveryLabel')}
             <input
               autoComplete="one-time-code"
               autoFocus
@@ -104,7 +109,7 @@ export default function TwoFactorChallengePage() {
             disabled={busy}
             type="submit"
           >
-            {busy ? '正在验证…' : '验证并登录'}
+            {busy ? t('auth.recovery.twoFactorVerifying') : t('auth.recovery.twoFactorSubmit')}
           </button>
           <button
             className="text-sm text-main-accent hover:underline"
@@ -116,13 +121,14 @@ export default function TwoFactorChallengePage() {
               setError('')
             }}
           >
-            {method === 'totp' ? '改用备用恢复码' : '改用身份验证器验证码'}
+            {method === 'totp' ? t('auth.recovery.twoFactorUseRecovery') : t('auth.recovery.twoFactorUseAuthenticator')}
           </button>
         </form>
         <div className="mt-5 text-sm">
-          <Link className="text-main-accent hover:underline" href="/login">返回登录</Link>
+          <Link className="text-main-accent hover:underline" href="/login">{t('auth.register.goLogin')}</Link>
         </div>
       </section>
     </main>
+    </>
   )
 }
