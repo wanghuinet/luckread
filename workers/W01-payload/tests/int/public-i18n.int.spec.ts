@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { existsSync, readFileSync } from 'node:fs'
 import { resolve } from 'node:path'
-import { getBrandTagline, LOCALE_MANIFEST } from '../../../../packages/i18n/src'
+import { getBrandTagline, getMessage, LOCALE_MANIFEST } from '../../../../packages/i18n/src'
 
 const read = (relativePath: string) => readFileSync(resolve(process.cwd(), relativePath), 'utf8')
 
@@ -126,6 +126,34 @@ describe('public frontend i18n', () => {
     expect(existsSync(resolve(process.cwd(), 'src/app/(frontend)/zh'))).toBe(false)
     expect(existsSync(resolve(process.cwd(), 'src/app/(frontend)/en'))).toBe(false)
     expect(existsSync(resolve(process.cwd(), 'src/app/(frontend)/tw'))).toBe(false)
+  })
+
+  it('localizes login and registration entry screens through the shared locale catalogs', () => {
+    const loginForm = read('src/app/(frontend)/login/LoginForm.tsx')
+    const loginPage = read('src/app/(twitter-clone)/login/page.tsx')
+    const registerForm = read('src/app/(frontend)/register/RegisterForm.tsx')
+    const registerPage = read('src/app/(frontend)/register/page.tsx')
+    const loginChallenge = read('src/app/(frontend)/login/LoginTurnstile.tsx')
+    const registerChallenge = read('src/app/(frontend)/register/RegisterTurnstile.tsx')
+
+    expect(getMessage('en', 'auth.login.title')).toBe('Sign in to LuckRead')
+    expect(getMessage('zh', 'auth.login.title')).toBe('登录 LuckRead')
+    expect(getMessage('tw', 'auth.login.title')).toBe('登入 LuckRead')
+    expect(getMessage('en', 'auth.register.title')).toBe('Create your account')
+    expect(getMessage('zh', 'auth.register.title')).toBe('创建账号')
+    expect(getMessage('tw', 'auth.register.title')).toBe('建立帳號')
+    expect(getMessage('ja', 'auth.login.title')).toBe(getMessage('en', 'auth.login.title'))
+    expect(getMessage('ar', 'auth.register.title')).toBe(getMessage('en', 'auth.register.title'))
+
+    expect(loginForm).toContain('getPublicMessage(locale, key)')
+    expect(loginPage).toContain('<LoginForm locale={locale} />')
+    expect(registerForm).toContain('getPublicMessage(locale, key)')
+    expect(registerForm).toContain('getBrandTagline(locale)')
+    expect(registerPage).toContain('<RegisterForm policyVersion={policyVersion} locale={locale} />')
+    expect(loginForm).toContain('<LoginTurnstile key={challengeResetVersion} locale={locale}')
+    expect(registerForm).toContain('<RegisterTurnstile locale={locale}')
+    expect(loginChallenge).toContain("t('auth.turnstile.loginNotConfigured')")
+    expect(registerChallenge).toContain("t('auth.turnstile.registerNotConfigured')")
   })
 
   it('keeps public content links on immutable slugs', () => {
