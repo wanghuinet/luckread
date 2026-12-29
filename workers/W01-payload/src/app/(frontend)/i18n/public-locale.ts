@@ -252,15 +252,31 @@ export const subscribePublicLocale = (listener: () => void): (() => void) => {
   return () => window.removeEventListener(PUBLIC_LOCALE_CHANGE_EVENT, listener)
 }
 
-const publicLocaleCookieAttributes = '; Path=/; Max-Age=31536000; SameSite=Lax' + (window.location.protocol === 'https:' ? '; Secure' : '')
+const isCanonicalLocaleCookieHost = (): boolean =>
+  ['luckread.com', 'www.luckread.com', 'mp.luckread.com'].includes(window.location.hostname)
+
+const publicLocaleCookieAttributes = (): string =>
+  '; Path=/; Max-Age=31536000; SameSite=Lax' +
+  (window.location.protocol === 'https:' ? '; Secure' : '') +
+  (isCanonicalLocaleCookieHost() ? '; Domain=.luckread.com' : '')
+
+const clearHostOnlyLocaleCookies = (): void => {
+  const secure = window.location.protocol === 'https:' ? '; Secure' : ''
+  document.cookie = PUBLIC_LOCALE_COOKIE + '=; Path=/; Max-Age=0; SameSite=Lax' + secure
+  document.cookie = PUBLIC_LOCALE_SOURCE_COOKIE + '=; Path=/; Max-Age=0; SameSite=Lax' + secure
+}
 
 export const setPublicLocaleCookie = (
   locale: PublicLocale,
   source: PublicLocalePreferenceSource = 'guest',
 ): void => {
   if (typeof document === 'undefined') return
-  document.cookie = PUBLIC_LOCALE_COOKIE + '=' + encodeURIComponent(locale) + publicLocaleCookieAttributes
-  document.cookie = PUBLIC_LOCALE_SOURCE_COOKIE + '=' + source + publicLocaleCookieAttributes
+  // Migrate any older host-only cookie to one shared first-party cookie so
+  // luckread.com, www.luckread.com and mp.luckread.com stay in sync.
+  clearHostOnlyLocaleCookies()
+  const attributes = publicLocaleCookieAttributes()
+  document.cookie = PUBLIC_LOCALE_COOKIE + '=' + encodeURIComponent(locale) + attributes
+  document.cookie = PUBLIC_LOCALE_SOURCE_COOKIE + '=' + source + attributes
   window.dispatchEvent(new Event(PUBLIC_LOCALE_CHANGE_EVENT))
 }
 
@@ -269,9 +285,13 @@ export const clearPublicLocaleCookie = (): boolean => {
   const hadLocale = readStoredPublicLocaleCookie() !== null
   const hadSource = readPublicLocaleCookieSource() !== null
   if (!hadLocale && !hadSource) return false
-  const secure = window.location.protocol === 'https:' ? '; Secure' : ''
-  document.cookie = PUBLIC_LOCALE_COOKIE + '=; Path=/; Max-Age=0; SameSite=Lax' + secure
-  document.cookie = PUBLIC_LOCALE_SOURCE_COOKIE + '=; Path=/; Max-Age=0; SameSite=Lax' + secure
+  clearHostOnlyLocaleCookies()
+  if (isCanonicalLocaleCookieHost()) {
+    const secure = window.location.protocol === 'https:' ? '; Secure' : ''
+    const domain = '; Domain=.luckread.com'
+    document.cookie = PUBLIC_LOCALE_COOKIE + '=; Path=/; Max-Age=0; SameSite=Lax' + secure + domain
+    document.cookie = PUBLIC_LOCALE_SOURCE_COOKIE + '=; Path=/; Max-Age=0; SameSite=Lax' + secure + domain
+  }
   window.dispatchEvent(new Event(PUBLIC_LOCALE_CHANGE_EVENT))
   return true
 }
