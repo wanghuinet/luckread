@@ -30,7 +30,7 @@ export default function VerifyEmailForm({ locale }: { locale: PublicLocale }) {
 
     setStatus('sending')
     try {
-      const { response, data } = await fetchJson<unknown>('https://sso.luckread.com/v1/auth/verification/send', {
+      const { response } = await fetchJson<unknown>('https://sso.luckread.com/v1/auth/verification/send', {
         method: 'POST',
         headers: jsonHeaders(),
         body: JSON.stringify({ identity: normalizedEmail }),
