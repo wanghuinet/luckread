@@ -15,6 +15,7 @@ import {
 import { useAuthStore } from '~/store/auth-store';
 import { useTranslation } from '~/lib/i18n/use-translation';
 import { useLocaleStore } from '~/lib/i18n/locale-store';
+import { getLocaleTag } from '~/lib/i18n/locale';
 
 const BLUE = '#1d9bf0';
 const TYPES = [
@@ -67,7 +68,7 @@ function validPlan(v: any): v is CreatorPlan {
 function priceLabel(minor: number, currency: string, locale: string) {
   try {
     const digits = new Intl.NumberFormat('en-US', { style: 'currency', currency }).resolvedOptions().maximumFractionDigits ?? 2;
-    return new Intl.NumberFormat(locale, { style: 'currency', currency }).format(minor / (10 ** digits));
+    return new Intl.NumberFormat(localeTag, { style: 'currency', currency }).format(minor / (10 ** digits));
   } catch { return currency + ' ' + minor; }
 }
 
@@ -75,6 +76,7 @@ export default function CreatorStudioScreen() {
   const router = useRouter();
   const t = useTranslation();
   const locale = useLocaleStore(state => state.locale);
+  const localeTag = getLocaleTag(locale);
   const { colorScheme } = useColorScheme();
   const dark = colorScheme === 'dark';
   const authStatus = useAuthStore(s => s.status);
@@ -376,10 +378,10 @@ export default function CreatorStudioScreen() {
       {notice ? <Text className="mb-4 text-sm font-semibold text-emerald-700 dark:text-emerald-400">{notice}</Text> : null}
       <View className="mb-5 rounded-2xl border border-neutral-200 p-4 dark:border-neutral-800">
         <Text className="text-base font-extrabold text-neutral-900 dark:text-white">{t('creator.creatorEligibility')}</Text>
-        {visibleApplication ? <><Text className="mt-2 text-sm text-neutral-700 dark:text-neutral-300">{t('creator.applicationStatus')}: {visibleApplication.status === 'PENDING' ? t('creator.pending') : visibleApplication.status === 'REJECTED' ? t('creator.rejected') : qualified ? t('creator.approvedActive') : t('creator.approvedPendingGrant')}</Text><Text className="mt-1 text-xs text-neutral-500">{t('creator.submittedAt')}{new Intl.DateTimeFormat(locale, { dateStyle: 'medium', timeStyle: 'short' }).format(new Date(visibleApplication.created_at))}</Text>{visibleApplication.decision_reason ? <Text className="mt-2 text-sm text-neutral-600 dark:text-neutral-300">{t('creator.reviewFeedback')}{visibleApplication.decision_reason}</Text> : null}</> : <Text className="mt-2 text-sm text-neutral-500">{t('creator.applyDescription')}</Text>}
+        {visibleApplication ? <><Text className="mt-2 text-sm text-neutral-700 dark:text-neutral-300">{t('creator.applicationStatus')}: {visibleApplication.status === 'PENDING' ? t('creator.pending') : visibleApplication.status === 'REJECTED' ? t('creator.rejected') : qualified ? t('creator.approvedActive') : t('creator.approvedPendingGrant')}</Text><Text className="mt-1 text-xs text-neutral-500">{t('creator.submittedAt')}{new Intl.DateTimeFormat(localeTag, { dateStyle: 'medium', timeStyle: 'short' }).format(new Date(visibleApplication.created_at))}</Text>{visibleApplication.decision_reason ? <Text className="mt-2 text-sm text-neutral-600 dark:text-neutral-300">{t('creator.reviewFeedback')}{visibleApplication.decision_reason}</Text> : null}</> : <Text className="mt-2 text-sm text-neutral-500">{t('creator.applyDescription')}</Text>}
         {canApply ? <>
           <Text className="mb-2 mt-4 text-sm font-bold text-neutral-800 dark:text-neutral-200">{t('creator.creatorType')}</Text>
-          <View className="mb-3 flex-row flex-wrap gap-2">{TYPES.map(typeOption => <Pressable key={typeOption[0]} onPress={() => setCreatorType(typeOption[0])} className={'rounded-full border px-3 py-2 ' + (creatorType === t[0] ? 'border-sky-500 bg-sky-50 dark:bg-sky-950/30' : 'border-neutral-300 dark:border-neutral-700')}><Text className="text-sm text-neutral-800 dark:text-neutral-200">{t(typeOption[1] as any)}</Text></Pressable>)}</View>
+          <View className="mb-3 flex-row flex-wrap gap-2">{TYPES.map(typeOption => <Pressable key={typeOption[0]} onPress={() => setCreatorType(typeOption[0])} className={'rounded-full border px-3 py-2 ' + (creatorType === typeOption[0] ? 'border-sky-500 bg-sky-50 dark:bg-sky-950/30' : 'border-neutral-300 dark:border-neutral-700')}><Text className="text-sm text-neutral-800 dark:text-neutral-200">{t(typeOption[1] as any)}</Text></Pressable>)}</View>
           <Field label={t('creator.statementLabel')} value={statement} onChangeText={setStatement} placeholder={t('creator.statementPlaceholder')} multiline />
           <Button title={saving ? t('creator.submitting') : t('creator.submitApplication')} disabled={saving} onPress={() => void submitApplication()} />
         </> : null}
@@ -466,10 +468,10 @@ export default function CreatorStudioScreen() {
           <View className="flex-row items-start justify-between"><View className="flex-1"><Text className="text-lg font-extrabold text-neutral-900 dark:text-white">{p.name}</Text><Text className="mt-1 text-xs text-neutral-500">{p.tier} · {p.billingInterval === 'MONTHLY' ? t('creator.monthly') : t('creator.yearly')}</Text></View><Text className="rounded-full bg-neutral-100 px-3 py-1 text-xs font-bold text-neutral-700 dark:bg-neutral-800 dark:text-neutral-200">{({DRAFT:t('creator.draft'),ACTIVE:t('creator.onSale'),PAUSED:t('creator.suspended'),RETIRED:t('creator.retired')} as const)[p.status]}</Text></View>
           <Text className="mt-3 text-xl font-extrabold text-neutral-900 dark:text-white">
             {p.priceMode === 'FLEXIBLE'
-              ? priceLabel(p.minimumPriceMinor ?? 0, p.currency, locale) + ' – ' + priceLabel(p.maximumPriceMinor ?? 0, p.currency, locale)
-              : priceLabel(p.priceMinor ?? 0, p.currency, locale)}
+              ? priceLabel(p.minimumPriceMinor ?? 0, p.currency, localeTag) + ' – ' + priceLabel(p.maximumPriceMinor ?? 0, p.currency, localeTag)
+              : priceLabel(p.priceMinor ?? 0, p.currency, localeTag)}
           </Text>
-          {p.priceMode === 'FLEXIBLE' ? <Text className="mt-1 text-xs text-neutral-500">{t('creator.suggestion')}{priceLabel(p.suggestedPriceMinor ?? 0, p.currency, locale)}</Text> : null}
+          {p.priceMode === 'FLEXIBLE' ? <Text className="mt-1 text-xs text-neutral-500">{t('creator.suggestion')}{priceLabel(p.suggestedPriceMinor ?? 0, p.currency, localeTag)}</Text> : null}
           {p.offerKind === 'FOUNDING' ? <Text className="mt-1 text-xs font-semibold text-amber-700 dark:text-amber-400">{t('creator.foundingCapacityPrefix')}{p.foundingCapacity}</Text> : null}
           {p.benefits.map(b => <Text key={b} className="mt-2 text-sm text-neutral-600 dark:text-neutral-300">• {b}</Text>)}
           <View className="mt-4 flex-row flex-wrap gap-2"><Button title={t('creator.edit')} secondary disabled={busyPlan === p.planId || p.status === 'RETIRED'} onPress={() => editPlan(p)} />{p.status === 'DRAFT' ? <Button title={t('creator.publish')} disabled={busyPlan === p.planId} onPress={() => planAction(p,'publish')} /> : null}{p.status === 'ACTIVE' ? <Button title={t('creator.pauseSales')} secondary disabled={busyPlan === p.planId} onPress={() => planAction(p,'pause')} /> : null}{p.status === 'PAUSED' ? <Button title={t('creator.resumeSales')} disabled={busyPlan === p.planId} onPress={() => planAction(p,'resume')} /> : null}{p.status !== 'RETIRED' ? <Button title={t('creator.retire')} secondary disabled={busyPlan === p.planId} onPress={() => planAction(p,'retire')} /> : null}</View>
