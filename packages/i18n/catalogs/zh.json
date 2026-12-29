@@ -770,5 +770,8 @@
   "search.removeRecent": "删除最近搜索 {term}",
   "search.searchTrendingTerm": "搜索热门词 {term}",
   "post.deletedTitle": "已删除",
-  "post.ownPostOnly": "只能管理自己发布的动态。"
+  "post.ownPostOnly": "只能管理自己发布的动态。",
+  "comments.refreshing": "正在刷新回复",
+  "comments.replyTo": "回复 {username}",
+  "search.clearHistory": "清空搜索记录"
 }
