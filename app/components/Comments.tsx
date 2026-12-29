@@ -22,6 +22,8 @@ import { resolveNativeMediaSource, unwrapApiData } from '~/lib/content-adapter';
 import { readSessionToken } from '~/lib/secure-session';
 import { useAuthStore } from '~/store/auth-store';
 import { useTranslation } from '~/lib/i18n/use-translation';
+import { getLocaleTag } from '~/lib/i18n/locale';
+import { useLocaleStore } from '~/lib/i18n/locale-store';
 
 type ApiComment = {
   id: string;
@@ -70,15 +72,16 @@ type CommentsProps = {
   onReplySubmitted?: () => void;
 };
 
-const formatDate = (value: string): string => {
+const formatDate = (value: string, locale: string): string => {
   const timestamp = Date.parse(value);
   return Number.isFinite(timestamp)
-    ? new Date(timestamp).toLocaleString()
+    ? new Intl.DateTimeFormat(getLocaleTag(locale as import('~/lib/i18n/locale').LocaleId), { dateStyle: 'medium', timeStyle: 'short' }).format(new Date(timestamp))
     : '';
 };
 
 export default function Comments({ contentId, sort = 'relevant', onReplySubmitted }: CommentsProps) {
   const t = useTranslation();
+  const locale = useLocaleStore((state) => state.locale);
   const router = useRouter();
   const { openReplyComposer } = useReplyComposer();
   const currentUserId = useAuthStore((state) => state.user?.id ?? null);
@@ -470,7 +473,7 @@ export default function Comments({ contentId, sort = 'relevant', onReplySubmitte
         const author = profiles[comment.authorUserId] ?? comment.author ?? undefined;
         const authorName = author?.displayName?.trim() || author?.username || t('common.user');
         const authorHandle = author?.username || comment.authorUserId;
-        const createdAt = formatDate(comment.createdAt);
+        const createdAt = formatDate(comment.createdAt, locale);
         const nestingLevel = Math.min(Math.max(comment.depth ?? (comment.parentId ? 1 : 0), 0), 3);
         return (
           <View
