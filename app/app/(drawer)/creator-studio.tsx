@@ -295,7 +295,7 @@ export default function CreatorStudioScreen() {
     setEditing(null); setName(''); setTier('supporter'); setInterval('MONTHLY');
     setPriceMode('FIXED'); setPrice('900'); setMinimumPrice('500'); setSuggestedPrice('900');
     setMaximumPrice('2000'); setOfferKind('STANDARD'); setFoundingCapacity('100');
-    setCurrency('USD'); setBenefits('会员专属内容');
+    setCurrency('USD'); setBenefits(t('creator.defaultBenefits'));
   };
   const editPlan = (p: CreatorPlan) => {
     const mode = p.priceMode ?? 'FIXED';
@@ -358,7 +358,7 @@ export default function CreatorStudioScreen() {
   };
 
   if (authStatus === 'loading' || loading) return <View className="flex-1 items-center justify-center bg-white dark:bg-black"><StatusBar style={dark ? 'light' : 'dark'} /><ActivityIndicator size="large" color={BLUE} /><Text className="mt-3 text-sm text-neutral-500">{t('creator.loading')}</Text></View>;
-  if (authStatus !== 'authenticated' || !viewerId) return <View className="flex-1 items-center justify-center bg-white px-6 dark:bg-black"><StatusBar style={dark ? 'light' : 'dark'} /><Text className="mb-4 text-lg font-bold text-neutral-900 dark:text-white">{t('creator.loginToUse')}</Text><Button title="登录" onPress={() => router.push(('/login?returnTo=' + encodeURIComponent('/creator-studio')) as never)} /></View>;
+  if (authStatus !== 'authenticated' || !viewerId) return <View className="flex-1 items-center justify-center bg-white px-6 dark:bg-black"><StatusBar style={dark ? 'light' : 'dark'} /><Text className="mb-4 text-lg font-bold text-neutral-900 dark:text-white">{t('creator.loginToUse')}</Text><Button title={t('creator.login')} onPress={() => router.push(('/login?returnTo=' + encodeURIComponent('/creator-studio')) as never)} /></View>;
   const currentViewerDataReady = loadedViewerId === viewerId;
   const visibleApplication = currentViewerDataReady ? application : null;
   const visiblePlans = currentViewerDataReady ? plans : [];
@@ -367,9 +367,9 @@ export default function CreatorStudioScreen() {
   return <View className="flex-1 bg-white dark:bg-black">
     <StatusBar style={dark ? 'light' : 'dark'} />
     <View className="flex-row items-center border-b border-neutral-200 px-4 py-3 dark:border-neutral-800">
-      <Pressable accessibilityRole="button" accessibilityLabel="返回" onPress={() => router.back()} className="mr-3 h-10 w-10 items-center justify-center rounded-full"><Feather name="arrow-left" size={21} color={dark ? '#fff' : '#111'} /></Pressable>
+      <Pressable accessibilityRole="button" accessibilityLabel={t('creator.backA11y')} onPress={() => router.back()} className="mr-3 h-10 w-10 items-center justify-center rounded-full"><Feather name="arrow-left" size={21} color={dark ? '#fff' : '#111'} /></Pressable>
       <View className="flex-1"><Text className="text-xl font-extrabold text-neutral-900 dark:text-white">{t('creator.title')}</Text><Text className="text-xs text-neutral-500">{t('creator.subtitle')}</Text></View>
-      <Pressable accessibilityRole="button" accessibilityLabel="刷新" onPress={() => void load(true)} className="h-10 w-10 items-center justify-center"><Feather name="refresh-cw" size={18} color={dark ? '#ddd' : '#555'} /></Pressable>
+      <Pressable accessibilityRole="button" accessibilityLabel={t('creator.refreshA11y')} onPress={() => void load(true)} className="h-10 w-10 items-center justify-center"><Feather name="refresh-cw" size={18} color={dark ? '#ddd' : '#555'} /></Pressable>
     </View>
     <ScrollView className="flex-1" contentContainerStyle={{ padding: 16, paddingBottom: 48 }} refreshControl={<RefreshControl refreshing={refreshing} onRefresh={() => void load(true)} tintColor={BLUE} />} keyboardShouldPersistTaps="handled">
       {error ? <View className="mb-4 rounded-xl border border-rose-200 bg-rose-50 p-3 dark:border-rose-900 dark:bg-rose-950/30"><Text className="text-sm leading-6 text-rose-700 dark:text-rose-300">{error}</Text><Pressable onPress={() => void load(true)} className="mt-2 self-start"><Text className="font-bold text-rose-700">{t('creator.retry')}</Text></Pressable></View> : null}
@@ -380,7 +380,7 @@ export default function CreatorStudioScreen() {
         {canApply ? <>
           <Text className="mb-2 mt-4 text-sm font-bold text-neutral-800 dark:text-neutral-200">{t('creator.creatorType')}</Text>
           <View className="mb-3 flex-row flex-wrap gap-2">{TYPES.map(t => <Pressable key={t[0]} onPress={() => setCreatorType(t[0])} className={'rounded-full border px-3 py-2 ' + (creatorType === t[0] ? 'border-sky-500 bg-sky-50 dark:bg-sky-950/30' : 'border-neutral-300 dark:border-neutral-700')}><Text className="text-sm text-neutral-800 dark:text-neutral-200">{t(t[1] as any)}</Text></Pressable>)}</View>
-          <Field label="创作说明（最多 2000 字）" value={statement} onChangeText={setStatement} placeholder="介绍你的内容方向、创作计划与希望提供的价值…" multiline />
+          <Field label={t('creator.statementLabel')} value={statement} onChangeText={setStatement} placeholder={t('creator.statementPlaceholder')} multiline />
           <Button title={saving ? t('creator.submitting') : t('creator.submitApplication')} disabled={saving} onPress={() => void submitApplication()} />
         </> : null}
         {visibleApplication?.status === 'PENDING' ? <Text className="mt-3 text-xs text-neutral-500">{t('creator.pendingHint')}</Text> : null}
@@ -393,16 +393,16 @@ export default function CreatorStudioScreen() {
           <Text className="mt-2 text-xs leading-5 text-neutral-500">{t('creator.marketOnboardingDescription')}</Text>
           <Text className="mb-2 mt-4 text-sm font-bold text-neutral-800 dark:text-neutral-200">{t('creator.merchantType')}</Text>
           <View className="mb-3 flex-row flex-wrap gap-2">{([['INDIVIDUAL',t('creator.individual')],['BUSINESS',t('creator.business')],['BRAND',t('creator.brand')],['ORGANIZATION',t('creator.organization')],['SERVICE_PROVIDER',t('creator.serviceProvider')]] as const).map(x => <Pressable key={x[0]} onPress={() => setMerchantType(x[0])} className={'rounded-full border px-3 py-2 ' + (merchantType === x[0] ? 'border-sky-500 bg-sky-50 dark:bg-sky-950/30' : 'border-neutral-300 dark:border-neutral-700')}><Text className="text-sm text-neutral-800 dark:text-neutral-200">{x[1]}</Text></Pressable>)}</View>
-          <Field label="商家/创作者法律名称" value={merchantDisplayName} onChangeText={setMerchantDisplayName} placeholder="与正式登记资料一致的名称" />
-          <Field label="外部身份核验服务已签发的引用编号" value={identityRef} onChangeText={setIdentityRef} placeholder="已有的 KYB/KYC case reference" />
+          <Field label={t('creator.legalName')} value={merchantDisplayName} onChangeText={setMerchantDisplayName} placeholder={t('creator.registeredName')} />
+          <Field label={t('creator.identityReference')} value={identityRef} onChangeText={setIdentityRef} placeholder={t('creator.kybReference')} />
           <Text className="mb-3 text-xs leading-5 text-neutral-500">{t('creator.identitySafety')}</Text>
           <Button title={marketSaving ? t('creator.processing') : t('creator.createMerchant')} disabled={marketSaving || !merchantDisplayName.trim() || !identityRef.trim()} onPress={() => void createMerchantProfile()} />
-          <Field label="商家编号（自动填入，也可粘贴已有编号）" value={marketMerchantId} onChangeText={setMarketMerchantId} placeholder="mrc_…" />
-          <Field label="卖家设立国家代码" value={establishmentCountry} onChangeText={setEstablishmentCountry} placeholder="SG" />
+          <Field label={t('creator.merchantId')} value={marketMerchantId} onChangeText={setMarketMerchantId} placeholder="mrc_…" />
+          <Field label={t('creator.sellerCountry')} value={establishmentCountry} onChangeText={setEstablishmentCountry} placeholder="SG" />
           <Text className="mb-2 text-sm font-bold text-neutral-800 dark:text-neutral-200">{t('creator.legalForm')}</Text>
           <View className="mb-3 flex-row flex-wrap gap-2">{([['INDIVIDUAL',t('creator.individual')],['SOLE_PROPRIETOR',t('creator.soleProprietor')],['CORPORATION',t('creator.corporation')],['LLC','LLC'],['PARTNERSHIP',t('creator.partnership')],['NONPROFIT',t('creator.nonprofit')],['OTHER','其他']] as const).map(x => <Pressable key={x[0]} onPress={() => setSellerLegalForm(x[0])} className={'rounded-full border px-3 py-2 ' + (sellerLegalForm === x[0] ? 'border-sky-500 bg-sky-50 dark:bg-sky-950/30' : 'border-neutral-300 dark:border-neutral-700')}><Text className="text-sm text-neutral-800 dark:text-neutral-200">{x[1]}</Text></Pressable>)}</View>
-          <Field label="卖家税务居民国家代码" value={taxResidenceCountry} onChangeText={setTaxResidenceCountry} placeholder="SG" />
-          <Field label="计划经营的国家/地区代码（逗号分隔，最多 50 项）" value={marketCodes} onChangeText={setMarketCodes} placeholder="SG, US, US-CA, GB, AU" multiline />
+          <Field label={t('creator.taxResidence')} value={taxResidenceCountry} onChangeText={setTaxResidenceCountry} placeholder="SG" />
+          <Field label={t('creator.marketCodes')} value={marketCodes} onChangeText={setMarketCodes} placeholder="SG, US, US-CA, GB, AU" multiline />
           <Text className="mb-3 text-xs leading-5 text-neutral-500">{t('creator.marketEligibilityNote')}</Text>
           <Button title={marketSaving ? t('creator.submittingMarket') : t('creator.submitMarkets')} disabled={marketSaving || !marketMerchantId.trim() || !establishmentCountry.trim() || !taxResidenceCountry.trim() || !marketCodes.trim()} onPress={() => void submitMarketDeclaration()} />
           <View className="mt-3">
@@ -411,7 +411,7 @@ export default function CreatorStudioScreen() {
           {marketDeclarations.length ? <>
             <Text className="mb-2 mt-4 text-sm font-bold text-neutral-800 dark:text-neutral-200">{t('creator.marketQualifications')}</Text>
             <Text className="mb-2 text-xs leading-5 text-neutral-500">{t('creator.evidenceInstructions')}</Text>
-            <Field label="外部证据引用（每行一项，最多 50 项）" value={qualificationEvidenceRefs} onChangeText={setQualificationEvidenceRefs} placeholder="evidence:provider:case-reference" multiline />
+            <Field label={t('creator.evidenceLabel')} value={qualificationEvidenceRefs} onChangeText={setQualificationEvidenceRefs} placeholder="evidence:provider:case-reference" multiline />
             {marketDeclarations.map(m => <View key={m.marketCode} className="mb-2 rounded-xl border border-neutral-200 p-3 dark:border-neutral-800">
               <View className="mb-2 flex-row items-center justify-between">
                 <Text className="text-sm font-bold text-neutral-900 dark:text-white">{m.marketCode}</Text>
@@ -427,40 +427,40 @@ export default function CreatorStudioScreen() {
         <Text className="mb-4 text-xs leading-5 text-neutral-500">{t('creator.pricingDescription')}</Text>
         <View className="mb-5 rounded-2xl border border-neutral-200 p-4 dark:border-neutral-800">
           <Text className="mb-3 text-base font-bold text-neutral-900 dark:text-white">{editing ? t('creator.editPlan') : t('creator.createPlan')}</Text>
-          <Field label="方案名称" value={name} onChangeText={setName} placeholder="Supporter" />
-          <Field label="方案标识（小写）" value={tier} onChangeText={setTier} placeholder="supporter" />
-          <View className="mb-3 flex-row gap-2"><Button title={interval === 'MONTHLY' ? '✓ 月付' : t('creator.monthly')} secondary={interval !== 'MONTHLY'} onPress={() => setInterval('MONTHLY')} /><Button title={interval === 'YEARLY' ? '✓ 年付' : t('creator.yearly')} secondary={interval !== 'YEARLY'} onPress={() => setInterval('YEARLY')} /></View>
+          <Field label={t('creator.planName')} value={name} onChangeText={setName} placeholder="Supporter" />
+          <Field label={t('creator.planTier')} value={tier} onChangeText={setTier} placeholder="supporter" />
+          <View className="mb-3 flex-row gap-2"><Button title={interval === 'MONTHLY' ? t('creator.monthlySelected') : t('creator.monthly')} secondary={interval !== 'MONTHLY'} onPress={() => setInterval('MONTHLY')} /><Button title={interval === 'YEARLY' ? t('creator.yearlySelected') : t('creator.yearly')} secondary={interval !== 'YEARLY'} onPress={() => setInterval('YEARLY')} /></View>
           <Text className="mb-2 text-sm font-bold text-neutral-800 dark:text-neutral-200">{t('creator.pricingMode')}</Text>
           <View className="mb-3 flex-row gap-2">
-            <Button title={priceMode === 'FIXED' ? '✓ 固定价格' : t('creator.fixedPrice')} secondary={priceMode !== 'FIXED'} onPress={() => setPriceMode('FIXED')} />
-            <Button title={priceMode === 'FLEXIBLE' ? '✓ 灵活支持价' : t('creator.flexiblePrice')} secondary={priceMode !== 'FLEXIBLE'} onPress={() => setPriceMode('FLEXIBLE')} />
+            <Button title={priceMode === 'FIXED' ? t('creator.fixedSelected') : t('creator.fixedPrice')} secondary={priceMode !== 'FIXED'} onPress={() => setPriceMode('FIXED')} />
+            <Button title={priceMode === 'FLEXIBLE' ? t('creator.flexibleSelected') : t('creator.flexiblePrice')} secondary={priceMode !== 'FLEXIBLE'} onPress={() => setPriceMode('FLEXIBLE')} />
           </View>
           {priceMode === 'FIXED'
-            ? <Field label="价格（最小货币单位）" value={price} onChangeText={setPrice} placeholder="900" numeric />
+            ? <Field label={t('creator.priceMinor')} value={price} onChangeText={setPrice} placeholder="900" numeric />
             : <>
-                <Field label="最低金额（最小货币单位）" value={minimumPrice} onChangeText={setMinimumPrice} placeholder="500" numeric />
-                <Field label="建议金额（最小货币单位）" value={suggestedPrice} onChangeText={setSuggestedPrice} placeholder="900" numeric />
-                <Field label="最高金额（最小货币单位）" value={maximumPrice} onChangeText={setMaximumPrice} placeholder="2000" numeric />
+                <Field label={t('creator.minimumPrice')} value={minimumPrice} onChangeText={setMinimumPrice} placeholder="500" numeric />
+                <Field label={t('creator.suggestedPrice')} value={suggestedPrice} onChangeText={setSuggestedPrice} placeholder="900" numeric />
+                <Field label={t('creator.maximumPrice')} value={maximumPrice} onChangeText={setMaximumPrice} placeholder="2000" numeric />
                 <Text className="mb-3 text-xs text-neutral-500">{t('creator.flexiblePriceHint')}</Text>
               </>}
           <Text className="mb-2 text-sm font-bold text-neutral-800 dark:text-neutral-200">{t('creator.planType')}</Text>
           <View className="mb-3 flex-row gap-2">
-            <Button title={offerKind === 'STANDARD' ? '✓ 标准会员' : t('creator.standard')} secondary={offerKind !== 'STANDARD'} disabled={editing?.offerKind === 'FOUNDING'} onPress={() => setOfferKind('STANDARD')} />
-            <Button title={offerKind === 'FOUNDING' ? '✓ 创始会员' : t('creator.founding')} secondary={offerKind !== 'FOUNDING'} onPress={() => setOfferKind('FOUNDING')} />
+            <Button title={offerKind === 'STANDARD' ? t('creator.standardSelected') : t('creator.standard')} secondary={offerKind !== 'STANDARD'} disabled={editing?.offerKind === 'FOUNDING'} onPress={() => setOfferKind('STANDARD')} />
+            <Button title={offerKind === 'FOUNDING' ? t('creator.foundingSelected') : t('creator.founding')} secondary={offerKind !== 'FOUNDING'} onPress={() => setOfferKind('FOUNDING')} />
           </View>
           {offerKind === 'FOUNDING' ? <>
-            <Field label="创始会员总名额（创建后不可更改）" value={foundingCapacity} onChangeText={setFoundingCapacity} placeholder="100" numeric disabled={editing?.offerKind === 'FOUNDING'} />
+            <Field label={t('creator.foundingCapacity')} value={foundingCapacity} onChangeText={setFoundingCapacity} placeholder="100" numeric disabled={editing?.offerKind === 'FOUNDING'} />
             {editing?.offerKind === 'FOUNDING' ? <Text className="mb-3 text-xs text-neutral-500">{t('creator.foundingLocked')}</Text> : null}
           </> : null}
-          <Field label="货币代码" value={currency} onChangeText={setCurrency} placeholder="USD" />
-          <Field label="会员权益（每行一项）" value={benefits} onChangeText={setBenefits} placeholder="会员专属内容" multiline />
+          <Field label={t('creator.currency')} value={currency} onChangeText={setCurrency} placeholder="USD" />
+          <Field label={t('creator.benefits')} value={benefits} onChangeText={setBenefits} placeholder={t('creator.defaultBenefits')} multiline />
           <View className="flex-row gap-2"><View className="flex-1"><Button title={saving ? t('creator.saving') : editing ? t('creator.saveChanges') : t('creator.createDraft')}
             disabled={saving || !name.trim() ||
               (priceMode === 'FIXED' ? !/^\d+$/.test(price) || Number(price) < (offerKind === 'FOUNDING' ? 1 : 0) :
                 !/^\d+$/.test(minimumPrice) || !/^\d+$/.test(suggestedPrice) || !/^\d+$/.test(maximumPrice) ||
                 Number(minimumPrice) < 1 || Number(minimumPrice) > Number(suggestedPrice) || Number(suggestedPrice) > Number(maximumPrice) || Number(maximumPrice) > 2147483647) ||
               (offerKind === 'FOUNDING' && (!/^\d+$/.test(foundingCapacity) || Number(foundingCapacity) < 1 || Number(foundingCapacity) > 2147483647))}
-            onPress={() => void savePlan()} /></View>{editing ? <Button title="取消编辑" secondary disabled={saving} onPress={clearEditor} /> : null}</View>
+            onPress={() => void savePlan()} /></View>{editing ? <Button title={t('creator.cancelEdit')} secondary disabled={saving} onPress={clearEditor} /> : null}</View>
         </View>
         {visiblePlans.length ? visiblePlans.map(p => <View key={p.planId} className="mb-3 rounded-2xl border border-neutral-200 bg-white p-4 dark:border-neutral-800 dark:bg-neutral-950">
           <View className="flex-row items-start justify-between"><View className="flex-1"><Text className="text-lg font-extrabold text-neutral-900 dark:text-white">{p.name}</Text><Text className="mt-1 text-xs text-neutral-500">{p.tier} · {p.billingInterval === 'MONTHLY' ? t('creator.monthly') : t('creator.yearly')}</Text></View><Text className="rounded-full bg-neutral-100 px-3 py-1 text-xs font-bold text-neutral-700 dark:bg-neutral-800 dark:text-neutral-200">{({DRAFT:t('creator.draft'),ACTIVE:t('creator.onSale'),PAUSED:t('creator.suspended'),RETIRED:t('creator.retired')} as const)[p.status]}</Text></View>
@@ -470,9 +470,9 @@ export default function CreatorStudioScreen() {
               : priceLabel(p.priceMinor ?? 0, p.currency, locale)}
           </Text>
           {p.priceMode === 'FLEXIBLE' ? <Text className="mt-1 text-xs text-neutral-500">建议：{priceLabel(p.suggestedPriceMinor ?? 0, p.currency, locale)}</Text> : null}
-          {p.offerKind === 'FOUNDING' ? <Text className="mt-1 text-xs font-semibold text-amber-700 dark:text-amber-400">创始会员 · 总名额 {p.foundingCapacity}</Text> : null}
+          {p.offerKind === 'FOUNDING' ? <Text className="mt-1 text-xs font-semibold text-amber-700 dark:text-amber-400">{t('creator.foundingCapacityPrefix')}{p.foundingCapacity}</Text> : null}
           {p.benefits.map(b => <Text key={b} className="mt-2 text-sm text-neutral-600 dark:text-neutral-300">• {b}</Text>)}
-          <View className="mt-4 flex-row flex-wrap gap-2"><Button title="编辑" secondary disabled={busyPlan === p.planId || p.status === 'RETIRED'} onPress={() => editPlan(p)} />{p.status === 'DRAFT' ? <Button title="发布" disabled={busyPlan === p.planId} onPress={() => planAction(p,'publish')} /> : null}{p.status === 'ACTIVE' ? <Button title="暂停销售" secondary disabled={busyPlan === p.planId} onPress={() => planAction(p,'pause')} /> : null}{p.status === 'PAUSED' ? <Button title="恢复销售" disabled={busyPlan === p.planId} onPress={() => planAction(p,'resume')} /> : null}{p.status !== 'RETIRED' ? <Button title="退役" secondary disabled={busyPlan === p.planId} onPress={() => planAction(p,'retire')} /> : null}</View>
+          <View className="mt-4 flex-row flex-wrap gap-2"><Button title={t('creator.edit')} secondary disabled={busyPlan === p.planId || p.status === 'RETIRED'} onPress={() => editPlan(p)} />{p.status === 'DRAFT' ? <Button title={t('creator.publish')} disabled={busyPlan === p.planId} onPress={() => planAction(p,'publish')} /> : null}{p.status === 'ACTIVE' ? <Button title={t('creator.pauseSales')} secondary disabled={busyPlan === p.planId} onPress={() => planAction(p,'pause')} /> : null}{p.status === 'PAUSED' ? <Button title={t('creator.resumeSales')} disabled={busyPlan === p.planId} onPress={() => planAction(p,'resume')} /> : null}{p.status !== 'RETIRED' ? <Button title={t('creator.retire')} secondary disabled={busyPlan === p.planId} onPress={() => planAction(p,'retire')} /> : null}</View>
         </View>) : <View className="rounded-2xl bg-neutral-50 p-5 dark:bg-neutral-900"><Text className="text-center text-sm text-neutral-500">{t('creator.emptyPlans')}</Text></View>}
       </> : null}
     </ScrollView>
