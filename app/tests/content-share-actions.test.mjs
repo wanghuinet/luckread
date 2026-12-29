@@ -22,7 +22,7 @@ test('copy and native share actions use the same authoritative public share URL'
   expect(shareButton).toContain('Share.share({ message, title:');
   expect(shareLink).toContain("'/content/' + encodeURIComponent(id) + '/shares'");
   expect(shareLink).toContain("PUBLIC_SHARE_ORIGIN + '/s/' + encodeURIComponent(shareId)");
-  expect(shareButton).not.toMatch(/\\bfetch\\s*\\(/);
+  expect(shareButton).not.toMatch(/\bfetch\s*\(/);
 });
 
 test('clipboard failures are surfaced instead of showing a false success state', () => {
