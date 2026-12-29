@@ -11,8 +11,8 @@ test('feed card does not wrap independent controls in one parent touch target', 
   expect(card).not.toContain('<TouchableOpacity\n            onPress={onPress}');
   expect(card).toContain('<EngagementActions');
   expect(card).toContain('<FeedMediaGallery');
-  expect(card).toContain('accessibilityLabel="更多动态操作"');
-  expect(card).toContain('accessibilityLabel={\x60查看作者 @\u0024{authorHandle}\x60}');
+  expect(card).toContain("accessibilityLabel={t('feed.access.moreActions')}");
+  expect(card).toContain("accessibilityLabel={t('feed.access.authorLabel').replace('{username}', authorHandle)}");
 });
 
 test('post navigation remains available through a dedicated accessible body target', () => {
@@ -23,7 +23,7 @@ test('post navigation remains available through a dedicated accessible body targ
   expect(bodyStart).toBeGreaterThan(-1);
   expect(bodyTarget).toContain('<TouchableOpacity');
   expect(bodyTarget).toContain('accessibilityRole="button"');
-  expect(bodyTarget).toContain('accessibilityLabel="打开动态详情"');
+  expect(bodyTarget).toContain("accessibilityLabel={t('feed.access.openPost')}");
   expect(bodyTarget).toContain('onPress={onPress}');
   expect(bodyTarget).toContain('{itemData.message}');
   expect(card.indexOf('<FeedMediaGallery')).toBeGreaterThan(bodyEnd);
