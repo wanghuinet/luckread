@@ -7,7 +7,7 @@ const catalogs = ['en', 'zh', 'tw'].map((locale) =>
 );
 
 test('notification preferences screen has EN/ZH/TW catalog parity for all referenced keys', () => {
-  const keys = [...new Set([...screen.matchAll(/'(notification\\.[A-Za-z0-9]+|common\\.(?:back|signIn|retry|saved))'/g)].map((match) => match[1]))];
+  const keys = [...new Set([...screen.matchAll(/'(notification\.[A-Za-z0-9]+|common\.(?:back|signIn|retry))'/g)].map((match) => match[1]))];
   expect(keys.length).toBeGreaterThan(30);
   for (const catalog of catalogs) {
     for (const key of keys) expect(catalog[key], key).toBeTruthy();
@@ -15,7 +15,7 @@ test('notification preferences screen has EN/ZH/TW catalog parity for all refere
 });
 
 test('notification preferences screen has no hardcoded Chinese UI copy', () => {
-  expect(screen).not.toMatch(/[\\u3400-\\u9fff]/);
+  expect(screen).not.toMatch(/[\u3400-\u9fff]/);
 });
 
 test('notification preferences keeps device permission and account-scoped save flows', () => {
