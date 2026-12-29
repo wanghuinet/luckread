@@ -72,7 +72,7 @@ export default function ShareButton({ contentId, contentText, iconColor }: Share
           status >= 500 || (status >= 200 && status < 300);
         if (!ambiguous) pendingShareKeyRef.current = null;
         Alert.alert(
-          result.status === 401 ? 'Sign in required' : t('feed.share.failed'),
+          result.status === 401 ? t('feed.share.signIn') : t('feed.share.failed'),
           result.message || t('feed.share.createLinkFailed'),
         );
         return;
