@@ -2,10 +2,7 @@ import { beforeEach, expect, mock, test } from 'bun:test';
 
 const storage = new Map();
 const calls = [];
-let requestHandler: (path, options) => Promise<{
-  response: Response;
-  data: unknown;
-}>;
+let requestHandler;
 
 mock.module('expo-secure-store', () => ({
   getItemAsync: async (key) => storage.get(key) ?? null,
