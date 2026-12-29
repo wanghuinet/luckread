@@ -5,6 +5,7 @@ import { useColorScheme } from 'nativewind';
 
 import { apiRequest, createIdempotencyKey, getApiErrorMessage } from '~/lib/api-client';
 import { unwrapApiData } from '~/lib/content-adapter';
+import { useTranslation } from '~/lib/i18n/use-translation';
 
 type PollOption = {
   optionId: string;
@@ -32,6 +33,7 @@ type PollEnvelope = {
 const PRIMARY = '#1d9bf0';
 
 export default function SocialPoll({ contentId }: { contentId: string }) {
+  const t = useTranslation();
   const router = useRouter();
   const { colorScheme } = useColorScheme();
   const isDark = colorScheme === 'dark';
@@ -53,24 +55,24 @@ export default function SocialPoll({ contentId }: { contentId: string }) {
       );
       if (signal?.aborted) return;
       if (!result.response.ok) {
-        throw new Error(getApiErrorMessage(result.data, 'Could not load this poll.', result.response.status));
+        throw new Error(getApiErrorMessage(result.data, t('poll.loadError'), result.response.status));
       }
       const payload = unwrapApiData<PollEnvelope>(result.data);
       if (!payload || !Object.prototype.hasOwnProperty.call(payload, 'poll')) {
-        throw new Error('LuckRead returned an invalid poll response.');
+        throw new Error(t('poll.invalidResponse'));
       }
       const value = payload.poll ?? null;
       if (value && (!Array.isArray(value.options) || !value.options.every((option) =>
         typeof option.optionId === 'string' && typeof option.text === 'string' &&
         typeof option.votes === 'number'))) {
-        throw new Error('LuckRead returned invalid poll options.');
+        throw new Error(t('poll.invalidOptions'));
       }
       setPoll(value);
       setSelectedOptionId(value?.viewerOptionId ?? '');
       setMessage('');
     } catch (cause) {
       if (signal?.aborted || (cause instanceof Error && cause.name === 'AbortError')) return;
-      setErrorMessage(cause instanceof Error ? cause.message : 'Could not load this poll.');
+      setErrorMessage(cause instanceof Error ? cause.message : t('poll.loadError'));
     } finally {
       if (!signal?.aborted) setLoading(false);
     }
@@ -85,7 +87,7 @@ export default function SocialPoll({ contentId }: { contentId: string }) {
   const vote = useCallback(async () => {
     if (!poll || busy || poll.closed || poll.viewerOptionId) return;
     if (!selectedOptionId) {
-      setMessage('Choose an option before voting.');
+      setMessage(t('poll.chooseOption'));
       return;
     }
 
@@ -103,24 +105,24 @@ export default function SocialPoll({ contentId }: { contentId: string }) {
       );
       if (result.response.status === 401) {
         Alert.alert(
-          'Sign in to vote',
-          'Sign in to cast a vote in this poll.',
+          t('poll.signInTitle'),
+          t('poll.signInDescription'),
           [
-            { text: 'Cancel', style: 'cancel' },
-            { text: 'Sign in', onPress: () => router.push('/login' as never) },
+            { text: t('poll.cancel'), style: 'cancel' },
+            { text: t('poll.signIn'), onPress: () => router.push('/login' as never) },
           ],
         );
         return;
       }
       if (!result.response.ok) {
-        throw new Error(getApiErrorMessage(result.data, 'Vote failed. Please try again.', result.response.status));
+        throw new Error(getApiErrorMessage(result.data, t('poll.voteError'), result.response.status));
       }
       const payload = unwrapApiData<PollEnvelope>(result.data);
-      if (!payload?.poll) throw new Error('LuckRead did not return updated poll results.');
+      if (!payload?.poll) throw new Error(t('poll.invalidResults'));
       setPoll(payload.poll);
       setSelectedOptionId(payload.poll.viewerOptionId ?? selectedOptionId);
     } catch (cause) {
-      setErrorMessage(cause instanceof Error ? cause.message : 'Vote failed. Please try again.');
+      setErrorMessage(cause instanceof Error ? cause.message : t('poll.voteError'));
       // A timed-out vote may have committed. Re-read the server-authoritative state
       // so the UI cannot accidentally suggest a second vote under a different option.
       void loadPoll();
@@ -156,7 +158,7 @@ export default function SocialPoll({ contentId }: { contentId: string }) {
     : null;
 
   return (
-    <View accessibilityLabel="投票" style={[styles.card, isDark && { backgroundColor: '#09090b', borderColor: '#3f3f46' }]}>
+    <View accessibilityLabel=t('poll.title') style={[styles.card, isDark && { backgroundColor: '#09090b', borderColor: '#3f3f46' }]}>
       <View style={styles.header}>
         <Text style={[styles.title, isDark && { color: '#f9fafb' }]}>投票</Text>
         {poll.closed ? <Text style={[styles.closedLabel, isDark && { color: '#9ca3af' }]}>已结束</Text> : null}
@@ -173,7 +175,7 @@ export default function SocialPoll({ contentId }: { contentId: string }) {
                 <Text style={[styles.optionText, isDark && { color: '#e5e7eb' }, viewerVote && styles.viewerVoteText]}>
                   {option.text}{viewerVote ? ' ✓' : ''}
                 </Text>
-                <Text style={[styles.resultText, isDark && { color: '#9ca3af' }]}>{percentage}% · {option.votes} 票</Text>
+                <Text style={[styles.resultText, isDark && { color: '#9ca3af' }]}>{percentage}% · {t('poll.voteCount').replace('{count}', option.votes.toLocaleString())}</Text>
               </View>
             ) : (
               <Pressable
@@ -199,8 +201,8 @@ export default function SocialPoll({ contentId }: { contentId: string }) {
       })}
 
       <View style={styles.metaRow}>
-        <Text style={[styles.metaText, isDark && { color: '#9ca3af' }]}>{poll.totalVotes.toLocaleString()} 票</Text>
-        {endsAt ? <Text style={[styles.metaText, isDark && { color: '#9ca3af' }]}>{poll.closed ? '截止于' : '截止时间'}：{endsAt}</Text> : null}
+        <Text style={[styles.metaText, isDark && { color: '#9ca3af' }]}>{t('poll.voteCount').replace('{count}', poll.totalVotes.toLocaleString())}</Text>
+        {endsAt ? <Text style={[styles.metaText, isDark && { color: '#9ca3af' }]}>{poll.closed ? t('poll.endsAt') : t('poll.endsAtLabel')}：{endsAt}</Text> : null}
       </View>
 
       {!showResults && !poll.closed ? (
