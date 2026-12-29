@@ -69,8 +69,8 @@ describe('Web account locale bootstrap', () => {
     const reload = vi.fn()
     render(<PublicLocaleBootstrap hasSession reload={reload} />)
 
-    await waitFor(() => expect(fetchMock).toHaveBeenCalledTimes(1))
-    expect(readStoredPublicLocaleCookie()).toBeNull()
+    await waitFor(() => expect(readStoredPublicLocaleCookie()).toBeNull())
+    expect(fetchMock).toHaveBeenCalledTimes(1)
     expect(readPublicLocaleCookieSource()).toBeNull()
     expect(reload).toHaveBeenCalledTimes(1)
   })
@@ -132,9 +132,12 @@ describe('Web account locale bootstrap', () => {
     await waitFor(() => expect(fetchMock).toHaveBeenCalledTimes(1))
 
     setPublicLocaleCookie('fr', 'guest')
-    resolveRequest?.(makeResponse({ id: 'user-4', locale: 'en' }))
+    await act(async () => {
+      resolveRequest?.(makeResponse({ id: 'user-4', locale: 'en' }))
+      await Promise.resolve()
+    })
 
-    await waitFor(() => expect(readPublicLocaleCookie()).toBe('fr'))
+    expect(readPublicLocaleCookie()).toBe('fr')
     expect(readPublicLocaleCookieSource()).toBe('guest')
     expect(reload).not.toHaveBeenCalled()
   })
