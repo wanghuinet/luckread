@@ -1,6 +1,7 @@
 'use client'
 
 import { useEffect, useRef, useState } from 'react'
+import { getPublicMessage, type PublicLocale } from '../i18n/public-locale'
 
 type TurnstileWidgetOptions = {
   sitekey: string
@@ -27,12 +28,14 @@ declare global {
 type RegisterTurnstileProps = {
   onTokenChange: (token: string) => void
   resetVersion: number
+  locale: PublicLocale
 }
 
 const SCRIPT_ID = 'luckread-cloudflare-turnstile'
 const SCRIPT_URL = 'https://challenges.cloudflare.com/turnstile/v0/api.js?render=explicit'
 
-export default function RegisterTurnstile({ onTokenChange, resetVersion }: RegisterTurnstileProps) {
+export default function RegisterTurnstile({ onTokenChange, resetVersion, locale }: RegisterTurnstileProps) {
+  const t = (key: Parameters<typeof getPublicMessage>[1]) => getPublicMessage(locale, key)
   const containerRef = useRef<HTMLDivElement>(null)
   const widgetIdRef = useRef<string | null>(null)
   const [widgetError, setWidgetError] = useState(false)
@@ -99,22 +102,22 @@ export default function RegisterTurnstile({ onTokenChange, resetVersion }: Regis
   if (!siteKey) {
     return (
       <div className="rounded-xl border border-accent-red/20 bg-accent-red/10 p-3 text-sm text-accent-red" role="alert">
-        注册安全验证尚未配置。为保护账号安全，当前暂不能提交注册。
+        {t('auth.turnstile.registerNotConfigured')}
       </div>
     )
   }
 
   return (
-    <section className="grid gap-2" aria-label="注册安全验证">
-      <p className="text-sm font-semibold">安全验证</p>
+    <section className="grid gap-2" aria-label={t("auth.turnstile.registerLabel")}>
+      <p className="text-sm font-semibold">{t("auth.turnstile.registerLabel")}</p>
       <div ref={containerRef} className="min-h-[65px]" aria-live="polite" />
       {widgetError ? (
         <p className="text-sm text-accent-red" role="alert">
-          安全验证暂时无法加载，请检查网络后重试。
+          {t('auth.turnstile.unavailableMessage')}
         </p>
       ) : null}
       <p className="text-xs text-light-secondary dark:text-dark-secondary">
-        完成验证后才能提交注册；验证过期或失败时需要重新验证。
+        {t('auth.turnstile.registerInstruction')}
       </p>
     </section>
   )
