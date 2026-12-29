@@ -410,7 +410,7 @@ export default function Comments({ contentId, sort = 'relevant', onReplySubmitte
   return (
     <View className="mt-3 border-t border-neutral-200 dark:border-neutral-800 px-3 pb-5">
       <View className="flex-row items-center justify-between py-3">
-        <Text className="text-lg font-extrabold text-black dark:text-white">Replies</Text>
+        <Text className="text-lg font-extrabold text-black dark:text-white">{t('comments.title')}</Text>
         <TouchableOpacity accessibilityRole="button" accessibilityLabel={refreshing || loading ? t('comments.refreshing') : t('comments.refresh')} accessibilityHint={t('comments.refreshHint')} accessibilityState={{ disabled: refreshing || loading, busy: refreshing || loading }} onPress={refreshComments} disabled={refreshing || loading}>
           <Feather name="refresh-cw" size={17} color="#536471" />
         </TouchableOpacity>
@@ -418,12 +418,12 @@ export default function Comments({ contentId, sort = 'relevant', onReplySubmitte
 
       <View className="rounded-2xl border border-neutral-200 dark:border-neutral-700 p-3">
         <TextInput
-          accessibilityLabel=t('comments.writeLabel')
+          accessibilityLabel={t('comments.writeLabel')}
           className="min-h-20 text-base text-black dark:text-white"
           maxLength={10000}
           multiline
           onChangeText={setBody}
-          placeholder=t('comments.placeholder')
+          placeholder={t('comments.placeholder')}
           placeholderTextColor="#8b98a5"
           textAlignVertical="top"
           value={body}
@@ -433,7 +433,7 @@ export default function Comments({ contentId, sort = 'relevant', onReplySubmitte
           <TouchableOpacity
             accessibilityRole="button"
             accessibilityLabel={submitting ? t('comments.posting') : t('comments.post')}
-            accessibilityHint=t('comments.postHint')
+            accessibilityHint={t('comments.postHint')}
             accessibilityState={{ disabled: !body.trim() || submitting, busy: submitting }}
             className={`rounded-full px-4 py-2 ${body.trim() && !submitting ? 'bg-sky-500' : 'bg-neutral-300 dark:bg-neutral-700'}`}
             disabled={!body.trim() || submitting}
@@ -449,7 +449,7 @@ export default function Comments({ contentId, sort = 'relevant', onReplySubmitte
           <Text accessibilityRole="alert" className="text-sm text-rose-600">{message}</Text>
           {!loading && comments.length === 0 ? (
             <TouchableOpacity accessibilityRole="button" accessibilityLabel={t('comments.retryLoad')} accessibilityHint={t('comments.retryLoadHint')} onPress={() => void loadComments()}>
-              <Text className="font-semibold text-sky-500">Retry</Text>
+              <Text className="font-semibold text-sky-500">{t('comments.retry')}</Text>
             </TouchableOpacity>
           ) : null}
         </View>
@@ -458,12 +458,12 @@ export default function Comments({ contentId, sort = 'relevant', onReplySubmitte
       {loading && comments.length === 0 ? (
         <View className="items-center py-6">
           <ActivityIndicator color="#1d9bf0" />
-          <Text className="mt-2 text-sm text-neutral-500">Loading replies…</Text>
+          <Text className="mt-2 text-sm text-neutral-500">{t('comments.loading')}</Text>
         </View>
       ) : null}
 
       {!loading && !message && comments.length === 0 ? (
-        <Text className="py-5 text-center text-sm text-neutral-500">No replies yet.</Text>
+        <Text className="py-5 text-center text-sm text-neutral-500">{t('comments.empty')}</Text>
       ) : null}
 
       {comments.map((comment) => {
@@ -506,11 +506,11 @@ export default function Comments({ contentId, sort = 'relevant', onReplySubmitte
                   <TouchableOpacity
                     accessibilityRole="button"
                     accessibilityLabel={`Reply to ${authorName}`}
-                    accessibilityHint=t('comments.replyHint')
+                    accessibilityHint={t('comments.replyHint')}
                     className="self-start"
                     onPress={() => beginReply(comment)}
                   >
-                    <Text className="text-sm font-semibold text-neutral-500">Reply</Text>
+                    <Text className="text-sm font-semibold text-neutral-500">{t('comments.reply')}</Text>
                   </TouchableOpacity>
                   <TouchableOpacity
                     accessibilityRole="button"
@@ -538,17 +538,17 @@ export default function Comments({ contentId, sort = 'relevant', onReplySubmitte
                   {comment.authorUserId !== viewer?.id ? (
                     <TouchableOpacity
                       accessibilityRole="button"
-                      accessibilityLabel=t('comments.report')
+                      accessibilityLabel={t('comments.report')}
                       className="ml-5"
                       onPress={() => setReportingCommentId(comment.id)}
                     >
-                      <Text className="text-sm font-semibold text-neutral-500">Report</Text>
+                      <Text className="text-sm font-semibold text-neutral-500">{t('comments.report')}</Text>
                     </TouchableOpacity>
                   ) : null}
                   {currentUserId && comment.authorUserId === currentUserId ? (
                     <TouchableOpacity
                       accessibilityRole="button"
-                      accessibilityLabel=t('comments.deleteOwn')
+                      accessibilityLabel={t('comments.deleteOwn')}
                       className="self-start"
                       disabled={deletingIds.has(comment.id)}
                       onPress={() => confirmDeleteOwnComment(comment)}
@@ -582,7 +582,7 @@ export default function Comments({ contentId, sort = 'relevant', onReplySubmitte
           disabled={loadingMore}
           onPress={() => void loadComments(cursor)}
         >
-          {loadingMore ? <ActivityIndicator color="#1d9bf0" /> : <Text className="font-semibold text-sky-500">Load more replies</Text>}
+          {loadingMore ? <ActivityIndicator color="#1d9bf0" /> : <Text className="font-semibold text-sky-500">{t('comments.loadMore')}</Text>}
         </TouchableOpacity>
       ) : null}
     </View>
