@@ -232,7 +232,7 @@ export default function PostThreadComposer({
         </View>
         <ScrollView contentContainerStyle={{ padding: 18, paddingBottom: 36 }} keyboardShouldPersistTaps="handled">
           <Text style={{ color: '#667085', fontSize: 13, lineHeight: 19, marginBottom: 14 }}>
-            每条帖子独立发布，再按顺序连接成一个线程。首版支持纯文本和立即发布；每条最多 500 字。
+             {t('thread.description')}
           </Text>
           {items.map((item, index) => (
             <View key={item.key} style={{ borderWidth: 1, borderColor: '#e4e7ec', borderRadius: 14, padding: 12, marginBottom: 12 }}>
