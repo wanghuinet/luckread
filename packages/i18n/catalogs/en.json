@@ -1184,5 +1184,6 @@
   "billing.emptyPayments": "No payment records yet.",
   "billing.emptyRefunds": "No refund records yet.",
   "billing.loadMore": "Load more",
-  "billing.allRecordsShown": "All records are shown"
+  "billing.allRecordsShown": "All records are shown",
+  "billing.requestRefundAmountSuffix": ")"
 }
