@@ -575,5 +575,7 @@
   "auth.turnstile.reload": "Reload security check",
   "auth.login.addAndSwitchAccount": "Add and switch to this account",
   "auth.and": "and",
-  "auth.forgot.send": "Send recovery email"
+  "auth.forgot.send": "Send recovery email",
+  "auth.turnstile.loginNotConfigured": "Login security verification is not configured. For account safety, sign-in is unavailable in this client.",
+  "auth.turnstile.registerNotConfigured": "Registration security verification is not configured. For account safety, registration is unavailable in this client."
 }
