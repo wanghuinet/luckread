@@ -13,10 +13,10 @@ import CreatorAssetLibrary from '../../(payload)/v1beta/CreatorAssetLibrary'
 import CreatorContentOrganization from '../../(payload)/v1beta/CreatorContentOrganization'
 import CreatorModerationQueue from '../../(payload)/v1beta/CreatorModerationQueue'
 import PublishComposer from '../publish/PublishComposer'
-import '../publish/publish.css'
-import styles from '../../(payload)/v1beta/creator-center.module.css'
 import type { PublicLocale } from '../i18n/public-locale'
 import { resolveCreatorStudioCopyLocale, type CreatorStudioCopyLocale } from './creator-studio-locale'
+import styles from '../../(payload)/v1beta/creator-center.module.css'
+import '../publish/publish.css'
 
 type CreatorNavItem = {
   label: string
