@@ -143,10 +143,10 @@ export default function SocialPoll({ contentId }: { contentId: string }) {
     if (!errorMessage) return null;
     return (
       <View style={[styles.card, isDark && { backgroundColor: '#09090b', borderColor: '#3f3f46' }]}>
-        <Text style={[styles.title, isDark && { color: '#f9fafb' }]}>投票暂时不可用</Text>
+        <Text style={[styles.title, isDark && { color: '#f9fafb' }]}{t('poll.unavailable')}</Text>
         <Text style={[styles.description, isDark && { color: '#9ca3af' }]}>{errorMessage}</Text>
         <Pressable accessibilityRole="button" onPress={() => setRefreshKey((value) => value + 1)} style={[styles.retryButton, isDark && { borderColor: '#52525b' }]}>
-          <Text style={styles.retryText}>重试</Text>
+          <Text style={styles.retryText}{t('poll.retry')}</Text>
         </Pressable>
       </View>
     );
@@ -158,10 +158,10 @@ export default function SocialPoll({ contentId }: { contentId: string }) {
     : null;
 
   return (
-    <View accessibilityLabel=t('poll.title') style={[styles.card, isDark && { backgroundColor: '#09090b', borderColor: '#3f3f46' }]}>
+    <View accessibilityLabel={t('poll.title')} style={[styles.card, isDark && { backgroundColor: '#09090b', borderColor: '#3f3f46' }]}>
       <View style={styles.header}>
-        <Text style={[styles.title, isDark && { color: '#f9fafb' }]}>投票</Text>
-        {poll.closed ? <Text style={[styles.closedLabel, isDark && { color: '#9ca3af' }]}>已结束</Text> : null}
+        <Text style={[styles.title, isDark && { color: '#f9fafb' }]}{t('poll.title')}</Text>
+        {poll.closed ? <Text style={[styles.closedLabel, isDark && { color: '#9ca3af' }]}{t('poll.closed')}</Text> : null}
       </View>
 
       {poll.options.map((option) => {
@@ -220,7 +220,7 @@ export default function SocialPoll({ contentId }: { contentId: string }) {
       {errorMessage && poll ? <Text accessibilityLiveRegion="assertive" style={styles.inlineError}>{errorMessage}</Text> : null}
       {errorMessage && poll ? (
         <Pressable accessibilityRole="button" onPress={() => setRefreshKey((value) => value + 1)} style={[styles.retryButton, isDark && { borderColor: '#52525b' }]}>
-          <Text style={styles.retryText}>刷新投票状态</Text>
+          <Text style={styles.retryText}{t('poll.refresh')}</Text>
         </Pressable>
       ) : null}
     </View>
