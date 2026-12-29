@@ -5,6 +5,7 @@ import Link from 'next/link'
 import '../../../../styles/account-auth.css'
 import { useRouter } from 'next/navigation'
 import { fetchJson, jsonHeaders } from '../../../../lib/client-api.js'
+import { PUBLIC_AUTH_STATE_CHANGE_EVENT } from '../../i18n/public-locale'
 
 type ChallengeResponse = {
   data?: { authenticated?: boolean }
@@ -66,6 +67,7 @@ export default function TwoFactorChallengePage() {
       // The W01 DTO endpoint delivers browser auth only through HttpOnly
       // Set-Cookie and never returns a raw session credential in JSON.
       setCode('')
+      window.dispatchEvent(new Event(PUBLIC_AUTH_STATE_CHANGE_EVENT))
       router.replace(safeReturnTo())
       router.refresh()
     } catch {
