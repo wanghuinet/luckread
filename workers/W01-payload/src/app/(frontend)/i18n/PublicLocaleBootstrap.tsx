@@ -34,7 +34,7 @@ export default function PublicLocaleBootstrap({
 }: {
   hasSession: boolean
   reload?: () => void
-}) {
+}): null {
   const generationRef = useRef(0)
   const lastAttemptAtRef = useRef(0)
   const authenticatedRef = useRef(hasSession)
