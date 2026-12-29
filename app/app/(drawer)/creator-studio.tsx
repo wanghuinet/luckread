@@ -65,7 +65,7 @@ function validPlan(v: any): v is CreatorPlan {
   return priceValid && offerValid && v.benefits.length <= 20 &&
     v.benefits.every((b: unknown) => typeof b === 'string' && b.length > 0 && b.length <= 180);
 }
-function priceLabel(minor: number, currency: string, locale: string) {
+function priceLabel(minor: number, currency: string, localeTag: string) {
   try {
     const digits = new Intl.NumberFormat('en-US', { style: 'currency', currency }).resolvedOptions().maximumFractionDigits ?? 2;
     return new Intl.NumberFormat(localeTag, { style: 'currency', currency }).format(minor / (10 ** digits));
