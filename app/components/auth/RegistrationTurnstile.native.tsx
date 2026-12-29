@@ -3,6 +3,7 @@ import { Text, View } from 'react-native';
 import { WebView, type WebViewMessageEvent, type WebViewNavigation } from 'react-native-webview';
 
 import { AuthMessage, AUTH_COLORS } from './AuthScreen';
+import { useTranslation } from '../../lib/i18n/use-translation';
 
 type RegistrationTurnstileProps = {
   onTokenChange: (token: string) => void;
@@ -34,6 +35,7 @@ export default function RegistrationTurnstile({
   onTokenChange,
   resetVersion,
 }: RegistrationTurnstileProps) {
+  const t = useTranslation();
   const [widgetError, setWidgetError] = useState(false);
   const siteKey = process.env.EXPO_PUBLIC_TURNSTILE_SITE_KEY?.trim() ?? '';
 
@@ -129,7 +131,7 @@ export default function RegistrationTurnstile({
   if (!siteKey) {
     return (
       <AuthMessage
-        message="注册安全验证尚未配置。为保护账号安全，当前客户端暂不能提交注册。"
+        message={t('auth.turnstile.registerNotConfiguredNative')}
         variant="info"
       />
     );
@@ -138,7 +140,7 @@ export default function RegistrationTurnstile({
   return (
     <View style={{ marginBottom: 12 }}>
       <Text accessibilityRole="header" style={{ color: AUTH_COLORS.text, fontSize: 14, fontWeight: '700', marginBottom: 8 }}>
-        安全验证
+        {t('auth.turnstile.title')}
       </Text>
       <WebView
         key={resetVersion}
@@ -146,6 +148,8 @@ export default function RegistrationTurnstile({
         originWhitelist={['about:blank', 'https://luckread.com', 'https://challenges.cloudflare.com']}
         onShouldStartLoadWithRequest={isAllowedNavigation}
         onMessage={handleMessage}
+        accessibilityLabel={t('auth.turnstile.registerWidgetLabel')}
+        accessibilityHint={t('auth.turnstile.registerHint')}
         onError={() => {
           onTokenChange('');
           setWidgetError(true);
@@ -168,10 +172,10 @@ export default function RegistrationTurnstile({
         style={{ height: 76, backgroundColor: 'transparent' }}
       />
       {widgetError ? (
-        <AuthMessage message="安全验证加载失败。请检查网络后重试；验证失败时不会提交注册。" variant="error" />
+        <AuthMessage message={t('auth.turnstile.registerLoadFailed')} variant="error" />
       ) : null}
       <Text style={{ color: AUTH_COLORS.secondary, fontSize: 12, lineHeight: 18 }}>
-        完成安全验证后才能创建账号。验证过期或失败时需要重新验证。
+        {t('auth.turnstile.registerHint')}
       </Text>
     </View>
   );
