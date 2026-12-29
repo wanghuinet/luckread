@@ -768,5 +768,7 @@
   "search.openTopicFailed": "無法開啟此主題，請稍後再試。",
   "search.repeatSearch": "再次搜尋 {term}",
   "search.removeRecent": "刪除最近搜尋 {term}",
-  "search.searchTrendingTerm": "搜尋熱門詞 {term}"
+  "search.searchTrendingTerm": "搜尋熱門詞 {term}",
+  "post.deletedTitle": "已刪除",
+  "post.ownPostOnly": "只能管理自己發布的貼文。"
 }
