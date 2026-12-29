@@ -768,5 +768,7 @@
   "search.openTopicFailed": "无法打开该专题，请稍后重试。",
   "search.repeatSearch": "重新搜索 {term}",
   "search.removeRecent": "删除最近搜索 {term}",
-  "search.searchTrendingTerm": "搜索热门词 {term}"
+  "search.searchTrendingTerm": "搜索热门词 {term}",
+  "post.deletedTitle": "已删除",
+  "post.ownPostOnly": "只能管理自己发布的动态。"
 }
