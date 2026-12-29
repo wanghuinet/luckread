@@ -770,5 +770,8 @@
   "search.removeRecent": "刪除最近搜尋 {term}",
   "search.searchTrendingTerm": "搜尋熱門詞 {term}",
   "post.deletedTitle": "已刪除",
-  "post.ownPostOnly": "只能管理自己發布的貼文。"
+  "post.ownPostOnly": "只能管理自己發布的貼文。",
+  "comments.refreshing": "正在重新整理回覆",
+  "comments.replyTo": "回覆 {username}",
+  "search.clearHistory": "清除搜尋紀錄"
 }
