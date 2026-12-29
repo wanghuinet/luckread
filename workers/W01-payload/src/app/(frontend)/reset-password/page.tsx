@@ -173,6 +173,7 @@ function ResetPasswordForm({ locale }: { locale: PublicLocale }) {
 
 export default function ResetPasswordPage() {
   const locale = usePublicLocale()
+  const t = (key: Parameters<typeof getPublicMessage>[1]) => getPublicMessage(locale, key)
   return (
     <>
     <div className="fixed right-4 top-4 z-50"><PublicLanguageToggle locale={locale} /></div>
