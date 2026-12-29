@@ -244,7 +244,8 @@ const copy: Partial<Record<PublicLocale, Copy>> = {
   },
 }
 
-const PUBLIC_LOCALE_CHANGE_EVENT = 'luckread:ui-locale-change'
+export const PUBLIC_LOCALE_CHANGE_EVENT = 'luckread:ui-locale-change'
+export const PUBLIC_AUTH_STATE_CHANGE_EVENT = 'luckread:auth-state-changed'
 export const subscribePublicLocale = (listener: () => void): (() => void) => {
   if (typeof window === 'undefined') return () => undefined
   window.addEventListener(PUBLIC_LOCALE_CHANGE_EVENT, listener)
