@@ -188,6 +188,8 @@ describe('public frontend i18n', () => {
     expect(twoFactor).toContain('PUBLIC_AUTH_STATE_CHANGE_EVENT')
     expect(languageToggle).toContain('reloadOnChange = true')
     expect(languageMenu).toContain('if (reloadOnChange) window.location.reload()')
+    expect(languageMenu).toContain("t('common.languageSaving')")
+    expect(languageMenu).toContain("t('common.languageVersionConflict')")
     for (const statefulPage of [forgot, reset, mfa, twoFactor]) {
       expect(statefulPage).toContain('reloadOnChange={false}')
     }
