@@ -12,6 +12,7 @@ import { Feather } from '@expo/vector-icons';
 import { apiRequest, createIdempotencyKey, type ApiRequestOptions } from '~/lib/api-client';
 import { useAuthStore } from '~/store/auth-store';
 import { apiFailureDiagnostic, uploadTextBody } from '~/lib/publish-api';
+import { useTranslation } from '~/lib/i18n/use-translation';
 
 type ThreadDraft = {
   key: string;
@@ -65,6 +66,7 @@ export default function PostThreadComposer({
   onClose: () => void;
   onComplete: (firstContentId: string) => void;
 }) {
+  const t = useTranslation();
   const [items, setItems] = useState<ThreadDraft[]>(() => [createItem(initialText), createItem()]);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
@@ -98,12 +100,12 @@ export default function PostThreadComposer({
 
   const submit = async () => {
     if (!viewerId) {
-      setError('请先登录后再发布线程。');
+      setError(t('thread.loginRequired'));
       return;
     }
     const assertCurrentViewer = () => {
       if (useAuthStore.getState().user?.id !== viewerId) {
-        throw new Error('Your account changed. Reopen the composer and try again.');
+        throw new Error(t('thread.accountChanged'));
       }
     };
     const requestAsViewer = async <T,>(path: string, options: ApiRequestOptions = {}) => {
@@ -114,7 +116,7 @@ export default function PostThreadComposer({
     const working = itemsRef.current.map(item => ({ ...item }));
     if (working.length < 2 || working.length > MAX_ITEMS ||
         working.some(item => !item.body.trim() || item.body.trim().length > MAX_TEXT)) {
-      setError('线程需要 2–5 条非空帖子，每条最多 500 个字符。');
+      setError(t('thread.validation'));
       return;
     }
     if (working.some(item => item.contentId) || startedRef.current) {
@@ -147,9 +149,9 @@ export default function PostThreadComposer({
             }),
             idempotencyKey: item.createKey,
           });
-          if (!created.response.ok) throw new Error(apiFailureDiagnostic(created, '无法创建线程帖子。'));
+          if (!created.response.ok) throw new Error(apiFailureDiagnostic(created, t('thread.createError')));
           const record = unwrap(created.data);
-          if (!record?.id) throw new Error('服务端未返回帖子 ID。请重试以安全完成同一条请求。');
+          if (!record?.id) throw new Error(t('thread.missingId'));
           item.contentId = record.id;
           item.etag = record.etag || created.response.headers.get('ETag') || undefined;
           updateItems(working);
@@ -162,7 +164,7 @@ export default function PostThreadComposer({
               item.etag = record?.etag || detail.response.headers.get('ETag') || undefined;
             }
           }
-          if (!item.etag || item.etag === '*') throw new Error('帖子已创建，但缺少版本号。重试会继续使用原帖子，不会重复创建。');
+          if (!item.etag || item.etag === '*') throw new Error(t('thread.missingVersion'));
           const transitioned = await requestAsViewer<unknown>(
             '/contents/' + encodeURIComponent(item.contentId) + '/state',
             {
@@ -185,7 +187,7 @@ export default function PostThreadComposer({
           item.published = true;
           updateItems(working);
         }
-        setProgress('已发布 ' + (index + 1) + '/' + working.length + ' 条帖子');
+        setProgress(t('thread.publishedProgress').replace('{current}', String(index + 1)).replace('{total}', String(working.length)));
       }
 
       for (let index = 0; index < working.length - 1; index += 1) {
@@ -200,7 +202,7 @@ export default function PostThreadComposer({
             idempotencyKey: item.linkKey,
           },
         );
-        if (!linked.response.ok) throw new Error(apiFailureDiagnostic(linked, '帖子已发布，但线程关系未全部保存。重试可继续串联，不会重新发布帖子。'));
+        if (!linked.response.ok) throw new Error(apiFailureDiagnostic(linked, t('thread.linkError')));
         item.linked = true;
         updateItems(working);
       }
@@ -208,7 +210,7 @@ export default function PostThreadComposer({
       onComplete(working[0].contentId as string);
     } catch (cause) {
       if (useAuthStore.getState().user?.id === viewerId) {
-        setError(cause instanceof Error ? cause.message : '线程发布失败，请重试。');
+        setError(cause instanceof Error ? cause.message : t('thread.submitError'));
       }
     } finally {
       if (useAuthStore.getState().user?.id === viewerId) setBusy(false);
@@ -239,7 +241,7 @@ export default function PostThreadComposer({
                 <Text style={{ color: '#98a2b3', fontSize: 12 }}>{item.body.length}/{MAX_TEXT}</Text>
               </View>
               <TextInput
-                accessibilityLabel={'Thread post ' + (index + 1)}
+                accessibilityLabel={t('thread.item').replace('{number}', String(index + 1))}
                 multiline
                 maxLength={MAX_TEXT}
                 editable={!busy && !startedRef.current}
