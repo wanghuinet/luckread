@@ -661,5 +661,10 @@
   "auth.recovery.twoFactorVerifying": "Verifying…",
   "auth.recovery.twoFactorSubmit": "Verify and sign in",
   "auth.recovery.twoFactorUseRecovery": "Use a backup recovery code",
-  "auth.recovery.twoFactorUseAuthenticator": "Use an authenticator code"
+  "auth.recovery.twoFactorUseAuthenticator": "Use an authenticator code",
+  "common.languageSaving": "Saving…",
+  "common.languageLoadFailed": "Could not load your account language preference.",
+  "common.languageVersionConflict": "Your account settings changed elsewhere. Refresh and try again.",
+  "common.languageSaveFailed": "Could not save your account language preference. Please try again later.",
+  "common.languageSaveGeneric": "Could not save your language preference. Please try again later."
 }
