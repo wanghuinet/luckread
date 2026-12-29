@@ -163,6 +163,8 @@ describe('public frontend i18n', () => {
     const verifyForm = read('src/app/(frontend)/verify-email/VerifyEmailForm.tsx')
     const mfa = read('src/app/(frontend)/login/mfa/page.tsx')
     const twoFactor = read('src/app/(frontend)/login/two-factor/page.tsx')
+    const languageMenu = read('src/app/(frontend)/i18n/GlobeLanguageMenu.tsx')
+    const languageToggle = read('src/app/(frontend)/i18n/PublicLanguageToggle.tsx')
 
     expect(getMessage('en', 'auth.recovery.forgotTitle')).toBe('Reset your password')
     expect(getMessage('zh', 'auth.recovery.forgotTitle')).toBe('找回密码')
@@ -184,6 +186,11 @@ describe('public frontend i18n', () => {
     expect(mfa).toContain('<PublicLanguageToggle locale={locale} />')
     expect(twoFactor).toContain('<PublicLanguageToggle locale={locale} />')
     expect(twoFactor).toContain('PUBLIC_AUTH_STATE_CHANGE_EVENT')
+    expect(languageToggle).toContain('reloadOnChange = true')
+    expect(languageMenu).toContain('if (reloadOnChange) window.location.reload()')
+    for (const statefulPage of [forgot, reset, mfa, twoFactor]) {
+      expect(statefulPage).toContain('reloadOnChange={false}')
+    }
   })
 
   it('keeps public content links on immutable slugs', () => {
