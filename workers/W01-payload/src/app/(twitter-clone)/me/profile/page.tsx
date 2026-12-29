@@ -5,7 +5,7 @@ import { useRouter } from 'next/navigation'
 import { ChangeEvent, FormEvent, useEffect, useState } from 'react'
 import { fetchJson, getApiErrorMessage } from '../../../../lib/client-api.js'
 import { usePublicLocale } from '../../../(frontend)/i18n/PublicLanguageToggle'
-import { getPublicLocaleTag, normalizePublicLocale, PUBLIC_LOCALES, type PublicLocale } from '../../../(frontend)/i18n/public-locale'
+import { getPublicLocaleTag, normalizePublicLocale, PUBLIC_LOCALES, setPublicLocaleCookie, type PublicLocale } from '../../../(frontend)/i18n/public-locale'
 import TwitterCloneSecondaryPageLayout from '../../TwitterCloneSecondaryPageLayout'
 
 type Profile = {
@@ -273,7 +273,7 @@ export default function ProfilePage() {
       setProfile(data as Profile)
       setEtag(response.headers.get('ETag') ?? etag)
       const savedLocale = normalizePublicLocale(data.locale)
-      document.cookie = 'luckread-ui-locale=' + savedLocale + '; Path=/; Max-Age=31536000; SameSite=Lax' + (window.location.protocol === 'https:' ? '; Secure' : '')
+      setPublicLocaleCookie(savedLocale)
       setMessage(copy.saved)
       window.location.reload()
     } catch (cause) {
