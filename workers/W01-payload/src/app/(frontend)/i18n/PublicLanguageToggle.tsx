@@ -13,5 +13,5 @@ export const usePublicLocale = (serverLocale: PublicLocale = 'en'): PublicLocale
 
 export default function PublicLanguageToggle({ locale }: { locale: PublicLocale }) {
   const activeLocale = usePublicLocale(locale)
-  return <GlobeLanguageMenu initialLocale={activeLocale} />
+  return <GlobeLanguageMenu key={activeLocale} initialLocale={activeLocale} />
 }
