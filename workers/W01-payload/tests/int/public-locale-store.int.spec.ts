@@ -1,13 +1,17 @@
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import {
+  clearAccountPublicLocaleCookie,
   readPublicLocaleCookie,
+  readPublicLocaleCookieSource,
+  readStoredPublicLocaleCookie,
   setPublicLocaleCookie,
   subscribePublicLocale,
 } from '../../src/app/(frontend)/i18n/public-locale'
 
 describe('public UI locale store', () => {
   afterEach(() => {
-    document.cookie = 'luckread-ui-locale=; Path=/; Max-Age=0'\n    document.cookie = 'luckread-ui-locale-source=; Path=/; Max-Age=0'
+    document.cookie = 'luckread-ui-locale=; Path=/; Max-Age=0'
+    document.cookie = 'luckread-ui-locale-source=; Path=/; Max-Age=0'
   })
 
   it('persists a selected locale and notifies same-tab subscribers', () => {
@@ -17,7 +21,8 @@ describe('public UI locale store', () => {
     setPublicLocaleCookie('ja')
 
     expect(readPublicLocaleCookie()).toBe('ja')
-    expect(document.cookie).toContain('luckread-ui-locale=ja')\n    expect(readPublicLocaleCookieSource()).toBe('guest')
+    expect(document.cookie).toContain('luckread-ui-locale=ja')
+    expect(readPublicLocaleCookieSource()).toBe('guest')
     expect(listener).toHaveBeenCalledTimes(1)
 
     unsubscribe()
