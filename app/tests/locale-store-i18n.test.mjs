@@ -1,15 +1,15 @@
 import { beforeEach, expect, mock, test } from 'bun:test';
 
-const storage = new Map<string, string>();
-const calls: Array<{ path: string; options?: Record<string, unknown> }> = [];
-let requestHandler: (path: string, options?: Record<string, unknown>) => Promise<{
+const storage = new Map();
+const calls = [];
+let requestHandler: (path, options) => Promise<{
   response: Response;
   data: unknown;
 }>;
 
 mock.module('expo-secure-store', () => ({
-  getItemAsync: async (key: string) => storage.get(key) ?? null,
-  setItemAsync: async (key: string, value: string) => { storage.set(key, value); },
+  getItemAsync: async (key) => storage.get(key) ?? null,
+  setItemAsync: async (key, value) => { storage.set(key, value); },
   deleteItemAsync: async (key: string) => { storage.delete(key); },
 }));
 
@@ -26,7 +26,7 @@ mock.module('../lib/api-client.ts', () => ({
 
 const { useLocaleStore } = await import('../lib/i18n/locale-store.ts');
 
-const response = (locale: string | null, etag = '"locale-v1"') => ({
+const response = (locale, etag = '"locale-v1"') => ({
   response: new Response(JSON.stringify({ data: { locale } }), {
     status: 200,
     headers: { ETag: etag, 'Content-Type': 'application/json' },
@@ -55,7 +55,7 @@ test('migrates a guest-selected locale to an account with no explicit preference
   expect(useLocaleStore.getState()).toMatchObject({ locale: 'ja', ready: true, error: null });
   expect(calls.map((call) => call.options?.method ?? 'GET')).toEqual(['GET', 'PATCH']);
   expect(JSON.parse(String(calls[1]?.options?.body))).toEqual({ locale: 'ja' });
-  expect((calls[1]?.options?.headers as Record<string, string>)['If-Match']).toBe('"locale-v1"');
+  expect((calls[1]?.options?.headers )['If-Match']).toBe('"locale-v1"');
   expect(storage.has('luckread.ui-locale.v1')).toBe(false);
   expect([...storage.keys()].some((key) => key.startsWith('luckread.ui-locale.pending-account.v1:'))).toBe(false);
 });
