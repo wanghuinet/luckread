@@ -82,7 +82,7 @@ function SubscriptionCard({ item, onManage }: { item: MySubscription; onManage: 
             {item.planId}
           </Text>
           {item.creatorId ? (
-            <Text selectable className="mt-1 text-xs text-neutral-500">创作者 ID：{item.creatorId}</Text>
+            <Text selectable className="mt-1 text-xs text-neutral-500">{t('subscriptions.creatorId')}{item.creatorId}</Text>
           ) : null}
         </View>
         <View className={'rounded-full border px-3 py-1 ' + statusClasses[item.status]}>
@@ -123,7 +123,7 @@ function SubscriptionCard({ item, onManage }: { item: MySubscription; onManage: 
       </View>
 
       <Text selectable className="mt-3 text-[11px] leading-4 text-neutral-400">
-        订阅 ID：{item.subscriptionId}
+        {t('subscriptions.subscriptionId')}{item.subscriptionId}
       </Text>
       {item.status === 'ACTIVE' ? (
         <Pressable
@@ -439,7 +439,7 @@ export default function MySubscriptionsScreen() {
         <Feather name="credit-card" size={36} color={PRIMARY} />
         <Text className="mt-4 text-lg font-extrabold text-neutral-900 dark:text-white">登录后管理订阅</Text>
         <Text className="mt-2 text-center text-sm leading-6 text-neutral-500 dark:text-neutral-400">
-          这里会显示订阅服务返回的真实记录，不会展示示例订阅或虚构的付款状态。
+          {t('subscriptions.loginDescription')}
         </Text>
         <Pressable accessibilityRole="button" onPress={openLogin} className="mt-5 rounded-full bg-sky-500 px-6 py-3">
           <Text className="font-bold text-white">登录</Text>
@@ -472,7 +472,7 @@ export default function MySubscriptionsScreen() {
 
       <View className="border-b border-neutral-100 bg-white px-4 py-3 dark:border-neutral-800 dark:bg-black">
         <Text className="text-xs leading-5 text-neutral-500 dark:text-neutral-400">
-          订阅状态由 W07 提供。可管理有效订阅的套餐：升级需通过原生 Hyperswitch 付款并等待签名 Webhook 履约；降级和月/年周期切换在当前周期结束时生效。取消、暂停和恢复暂不开放，付款与内容权益仍以服务端确认为准。
+          {t('subscriptions.policy')}
         </Text>
       </View>
 
@@ -502,7 +502,7 @@ export default function MySubscriptionsScreen() {
               </Pressable>
             </View>
             <Text className="mt-1 text-xs leading-5 text-neutral-500 dark:text-neutral-400">
-              仅显示已完成付款并经服务器验证保存的付款方式。移除会暂缓新的自动续费扣款，不会自动退款。
+              {t('subscriptions.paymentMethodsDescription')}
             </Text>
             {currentPaymentMethodsLoading ? (
               <ActivityIndicator className="mt-4" color={PRIMARY} />
@@ -523,7 +523,7 @@ export default function MySubscriptionsScreen() {
                         : method.status === 'SETUP_PENDING'
                           ? '授权确认中'
                           : '无有效自动续费授权'}
-                    {method.expiryMonth && method.expiryYear ? ' · 到期 ' + method.expiryMonth + '/' + method.expiryYear : ''}
+                    {method.expiryMonth && method.expiryYear ? t('subscriptions.expiryPrefix') + method.expiryMonth + '/' + method.expiryYear : ''}
                   </Text>
                 </View>
                 <Pressable
