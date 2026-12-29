@@ -11,9 +11,9 @@ function normalizeInitialLanguage(locale: string): PublicLocale {
 }
 
 export default function GlobeLanguageMenu({ initialLocale = 'en', reloadOnChange = true }: { initialLocale?: string; reloadOnChange?: boolean }) {
-  const t = (key: Parameters<typeof getPublicMessage>[1]) => getPublicMessage(selectedLanguage, key)
   const [open, setOpen] = useState(false)
   const [selectedLanguage, setSelectedLanguage] = useState(() => normalizeInitialLanguage(initialLocale))
+  const t = (key: Parameters<typeof getPublicMessage>[1]) => getPublicMessage(selectedLanguage, key)
   const [saving, setSaving] = useState(false)
   const [saveError, setSaveError] = useState('')
   const containerRef = useRef<HTMLDivElement>(null)
