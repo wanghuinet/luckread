@@ -230,20 +230,10 @@ const copy: Partial<Record<PublicLocale, Copy>> = {
 }
 
 const PUBLIC_LOCALE_CHANGE_EVENT = 'luckread:ui-locale-change'
-const publicLocaleListeners = new Set<() => void>()
-
-const emitPublicLocaleChange = (): void => {
-  for (const listener of publicLocaleListeners) listener()
-}
-
 export const subscribePublicLocale = (listener: () => void): (() => void) => {
   if (typeof window === 'undefined') return () => undefined
-  publicLocaleListeners.add(listener)
   window.addEventListener(PUBLIC_LOCALE_CHANGE_EVENT, listener)
-  return () => {
-    publicLocaleListeners.delete(listener)
-    window.removeEventListener(PUBLIC_LOCALE_CHANGE_EVENT, listener)
-  }
+  return () => window.removeEventListener(PUBLIC_LOCALE_CHANGE_EVENT, listener)
 }
 
 export const setPublicLocaleCookie = (locale: PublicLocale): void => {
