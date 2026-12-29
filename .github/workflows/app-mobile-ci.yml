@@ -234,6 +234,8 @@ jobs:
         run: bun test tests/native-social-i18n.test.mjs
       - name: Test Native App Creator Studio localization
         run: bun test tests/native-creator-studio-i18n.test.mjs
+      - name: Test Native App billing localization
+        run: bun test tests/native-billing-i18n.test.mjs
       - name: Test native Help and About page
         run: bun test tests/settings-about.test.mjs
       - name: Test native session management API and settings entry

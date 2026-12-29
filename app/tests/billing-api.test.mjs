@@ -105,7 +105,7 @@ test('connects billing history, refund requests and authenticated navigation in 
   expect(screen).toContain('requestPaymentRefund');
   expect(screen).toContain('expectedAccountId: requestViewerId');
   expect(screen).toContain('REFUND_PENDING_STATUSES');
-  expect(screen).toContain('支付服务商的签名回调');
+  expect(screen).toContain("t('billing.refundConfirmationSuffix')");
   expect(screen).toContain('createIdempotencyKey');
   expect(screen).toContain("status === 'FAILED'");
   expect(screen).toContain('refundIdempotencyKeys.current.delete(refundIdempotencyScope)');
