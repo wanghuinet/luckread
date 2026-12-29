@@ -147,7 +147,7 @@ export default function CreatorStudioScreen() {
       setLoadedViewerId(owner);
     } catch (e) { if (viewerRef.current === owner) setError(e instanceof Error ? e.message : t('creator.loadFailed')); }
     finally { if (viewerRef.current === owner) { setLoading(false); setRefreshing(false); } }
-  }, [authStatus, router, viewerId]);
+  }, [authStatus, router, viewerId, t]);
 
   useEffect(() => {
     if (previousViewerIdRef.current !== viewerId) {
@@ -195,7 +195,7 @@ export default function CreatorStudioScreen() {
       await load();
     } catch (e) { if (isCurrentViewer(owner)) setError(e instanceof Error ? e.message : t('creator.applicationFailed')); }
     finally { if (isCurrentViewer(owner)) setSaving(false); }
-  }, [creatorType, load, saving, statement, viewerId]);
+  }, [creatorType, load, saving, statement, viewerId, t]);
 
 
   const createMerchantProfile = async () => {
@@ -295,7 +295,7 @@ export default function CreatorStudioScreen() {
     setEditing(null); setName(''); setTier('supporter'); setInterval('MONTHLY');
     setPriceMode('FIXED'); setPrice('900'); setMinimumPrice('500'); setSuggestedPrice('900');
     setMaximumPrice('2000'); setOfferKind('STANDARD'); setFoundingCapacity('100');
-    setCurrency('USD'); setBenefits(t('creator.defaultBenefits'));
+    setCurrency('USD'); setBenefits('Exclusive member content');
   };
   const editPlan = (p: CreatorPlan) => {
     const mode = p.priceMode ?? 'FIXED';
@@ -379,7 +379,7 @@ export default function CreatorStudioScreen() {
         {visibleApplication ? <><Text className="mt-2 text-sm text-neutral-700 dark:text-neutral-300">{t('creator.applicationStatus')}: {visibleApplication.status === 'PENDING' ? t('creator.pending') : visibleApplication.status === 'REJECTED' ? t('creator.rejected') : qualified ? t('creator.approvedActive') : t('creator.approvedPendingGrant')}</Text><Text className="mt-1 text-xs text-neutral-500">{t('creator.submittedAt')}{new Intl.DateTimeFormat(locale, { dateStyle: 'medium', timeStyle: 'short' }).format(new Date(visibleApplication.created_at))}</Text>{visibleApplication.decision_reason ? <Text className="mt-2 text-sm text-neutral-600 dark:text-neutral-300">{t('creator.reviewFeedback')}{visibleApplication.decision_reason}</Text> : null}</> : <Text className="mt-2 text-sm text-neutral-500">{t('creator.applyDescription')}</Text>}
         {canApply ? <>
           <Text className="mb-2 mt-4 text-sm font-bold text-neutral-800 dark:text-neutral-200">{t('creator.creatorType')}</Text>
-          <View className="mb-3 flex-row flex-wrap gap-2">{TYPES.map(t => <Pressable key={t[0]} onPress={() => setCreatorType(t[0])} className={'rounded-full border px-3 py-2 ' + (creatorType === t[0] ? 'border-sky-500 bg-sky-50 dark:bg-sky-950/30' : 'border-neutral-300 dark:border-neutral-700')}><Text className="text-sm text-neutral-800 dark:text-neutral-200">{t(t[1] as any)}</Text></Pressable>)}</View>
+          <View className="mb-3 flex-row flex-wrap gap-2">{TYPES.map(typeOption => <Pressable key={typeOption[0]} onPress={() => setCreatorType(typeOption[0])} className={'rounded-full border px-3 py-2 ' + (creatorType === t[0] ? 'border-sky-500 bg-sky-50 dark:bg-sky-950/30' : 'border-neutral-300 dark:border-neutral-700')}><Text className="text-sm text-neutral-800 dark:text-neutral-200">{t(typeOption[1] as any)}</Text></Pressable>)}</View>
           <Field label={t('creator.statementLabel')} value={statement} onChangeText={setStatement} placeholder={t('creator.statementPlaceholder')} multiline />
           <Button title={saving ? t('creator.submitting') : t('creator.submitApplication')} disabled={saving} onPress={() => void submitApplication()} />
         </> : null}
