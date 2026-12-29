@@ -89,16 +89,25 @@ export function extractUiStringCandidates(source, filePath = '<memory>') {
 }
 
 function classifyRoute(sourceRoot, file) {
-  const relativePath = relative(sourceRoot.root, file).replaceAll('\\', '/')
+  const relativePath = relative(sourceRoot.root, file).replaceAll('\\\\', '/')
   const leaf = relativePath.split('/').at(-1) ?? ''
-  const kind = /^(page|layout|loading|error|not-found|index)\.tsx?$/.exec(leaf)?.[1] ?? 'component-or-route-support'
+  const isExpo = sourceRoot.routeKind === 'expo-router'
+  let kind
+  if (isExpo) {
+    if (leaf === '_layout.tsx' || leaf === '_layout.ts') kind = 'layout'
+    else if (leaf === '+not-found.tsx' || leaf === '+not-found.ts') kind = 'not-found'
+    else if (leaf === '+html.tsx' || leaf === '+html.ts') kind = 'framework'
+    else kind = 'route'
+  } else {
+    kind = /^(page|layout|loading|error|not-found)\\.tsx?$/.exec(leaf)?.[1] ?? 'component-or-route-support'
+  }
   const routePath = relativePath
-    .replace(/\/(page|layout|loading|error|not-found|index)\.tsx?$/, '')
-    .replace(/\.(tsx?|jsx?)$/, '')
+    .replace(/\\/(page|layout|loading|error|not-found|index)\\.tsx?$/, '')
+    .replace(/\\.(tsx?|jsx?)$/, '')
     .split('/')
-    .filter((segment) => !/^\(.+\)$/.test(segment))
+    .filter((segment) => !/^\\(.+\\)$/.test(segment) && segment !== 'index')
     .join('/')
-  return { routePath: '/' + routePath.replace(/^\/+/, ''), fileKind: kind }
+  return { routePath: '/' + routePath.replace(/^\\/+/, ''), fileKind: kind }
 }
 
 export async function buildGlobalUiInventory(root = ROOT) {
