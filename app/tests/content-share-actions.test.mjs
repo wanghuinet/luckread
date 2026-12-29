@@ -27,6 +27,6 @@ test('copy and native share actions use the same authoritative public share URL'
 
 test('clipboard failures are surfaced instead of showing a false success state', () => {
   expect(shareButton).toContain('if (copied === false)');
-  expect(shareButton).toContain("Alert.alert('Link copied'");
+  expect(shareButton).toContain("Alert.alert(t('feed.share.linkCopied'), t('feed.share.linkCopiedDescription'))");
   expect(shareButton).toContain("'Copy failed'");
 });
