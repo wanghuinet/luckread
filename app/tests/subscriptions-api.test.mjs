@@ -378,7 +378,8 @@ test('connects supported plan changes and keeps unverified subscription lifecycl
   expect(subscriptionsScreen).not.toContain('取消订阅');
   expect(subscriptionsScreen).not.toContain('暂停订阅');
   expect(subscriptionsScreen).not.toContain('恢复订阅');
-  expect(subscriptionsScreen).toContain('管理套餐');
+  expect(subscriptionsScreen).toContain("t('subscriptions.managePlan')");
+  expect(subscriptionsScreen).toContain("t('subscriptions.manageSubscription')");
   expect(subscriptionsScreen).toContain('/subscription-change?subscriptionId=');
   expect(planChangeScreen).toContain('fetchSubscriptionPlanChangePreview');
   expect(planChangeScreen).toContain('viewerGenerationRef');
