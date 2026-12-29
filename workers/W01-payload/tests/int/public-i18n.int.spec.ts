@@ -84,8 +84,8 @@ describe('public frontend i18n', () => {
     expect(registerPage).toContain('<PublicLanguageToggle locale={locale} />')
     expect(loginPage).toContain('<PublicLanguageToggle locale={locale} />')
     expect(verifyEmailPage).toContain('<PublicLanguageToggle locale={locale} />')
-    expect(forgotPasswordPage).toContain('<PublicLanguageToggle locale={locale} />')
-    expect(resetPasswordPage).toContain('<PublicLanguageToggle locale={locale} />')
+    expect(forgotPasswordPage).toContain('<PublicLanguageToggle locale={locale} reloadOnChange={false} />')
+    expect(resetPasswordPage).toContain('<PublicLanguageToggle locale={locale} reloadOnChange={false} />')
     const localeManifest = JSON.parse(read('../../packages/i18n/locales.json')) as {
       defaultLocale: string
       rtlLocales: string[]
@@ -154,6 +154,45 @@ describe('public frontend i18n', () => {
     expect(registerForm).toContain('<RegisterTurnstile locale={locale}')
     expect(loginChallenge).toContain("t('auth.turnstile.loginNotConfigured')")
     expect(registerChallenge).toContain("t('auth.turnstile.registerNotConfigured')")
+  })
+
+  it('localizes password recovery, email verification, and MFA screens through shared catalogs', () => {
+    const forgot = read('src/app/(frontend)/forgot-password/page.tsx')
+    const reset = read('src/app/(frontend)/reset-password/page.tsx')
+    const verifyPage = read('src/app/(frontend)/verify-email/page.tsx')
+    const verifyForm = read('src/app/(frontend)/verify-email/VerifyEmailForm.tsx')
+    const mfa = read('src/app/(frontend)/login/mfa/page.tsx')
+    const twoFactor = read('src/app/(frontend)/login/two-factor/page.tsx')
+    const languageMenu = read('src/app/(frontend)/i18n/GlobeLanguageMenu.tsx')
+    const languageToggle = read('src/app/(frontend)/i18n/PublicLanguageToggle.tsx')
+
+    expect(getMessage('en', 'auth.recovery.forgotTitle')).toBe('Reset your password')
+    expect(getMessage('zh', 'auth.recovery.forgotTitle')).toBe('找回密码')
+    expect(getMessage('tw', 'auth.recovery.forgotTitle')).toBe('找回密碼')
+    expect(getMessage('en', 'auth.recovery.mfaTitle')).toBe('Set up two-factor authentication')
+    expect(getMessage('zh', 'auth.recovery.twoFactorTitle')).toBe('双重验证')
+    expect(getMessage('tw', 'auth.recovery.twoFactorTitle')).toBe('雙重驗證')
+    expect(getMessage('ja', 'auth.recovery.resetTitle')).toBe(getMessage('en', 'auth.recovery.resetTitle'))
+    expect(getMessage('ar', 'auth.recovery.verifyTitle')).toBe(getMessage('en', 'auth.recovery.verifyTitle'))
+
+    for (const source of [forgot, reset, verifyPage, verifyForm, mfa, twoFactor]) {
+      expect(source).toContain('getPublicMessage(locale, key)')
+    }
+    expect(forgot).toContain('<PublicLanguageToggle locale={locale} reloadOnChange={false} />')
+    expect(reset).toContain('<PublicLanguageToggle locale={locale} reloadOnChange={false} />')
+    expect(reset).toContain('<ResetPasswordForm locale={locale} />')
+    expect(verifyPage).toContain('<PublicLanguageToggle locale={locale} />')
+    expect(verifyPage).toContain('<VerifyEmailForm locale={locale} />')
+    expect(mfa).toContain('<PublicLanguageToggle locale={locale} reloadOnChange={false} />')
+    expect(twoFactor).toContain('<PublicLanguageToggle locale={locale} reloadOnChange={false} />')
+    expect(twoFactor).toContain('PUBLIC_AUTH_STATE_CHANGE_EVENT')
+    expect(languageToggle).toContain('reloadOnChange = true')
+    expect(languageMenu).toContain('if (reloadOnChange) window.location.reload()')
+    expect(languageMenu).toContain("t('common.languageSaving')")
+    expect(languageMenu).toContain("t('common.languageVersionConflict')")
+    for (const statefulPage of [forgot, reset, mfa, twoFactor]) {
+      expect(statefulPage).toContain('reloadOnChange={false}')
+    }
   })
 
   it('keeps public content links on immutable slugs', () => {

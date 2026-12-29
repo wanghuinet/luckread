@@ -21,6 +21,8 @@ describe('W02 canonical MFA frontend integration', () => {
     const page = read('src/app/(frontend)/login/two-factor/page.tsx')
 
     expect(page).toContain("'https://sso.luckread.com/v1/auth/mfa/challenge/verify'")
+    expect(page).toContain("t('auth.recovery.twoFactorTitle')")
+    expect(page).toContain('getPublicMessage(locale, key)')
     expect(page).toContain("'Idempotency-Key'")
     expect(page).toContain("credentials: 'include'")
     expect(page).toContain("useState<'totp' | 'recovery_code'>")
@@ -34,6 +36,8 @@ describe('W02 canonical MFA frontend integration', () => {
     const page = read('src/app/(frontend)/login/mfa/page.tsx')
 
     expect(page).toContain("'https://sso.luckread.com/v1/auth/mfa/enrollment'")
+    expect(page).toContain("t('auth.recovery.mfaTitle')")
+    expect(page).toContain('getPublicMessage(locale, key)')
     expect(page).toContain("'https://sso.luckread.com/v1/auth/mfa/enrollment/confirm'")
     expect(page).toContain("'Idempotency-Key'")
     expect(page).toContain("credentials: 'include'")

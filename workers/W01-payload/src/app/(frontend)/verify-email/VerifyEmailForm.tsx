@@ -2,18 +2,13 @@
 
 import { FormEvent, useState } from 'react'
 
-import { fetchJson, getApiErrorMessage, jsonHeaders } from '../../../lib/client-api.js'
-
-type ApiError = {
-  error?: {
-    code?: string
-    message?: string
-  }
-}
+import { fetchJson, jsonHeaders } from '../../../lib/client-api.js'
+import { getPublicMessage, type PublicLocale } from '../i18n/public-locale'
 
 type FormStatus = 'idle' | 'sending' | 'accepted' | 'error'
 
-export default function VerifyEmailForm() {
+export default function VerifyEmailForm({ locale }: { locale: PublicLocale }) {
+  const t = (key: Parameters<typeof getPublicMessage>[1]) => getPublicMessage(locale, key)
   const [email, setEmail] = useState('')
   const [status, setStatus] = useState<FormStatus>('idle')
   const [message, setMessage] = useState('')
@@ -29,41 +24,41 @@ export default function VerifyEmailForm() {
       !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(normalizedEmail)
     ) {
       setStatus('error')
-      setMessage('请输入有效的注册邮箱地址。')
+      setMessage(t('auth.recovery.verifyEmailInvalid'))
       return
     }
 
     setStatus('sending')
     try {
-      const { response, data } = await fetchJson<ApiError | null>('https://sso.luckread.com/v1/auth/verification/send', {
+      const { response } = await fetchJson<unknown>('https://sso.luckread.com/v1/auth/verification/send', {
         method: 'POST',
         headers: jsonHeaders(),
         body: JSON.stringify({ identity: normalizedEmail }),
       })
 
       if (!response.ok) {
-        throw new Error(getApiErrorMessage(data, '验证邮件请求暂时无法完成，请稍后重试。'))
+        throw new Error(t('auth.recovery.verifyRequestFailed'))
       }
 
       setStatus('accepted')
-      setMessage('如果该邮箱对应尚未验证的账号，系统已受理验证邮件请求。请检查收件箱和垃圾邮件；未收到时可稍后重试。')
+      setMessage(t('auth.recovery.verifyAccepted'))
     } catch (error) {
       setStatus('error')
-      setMessage(error instanceof Error ? error.message : '网络异常，验证邮件请求未能完成，请稍后重试。')
+      setMessage(error instanceof TypeError ? t('auth.recovery.verifyNetworkError') : error instanceof Error ? error.message : t('auth.recovery.verifyNetworkError'))
     }
   }
 
   return (
     <form className="grid gap-4" onSubmit={submit} aria-busy={status === 'sending'}>
       <label className="grid gap-2 text-sm font-semibold text-light-secondary dark:text-dark-secondary">
-        注册邮箱
+        {t('auth.recovery.emailLabel')}
         <input className="w-full rounded-xl border border-light-border bg-main-background px-3 py-3 text-base text-light-primary outline-none transition focus:border-main-accent focus:ring-2 focus:ring-main-accent/20 disabled:opacity-50 dark:border-dark-border dark:text-dark-primary"
           autoComplete="email"
           inputMode="email"
           maxLength={254}
           name="email"
           onChange={(event) => setEmail(event.target.value)}
-          placeholder="you@example.com"
+          placeholder={t("auth.recovery.emailPlaceholder")}
           required
           type="email"
           value={email}
@@ -80,10 +75,10 @@ export default function VerifyEmailForm() {
       ) : null}
       <button className="min-h-11 w-full rounded-full border-0 bg-main-accent px-4 py-3 font-bold text-white transition hover:brightness-90 disabled:cursor-not-allowed disabled:opacity-50" type="submit" disabled={status === 'sending'}>
         {status === 'sending'
-          ? '正在提交…'
+          ? t('auth.recovery.verifySubmitting')
           : status === 'accepted'
-            ? '重新发送验证邮件'
-            : '发送验证邮件'}
+            ? t('auth.recovery.verifyResend')
+            : t('auth.recovery.verifySend')}
       </button>
     </form>
   )
