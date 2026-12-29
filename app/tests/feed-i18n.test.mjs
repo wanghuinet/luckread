@@ -7,7 +7,16 @@ const catalogs = await Promise.all([
   read('../../packages/i18n/catalogs/zh.json'),
   read('../../packages/i18n/catalogs/tw.json'),
 ]).then((values) => values.map((value) => JSON.parse(value)))
-const feedItem = await read('../components/FeedItem.tsx')
+const feedUiFiles = [
+  '../components/FeedItem.tsx',
+  '../components/EngagementActions.tsx',
+  '../components/LikeButton.tsx',
+  '../components/FollowButton.tsx',
+  '../components/BookmarkButton.tsx',
+  '../components/ShareButton.tsx',
+  '../components/RepostButton.tsx',
+]
+const feedSources = await Promise.all(feedUiFiles.map(read))
 
 test('Native App feed catalogs have identical key coverage', () => {
   const [en, zh, tw] = catalogs
@@ -17,7 +26,7 @@ test('Native App feed catalogs have identical key coverage', () => {
 
 test('all Native App feed translation calls resolve in English, Simplified Chinese, and Traditional Chinese', () => {
   const usedKeys = new Set(
-    [...feedItem.matchAll(/\\bt\\('([^']+)'\\)/g)].map((match) => match[1])
+    feedSources.flatMap((source) => [...source.matchAll(/\\bt\\('([^']+)'\\)/g)].map((match) => match[1]))
       .filter((key) => key.startsWith('feed.') || key.startsWith('post.') || key === 'common.cancel'),
   )
   expect(usedKeys.size).toBeGreaterThan(0)
@@ -26,7 +35,9 @@ test('all Native App feed translation calls resolve in English, Simplified Chine
   }
 })
 
-test('Native App feed cards and media controls contain no hard-coded Chinese UI copy', () => {
-  expect(feedItem).not.toMatch(/[\\u4e00-\\u9fff]/)
-  expect(feedItem).toContain('useTranslation')
+test('Native App feed cards and engagement controls contain no hard-coded Chinese UI copy', () => {
+  for (const source of feedSources) {
+    expect(source).not.toMatch(/[\\u4e00-\\u9fff]/)
+    expect(source).toContain('useTranslation')
+  }
 })
