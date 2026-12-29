@@ -179,10 +179,10 @@ async function main() {
   if (reportPath) {
     const target = resolve(ROOT, reportPath)
     await mkdir(dirname(target), { recursive: true })
-    await writeFile(target, `${JSON.stringify(report, null, 2)}\\n`)
-    process.stdout.write(`Wrote global UI inventory: ${target}\\n`)
+    await writeFile(target, `${JSON.stringify(report, null, 2)}\n`)
+    process.stdout.write(`Wrote global UI inventory: ${target}\n`)
   }
-  process.stdout.write(`${JSON.stringify({ summary: report.summary, routeRoots: report.routeRoots, scanRoots: report.scanRoots }, null, 2)}\\n`)
+  process.stdout.write(`${JSON.stringify({ summary: report.summary, routeRoots: report.routeRoots, scanRoots: report.scanRoots }, null, 2)}\n`)
 }
 
 if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.url)) await main()
