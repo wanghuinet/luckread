@@ -229,9 +229,17 @@ const copy: Partial<Record<PublicLocale, Copy>> = {
   },
 }
 
+const PUBLIC_LOCALE_CHANGE_EVENT = 'luckread:ui-locale-change'
+export const subscribePublicLocale = (listener: () => void): (() => void) => {
+  if (typeof window === 'undefined') return () => undefined
+  window.addEventListener(PUBLIC_LOCALE_CHANGE_EVENT, listener)
+  return () => window.removeEventListener(PUBLIC_LOCALE_CHANGE_EVENT, listener)
+}
+
 export const setPublicLocaleCookie = (locale: PublicLocale): void => {
   if (typeof document === 'undefined') return
-  document.cookie = PUBLIC_LOCALE_COOKIE + '=' + locale + '; Path=/; Max-Age=31536000; SameSite=Lax'
+  document.cookie = PUBLIC_LOCALE_COOKIE + '=' + encodeURIComponent(locale) + '; Path=/; Max-Age=31536000; SameSite=Lax' + (window.location.protocol === 'https:' ? '; Secure' : '')
+  window.dispatchEvent(new Event(PUBLIC_LOCALE_CHANGE_EVENT))
 }
 
 export const getPublicCopy = (locale: PublicLocale): Copy => copy[locale] ?? copy.en!

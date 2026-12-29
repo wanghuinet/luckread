@@ -35,7 +35,7 @@ describe('Twitter Clone theme and document language preferences', () => {
     expect(languageMenu).toContain('PUBLIC_LOCALES')
     expect(languageMenu).toContain('getPublicMessage(selectedLanguage')
     expect(languageMenu).toContain('normalizePublicLocale')
-    expect(languageMenu).toContain("document.cookie = 'luckread-ui-locale=' + language.value")
+    expect(languageMenu).toContain('setPublicLocaleCookie(language.value)')
     expect(languageMenu).toContain('window.location.reload()')
     expect(languageMenu).not.toContain('const LANGUAGES = [')
   })
