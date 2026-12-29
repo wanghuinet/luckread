@@ -16,6 +16,7 @@ import {
 import { requestEmailVerification, normalizeAuthEmail, isValidAuthEmail } from '../lib/auth-flow-api';
 import { getApiErrorMessage } from '../lib/api-client';
 import { AuthStoreError, useAuthStore } from '../store/auth-store';
+import { useTranslation } from '../lib/i18n/use-translation';
 
 export default function LoginScreen() {
   const { colorScheme } = useColorScheme();
