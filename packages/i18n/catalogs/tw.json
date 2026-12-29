@@ -575,5 +575,7 @@
   "auth.turnstile.reload": "重新載入安全驗證",
   "auth.login.addAndSwitchAccount": "新增並切換至此帳號",
   "auth.and": "和",
-  "auth.forgot.send": "寄送找回郵件"
+  "auth.forgot.send": "寄送找回郵件",
+  "auth.turnstile.loginNotConfigured": "目前用戶端尚未整合登入安全驗證。為保護帳號安全，暫時無法繼續登入。",
+  "auth.turnstile.registerNotConfigured": "目前用戶端尚未整合註冊安全驗證。為保護帳號安全，暫時無法提交註冊。"
 }
