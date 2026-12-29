@@ -20,10 +20,6 @@ export default function GlobeLanguageMenu({ initialLocale = 'en' }: { initialLoc
   const menuId = useId()
 
   useEffect(() => {
-    setSelectedLanguage(normalizeInitialLanguage(initialLocale))
-  }, [initialLocale])
-
-  useEffect(() => {
     if (!open) return
 
     const handlePointerDown = (event: PointerEvent) => {
