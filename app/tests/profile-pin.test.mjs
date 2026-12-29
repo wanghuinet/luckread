@@ -93,8 +93,8 @@ test('native profile and post menus expose the pin state and use the shared boun
   const profile = readFileSync(new URL('../app/(drawer)/(tabs)/(index,search,messages,grok,video,notifications)/profile/[id].tsx', import.meta.url), 'utf8');
   const pinState = readFileSync(new URL('../lib/profile-pin-state.ts', import.meta.url), 'utf8');
 
-  expect(feedItem).toContain('Pin to profile');
-  expect(feedItem).toContain('Unpin from profile');
+  expect(feedItem).toContain("t('feed.menu.pin')");
+  expect(feedItem).toContain("t('feed.menu.unpin')");
   expect(feedItem).toContain('setProfilePin(');
   expect(feedItem).toContain('isProfilePinned');
   expect(profile).toContain("'/users/' + encodeURIComponent(canonicalProfileId) + '/pinned-content'");
