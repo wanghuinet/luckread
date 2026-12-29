@@ -99,7 +99,7 @@ export default function LoginTurnstile({ onTokenChange, resetVersion }: LoginTur
         widgetIdRef.current = null;
       }
     };
-  }, [onTokenChange, reloadVersion, resetVersion, siteKey]);
+  }, [onTokenChange, reloadVersion, resetVersion, siteKey, t]);
 
   if (!siteKey) {
     return <AuthMessage message={t('auth.turnstile.loginNotConfiguredWeb')} variant="info" />;
