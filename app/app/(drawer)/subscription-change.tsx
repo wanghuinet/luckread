@@ -263,7 +263,7 @@ export default function SubscriptionChangeScreen() {
     if (!isSubscription(payload)) throw new Error(t('subscriptionChange.invalidSubscriptionResponse'));
     setSubscription(payload);
     return payload;
-  }, [assertCurrentViewer, readFailure, subscriptionId, viewerId]);
+  }, [assertCurrentViewer, readFailure, subscriptionId, t, viewerId]);
 
   const loadPlans = useCallback(async (cursor: string | null, append: boolean, signal?: AbortSignal, expectedViewerId = viewerId, generation = viewerGenerationRef.current) => {
     if (append) setLoadingPlans(true);
@@ -280,7 +280,7 @@ export default function SubscriptionChangeScreen() {
     });
     setNextCursor(payload.nextCursor);
     setHasMorePlans(payload.hasMore);
-  }, [assertCurrentViewer, readFailure, viewerId]);
+  }, [assertCurrentViewer, readFailure, t, viewerId]);
 
   const refresh = useCallback(async () => {
     requestRef.current?.abort();
@@ -369,7 +369,7 @@ export default function SubscriptionChangeScreen() {
       if (previewRequestRef.current === controller) previewRequestRef.current = null;
       if (!controller.signal.aborted && viewerIdRef.current === expectedViewerId && viewerGenerationRef.current === generation) setLoadingPreview(false);
     }
-  }, [assertCurrentViewer, busy, readFailure, subscription, viewerId]);
+  }, [assertCurrentViewer, busy, readFailure, subscription, t, viewerId]);
 
   const getIdempotencyKey = useCallback((kind: string, planId: string, etag: string) => {
     const identity = [subscriptionId, kind, planId, etag].join(':');
@@ -484,7 +484,7 @@ export default function SubscriptionChangeScreen() {
         }
         setMessage(payload.status === 'APPLIED'
           ? t('subscriptionChange.intervalApplied')
-          : '计费周期变更已排期，将于 ' + formatDate(payload.effectiveAt) + ' 生效；本周期不会提前改变。');
+          : t('subscriptionChange.intervalScheduled', { date: formatDate(payload.effectiveAt, localeTag) }));
         return;
       }
 
@@ -496,7 +496,7 @@ export default function SubscriptionChangeScreen() {
     } finally {
       if (viewerIdRef.current === expectedViewerId && viewerGenerationRef.current === generation) setBusy(false);
     }
-  }, [assertCurrentViewer, availablePlans, busy, getIdempotencyKey, loadSubscription, preview, readFailure, selectedPlanId, subscription, viewerId]);
+  }, [assertCurrentViewer, availablePlans, busy, getIdempotencyKey, loadSubscription, localeTag, preview, readFailure, selectedPlanId, subscription, t, viewerId]);
 
   const selectedPlan = availablePlans.find((plan) => plan.planId === selectedPlanId) ?? null;
   const canSubmit = Boolean(preview && selectedPlan && !busy && !loadingPreview &&
