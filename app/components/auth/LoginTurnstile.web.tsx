@@ -1,6 +1,7 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { Text, View } from 'react-native';
 import { AuthMessage, AuthSecondaryButton, AUTH_COLORS } from './AuthScreen';
+import { useTranslation } from '../../lib/i18n/use-translation';
 
 type LoginTurnstileProps = {
   onTokenChange: (token: string) => void;
@@ -26,16 +27,17 @@ const SCRIPT_ID = 'luckread-login-turnstile';
 const SCRIPT_URL = 'https://challenges.cloudflare.com/turnstile/v0/api.js?render=explicit';
 
 export default function LoginTurnstile({ onTokenChange, resetVersion }: LoginTurnstileProps) {
+  const t = useTranslation();
   const containerRef = useRef<React.ElementRef<typeof View>>(null);
   const widgetIdRef = useRef<string | null>(null);
   const [widgetError, setWidgetError] = useState(false);
-  const [challengeStatus, setChallengeStatus] = useState('请完成安全验证。');
+  const [challengeStatus, setChallengeStatus] = useState(t('auth.turnstile.ready'));
   const [reloadVersion, setReloadVersion] = useState(0);
   const siteKey = process.env.EXPO_PUBLIC_TURNSTILE_SITE_KEY?.trim() ?? '';
 
   useEffect(() => {
     onTokenChange('')
-    setChallengeStatus('请完成安全验证。')
+    setChallengeStatus(t('auth.turnstile.ready'))
     const container = containerRef.current as unknown as HTMLElement | null;
     if (!siteKey || !container) return;
     let cancelled = false;
@@ -55,21 +57,21 @@ export default function LoginTurnstile({ onTokenChange, resetVersion }: LoginTur
             if (!token || token.length > 2048) {
               onTokenChange('')
               setWidgetError(true)
-              setChallengeStatus('安全验证未返回有效结果，请重新加载后重试。')
+              setChallengeStatus(t('auth.turnstile.tokenInvalid'))
               return
             }
             onTokenChange(token)
             setWidgetError(false)
-            setChallengeStatus('安全验证已完成，可以继续登录。')
+            setChallengeStatus(t('auth.turnstile.completed'))
           },
-          'expired-callback': () => { onTokenChange(''); setChallengeStatus('安全验证已过期，请重新完成验证。'); },
-          'error-callback': () => { onTokenChange(''); setWidgetError(true); setChallengeStatus('安全验证暂时不可用，请重新加载后重试。'); },
-          'timeout-callback': () => { onTokenChange(''); setChallengeStatus('安全验证已超时，请重新完成验证。'); },
+          'expired-callback': () => { onTokenChange(''); setChallengeStatus(t('auth.turnstile.expired')); },
+          'error-callback': () => { onTokenChange(''); setWidgetError(true); setChallengeStatus(t('auth.turnstile.unavailable')); },
+          'timeout-callback': () => { onTokenChange(''); setChallengeStatus(t('auth.turnstile.timeout')); },
         });
       } catch {
         onTokenChange('');
         setWidgetError(true);
-        setChallengeStatus('安全验证初始化失败，请重新加载后重试。');
+        setChallengeStatus(t('auth.turnstile.initializationFailed'));
       }
     };
 
@@ -85,7 +87,7 @@ export default function LoginTurnstile({ onTokenChange, resetVersion }: LoginTur
       }
       script.addEventListener('load', renderWidget, { once: true });
       script.addEventListener('error', () => {
-        if (!cancelled) { onTokenChange(''); setWidgetError(true); setChallengeStatus('安全验证加载失败，请检查网络后重新加载。'); script?.remove(); }
+        if (!cancelled) { onTokenChange(''); setWidgetError(true); setChallengeStatus(t('auth.turnstile.loadFailed')); script?.remove(); }
       }, { once: true });
     }
 
@@ -97,22 +99,22 @@ export default function LoginTurnstile({ onTokenChange, resetVersion }: LoginTur
         widgetIdRef.current = null;
       }
     };
-  }, [onTokenChange, reloadVersion, resetVersion, siteKey]);
+  }, [onTokenChange, reloadVersion, resetVersion, siteKey, t]);
 
   if (!siteKey) {
-    return <AuthMessage message="登录安全验证尚未配置。为保护账号安全，当前暂不能继续登录。" variant="info" />;
+    return <AuthMessage message={t('auth.turnstile.loginNotConfiguredWeb')} variant="info" />;
   }
 
   return (
     <View style={{ marginBottom: 12 }}>
       <Text accessibilityRole="header" style={{ color: AUTH_COLORS.text, fontSize: 14, fontWeight: '700', marginBottom: 8 }}>
-        安全验证
+        {t('auth.turnstile.title')}
       </Text>
-      <View ref={containerRef} style={{ minHeight: 68 }} accessibilityLabel="登录安全验证控件" />
+      <View ref={containerRef} style={{ minHeight: 68 }} accessibilityLabel={t('auth.turnstile.loginWidgetLabel')} />
       {widgetError ? (
         <>
-          <AuthMessage message="安全验证加载失败。请检查网络后重试；验证失败时不会提交登录。" variant="error" />
-          <AuthSecondaryButton label="重新加载安全验证" onPress={() => { setWidgetError(false); setReloadVersion((version) => version + 1); }} />
+          <AuthMessage message={t('auth.turnstile.loginLoadFailed')} variant="error" />
+          <AuthSecondaryButton label={t('auth.turnstile.reload')} onPress={() => { setWidgetError(false); setReloadVersion((version) => version + 1); }} />
         </>
       ) : null}
       <Text accessibilityRole="text" accessibilityLiveRegion="polite" style={{ color: AUTH_COLORS.secondary, fontSize: 12, lineHeight: 18 }}>
