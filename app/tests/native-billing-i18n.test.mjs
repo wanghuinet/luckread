@@ -23,4 +23,5 @@ test('native billing dates and currencies follow the selected UI locale', () => 
   expect(screen).toContain('new Intl.NumberFormat(localeTag');
   expect(screen).toContain('toLocaleString(localeTag)');
   expect(screen).not.toContain("zh-CN");
+  expect(screen).toContain("t('billing.requestRefundAmountSuffix')");
 });
