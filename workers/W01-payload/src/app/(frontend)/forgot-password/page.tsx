@@ -34,7 +34,7 @@ export default function ForgotPasswordPage() {
 
     setBusy(true)
     try {
-      const { response, data } = await fetchJson<{ error?: { code?: string; message?: string } }>('https://sso.luckread.com/v1/auth/password/reset/request', {
+      const { response } = await fetchJson<{ error?: { code?: string; message?: string } }>('https://sso.luckread.com/v1/auth/password/reset/request', {
         method: 'POST',
         credentials: 'include',
         cache: 'no-store',
