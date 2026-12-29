@@ -13,8 +13,8 @@ const rootLayout = read('app/_layout.tsx');
 const contentAdapter = read('lib/content-adapter.ts');
 
 test('feed reply action opens the global composer without leaving the feed', () => {
-  expect(actions).toContain('accessibilityLabel="Reply to post"');
-  expect(actions).toContain('accessibilityHint="Opens the floating reply composer"');
+  expect(actions).toContain("accessibilityLabel={t('feed.engagement.replyLabel')}");
+  expect(actions).toContain("accessibilityHint={t('feed.engagement.replyHint')}");
   expect(actions).toContain('openReplyComposer({');
   expect(actions).toContain('parentId: null');
   expect(actions).not.toContain("router.push(('/post/' + encodeURIComponent(itemData.contentId)) as never)");
