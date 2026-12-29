@@ -175,7 +175,7 @@ export default function ResetPasswordPage() {
   const t = (key: Parameters<typeof getPublicMessage>[1]) => getPublicMessage(locale, key)
   return (
     <>
-    <div className="fixed right-4 top-4 z-50"><PublicLanguageToggle locale={locale} /></div>
+    <div className="fixed right-4 top-4 z-50"><PublicLanguageToggle locale={locale} reloadOnChange={false} /></div>
     <Suspense fallback={
       <main className="lr-account-auth-page min-h-screen bg-main-background px-4 py-10 text-light-primary dark:text-dark-primary">
         <section className="mx-auto flex w-full max-w-xl flex-col gap-5 border-x border-light-border px-6 py-8 dark:border-dark-border">
