@@ -16,8 +16,8 @@ test('member-only image preview uses authenticated image sources in a paged nati
   expect(feedItem).toContain('source={{ uri: item.src, headers: item.headers }}');
   expect(feedItem).toContain('initialScrollIndex={viewerStartIndex}');
   expect(feedItem).toContain('pagingEnabled');
-  expect(feedItem).toContain('accessibilityLabel="关闭图片查看器"');
-  expect(feedItem).toContain('accessibilityHint="关闭图片查看器并返回动态"');
+  expect(feedItem).toContain('accessibilityLabel={t('post.closeImageViewer')}');
+  expect(feedItem).toContain('accessibilityHint={t('post.closeImageViewerHint')}');
 });
 
 test('member-only images are not passed to Galeria as unauthenticated remote URLs', () => {
@@ -31,7 +31,7 @@ test('feed video attachments do not allocate native players until the reader tap
   expect(feedItem).toContain('const [activated, setActivated] = useState(false)');
   expect(feedItem).toContain('if (activated) return <ActiveFeedVideoPlayer uri={uri} headers={headers} />');
   expect(feedItem).toContain('onPress={() => setActivated(true)}');
-  expect(feedItem).toContain('accessibilityLabel="播放视频"');
+  expect(feedItem).toContain('accessibilityLabel={t('post.playVideo')}');
 });
 
 test('feed attachments keep at most one active native video player and release it on unmount', () => {
