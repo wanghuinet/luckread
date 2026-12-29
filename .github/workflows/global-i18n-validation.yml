@@ -31,14 +31,29 @@ jobs:
         uses: actions/setup-node@v4
         with:
           node-version: 24
+      - name: Install TypeScript parser for JSX inventory
+        run: npm install --prefix /tmp/luckread-i18n-tools --no-save --ignore-scripts --no-audit --no-fund typescript@5.9.3
       - name: Validate locale registry
         run: node scripts/i18n/validate-global-i18n.mjs --report artifacts/i18n/coverage-report.json
-      - name: Test validator
-        run: node --test scripts/i18n/validate-global-i18n.test.mjs
+      - name: Test validator and UI inventory
+        env:
+          TYPESCRIPT_PATH: /tmp/luckread-i18n-tools/node_modules/typescript/lib/typescript.js
+        run: node --test scripts/i18n/validate-global-i18n.test.mjs scripts/i18n/inventory-global-ui.test.mjs
+      - name: Build App and W01 UI source inventory
+        env:
+          TYPESCRIPT_PATH: /tmp/luckread-i18n-tools/node_modules/typescript/lib/typescript.js
+        run: node scripts/i18n/inventory-global-ui.mjs --report artifacts/i18n/global-ui-inventory.json
       - name: Upload i18n coverage report
         if: always()
         uses: actions/upload-artifact@v4
         with:
           name: global-i18n-coverage-report
           path: artifacts/i18n/coverage-report.json
+          if-no-files-found: warn
+      - name: Upload UI inventory
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: global-ui-source-inventory
+          path: artifacts/i18n/global-ui-inventory.json
           if-no-files-found: warn
