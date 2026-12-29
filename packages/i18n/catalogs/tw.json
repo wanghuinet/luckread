@@ -661,5 +661,10 @@
   "auth.recovery.twoFactorVerifying": "正在驗證…",
   "auth.recovery.twoFactorSubmit": "驗證並登入",
   "auth.recovery.twoFactorUseRecovery": "改用備用復原碼",
-  "auth.recovery.twoFactorUseAuthenticator": "改用驗證器驗證碼"
+  "auth.recovery.twoFactorUseAuthenticator": "改用驗證器驗證碼",
+  "common.languageSaving": "正在儲存…",
+  "common.languageLoadFailed": "無法讀取帳號語言設定。",
+  "common.languageVersionConflict": "帳號設定已在其他地方更新，請重新整理後再試。",
+  "common.languageSaveFailed": "無法儲存帳號語言設定，請稍後再試。",
+  "common.languageSaveGeneric": "無法儲存語言設定，請稍後再試。"
 }
