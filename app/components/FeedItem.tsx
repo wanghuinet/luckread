@@ -596,7 +596,7 @@ export const FeedItem: React.FC<FeedItemProps> = ({ itemData, onPress, detailVie
                             if (current.state !== 'DRAFT') throw new Error(t('feed.error.editState'));
                             router.push(('/publish?contentId=' + encodeURIComponent(contentId)) as never);
                         } catch (error) {
-                            if (useAuthStore.getState().user?.id === currentUser?.id) Alert.alert('无法编辑动态', error instanceof Error ? error.message : t('feed.error.tryAgain'));
+                            if (useAuthStore.getState().user?.id === currentUser?.id) Alert.alert(t('feed.error.cannotEdit'), error instanceof Error ? error.message : t('feed.error.tryAgain'));
                         }
                     })();
                 } },
@@ -623,11 +623,11 @@ export const FeedItem: React.FC<FeedItemProps> = ({ itemData, onPress, detailVie
                 const result = await muteUser(targetUserId, currentUser?.id);
                 assertActiveOwner();
                 if (!result.response.ok) {
-                    throw new Error(result.error?.message || getApiErrorMessage(result.data, '静音用户失败，请稍后重试。', result.response.status));
+                    throw new Error(result.error?.message || getApiErrorMessage(result.data, t('post.muteFailed'), result.response.status));
                 }
-                Alert.alert('已静音', '已静音 @' + authorHandle + '。静音不会屏蔽该用户。');
+                Alert.alert(t('post.muted'), t('post.mutedDescription').replace('{username}', authorHandle));
             } catch (error) {
-                if (useAuthStore.getState().user?.id === currentUser?.id) Alert.alert('静音失败', error instanceof Error ? error.message : '静音用户失败，请稍后重试。');
+                if (useAuthStore.getState().user?.id === currentUser?.id) Alert.alert(t('post.muteFailedTitle'), error instanceof Error ? error.message : t('post.muteFailed'));
             }
         })();
     };
@@ -638,12 +638,12 @@ export const FeedItem: React.FC<FeedItemProps> = ({ itemData, onPress, detailVie
             return;
         }
         Alert.alert(
-            '屏蔽 @' + authorHandle,
-            '屏蔽后，LuckRead 会按服务端规则过滤双方的相关内容与互动。确定继续吗？',
+            t('post.blockConfirmTitle').replace('{username}', authorHandle),
+            t('post.blockConfirmDescription'),
             [
                 { text: t('feed.edit.cancel'), style: 'cancel' },
                 {
-                    text: '屏蔽',
+                    text: t('post.block'),
                     style: 'destructive',
                     onPress: () => {
                         void (async () => {
@@ -652,11 +652,11 @@ export const FeedItem: React.FC<FeedItemProps> = ({ itemData, onPress, detailVie
                                 const result = await blockUser(targetUserId, currentUser?.id);
                                 assertActiveOwner();
                                 if (!result.response.ok) {
-                                    throw new Error(result.error?.message || getApiErrorMessage(result.data, '屏蔽用户失败，请稍后重试。', result.response.status));
+                                    throw new Error(result.error?.message || getApiErrorMessage(result.data, t('post.blockFailed'), result.response.status));
                                 }
-                                Alert.alert('已屏蔽', '@' + authorHandle + ' 已加入屏蔽名单。刷新信息流以同步过滤结果。');
+                                Alert.alert(t('post.blocked'), t('post.blockedDescription').replace('{username}', authorHandle));
                             } catch (error) {
-                                if (useAuthStore.getState().user?.id === currentUser?.id) Alert.alert('屏蔽失败', error instanceof Error ? error.message : '屏蔽用户失败，请稍后重试。');
+                                if (useAuthStore.getState().user?.id === currentUser?.id) Alert.alert(t('post.blockFailedTitle'), error instanceof Error ? error.message : t('post.blockFailed'));
                             }
                         })();
                     },
@@ -683,14 +683,14 @@ export const FeedItem: React.FC<FeedItemProps> = ({ itemData, onPress, detailVie
                         const payload = latest.data as any;
                         const record = payload?.data?.id ? payload.data : payload?.doc?.id ? payload.doc : payload;
                         if (!record?.id) throw new Error(t('feed.error.serverPost'));
-                        if (record.contentType && record.contentType !== 'post') throw new Error('当前页面只能删除普通社交动态。');
+                        if (record.contentType && record.contentType !== 'post') throw new Error(t('feed.error.deleteOnlyPost'));
                         if (record.ownerUserId && currentUser?.id && record.ownerUserId !== currentUser.id) {
-                            throw new Error('只能删除自己发布的动态。');
+                            throw new Error(t('feed.error.deleteOwn'));
                         }
                         const etag = typeof record.etag === 'string'
                             ? record.etag
                             : latest.response.headers.get('ETag') || '';
-                        if (!etag) throw new Error('服务器未返回内容版本，不能安全删除。请刷新后重试.');
+                        if (!etag) throw new Error(t('feed.error.deleteNoVersion'));
                         assertActiveOwner();
                         const result = await apiRequest('/contents/' + encodeURIComponent(contentId), {
                             method: 'DELETE',
@@ -700,7 +700,7 @@ export const FeedItem: React.FC<FeedItemProps> = ({ itemData, onPress, detailVie
                         });
                         assertActiveOwner();
                         if (!result.response.ok) {
-                            throw new Error(result.error?.message || getApiErrorMessage(result.data, '删除动态失败，请重试。', result.response.status));
+                            throw new Error(result.error?.message || getApiErrorMessage(result.data, t('feed.error.deleteFailed'), result.response.status));
                         }
                         onDeleted?.(contentId);
                         Alert.alert(t('feed.delete.done'), t('feed.delete.doneDescription'));
