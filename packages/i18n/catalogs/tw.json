@@ -574,5 +574,6 @@
   "auth.turnstile.registerLoadFailed": "安全驗證載入失敗。請檢查網路後再試；驗證失敗時不會提交註冊。",
   "auth.turnstile.reload": "重新載入安全驗證",
   "auth.login.addAndSwitchAccount": "新增並切換至此帳號",
-  "auth.and": "和"
+  "auth.and": "和",
+  "auth.forgot.send": "寄送找回郵件"
 }
