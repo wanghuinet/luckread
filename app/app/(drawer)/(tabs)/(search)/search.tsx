@@ -157,7 +157,7 @@ export default function Search() {
     }).catch(() => {
       if (historyScopeRef.current === scope) {
         setHistoryLoading(false);
-        setHistoryError('最近搜索保存失败，请检查设备存储空间后重试。');
+        setHistoryError(t('search.historySaveFailed'));
       }
     });
   }, [viewerId]);
@@ -175,7 +175,7 @@ export default function Search() {
     } catch {
       if (historyScopeRef.current === scope) {
         setHistoryLoading(false);
-        setHistoryError('无法删除这条搜索记录，请重试。');
+        setHistoryError(t('search.historyRemoveFailed'));
       }
     }
   }, [viewerId]);
@@ -193,7 +193,7 @@ export default function Search() {
     } catch {
       if (historyScopeRef.current === scope) {
         setHistoryLoading(false);
-        setHistoryError('无法清空搜索记录，请重试。');
+        setHistoryError(t('search.historyClearFailed'));
       }
     }
   }, [viewerId]);
@@ -210,10 +210,10 @@ export default function Search() {
       const result = await fetchTrendingSearches({ limit: 10, signal: controller.signal });
       if (!isCurrent()) return;
       if (!result.response.ok) {
-        throw new Error(getApiErrorMessage(result.data, '热门搜索暂时无法加载。', result.response.status));
+        throw new Error(getApiErrorMessage(result.data, t('search.trendingLoadFailed'), result.response.status));
       }
       const page = unwrapApiData<TrendingSearchPage>(result.data);
-      if (!page || !Array.isArray(page.items)) throw new Error('热门搜索接口返回的数据格式无效。');
+      if (!page || !Array.isArray(page.items)) throw new Error(t('search.invalidTrendingResponse'));
       setTrendingSearches(page.items.filter((item): item is TrendingSearch =>
         Boolean(item && typeof item.term === 'string' && item.term.trim() &&
           typeof item.count === 'number' && Number.isSafeInteger(item.count) &&
@@ -221,7 +221,7 @@ export default function Search() {
       ).slice(0, 10));
     } catch (cause) {
       if (!isCurrent()) return;
-      setTrendingError(cause instanceof Error ? cause.message : '热门搜索暂时无法加载。');
+      setTrendingError(cause instanceof Error ? cause.message : t('search.trendingLoadFailed'));
     } finally {
       if (isCurrent()) {
         setTrendingLoading(false);
@@ -246,7 +246,7 @@ export default function Search() {
       setContentHasMore(false);
       setContentBusy(false);
       setContentLoadingMore(false);
-      setContentError('请输入要搜索的内容。');
+      setContentError(t('search.enterSearchTerm'));
       return;
     }
 
@@ -275,11 +275,11 @@ export default function Search() {
       });
       if (!isCurrent()) return;
       if (!result.response.ok) {
-        throw new Error(getApiErrorMessage(result.data, '搜索暂时不可用，请稍后重试。', result.response.status));
+        throw new Error(getApiErrorMessage(result.data, t('search.searchUnavailable'), result.response.status));
       }
       const page = unwrapApiData<ApiContentPage>(result.data);
       if (!page || !Array.isArray(page.items)) {
-        throw new Error('搜索接口返回的数据格式无效。');
+        throw new Error(t('search.invalidSearchResponse'));
       }
       const sessionToken = await readSessionToken().catch(() => null);
       if (!isCurrent()) return;
@@ -306,7 +306,7 @@ export default function Search() {
       setContentHasMore(page.hasMore === true);
     } catch (cause) {
       if (!isCurrent()) return;
-      setContentError(cause instanceof Error ? cause.message : '搜索暂时不可用，请稍后重试。');
+      setContentError(cause instanceof Error ? cause.message : t('search.searchUnavailable'));
     } finally {
       if (isCurrent()) {
         setContentBusy(false);
@@ -329,16 +329,16 @@ export default function Search() {
       const result = await fetchDiscoveryTopics(controller.signal);
       if (!isCurrent()) return;
       if (!result.response.ok) {
-        throw new Error(getApiErrorMessage(result.data, '专题暂时无法加载。', result.response.status));
+        throw new Error(getApiErrorMessage(result.data, t('search.topicsUnavailable'), result.response.status));
       }
       const page = unwrapApiData<DiscoveryPage>(result.data);
       if (!page || !Array.isArray(page.items)) {
-        throw new Error('专题接口返回的数据格式无效。');
+        throw new Error(t('search.invalidTopicsResponse'));
       }
       setTopics(page.items);
     } catch (cause) {
       if (!isCurrent()) return;
-      setTopicsError(cause instanceof Error ? cause.message : '专题暂时无法加载。');
+      setTopicsError(cause instanceof Error ? cause.message : t('search.topicsUnavailable'));
     } finally {
       if (isCurrent()) {
         setTopicsLoading(false);
@@ -380,7 +380,7 @@ export default function Search() {
     setUserError('');
     if (!username) {
       setUserBusy(false);
-      setUserError('请输入完整用户名。');
+      setUserError(t('search.usernameRequired'));
       return;
     }
 
@@ -395,16 +395,16 @@ export default function Search() {
       if (!isCurrent()) return;
       if (!result.response.ok) {
         if (result.response.status === 404) {
-          throw new Error('没有找到这个用户名对应的公开资料。');
+          throw new Error(t('search.userNotFound'));
         }
-        throw new Error(getApiErrorMessage(result.data, '暂时无法查找该用户。', result.response.status));
+        throw new Error(getApiErrorMessage(result.data, t('search.userLookupUnavailable'), result.response.status));
       }
       const profile = unwrapApiData<PublicUser>(result.data);
-      if (!profile?.id) throw new Error('用户资料返回的数据格式无效。');
+      if (!profile?.id) throw new Error(t('search.invalidUserResponse'));
       setUserResult(profile);
     } catch (cause) {
       if (!isCurrent()) return;
-      setUserError(cause instanceof Error ? cause.message : '暂时无法查找该用户。');
+      setUserError(cause instanceof Error ? cause.message : t('search.userLookupUnavailable'));
     } finally {
       if (isCurrent()) {
         setUserBusy(false);
@@ -420,7 +420,7 @@ export default function Search() {
     try {
       await Linking.openURL(url);
     } catch {
-      setTopicsError('无法打开该专题，请稍后重试。');
+      setTopicsError(t('search.openTopicFailed'));
     }
   }, []);
 
@@ -510,10 +510,10 @@ export default function Search() {
                   <View className="mt-3 flex-row flex-wrap">
                     {visibleRecentSearches.map((term) => (
                       <View key={'recent-search-' + term} className="mb-2 mr-2 flex-row items-center rounded-full bg-neutral-100 pl-3 pr-1 dark:bg-neutral-900">
-                        <Pressable accessibilityRole="button" accessibilityLabel={'重新搜索 ' + term} onPress={() => { setContentInput(term); void runContentSearch(false, term); }} className="py-2">
+                        <Pressable accessibilityRole="button" accessibilityLabel={t('search.repeatSearch').replace('{term}', term)} onPress={() => { setContentInput(term); void runContentSearch(false, term); }} className="py-2">
                           <Text className="text-sm text-neutral-800 dark:text-neutral-200">{term}</Text>
                         </Pressable>
-                        <Pressable accessibilityRole="button" accessibilityLabel={'删除最近搜索 ' + term} onPress={() => { void removeRecentSearch(term); }} className="ml-1 p-2">
+                        <Pressable accessibilityRole="button" accessibilityLabel={t('search.removeRecent').replace('{term}', term)} onPress={() => { void removeRecentSearch(term); }} className="ml-1 p-2">
                           <Feather name="x" size={13} color="#6b7280" />
                         </Pressable>
                       </View>
@@ -549,7 +549,7 @@ export default function Search() {
                   <Pressable
                     key={'trending-search-' + item.term}
                     accessibilityRole="button"
-                    accessibilityLabel={'搜索热门词 ' + item.term}
+                    accessibilityLabel={t('search.searchTrendingTerm').replace('{term}', item.term)}
                     onPress={() => { setContentInput(item.term); void runContentSearch(false, item.term); }}
                     className="flex-row items-center border-b border-neutral-100 py-3 dark:border-neutral-800"
                   >
@@ -615,7 +615,7 @@ export default function Search() {
                 </View>
               )}
               <View className="ml-3 flex-1">
-                <Text className="font-bold text-neutral-900 dark:text-white">{userResult.displayName?.trim() || userResult.username || 'LuckRead 用户'}</Text>
+                <Text className="font-bold text-neutral-900 dark:text-white">{userResult.displayName?.trim() || userResult.username || t('common.user')}</Text>
                 <Text className="mt-1 text-sm text-neutral-500">@{userResult.username || userResult.id}</Text>
                 {userResult.bio ? <Text numberOfLines={2} className="mt-1 text-sm text-neutral-600 dark:text-neutral-300">{userResult.bio}</Text> : null}
               </View>
@@ -637,7 +637,7 @@ export default function Search() {
             <View className="items-start rounded-2xl bg-neutral-50 p-4 dark:bg-neutral-900">
               <Text className="text-sm text-neutral-700 dark:text-neutral-200">{topicsError}</Text>
               <Pressable onPress={() => void loadTopics()} className="mt-3">
-                <Text className="font-semibold text-sky-600">重试</Text>
+                <Text className="font-semibold text-sky-600">{t('common.retry')}</Text>
               </Pressable>
             </View>
           ) : null}
