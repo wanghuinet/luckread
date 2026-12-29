@@ -820,5 +820,10 @@
   "feed.access.authorHint": "開啟作者個人檔案",
   "feed.access.moreActions": "更多貼文操作",
   "feed.access.moreActionsHint": "開啟貼文操作選單",
-  "feed.detail.views": "瀏覽次數"
+  "feed.detail.views": "瀏覽次數",
+  "feed.error.cannotEdit": "無法編輯貼文",
+  "feed.error.deleteOnlyPost": "目前頁面只能刪除一般社群貼文。",
+  "feed.error.deleteOwn": "只能刪除自己發布的貼文。",
+  "feed.error.deleteNoVersion": "伺服器未傳回內容版本，因此無法安全刪除。請重新整理後再試。",
+  "feed.error.deleteFailed": "刪除貼文失敗，請再試一次。"
 }
