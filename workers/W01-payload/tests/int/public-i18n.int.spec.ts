@@ -10,8 +10,11 @@ describe('public frontend i18n', () => {
     const locale = read('src/app/(frontend)/i18n/public-locale.ts')
     const shared = read('../../packages/i18n/src/index.ts')
     const manifest = JSON.parse(read('../../packages/i18n/locales.json')) as {
-      defaultLocale: string; rtlLocales: string[]; locales: Array<{ id: string; label: string; tag: string; direction: string }>
+      defaultLocale: string
+      rtlLocales: string[]
+      locales: Array<{ id: string; label: string; tag: string; direction: string }>
     }
+
     expect(locale).toContain('export type PublicLocale = LocaleId')
     expect(locale).toContain('normalizeLocale')
     expect(locale).toContain('LOCALE_MANIFEST.locales.map')
@@ -25,12 +28,14 @@ describe('public frontend i18n', () => {
     expect(manifest.locales.filter(({ direction }) => direction === 'rtl').map(({ id }) => id)).toEqual(manifest.rtlLocales)
   })
 
+
   it('uses a non-fallback brand tagline for every registered locale on the homepage', () => {
     const manifest = JSON.parse(read('../../packages/i18n/locales.json')) as { locales: Array<{ id: string }> }
     const taglines = JSON.parse(read('../../packages/i18n/brand-taglines.json')) as Record<string, string>
     const shared = read('../../packages/i18n/src/index.ts')
     const taglineModule = read('../../packages/i18n/src/brand-taglines.ts')
     const cloneCopy = read('src/app/(twitter-clone)/twitter-clone-copy.ts')
+
     expect(Object.keys(taglines).sort()).toEqual(manifest.locales.map(({ id }) => id).sort())
     for (const locale of manifest.locales) expect(taglines[locale.id]?.trim().length).toBeGreaterThan(0)
     for (const locale of LOCALE_MANIFEST.locales) expect(getBrandTagline(locale.id)).toBe(taglines[locale.id])
@@ -63,10 +68,13 @@ describe('public frontend i18n', () => {
     const verifyEmailPage = read('src/app/(frontend)/verify-email/page.tsx')
     const forgotPasswordPage = read('src/app/(frontend)/forgot-password/page.tsx')
     const resetPasswordPage = read('src/app/(frontend)/reset-password/page.tsx')
+
     expect(toggle).toContain('GlobeLanguageMenu')
     expect(toggle).not.toContain('setPublicLocaleCookie')
     expect(globeMenu).toContain('PUBLIC_LOCALES')
     expect(globeMenu).toContain('normalizePublicLocale')
+    expect(globeMenu).toContain('normalizePublicLocale')
+    expect(globeMenu).toContain('PUBLIC_LOCALES')
     expect(globeMenu).toContain('getPublicMessage(selectedLanguage')
     const layout = read('src/app/(twitter-clone)/layout.tsx')
     expect(layout).toContain('isPublicLocaleRtl(locale)')
@@ -79,7 +87,9 @@ describe('public frontend i18n', () => {
     expect(forgotPasswordPage).toContain('<PublicLanguageToggle locale={locale} />')
     expect(resetPasswordPage).toContain('<PublicLanguageToggle locale={locale} />')
     const localeManifest = JSON.parse(read('../../packages/i18n/locales.json')) as {
-      defaultLocale: string; rtlLocales: string[]; locales: Array<{ id: string; label: string; tag: string; direction: string }>
+      defaultLocale: string
+      rtlLocales: string[]
+      locales: Array<{ id: string; label: string; tag: string; direction: string }>
     }
     expect(locale).toContain('LOCALE_MANIFEST.locales.map(({ id, label }) => ({ value: id, label }))')
     expect(localeManifest.defaultLocale).toBe('en')
@@ -121,9 +131,10 @@ describe('public frontend i18n', () => {
     const detail = read('src/app/(frontend)/content/[contentId]/ContentDetailClient.tsx')
     const detailPage = read('src/app/(twitter-clone)/content/[contentId]/page.tsx')
     const sharedRoutes = read('src/app/(frontend)/content/PublicContentRoutes.tsx')
+
     expect(browse).toContain('const href = buildPublicContentHref(item)')
     expect(browse).toContain('href={href}')
-    expect(detail).toContain('fetchJson<Content>(`/api/v1/contents/${encodeURIComponent(contentId)}`')
+    expect(detail).toContain("fetchJson<Content>(`/api/v1/contents/${encodeURIComponent(contentId)}`")
     expect(detailPage).toContain('generateLegacyContentMetadata(contentId)')
     expect(detailPage).toContain('renderLegacyContentRoute(contentId)')
     expect(sharedRoutes).toContain('alternates:')
