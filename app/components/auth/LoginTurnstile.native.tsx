@@ -24,7 +24,7 @@ export default function LoginTurnstile({
   useEffect(() => {
     onTokenChange('');
     setChallengeStatus(t('auth.turnstile.ready'));
-  }, [onTokenChange, reloadVersion, resetVersion]);
+  }, [onTokenChange, reloadVersion, resetVersion, t]);
 
   const html = useMemo(() => {
     if (!siteKey) return '';
