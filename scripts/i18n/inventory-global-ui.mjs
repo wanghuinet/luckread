@@ -84,14 +84,14 @@ export function extractUiStringCandidates(source, filePath = '<memory>') {
 function classifyRoute(sourceRoot, file) {
   const relativePath = relative(sourceRoot.root, file).replaceAll('\\', '/')
   const leaf = relativePath.split('/').at(-1) ?? ''
-  const kind = /^(page|layout|loading|error|not-found)\\.tsx?$/.exec(leaf)?.[1] ?? 'component-or-route-support'
+  const kind = /^(page|layout|loading|error|not-found)\.tsx?$/.exec(leaf)?.[1] ?? 'component-or-route-support'
   const routePath = relativePath
-    .replace(/\/(page|layout|loading|error|not-found)\\.tsx?$/, '')
+    .replace(/\/(page|layout|loading|error|not-found)\.tsx?$/, '')
     .replace(/\.(tsx?|jsx?)$/, '')
     .split('/')
     .filter((segment) => !/^\(.+\)$/.test(segment))
     .join('/')
-  return { routePath: '/' + routePath.replace(/^\\/+/, ''), fileKind: kind }
+  return { routePath: '/' + routePath.replace(/^\/+/, ''), fileKind: kind }
 }
 
 export async function buildGlobalUiInventory(root = ROOT) {
