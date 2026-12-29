@@ -3,7 +3,7 @@
 import { useEffect, useRef } from 'react'
 import { fetchJson } from '../../../lib/client-api.js'
 import {
-  clearAccountPublicLocaleCookie,
+  clearPublicLocaleCookie,
   getPublicLocaleTag,
   normalizePublicLocale,
   PUBLIC_AUTH_STATE_CHANGE_EVENT,
@@ -50,10 +50,10 @@ export default function PublicLocaleBootstrap({
       }
     }
 
-    const clearAccountCookie = () => {
+    const clearNonGuestCookie = () => {
       writingCookieRef.current = true
       try {
-        return clearAccountPublicLocaleCookie()
+        return clearPublicLocaleCookie()
       } finally {
         writingCookieRef.current = false
       }
@@ -76,7 +76,7 @@ export default function PublicLocaleBootstrap({
         if (current.response.status === 401) {
           authenticatedRef.current = false
           const previousLocale = readStoredPublicLocaleCookie()
-          if (clearAccountCookie() && previousLocale && previousLocale !== 'en') reload()
+          if (readPublicLocaleCookieSource() !== 'guest' && clearNonGuestCookie() && previousLocale && previousLocale !== 'en') reload()
           return
         }
         if (!current.response.ok) return
@@ -97,8 +97,8 @@ export default function PublicLocaleBootstrap({
 
         // A previously account-owned cookie must not become the next account's
         // guest preference when the current account has never chosen a locale.
-        if (localLocaleSource === 'account') {
-          if (clearAccountCookie() && effectiveLocalLocale !== 'en') reload()
+        if (localLocaleSource !== 'guest') {
+          if (clearNonGuestCookie() && effectiveLocalLocale !== 'en') reload()
           return
         }
 
