@@ -414,7 +414,7 @@ export default function Comments({ contentId, sort = 'relevant', onReplySubmitte
     <View className="mt-3 border-t border-neutral-200 dark:border-neutral-800 px-3 pb-5">
       <View className="flex-row items-center justify-between py-3">
         <Text className="text-lg font-extrabold text-black dark:text-white">Replies</Text>
-        <TouchableOpacity accessibilityRole="button" accessibilityLabel={refreshing || loading ? t('comments.refresh') : t('comments.refresh')} accessibilityHint={t('comments.refreshHint')} accessibilityState={{ disabled: refreshing || loading, busy: refreshing || loading }} onPress={refreshComments} disabled={refreshing || loading}>
+        <TouchableOpacity accessibilityRole="button" accessibilityLabel={refreshing || loading ? t('comments.refreshing') : t('comments.refresh')} accessibilityHint={t('comments.refreshHint')} accessibilityState={{ disabled: refreshing || loading, busy: refreshing || loading }} onPress={refreshComments} disabled={refreshing || loading}>
           <Feather name="refresh-cw" size={17} color="#536471" />
         </TouchableOpacity>
       </View>
@@ -508,7 +508,7 @@ export default function Comments({ contentId, sort = 'relevant', onReplySubmitte
                 <View className="mt-2 flex-row items-center gap-4">
                   <TouchableOpacity
                     accessibilityRole="button"
-                    accessibilityLabel={`Reply to ${authorName}`}
+                    accessibilityLabel={t('comments.replyTo').replace('{username}', authorName)}
                     accessibilityHint={t('comments.replyHint')}
                     className="self-start"
                     onPress={() => beginReply(comment)}
