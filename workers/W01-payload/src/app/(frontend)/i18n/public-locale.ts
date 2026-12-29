@@ -14,22 +14,37 @@ export const getPublicMessage = (locale: PublicLocale, key: MessageKey): string 
 export { getLocaleDirection, LOCALE_MANIFEST }
 
 export const PUBLIC_LOCALE_COOKIE = 'luckread-ui-locale'
+export const PUBLIC_LOCALE_SOURCE_COOKIE = 'luckread-ui-locale-source'
+export type PublicLocalePreferenceSource = 'guest' | 'account'
 export const PUBLIC_LOCALES = LOCALE_MANIFEST.locales.map(({ id, label }) => ({ value: id, label })) as ReadonlyArray<{ value: PublicLocale; label: string }>
 
 export const normalizePublicLocale = normalizeLocale
 export const getPublicLocaleTag = getLocaleTag
 export const isPublicLocaleRtl = isLocaleRtl
 
-export const readPublicLocaleCookie = (): PublicLocale => {
-  if (typeof document === 'undefined') return 'en'
-  const match = document.cookie.match(/(?:^|; )luckread-ui-locale=([^;]*)/)
-  if (!match) return 'en'
+const readCookieValue = (name: string): string | null => {
+  if (typeof document === 'undefined') return null
+  const prefix = name + '='
+  const entry = document.cookie.split(';').map((part) => part.trim()).find((part) => part.startsWith(prefix))
+  if (!entry) return null
   try {
-    return normalizePublicLocale(decodeURIComponent(match[1]))
+    return decodeURIComponent(entry.slice(prefix.length))
   } catch {
-    return 'en'
+    return null
   }
 }
+
+export const readStoredPublicLocaleCookie = (): PublicLocale | null => {
+  const stored = readCookieValue(PUBLIC_LOCALE_COOKIE)
+  return stored ? normalizePublicLocale(stored) : null
+}
+
+export const readPublicLocaleCookieSource = (): PublicLocalePreferenceSource | null => {
+  const source = readCookieValue(PUBLIC_LOCALE_SOURCE_COOKIE)
+  return source === 'guest' || source === 'account' ? source : null
+}
+
+export const readPublicLocaleCookie = (): PublicLocale => readStoredPublicLocaleCookie() ?? 'en'
 
 type Copy = {
   common: {
@@ -229,17 +244,59 @@ const copy: Partial<Record<PublicLocale, Copy>> = {
   },
 }
 
-const PUBLIC_LOCALE_CHANGE_EVENT = 'luckread:ui-locale-change'
+export const PUBLIC_LOCALE_CHANGE_EVENT = 'luckread:ui-locale-change'
+export const PUBLIC_AUTH_STATE_CHANGE_EVENT = 'luckread:auth-state-changed'
 export const subscribePublicLocale = (listener: () => void): (() => void) => {
   if (typeof window === 'undefined') return () => undefined
   window.addEventListener(PUBLIC_LOCALE_CHANGE_EVENT, listener)
   return () => window.removeEventListener(PUBLIC_LOCALE_CHANGE_EVENT, listener)
 }
 
-export const setPublicLocaleCookie = (locale: PublicLocale): void => {
+const isCanonicalLocaleCookieHost = (): boolean =>
+  ['luckread.com', 'www.luckread.com', 'mp.luckread.com'].includes(window.location.hostname)
+
+const publicLocaleCookieAttributes = (): string =>
+  '; Path=/; Max-Age=31536000; SameSite=Lax' +
+  (window.location.protocol === 'https:' ? '; Secure' : '') +
+  (isCanonicalLocaleCookieHost() ? '; Domain=.luckread.com' : '')
+
+const clearHostOnlyLocaleCookies = (): void => {
+  const secure = window.location.protocol === 'https:' ? '; Secure' : ''
+  document.cookie = PUBLIC_LOCALE_COOKIE + '=; Path=/; Max-Age=0; SameSite=Lax' + secure
+  document.cookie = PUBLIC_LOCALE_SOURCE_COOKIE + '=; Path=/; Max-Age=0; SameSite=Lax' + secure
+}
+
+export const setPublicLocaleCookie = (
+  locale: PublicLocale,
+  source: PublicLocalePreferenceSource = 'guest',
+): void => {
   if (typeof document === 'undefined') return
-  document.cookie = PUBLIC_LOCALE_COOKIE + '=' + encodeURIComponent(locale) + '; Path=/; Max-Age=31536000; SameSite=Lax' + (window.location.protocol === 'https:' ? '; Secure' : '')
+  // Migrate any older host-only cookie to one shared first-party cookie so
+  // luckread.com, www.luckread.com and mp.luckread.com stay in sync.
+  clearHostOnlyLocaleCookies()
+  const attributes = publicLocaleCookieAttributes()
+  document.cookie = PUBLIC_LOCALE_COOKIE + '=' + encodeURIComponent(locale) + attributes
+  document.cookie = PUBLIC_LOCALE_SOURCE_COOKIE + '=' + source + attributes
   window.dispatchEvent(new Event(PUBLIC_LOCALE_CHANGE_EVENT))
 }
+
+export const clearPublicLocaleCookie = (): boolean => {
+  if (typeof document === 'undefined') return false
+  const hadLocale = readStoredPublicLocaleCookie() !== null
+  const hadSource = readPublicLocaleCookieSource() !== null
+  if (!hadLocale && !hadSource) return false
+  clearHostOnlyLocaleCookies()
+  if (isCanonicalLocaleCookieHost()) {
+    const secure = window.location.protocol === 'https:' ? '; Secure' : ''
+    const domain = '; Domain=.luckread.com'
+    document.cookie = PUBLIC_LOCALE_COOKIE + '=; Path=/; Max-Age=0; SameSite=Lax' + secure + domain
+    document.cookie = PUBLIC_LOCALE_SOURCE_COOKIE + '=; Path=/; Max-Age=0; SameSite=Lax' + secure + domain
+  }
+  window.dispatchEvent(new Event(PUBLIC_LOCALE_CHANGE_EVENT))
+  return true
+}
+
+export const clearAccountPublicLocaleCookie = (): boolean =>
+  readPublicLocaleCookieSource() === 'account' ? clearPublicLocaleCookie() : false
 
 export const getPublicCopy = (locale: PublicLocale): Copy => copy[locale] ?? copy.en!

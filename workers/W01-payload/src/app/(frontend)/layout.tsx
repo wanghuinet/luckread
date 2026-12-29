@@ -2,6 +2,7 @@ import type { Metadata } from 'next'
 import React from 'react'
 import { cookies } from 'next/headers'
 import { getPublicLocaleTag, isPublicLocaleRtl, normalizePublicLocale } from './i18n/public-locale'
+import PublicLocaleBootstrap from './i18n/PublicLocaleBootstrap'
 
 import UmamiAnalytics from './UmamiAnalytics'
 import './styles.css'
@@ -13,7 +14,10 @@ export const metadata: Metadata = {
 
 export default async function RootLayout(props: { children: React.ReactNode }) {
   const { children } = props
-  const locale = normalizePublicLocale((await cookies()).get('luckread-ui-locale')?.value)
+  const cookieStore = await cookies()
+  const locale = normalizePublicLocale(cookieStore.get('luckread-ui-locale')?.value)
+  const hasSession = ['better-auth.session_token', '__Secure-better-auth.session_token', '__Host-better-auth.session_token']
+    .some((name) => Boolean(cookieStore.get(name)?.value))
   const language = getPublicLocaleTag(locale)
   const direction = isPublicLocaleRtl(locale) ? 'rtl' : 'ltr'
   return (

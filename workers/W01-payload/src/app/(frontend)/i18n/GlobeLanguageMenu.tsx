@@ -80,7 +80,7 @@ export default function GlobeLanguageMenu({ initialLocale = 'en' }: { initialLoc
                     // canonical production W01 hosts synchronize signed-in accounts.
                     const canSyncAccount = ['luckread.com', 'www.luckread.com', 'mp.luckread.com'].includes(window.location.hostname)
                     if (!canSyncAccount) {
-                      setPublicLocaleCookie(language.value)
+                      setPublicLocaleCookie(language.value, 'guest')
                       window.location.reload()
                       return
                     }
@@ -93,7 +93,7 @@ export default function GlobeLanguageMenu({ initialLocale = 'en' }: { initialLoc
                     })
                     const current = currentResult.response
                     if (current.status === 401) {
-                      setPublicLocaleCookie(language.value)
+                      setPublicLocaleCookie(language.value, 'guest')
                       window.location.reload()
                       return
                     }
@@ -112,7 +112,7 @@ export default function GlobeLanguageMenu({ initialLocale = 'en' }: { initialLoc
                     if (!saved.ok) throw new Error('Could not save your account language preference.')
                     setSelectedLanguage(language.value)
                     setOpen(false)
-                    setPublicLocaleCookie(language.value)
+                    setPublicLocaleCookie(language.value, 'account')
                     window.location.reload()
                   } catch (cause) {
                     setSaveError(cause instanceof Error ? cause.message : 'Could not save your language preference.')
