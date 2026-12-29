@@ -3,14 +3,15 @@
 import { useSyncExternalStore } from 'react'
 
 import GlobeLanguageMenu from './GlobeLanguageMenu'
-import { readPublicLocaleCookie, type PublicLocale } from './public-locale'
+import { readPublicLocaleCookie, subscribePublicLocale, type PublicLocale } from './public-locale'
 
-export const usePublicLocale = (): PublicLocale => useSyncExternalStore(
-  () => () => undefined,
+export const usePublicLocale = (serverLocale: PublicLocale = 'en'): PublicLocale => useSyncExternalStore(
+  subscribePublicLocale,
   readPublicLocaleCookie,
-  () => 'en',
+  () => serverLocale,
 )
 
 export default function PublicLanguageToggle({ locale }: { locale: PublicLocale }) {
-  return <GlobeLanguageMenu initialLocale={locale} />
+  const activeLocale = usePublicLocale(locale)
+  return <GlobeLanguageMenu initialLocale={activeLocale} />
 }
