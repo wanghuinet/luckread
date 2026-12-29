@@ -27,7 +27,7 @@ describe('registration Turnstile UI boundary', () => {
     expect(form).toContain('if (!captchaToken)')
     expect(form).toContain("'x-captcha-response': captchaToken")
     expect(form).toContain("disabled={status === 'submitting' || !captchaToken}")
-    expect(form).toContain('<RegisterTurnstile onTokenChange={setCaptchaToken}')
+    expect(form).toContain('<RegisterTurnstile locale={locale} onTokenChange={setCaptchaToken}')
   })
 
   it('forces a fresh one-use challenge token after every registration attempt', () => {
