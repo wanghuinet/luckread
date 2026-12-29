@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { existsSync, readFileSync } from 'node:fs'
 import { resolve } from 'node:path'
+import { getBrandTagline, LOCALE_MANIFEST } from '../../../../packages/i18n/src'
 
 const read = (relativePath: string) => readFileSync(resolve(process.cwd(), relativePath), 'utf8')
 
@@ -25,6 +26,25 @@ describe('public frontend i18n', () => {
     expect(manifest.locales.some(({ id, label }) => id === 'tw' && label === '繁體中文')).toBe(true)
     expect(manifest.rtlLocales).toEqual(['ar', 'fa', 'ur', 'he'])
     expect(manifest.locales.filter(({ direction }) => direction === 'rtl').map(({ id }) => id)).toEqual(manifest.rtlLocales)
+  })
+
+
+  it('uses a non-fallback brand tagline for every registered locale on the homepage', () => {
+    const manifest = JSON.parse(read('../../packages/i18n/locales.json')) as { locales: Array<{ id: string }> }
+    const taglines = JSON.parse(read('../../packages/i18n/brand-taglines.json')) as Record<string, string>
+    const shared = read('../../packages/i18n/src/index.ts')
+    const taglineModule = read('../../packages/i18n/src/brand-taglines.ts')
+    const cloneCopy = read('src/app/(twitter-clone)/twitter-clone-copy.ts')
+
+    expect(Object.keys(taglines).sort()).toEqual(manifest.locales.map(({ id }) => id).sort())
+    for (const locale of manifest.locales) expect(taglines[locale.id]?.trim().length).toBeGreaterThan(0)
+    for (const locale of LOCALE_MANIFEST.locales) expect(getBrandTagline(locale.id)).toBe(taglines[locale.id])
+    expect(taglines.en).toBe('The World, Within Reach.')
+    expect(taglines.zh).toBe('世界，触手可及。')
+    expect(taglines.tw).toBe('世界，觸手可及。')
+    expect(shared).toContain("export { getBrandTagline } from './brand-taglines'")
+    expect(taglineModule).toContain('BRAND_TAGLINES[locale] ?? BRAND_TAGLINES.en')
+    expect(cloneCopy).toContain('brandTagline: getBrandTagline(locale)')
   })
 
   it('wires the selected locale through the public shells and account entry points', () => {
