@@ -3,6 +3,7 @@ import { ActivityIndicator, Alert, TouchableOpacity } from 'react-native';
 import { useColorScheme } from 'nativewind';
 import Save from '~/assets/svg/save.svg';
 import { useContentBookmark } from '~/lib/content-bookmark-state';
+import { useTranslation } from '~/lib/i18n/use-translation';
 
 type BookmarkButtonProps = {
   contentId?: string;
@@ -10,6 +11,7 @@ type BookmarkButtonProps = {
 };
 
 export default function BookmarkButton({ contentId, iconColor }: BookmarkButtonProps) {
+  const t = useTranslation();
   const { colorScheme } = useColorScheme();
   const { bookmarked, loading, pending, loaded, error, refreshStatus, toggleBookmark } = useContentBookmark(contentId);
   const [retrying, setRetrying] = useState(false);
@@ -30,8 +32,8 @@ export default function BookmarkButton({ contentId, iconColor }: BookmarkButtonP
     const result = await toggleBookmark();
     if (!result.ok) {
       Alert.alert(
-        result.status === 401 ? 'Sign in required' : 'Bookmark failed',
-        result.message || error || 'Please try again.',
+        result.status === 401 ? t('feed.bookmark.signIn') : t('feed.bookmark.failed'),
+        result.message || error || t('feed.common.tryAgain'),
       );
     }
   }
@@ -39,7 +41,7 @@ export default function BookmarkButton({ contentId, iconColor }: BookmarkButtonP
   return (
     <TouchableOpacity
       accessibilityRole="button"
-      accessibilityLabel={bookmarked ? 'Remove bookmark' : 'Bookmark'}
+      accessibilityLabel={bookmarked ? t('feed.bookmark.remove') : t('feed.bookmark.add')}
       accessibilityState={{ disabled, selected: loaded && bookmarked }}
       disabled={disabled}
       onPress={() => void handlePress()}
