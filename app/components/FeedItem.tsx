@@ -102,28 +102,29 @@ export interface FeedContent {
 }
 
 
-const formatTime = (timestamp: number, isDetailView: boolean): string => {
-
-    const time = dayjs(timestamp * 1000);
+const formatTime = (timestamp: number, isDetailView: boolean, locale: LocaleId): string => {
+    const date = new Date(timestamp * 1000);
+    const localeTag = getLocaleTag(locale);
 
     if (isDetailView) {
-
-        return time.format('h:mm A · MMM D, YYYY');
-    } else {
-
-        const now = dayjs();
-        const diffInSeconds = now.diff(time, 'second');
-
-        if (diffInSeconds < 60) {
-            return `${diffInSeconds}s`;
-        } else if (diffInSeconds < 3600) {
-            return `${Math.floor(diffInSeconds / 60)}m`;
-        } else if (diffInSeconds < 86400) {
-            return `${Math.floor(diffInSeconds / 3600)}h`;
-        } else {
-            return `${Math.floor(diffInSeconds / 86400)}d`;
-        }
+        return new Intl.DateTimeFormat(localeTag, {
+            hour: 'numeric',
+            minute: '2-digit',
+            month: 'short',
+            day: 'numeric',
+            year: 'numeric',
+        }).format(date);
     }
+
+    const elapsedSeconds = Math.max(0, Math.floor((Date.now() - date.getTime()) / 1000));
+    const relative = new Intl.RelativeTimeFormat(localeTag, { numeric: 'auto', style: 'short' });
+
+    if (elapsedSeconds < 60) return relative.format(-elapsedSeconds, 'second');
+    if (elapsedSeconds < 3600) return relative.format(-Math.floor(elapsedSeconds / 60), 'minute');
+    if (elapsedSeconds < 86400) return relative.format(-Math.floor(elapsedSeconds / 3600), 'hour');
+    if (elapsedSeconds < 604800) return relative.format(-Math.floor(elapsedSeconds / 86400), 'day');
+
+    return new Intl.DateTimeFormat(localeTag, { month: 'short', day: 'numeric' }).format(date);
 };
 
 
@@ -471,6 +472,7 @@ interface FeedItemProps {
 
 export const FeedItem: React.FC<FeedItemProps> = ({ itemData, onPress, detailView, onDeleted, onCommentPress, replyDisabled, onReplySubmitted }) => {
     const t = useTranslation();
+    const locale = useLocaleStore((state) => state.locale);
     const { colorScheme } = useColorScheme();
     const palette = getXDesignColors(colorScheme);
     const effectiveReplyDisabled = replyDisabled ?? (
@@ -813,7 +815,7 @@ export const FeedItem: React.FC<FeedItemProps> = ({ itemData, onPress, detailVie
                                     />
                                 )}
                                 <Text style={{ fontSize: X_DESIGN_TOKENS.typography.metadata, color: palette.muted, marginRight: 4, marginLeft: 2 }}>@{authorHandle}</Text>
-                                <Text style={{ fontSize: X_DESIGN_TOKENS.typography.metadata, color: palette.muted }}>· {formatTime(itemData.posted_time, false)}</Text>
+                                <Text style={{ fontSize: X_DESIGN_TOKENS.typography.metadata, color: palette.muted }}>· {formatTime(itemData.posted_time, false, locale)}</Text>
                             </View>
                         </TouchableOpacity>
                         {!detailView && (
@@ -979,7 +981,7 @@ export const FeedItemDetailView: React.FC<FeedItemProps> = ({ itemData, onPress,
 
 
                 <View className="flex-row items-center mt-2 gap-2">
-                    <Text className="text-neutral-500 dark:text-neutral-400 mt-2 text-lg">{formatTime(itemData.posted_time, true)}</Text>
+                    <Text className="text-neutral-500 dark:text-neutral-400 mt-2 text-lg">{formatTime(itemData.posted_time, true, locale)}</Text>
                     <Text className="text-neutral-500 dark:text-neutral-400 mt-2 text-lg"><Text className="text-black dark:text-white font-semibold">{itemData.view_count}</Text> {t('postInteractions.views')}</Text>
                 </View>
 
