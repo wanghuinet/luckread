@@ -8,6 +8,7 @@ import LikeButton from './LikeButton';
 import ShareButton from './ShareButton';
 import { useReplyComposer } from './ReplyComposerProvider';
 import { getXDesignColors } from '~/constants/x-design-tokens';
+import { useTranslation } from '~/lib/i18n/use-translation';
 
 type EngagementData = {
     contentId?: string;
@@ -26,6 +27,7 @@ type EngagementData = {
 };
 
 export const EngagementActions = ({ detailView, itemData, onCommentPress, replyDisabled, onReplySubmitted }: { detailView?: boolean; itemData?: EngagementData; onCommentPress?: () => void; replyDisabled?: boolean; onReplySubmitted?: (contentId: string) => void }) => {
+    const t = useTranslation();
     const { colorScheme } = useColorScheme();
     const { openReplyComposer } = useReplyComposer();
     const handleCommentPress = (event?: { stopPropagation?: () => void }) => {
@@ -40,7 +42,7 @@ export const EngagementActions = ({ detailView, itemData, onCommentPress, replyD
         openReplyComposer({
             contentId,
             parentId: null,
-            authorName: itemData?.authorName?.trim() || 'LuckRead 用户',
+            authorName: itemData?.authorName?.trim() || t('feed.author.fallback'),
             authorHandle: itemData?.authorHandle?.replace(/^@/, '') || 'unknown',
             authorAvatar: itemData?.authorImageUrl || null,
             authorAvatarHeaders: itemData?.authorImageHeaders,
@@ -56,8 +58,8 @@ export const EngagementActions = ({ detailView, itemData, onCommentPress, replyD
         <View className="flex-row items-center justify-between mt-3">
             <TouchableOpacity
                 accessibilityRole="button"
-                accessibilityLabel="Reply to post"
-                accessibilityHint="Opens the floating reply composer"
+                accessibilityLabel={t('feed.engagement.replyLabel')}
+                accessibilityHint={t('feed.engagement.replyHint')}
                 accessibilityState={{ disabled: replyDisabled || !itemData?.contentId?.trim() }}
                 disabled={replyDisabled || !itemData?.contentId?.trim()}
                 onPress={handleCommentPress}
