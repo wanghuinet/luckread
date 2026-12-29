@@ -224,7 +224,7 @@ export default function LoginScreen() {
         <Pressable accessibilityRole="link" onPress={() => void openPolicy('https://luckread.com/terms')}>
           <Text style={{ color: AUTH_COLORS.accent, fontSize: 12, fontWeight: '700' }}>{t('auth.terms')}</Text>
         </Pressable>
-        <Text style={{ color: '#8b98a5', fontSize: 12 }}>{t('common.and')}</Text>
+        <Text style={{ color: '#8b98a5', fontSize: 12 }}>{t('auth.and')}</Text>
         <Pressable accessibilityRole="link" onPress={() => void openPolicy('https://luckread.com/privacy')}>
           <Text style={{ color: AUTH_COLORS.accent, fontSize: 12, fontWeight: '700' }}>{t('auth.privacy')}</Text>
         </Pressable>
