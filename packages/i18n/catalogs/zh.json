@@ -1184,5 +1184,6 @@
   "billing.emptyPayments": "暂时没有付款记录。",
   "billing.emptyRefunds": "暂时没有退款记录。",
   "billing.loadMore": "加载更多",
-  "billing.allRecordsShown": "已显示全部记录"
+  "billing.allRecordsShown": "已显示全部记录",
+  "billing.requestRefundAmountSuffix": "）"
 }
