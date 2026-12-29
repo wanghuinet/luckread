@@ -7,13 +7,13 @@ const catalogs = ['en', 'zh', 'tw'].map((locale) =>
 );
 
 test('subscription change screen has EN/ZH/TW catalog parity for all referenced keys', () => {
-  const keys = [...new Set([...screen.matchAll(/'(subscriptionChange\.[A-Za-z0-9]+)'/g)].map((match) => match[1]))];
+  const keys = [...new Set([...screen.matchAll(/'(subscriptionChange\\.[A-Za-z0-9]+)'/g)].map((match) => match[1]))];
   expect(keys.length).toBeGreaterThan(45);
   for (const catalog of catalogs) for (const key of keys) expect(catalog[key], key).toBeTruthy();
 });
 
 test('subscription change screen has no hardcoded Chinese UI copy', () => {
-  expect(screen).not.toMatch(/[\u3400-\u9fff]/);
+  expect(screen).not.toMatch(/[\\u3400-\\u9fff]/);
 });
 
 test('subscription change prices and dates follow the selected UI locale', () => {
@@ -28,5 +28,5 @@ test('subscription change preserves server-confirmed payment and scheduling flow
   expect(screen).toContain('scheduleSubscriptionPlanDowngrade');
   expect(screen).toContain('scheduleSubscriptionBillingIntervalChange');
   expect(screen).toContain('Hyperswitch');
-  expect(catalogs[0]['subscriptionChange.paymentPending']).toContain('Webhook');
+  expect(catalogs[0]['subscriptionChange.paymentPending']).toContain('webhook');
 });
