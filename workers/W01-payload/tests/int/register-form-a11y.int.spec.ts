@@ -19,7 +19,7 @@ describe('Register form status accessibility', () => {
     expect(source).toContain('minLength={15}')
     expect(source).toContain('maxLength={256}')
     expect(source.match(/maxLength=\{256\}/g)).toHaveLength(2)
-    expect(source).toContain('密码长度必须为 15–128 个字符。')
+    expect(source).toContain("t('auth.register.passwordLength')")
   })
 
   it('counts password Unicode code points like W02 and allows 128 supplementary characters in the input', () => {
@@ -34,8 +34,8 @@ describe('Register form status accessibility', () => {
   it('validates email format before sending registration to W02', () => {
     const source = readFileSync(resolve(process.cwd(), 'src/app/(frontend)/register/RegisterForm.tsx'), 'utf8')
     expect(source).toContain('normalizedEmail.length > 254')
-    expect(source).toContain('邮箱格式不正确，请检查后重试。')
+    expect(source).toContain("t('auth.register.emailInvalid')")
     expect(source).toContain('!/^[A-Za-z0-9]{6,32}$/.test(normalizedUsername)')
-    expect(source).toContain('用户名需为 6–32 位英文字母或数字')
+    expect(source).toContain("t('auth.register.usernameInvalid')")
   })
 })
