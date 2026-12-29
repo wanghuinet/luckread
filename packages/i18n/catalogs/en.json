@@ -820,5 +820,10 @@
   "feed.access.authorHint": "Open author profile",
   "feed.access.moreActions": "More post actions",
   "feed.access.moreActionsHint": "Open post actions menu",
-  "feed.detail.views": "Views"
+  "feed.detail.views": "Views",
+  "feed.error.cannotEdit": "Unable to edit post",
+  "feed.error.deleteOnlyPost": "Only standard social posts can be deleted here.",
+  "feed.error.deleteOwn": "You can only delete your own posts.",
+  "feed.error.deleteNoVersion": "The server did not return a content version, so this post cannot be safely deleted. Refresh and try again.",
+  "feed.error.deleteFailed": "Could not delete post. Please try again."
 }
