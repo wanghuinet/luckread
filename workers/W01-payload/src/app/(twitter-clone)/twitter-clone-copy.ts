@@ -1,3 +1,4 @@
+import { getBrandTagline } from '../../../../../../packages/i18n/src'
 import type { PublicLocale } from '../(frontend)/i18n/public-locale'
 
 export type TwitterCloneCopy = {
@@ -24,4 +25,7 @@ const copy: Partial<Record<PublicLocale, TwitterCloneCopy>> = {
   },
 }
 
-export const getTwitterCloneCopy = (locale: PublicLocale): TwitterCloneCopy => copy[locale] ?? copy.en!
+export const getTwitterCloneCopy = (locale: PublicLocale): TwitterCloneCopy => {
+  const selected = copy[locale] ?? copy.en!
+  return { ...selected, landing: { ...selected.landing, brandTagline: getBrandTagline(locale) } }
+}
