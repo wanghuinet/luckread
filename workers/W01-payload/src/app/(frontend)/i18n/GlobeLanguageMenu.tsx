@@ -2,7 +2,7 @@
 
 import { useEffect, useId, useRef, useState } from 'react'
 import { fetchJson } from '../../../lib/client-api.js'
-import { getPublicMessage, getPublicLocaleTag, normalizePublicLocale, PUBLIC_LOCALES, type PublicLocale } from './public-locale'
+import { getPublicMessage, getPublicLocaleTag, normalizePublicLocale, PUBLIC_LOCALES, setPublicLocaleCookie, type PublicLocale } from './public-locale'
 
 const LANGUAGES = PUBLIC_LOCALES
 
@@ -18,6 +18,10 @@ export default function GlobeLanguageMenu({ initialLocale = 'en' }: { initialLoc
   const containerRef = useRef<HTMLDivElement>(null)
   const triggerRef = useRef<HTMLButtonElement>(null)
   const menuId = useId()
+
+  useEffect(() => {
+    setSelectedLanguage(normalizeInitialLanguage(initialLocale))
+  }, [initialLocale])
 
   useEffect(() => {
     if (!open) return
@@ -80,7 +84,7 @@ export default function GlobeLanguageMenu({ initialLocale = 'en' }: { initialLoc
                     // canonical production W01 hosts synchronize signed-in accounts.
                     const canSyncAccount = ['luckread.com', 'www.luckread.com', 'mp.luckread.com'].includes(window.location.hostname)
                     if (!canSyncAccount) {
-                      document.cookie = 'luckread-ui-locale=' + language.value + '; Path=/; Max-Age=31536000; SameSite=Lax' + (window.location.protocol === 'https:' ? '; Secure' : '')
+                      setPublicLocaleCookie(language.value)
                       window.location.reload()
                       return
                     }
@@ -93,7 +97,7 @@ export default function GlobeLanguageMenu({ initialLocale = 'en' }: { initialLoc
                     })
                     const current = currentResult.response
                     if (current.status === 401) {
-                      document.cookie = 'luckread-ui-locale=' + language.value + '; Path=/; Max-Age=31536000; SameSite=Lax' + (window.location.protocol === 'https:' ? '; Secure' : '')
+                      setPublicLocaleCookie(language.value)
                       window.location.reload()
                       return
                     }
@@ -112,7 +116,7 @@ export default function GlobeLanguageMenu({ initialLocale = 'en' }: { initialLoc
                     if (!saved.ok) throw new Error('Could not save your account language preference.')
                     setSelectedLanguage(language.value)
                     setOpen(false)
-                    document.cookie = 'luckread-ui-locale=' + language.value + '; Path=/; Max-Age=31536000; SameSite=Lax' + (window.location.protocol === 'https:' ? '; Secure' : '')
+                    setPublicLocaleCookie(language.value)
                     window.location.reload()
                   } catch (cause) {
                     setSaveError(cause instanceof Error ? cause.message : 'Could not save your language preference.')
