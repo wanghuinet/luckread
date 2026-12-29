@@ -13,7 +13,7 @@ describe('standalone email verification page', () => {
     expect(form).toContain('body: JSON.stringify({ identity: normalizedEmail })')
     expect(form).toContain('normalizedEmail.length > 254')
     expect(form).toContain('.toLowerCase()')
-    expect(form).toContain('t('auth.recovery.verifyAccepted')')
+    expect(form).toContain("t('auth.recovery.verifyAccepted')")
     expect(form).toContain("status === 'sending'")
   })
 
