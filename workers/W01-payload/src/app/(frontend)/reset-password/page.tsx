@@ -67,7 +67,7 @@ function ResetPasswordForm({ locale }: { locale: PublicLocale }) {
 
     setBusy(true)
     try {
-      const { response, data } = await fetchJson<{ error?: { code?: string; message?: string } }>('https://sso.luckread.com/v1/auth/password/reset/confirm', {
+      const { response } = await fetchJson<{ error?: { code?: string; message?: string } }>('https://sso.luckread.com/v1/auth/password/reset/confirm', {
         method: 'POST',
         credentials: 'include',
         cache: 'no-store',
