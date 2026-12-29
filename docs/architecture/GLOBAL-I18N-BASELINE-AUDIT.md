@@ -37,6 +37,39 @@ A recursive Git tree inspection of the exact inspected main commit returned 4,63
 
 The 21 + 28 W01 page/layout files are not a verified Web-vs-H5 split. The source tree alone does not establish which routes are rendered as desktop Web, responsive Web or H5. I18N-0 must inspect route metadata, hostnames, layouts, navigation and actual runtime behavior before assigning route coverage. Nested layouts and route groups also mean file counts are not equivalent to user-visible page counts.
 
+## 3.1. I18N-0 automated source inventory (2026-12-29)
+
+A TypeScript-AST inventory was generated from the current I18N-0 implementation PR and passed its dedicated GitHub Actions workflow.
+
+- Source commit: `db91bdb8abd97e6df303555c40fef2affdeffd01`
+- Workflow run: [Global i18n registry validation #52510329467](https://github.com/wanghuinet/luckread/actions/runs/52510329467)
+- Artifact: `global-ui-source-inventory` (artifact ID `18139708369`)
+- JSON report schema: `schemaVersion: 1`; JSON parsed successfully after download.
+- Total scanned source files: 464.
+- JSX text and selected user-facing attribute candidates: 1,035. These are candidates for review, not confirmed missing translations.
+
+| Scan surface | Scanned TS/TSX files | String candidates | Route-source files | Route-entry files | Layout files |
+|---|---:|---:|---:|---:|---:|
+| Native App source tree | 140 | 551 | 38 | 32 | 4 |
+| W01 shared runtime source tree | 324 | 484 | 102 | 45 | 4 |
+| Total | 464 | 1,035 | 140 | 77 | 8 |
+
+W01 route-entry breakdown: 18 page files in `(frontend)` and 27 page files in `(twitter-clone)`. The frontend group includes two E2E-only creator pages. File counts are not unique screen counts; nested route groups, layouts, shared components and E2E-only files must be resolved before release coverage is calculated.
+
+The scanner excludes the separate `(payload)` admin route group, API-only source, test/migration/generated/node_modules/admin paths, and semantic accessibility-role enum values. It scans JSX text and selected JSX attributes; dynamic strings, API error payloads, strings outside JSX, runtime-generated labels and non-TSX copy sources still require separate extraction.
+
+### Verified W01 hostname boundary
+
+The current `workers/W01-payload/wrangler.jsonc` attaches `luckread.com`, `www.luckread.com`, `mp.luckread.com`, `api.luckread.com`, `img.luckread.com`, and `video.luckread.com` to the same `luckread-w01-payload` Worker. `next.config.ts` contains host-specific rewrites for API, image and video delivery, and CORS entries for `mp.luckread.com`; it does not establish a separate H5 route tree or a host-to-route-group mapping between `(frontend)` and `(twitter-clone)`.
+
+Therefore the current evidence does **not** support declaring either W01 route group to be the H5 route set. Web-vs-H5 must remain unclassified until the product's actual host/path/runtime behavior is traced. Do not infer H5 coverage from the `mp` hostname alone.
+
+### Preference synchronization evidence
+
+- Native App `locale-store.ts` reads and writes authenticated locale through W02 `/users/me`, using the existing ETag/If-Match profile update flow.
+- W01 `GlobeLanguageMenu.tsx` also calls `https://sso.luckread.com/v1/users/me` for signed-in users on the canonical hosts `luckread.com`, `www.luckread.com`, and `mp.luckread.com`; anonymous users retain the first-party `luckread-ui-locale` cookie.
+- W01 SSR layouts currently resolve locale from that cookie. Cross-device profile hydration, account switching, sign-out and stale-cookie reconciliation still require dedicated verification.
+
 ## 4. Not yet established by this audit
 
 The following must not be claimed complete until I18N-0 inventory and tests provide evidence:
