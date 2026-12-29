@@ -101,14 +101,17 @@ test('drawer opens the native creator studio instead of showing an unavailable p
   const { readFileSync } = await import('node:fs');
   const drawer = readFileSync(new URL('../app/(drawer)/_layout.tsx', import.meta.url), 'utf8');
   const screen = readFileSync(new URL('../app/(drawer)/creator-studio.tsx', import.meta.url), 'utf8');
+  const catalog = JSON.parse(readFileSync(new URL('../../packages/i18n/catalogs/zh.json', import.meta.url), 'utf8'));
   expect(drawer).toContain("router.push('/creator-studio' as never)");
   expect(drawer).not.toContain("showUnavailable('创作者工作室')");
   expect(screen).toContain('fetchMyCreatorApplication');
   expect(screen).toContain('createMyCreatorPlan');
   expect(screen).toContain('publishMyCreatorPlan');
   expect(screen).toContain('changeMyCreatorPlanLifecycle');
-  expect(screen).toContain('灵活支持价');
-  expect(screen).toContain('创始会员总名额');
+  expect(screen).toContain("t('creator.flexiblePrice')");
+  expect(screen).toContain("t('creator.foundingCapacity')");
+  expect(catalog['creator.flexiblePrice']).toBe('灵活支持价');
+  expect(catalog['creator.foundingCapacity']).toContain('创始会员总名额');
   expect(screen).toContain('disabled={editing?.offerKind === \'FOUNDING\'}');
 });
 
@@ -162,13 +165,16 @@ test('rejects malformed merchant and market declaration inputs before transport'
 test('creator studio exposes market onboarding and clears market draft state on account changes', async () => {
   const { readFileSync } = await import('node:fs');
   const screen = readFileSync(new URL('../app/(drawer)/creator-studio.tsx', import.meta.url), 'utf8');
-  expect(screen).toContain('创作者市场入驻');
+  const catalog = JSON.parse(readFileSync(new URL('../../packages/i18n/catalogs/zh.json', import.meta.url), 'utf8'));
+  expect(screen).toContain("t('creator.marketOnboarding')");
+  expect(catalog['creator.marketOnboarding']).toBe('创作者市场入驻');
   expect(screen).toContain('createMyMerchantProfile');
   expect(screen).toContain('declareMyCreatorMarkets');
   expect(screen).toContain('setMarketMerchantId(\'\')');
   expect(screen).toContain('setIdentityRef(\'\')');
   expect(screen).toContain('setMarketCodes(\'\')');
-  expect(screen).toContain('不会立即开放销售或收款');
+  expect(screen).toContain("t('creator.declarationSaved')");
+  expect(catalog['creator.declarationSaved']).toContain('不会立即开放销售或收款');
 });
 
 
@@ -207,10 +213,14 @@ test('rejects qualification without current declaration version or opaque eviden
 test('creator studio exposes qualification review state and clears it on account changes', async () => {
   const { readFileSync } = await import('node:fs');
   const screen = readFileSync(new URL('../app/(drawer)/creator-studio.tsx', import.meta.url), 'utf8');
+  const catalog = JSON.parse(readFileSync(new URL('../../packages/i18n/catalogs/zh.json', import.meta.url), 'utf8'));
   expect(screen).toContain('fetchMyCreatorMarkets');
   expect(screen).toContain('submitMyCreatorMarketQualification');
-  expect(screen).toContain('读取已声明市场状态');
-  expect(screen).toContain('资格申请已提交审核');
+  expect(screen).toContain("t('creator.readMarkets')");
+  expect(screen).toContain("t('creator.qualificationSubmitted')");
+  expect(catalog['creator.readMarkets']).toBe('读取已声明市场状态');
+  expect(catalog['creator.qualificationSubmitted']).toContain('资格申请已提交审核');
   expect(screen).toContain("setMarketDeclarations([])");
-  expect(screen).toContain('不要填写网址、证件号码或银行卡资料');
+  expect(screen).toContain("t('creator.invalidEvidence')");
+  expect(catalog['creator.invalidEvidence']).toContain('不要填写网址、证件号码或银行卡资料');
 });
