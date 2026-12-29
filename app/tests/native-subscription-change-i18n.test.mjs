@@ -28,5 +28,5 @@ test('subscription change preserves server-confirmed payment and scheduling flow
   expect(screen).toContain('scheduleSubscriptionPlanDowngrade');
   expect(screen).toContain('scheduleSubscriptionBillingIntervalChange');
   expect(screen).toContain('Hyperswitch');
-  expect(screen).toContain('signed');
+  expect(screen).toContain('Webhook');
 });
