@@ -5,7 +5,7 @@ const feedItem = readFileSync(new URL('../components/FeedItem.tsx', import.meta.
 
 test('feed and post detail author profile links expose button semantics and destination context', () => {
   const authorLinks = feedItem.match(/accessibilityLabel=\{\x60查看作者 @\$\{authorHandle\}\x60\}/g) ?? [];
-  const authorHints = feedItem.match(/accessibilityHint="打开作者个人资料"/g) ?? [];
+  const authorHints = feedItem.match(/accessibilityHint=\\{t\\('post\\.viewAuthorHint'\\)\\}/g) ?? [];
 
   expect(authorLinks).toHaveLength(2);
   expect(authorHints).toHaveLength(2);
