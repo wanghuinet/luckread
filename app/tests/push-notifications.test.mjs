@@ -270,6 +270,6 @@ test('notification settings exposes both explicit enable and system permission m
 
   expect(screen).toContain('requestDevicePushPermission(operationAccountId)');
   expect(screen).toContain('openSystemNotificationSettings');
-  expect(screen).toContain('管理系统通知');
+  expect(screen).toContain("t('notification.manageSystem')");
   expect(screen).toContain('Linking.openSettings()');
 });
