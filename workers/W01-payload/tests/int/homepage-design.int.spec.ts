@@ -12,7 +12,7 @@ describe('Twitter-clone homepage reuse', () => {
     expect(page).toContain("if (host === 'mp.luckread.com') return <CreatorDomainHome />")
     expect(page).toContain("if (principal?.active) redirect('/home')")
     expect(page).toContain('return <TwitterCloneLanding locale={normalizePublicLocale(localeCookie)} />')
-    expect(landing).toContain('copy.landing.happeningNow')
+    expect(landing).toContain('copy.landing.brandTagline')
     expect(landing).toContain('copy.landing.signUp')
     expect(landing).toContain('href="/content"')
     expect(landing).toContain('href="/shorts"')
