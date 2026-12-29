@@ -212,7 +212,7 @@ export default function SocialPoll({ contentId }: { contentId: string }) {
           onPress={() => { void vote(); }}
           style={[styles.voteButton, (busy || !selectedOptionId) && styles.voteButtonDisabled]}
         >
-          {busy ? <ActivityIndicator color='#ffffff' size="small" /> : <Text style={styles.voteButtonText}>投票</Text>}
+          {busy ? <ActivityIndicator color='#ffffff' size="small" /> : <Text style={styles.voteButtonText}>{t('poll.vote')}</Text>}
         </Pressable>
       ) : null}
 
