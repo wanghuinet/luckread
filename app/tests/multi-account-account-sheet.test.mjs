@@ -35,6 +35,6 @@ test('adding another account opens a login mode that is not redirected away', ()
   expect(rootLayout).toContain("segments[0] === 'login' && searchParams.addAccount === '1'");
   expect(rootLayout).toContain('!isAddingAccount');
   expect(login).toContain("params.addAccount === '1'");
-  expect(login).toContain('登录其他账号');
-  expect(login).toContain('添加并切换到此账号');
+  expect(login).toContain("t('auth.login.addAccountTitle')");
+  expect(login).toContain("t('auth.login.addAndSwitchAccount')");
 });
