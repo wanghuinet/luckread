@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { existsSync, readFileSync } from 'node:fs'
 import { resolve } from 'node:path'
+import { getBrandTagline, LOCALE_MANIFEST } from '../../../../packages/i18n/src'
 
 const read = (relativePath: string) => readFileSync(resolve(process.cwd(), relativePath), 'utf8')
 
@@ -32,6 +33,7 @@ describe('public frontend i18n', () => {
     const cloneCopy = read('src/app/(twitter-clone)/twitter-clone-copy.ts')
     expect(Object.keys(taglines).sort()).toEqual(manifest.locales.map(({ id }) => id).sort())
     for (const locale of manifest.locales) expect(taglines[locale.id]?.trim().length).toBeGreaterThan(0)
+    for (const locale of LOCALE_MANIFEST.locales) expect(getBrandTagline(locale.id)).toBe(taglines[locale.id])
     expect(taglines.en).toBe('The World, Within Reach.')
     expect(taglines.zh).toBe('世界，触手可及。')
     expect(taglines.tw).toBe('世界，觸手可及。')
