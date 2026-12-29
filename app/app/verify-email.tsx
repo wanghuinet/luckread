@@ -2,6 +2,7 @@ import React, { useRef, useState } from 'react';
 import { Text, View } from 'react-native';
 import { useRouter } from 'expo-router';
 import { getApiErrorMessage } from '../lib/api-client';
+import { useTranslation } from '../lib/i18n/use-translation';
 
 import {
   AuthInput,
@@ -19,6 +20,7 @@ import {
 
 export default function VerifyEmailScreen() {
   const router = useRouter();
+  const t = useTranslation();
   const [email, setEmail] = useState('');
   const [submitting, setSubmitting] = useState(false);
   const [message, setMessage] = useState('');
@@ -31,7 +33,7 @@ export default function VerifyEmailScreen() {
     setErrorMessage('');
     const normalizedEmail = normalizeAuthEmail(email);
     if (!isValidAuthEmail(normalizedEmail)) {
-      setErrorMessage('请输入有效的注册邮箱。');
+      setErrorMessage(t('auth.verify.invalidEmail'));
       return;
     }
 
@@ -41,17 +43,17 @@ export default function VerifyEmailScreen() {
       const { response, data } = await requestEmailVerification(normalizedEmail);
       if (emailRevision.current !== requestRevision) return;
       if (response.ok) {
-        setMessage('如果该邮箱对应尚未验证的账号，系统已受理验证邮件请求。请检查收件箱和垃圾邮件。');
+        setMessage(t('auth.verify.accepted'));
       } else if (response.status === 429) {
-        setErrorMessage('请求过于频繁，请稍等片刻后重试。');
+        setErrorMessage(t('auth.verify.rateLimited'));
       } else if (response.status >= 500) {
-        setErrorMessage('验证邮件服务暂时不可用，请稍后重试。');
+        setErrorMessage(t('auth.verify.unavailable'));
       } else {
-        setErrorMessage(getApiErrorMessage(data, '验证邮件请求未能完成，请稍后重试。', response.status));
+        setErrorMessage(getApiErrorMessage(data, t('auth.verify.failed'), response.status));
       }
     } catch (cause) {
       if (emailRevision.current === requestRevision) {
-        setErrorMessage(cause instanceof Error ? cause.message : '网络异常，验证邮件请求未能完成。');
+        setErrorMessage(cause instanceof Error ? cause.message : t('auth.verify.networkError'));
       }
     } finally {
       setSubmitting(false);
@@ -59,10 +61,10 @@ export default function VerifyEmailScreen() {
   };
 
   return (
-    <AuthScreen title="验证你的邮箱" subtitle="收不到验证邮件？输入注册邮箱，我们会再次检查并受理发送请求。">
+    <AuthScreen title={t('auth.verify.title')} subtitle={t('auth.verify.subtitle')}>
       <AuthInput
-        label="注册邮箱"
-        accessibilityLabel="注册邮箱"
+        label={t('auth.email')}
+        accessibilityLabel={t('auth.email')}
         autoCapitalize="none"
         autoComplete="email"
         autoCorrect={false}
@@ -75,7 +77,7 @@ export default function VerifyEmailScreen() {
           setErrorMessage('');
         }}
         onSubmitEditing={() => void submit()}
-        placeholder="name@example.com"
+        placeholder={t('auth.emailPlaceholder')}
         returnKeyType="go"
         textContentType="emailAddress"
         value={email}
@@ -83,13 +85,13 @@ export default function VerifyEmailScreen() {
       />
       <AuthMessage message={errorMessage} />
       <AuthMessage message={message} variant="success" />
-      <AuthPrimaryButton label="发送验证邮件" busy={submitting} onPress={() => void submit()} />
+      <AuthPrimaryButton label={t('auth.sendVerification')} busy={submitting} onPress={() => void submit()} />
       <View style={{ marginTop: 18, alignItems: 'center' }}>
-        <AuthTextLink label="返回登录" onPress={() => router.replace('/login' as never)} />
-        <AuthTextLink label="创建账号" onPress={() => router.push('/register' as never)} />
+        <AuthTextLink label={t('auth.backToLogin')} onPress={() => router.replace('/login' as never)} />
+        <AuthTextLink label={t('auth.createAccount')} onPress={() => router.push('/register' as never)} />
       </View>
       <Text style={{ color: AUTH_COLORS.secondary, fontSize: 12, lineHeight: 18, marginTop: 14, textAlign: 'center' }}>
-        为保护账号隐私，页面不会确认这个邮箱是否已注册或完成验证。
+        {t('auth.verify.privacyNotice')}
       </Text>
     </AuthScreen>
   );
