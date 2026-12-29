@@ -26,6 +26,9 @@ import {
   type RefundHistoryItem,
 } from '~/lib/billing-api';
 import { useAuthStore } from '~/store/auth-store';
+import { useTranslation } from '~/lib/i18n/use-translation';
+import { useLocaleStore } from '~/lib/i18n/locale-store';
+import { getLocaleTag } from '~/lib/i18n/locale';
 
 type BillingTab = 'payments' | 'documents' | 'refunds';
 type BillingItem = BillingDocument | PaymentHistoryItem | RefundHistoryItem;
@@ -39,29 +42,17 @@ const REFUND_PENDING_STATUSES = new Set([
 ]);
 
 const TAB_LABELS: Record<BillingTab, string> = {
-  payments: '付款记录',
-  documents: '发票 / 收据',
-  refunds: '退款记录',
+  payments: 'billing.tabPayments',
+  documents: 'billing.tabDocuments',
+  refunds: 'billing.tabRefunds',
 };
 
 const REFUND_STATUS_LABELS: Record<string, string> = {
-  REQUESTED: '已提交',
-  PENDING: '处理中',
-  SUCCEEDED: '退款成功',
-  FAILED: '退款失败',
-  REVIEW: '等待审核',
-  RECONCILIATION_REQUIRED: '等待核对',
+  REQUESTED: 'billing.refundRequested', PENDING: 'billing.processing', SUCCEEDED: 'billing.refundSucceeded', FAILED: 'billing.refundFailed', REVIEW: 'billing.reviewPending', RECONCILIATION_REQUIRED: 'billing.reconciliationPending',
 };
 
 const PAYMENT_STATUS_LABELS: Record<string, string> = {
-  succeeded: '付款成功',
-  captured: '已扣款',
-  partially_captured: '部分扣款',
-  failed: '付款失败',
-  cancelled: '已取消',
-  processing: '处理中',
-  requires_action: '需要操作',
-  requires_payment_method: '等待付款方式',
+  succeeded: 'billing.paymentSucceeded', captured: 'billing.captured', partially_captured: 'billing.partiallyCaptured', failed: 'billing.paymentFailed', cancelled: 'billing.cancelled', processing: 'billing.processing', requires_action: 'billing.requiresAction', requires_payment_method: 'billing.paymentMethodRequired',
 };
 
 function isRecord(value: unknown): value is Record<string, unknown> {
@@ -89,13 +80,13 @@ function unwrapPage<T>(value: unknown): BillingCursorPage<T> | null {
   };
 }
 
-function formatAmount(amountMinor: number, currency: string): string {
+function formatAmount(amountMinor: number, currency: string, localeTag: string): string {
   try {
     const fractionDigits = new Intl.NumberFormat('en-US', {
       style: 'currency',
       currency,
     }).resolvedOptions().maximumFractionDigits ?? 2;
-    return new Intl.NumberFormat('zh-CN', {
+    return new Intl.NumberFormat(localeTag, {
       style: 'currency',
       currency,
     }).format(amountMinor / (10 ** fractionDigits));
@@ -104,57 +95,59 @@ function formatAmount(amountMinor: number, currency: string): string {
   }
 }
 
-function formatDate(value: string | null | undefined): string {
+function formatDate(value: string | null | undefined, localeTag: string): string {
   if (!value) return '—';
   const timestamp = Date.parse(value);
-  return Number.isFinite(timestamp) ? new Date(timestamp).toLocaleString('zh-CN') : '—';
+  return Number.isFinite(timestamp) ? new Date(timestamp).toLocaleString(localeTag) : '—';
 }
 
-function paymentStatusLabel(status: string): string {
-  return PAYMENT_STATUS_LABELS[status.toLowerCase()] ?? status;
+function paymentStatusLabel(status: string, t: (key: string) => string): string {
+  const key = PAYMENT_STATUS_LABELS[status.toLowerCase()];
+  return key ? t(key) : status;
 }
 
-function refundStatusLabel(status: string): string {
-  return REFUND_STATUS_LABELS[status] ?? status;
+function refundStatusLabel(status: string, t: (key: string) => string): string {
+  const key = REFUND_STATUS_LABELS[status];
+  return key ? t(key) : status;
 }
 
 function refundBalance(item: PaymentHistoryItem): number {
   return Math.max(0, item.amountMinor - item.refundedMinor);
 }
 
-function documentSummary(item: BillingDocument): string {
+function documentSummary(item: BillingDocument, t: (key: string, values?: Record<string, string>) => string, localeTag: string): string {
   const snapshot = item.snapshot;
   const lines = [
-    item.documentType === 'INVOICE' ? '发票' : '收据',
-    '单据编号：' + item.documentNumber,
-    '订单编号：' + item.orderId,
-    '金额：' + formatAmount(item.amountMinor, item.currency),
-    '开具时间：' + formatDate(item.issuedAt),
+    item.documentType === 'INVOICE' ? t('billing.invoice') : t('billing.receipt'),
+    t('billing.documentNumber', { value: item.documentNumber }),
+    t('billing.orderNumber', { value: item.orderId }),
+    t('billing.amount', { value: formatAmount(item.amountMinor, item.currency, localeTag) }),
+    t('billing.issuedAt', { value: formatDate(item.issuedAt, localeTag) }),
   ];
   if (typeof snapshot.subtotalMinor === 'number') {
-    lines.push('商品小计：' + formatAmount(snapshot.subtotalMinor, item.currency));
+    lines.push(t('billing.subtotal', { value: formatAmount(snapshot.subtotalMinor, item.currency, localeTag) }));
   }
   if (typeof snapshot.taxMinor === 'number') {
-    lines.push('税额：' + formatAmount(snapshot.taxMinor, item.currency));
+    lines.push(t('billing.tax', { value: formatAmount(snapshot.taxMinor, item.currency, localeTag) }));
   }
   if (Array.isArray(snapshot.items)) {
     const names = snapshot.items.slice(0, 5).map((entry) => {
       if (!isRecord(entry)) return '';
       const name = typeof entry.name === 'string'
         ? entry.name
-        : typeof entry.itemRef === 'string' ? entry.itemRef : '商品项目';
+        : typeof entry.itemRef === 'string' ? entry.itemRef : t('billing.lineItem');
       return name;
     }).filter(Boolean);
-    if (names.length > 0) lines.push('项目：' + names.join('、'));
+    if (names.length > 0) lines.push(t('billing.items', { value: names.join(t('billing.listSeparator')) }));
   }
   return lines.join('\n');
 }
 
-function DocumentRow({ item, onPress }: { item: BillingDocument; onPress: () => void }) {
+function DocumentRow({ item, onPress, t, localeTag }: { item: BillingDocument; onPress: () => void; t: (key: string, values?: Record<string, string>) => string; localeTag: string }) {
   return (
     <Pressable
       accessibilityRole="button"
-      accessibilityLabel={'查看' + (item.documentType === 'INVOICE' ? '发票' : '收据') + item.documentNumber}
+      accessibilityLabel={t('billing.viewDocument', { type: item.documentType === 'INVOICE' ? t('billing.invoice') : t('billing.receipt'), number: item.documentNumber })}
       onPress={onPress}
       className="mx-4 mb-3 rounded-2xl border border-neutral-200 bg-white p-4 dark:border-neutral-800 dark:bg-neutral-950"
     >
@@ -162,21 +155,21 @@ function DocumentRow({ item, onPress }: { item: BillingDocument; onPress: () => 
         <View className="flex-row items-center gap-2">
           <Feather name="file-text" size={19} color="#1d9bf0" />
           <Text className="text-sm font-bold text-neutral-900 dark:text-white">
-            {item.documentType === 'INVOICE' ? '发票' : '收据'}
+            {item.documentType === 'INVOICE' ? t('billing.invoice') : t('billing.receipt')}
           </Text>
         </View>
-        <Text className="text-xs text-neutral-500">{formatDate(item.issuedAt)}</Text>
+        <Text className="text-xs text-neutral-500">{formatDate(item.issuedAt, localeTag)}</Text>
       </View>
       <Text selectable className="mt-3 text-base font-extrabold text-neutral-900 dark:text-white">
         {item.documentNumber}
       </Text>
       <View className="mt-2 flex-row items-center justify-between">
-        <Text className="text-xs text-neutral-500">订单 {item.orderId}</Text>
+        <Text className="text-xs text-neutral-500">{t('billing.orderNumber', { value: item.orderId })}</Text>
         <Text className="text-base font-bold text-neutral-900 dark:text-white">
-          {formatAmount(item.amountMinor, item.currency)}
+          {formatAmount(item.amountMinor, item.currency, localeTag)}
         </Text>
       </View>
-      <Text className="mt-3 text-xs text-sky-600 dark:text-sky-400">查看单据详情</Text>
+      <Text className="mt-3 text-xs text-sky-600 dark:text-sky-400">{t('billing.viewDetails')}</Text>
     </Pressable>
   );
 }
@@ -186,11 +179,15 @@ function PaymentRow({
   pendingRefund,
   refundBusy,
   onRefund,
+  t,
+  localeTag,
 }: {
   item: PaymentHistoryItem;
   pendingRefund: boolean;
   refundBusy: boolean;
   onRefund: () => void;
+  t: (key: string, values?: Record<string, string>) => string;
+  localeTag: string;
 }) {
   const status = item.status.toLowerCase();
   const canRefund = ['succeeded', 'captured', 'partially_captured'].includes(status) &&
@@ -199,36 +196,36 @@ function PaymentRow({
     <View className="mx-4 mb-3 rounded-2xl border border-neutral-200 bg-white p-4 dark:border-neutral-800 dark:bg-neutral-950">
       <View className="flex-row items-start justify-between gap-3">
         <View className="min-w-0 flex-1">
-          <Text className="text-xs font-bold text-neutral-500">付款记录</Text>
+          <Text className="text-xs font-bold text-neutral-500">{t('billing.paymentRecord')}</Text>
           <Text selectable className="mt-1 text-sm font-semibold text-neutral-900 dark:text-white">
             {item.orderId}
           </Text>
         </View>
         <Text className="text-xs font-bold text-neutral-600 dark:text-neutral-300">
-          {paymentStatusLabel(item.status)}
+          {paymentStatusLabel(item.status, t)}
         </Text>
       </View>
       <Text className="mt-3 text-xl font-extrabold text-neutral-900 dark:text-white">
-        {formatAmount(item.amountMinor, item.currency)}
+        {formatAmount(item.amountMinor, item.currency, localeTag)}
       </Text>
       <View className="mt-2 flex-row items-center justify-between">
-        <Text className="text-xs text-neutral-500">已退 {formatAmount(item.refundedMinor, item.currency)}</Text>
-        <Text className="text-xs text-neutral-500">{formatDate(item.createdAt)}</Text>
+        <Text className="text-xs text-neutral-500">{t('billing.refundedAmount', { value: formatAmount(item.refundedMinor, item.currency, localeTag) })}</Text>
+        <Text className="text-xs text-neutral-500">{formatDate(item.createdAt, localeTag)}</Text>
       </View>
-      <Text selectable className="mt-2 text-[11px] text-neutral-400">付款 ID：{item.paymentId}</Text>
+      <Text selectable className="mt-2 text-[11px] text-neutral-400">{t('billing.paymentId', { value: item.paymentId })}</Text>
       {pendingRefund ? (
-        <Text className="mt-3 text-xs font-semibold text-amber-600">该笔付款已有退款申请待确认</Text>
+        <Text className="mt-3 text-xs font-semibold text-amber-600">{t('billing.refundPendingForPayment')}</Text>
       ) : canRefund ? (
         <Pressable
           accessibilityRole="button"
-          accessibilityLabel="申请全额退款"
+          accessibilityLabel={t('billing.requestFullRefund')}
           disabled={refundBusy}
           onPress={onRefund}
           className="mt-4 min-h-10 flex-row items-center justify-center rounded-full border border-rose-500 px-4 py-2"
         >
           {refundBusy ? <ActivityIndicator size="small" color="#e11d48" /> : null}
           <Text className="ml-2 text-sm font-bold text-rose-600 dark:text-rose-400">
-            申请可退余额退款（{formatAmount(refundBalance(item), item.currency)}）
+            {t('billing.requestRefundAmount', { value: formatAmount(refundBalance(item), item.currency, localeTag) })}
           </Text>
         </Pressable>
       ) : null}
@@ -236,27 +233,30 @@ function PaymentRow({
   );
 }
 
-function RefundRow({ item }: { item: RefundHistoryItem }) {
+function RefundRow({ item, t, localeTag }: { item: RefundHistoryItem; t: (key: string, values?: Record<string, string>) => string; localeTag: string }) {
   return (
     <View className="mx-4 mb-3 rounded-2xl border border-neutral-200 bg-white p-4 dark:border-neutral-800 dark:bg-neutral-950">
       <View className="flex-row items-center justify-between">
         <Text className="text-sm font-bold text-neutral-900 dark:text-white">
-          {refundStatusLabel(item.status)}
+          {refundStatusLabel(item.status, t)}
         </Text>
-        <Text className="text-xs text-neutral-500">{formatDate(item.createdAt)}</Text>
+        <Text className="text-xs text-neutral-500">{formatDate(item.createdAt, localeTag)}</Text>
       </View>
       <Text className="mt-2 text-lg font-extrabold text-neutral-900 dark:text-white">
-        {formatAmount(item.amountMinor, item.currency)}
+        {formatAmount(item.amountMinor, item.currency, localeTag)}
       </Text>
-      <Text selectable className="mt-2 text-xs text-neutral-500">订单：{item.orderId}</Text>
-      <Text selectable className="mt-1 text-xs text-neutral-500">付款：{item.paymentId}</Text>
-      {item.reason ? <Text className="mt-2 text-xs text-neutral-500">原因：{item.reason}</Text> : null}
-      <Text selectable className="mt-2 text-[11px] text-neutral-400">退款 ID：{item.refundId}</Text>
+      <Text selectable className="mt-2 text-xs text-neutral-500">{t('billing.orderNumber', { value: item.orderId })}</Text>
+      <Text selectable className="mt-1 text-xs text-neutral-500">{t('billing.paymentId', { value: item.paymentId })}</Text>
+      {item.reason ? <Text className="mt-2 text-xs text-neutral-500">{t('billing.reason', { value: item.reason })}</Text> : null}
+      <Text selectable className="mt-2 text-[11px] text-neutral-400">{t('billing.refundId', { value: item.refundId })}</Text>
     </View>
   );
 }
 
 export default function BillingScreen() {
+  const t = useTranslation();
+  const locale = useLocaleStore((state) => state.locale);
+  const localeTag = getLocaleTag(locale);
   const { colorScheme } = useColorScheme();
   const isDark = colorScheme === 'dark';
   const router = useRouter();
@@ -320,7 +320,7 @@ export default function BillingScreen() {
     setAuthRequired(authStatus !== 'authenticated' || !viewerId);
     setError('');
     setRefundBusyKey(null);
-  }, [authStatus, viewerId]);
+  }, [authStatus, viewerId, t]);
 
   const isCurrentViewerData = Boolean(viewerId) && billingDataViewerId === viewerId;
   const visibleDocuments = isCurrentViewerData ? documents : [];
@@ -399,7 +399,7 @@ export default function BillingScreen() {
           return;
         }
         throw new Error(failed.error?.message || getApiErrorMessage(
-          failed.data, '账单数据加载失败，请稍后重试。', failed.response.status,
+          failed.data, t('billing.loadFailed'), failed.response.status,
         ));
       }
 
@@ -407,7 +407,7 @@ export default function BillingScreen() {
       const paymentPage = unwrapPage<PaymentHistoryItem>(paymentResult.data);
       const refundPage = unwrapPage<RefundHistoryItem>(refundResult.data);
       if (!documentPage || !paymentPage || !refundPage) {
-        throw new Error('账单服务返回的数据格式无效，请稍后重试。');
+        throw new Error(t('billing.invalidResponse'));
       }
 
       if (!isCurrentRequest()) return;
@@ -427,7 +427,7 @@ export default function BillingScreen() {
       setAuthRequired(false);
     } catch (cause) {
       if (isCurrentRequest()) {
-        setError(cause instanceof Error ? cause.message : '账单数据加载失败，请稍后重试。');
+        setError(cause instanceof Error ? cause.message : t('billing.loadFailed'));
       }
     } finally {
       if (isCurrentRequest()) {
@@ -435,7 +435,7 @@ export default function BillingScreen() {
         setRefreshing(false);
       }
     }
-  }, [authStatus, viewerId]);
+  }, [authStatus, viewerId, t]);
 
   useEffect(() => {
     void loadAll();
@@ -495,11 +495,11 @@ export default function BillingScreen() {
       }
       if (!result.response.ok) {
         throw new Error(result.error?.message || getApiErrorMessage(
-          result.data, '加载更多记录失败，请重试。', result.response.status,
+          result.data, t('billing.loadMoreFailed'), result.response.status,
         ));
       }
       const page = unwrapPage<BillingItem>(result.data);
-      if (!page) throw new Error('账单服务返回的数据格式无效。');
+      if (!page) throw new Error(t('billing.invalidPage'));
       if (!isCurrentRequest()) return;
 
       if (requestTab === 'documents') {
@@ -519,13 +519,13 @@ export default function BillingScreen() {
       setMore((current) => ({ ...current, [requestTab]: page.hasMore }));
     } catch (cause) {
       if (isCurrentRequest()) {
-        setError(cause instanceof Error ? cause.message : '加载更多记录失败，请重试。');
+        setError(cause instanceof Error ? cause.message : t('billing.loadMoreFailed'));
       }
     } finally {
       if (isCurrentRequest()) setLoadingMore(false);
       if (paginationRequestRef.current === controller) paginationRequestRef.current = null;
     }
-  }, [activeTab, authStatus, cursors, loading, loadingMore, more, viewerId]);
+  }, [activeTab, authStatus, cursors, loading, loadingMore, more, viewerId, t]);
 
   const handleRefund = useCallback((item: PaymentHistoryItem) => {
     const requestViewerId = viewerId;
@@ -546,13 +546,12 @@ export default function BillingScreen() {
     );
 
     Alert.alert(
-      '确认申请退款',
-      '将为该笔付款申请可退余额 ' + formatAmount(amountMinor, item.currency) +
-        '。提交后，退款状态以支付服务商的签名回调为准；申请成功不代表退款已到账。',
+      t('billing.confirmRefundTitle'),
+      t('billing.refundConfirmation', { value: formatAmount(amountMinor, item.currency, localeTag) }),
       [
-        { text: '暂不申请', style: 'cancel' },
+        { text: t('billing.notNow'), style: 'cancel' },
         {
-          text: '确认申请',
+          text: t('billing.confirmRequest'),
           style: 'destructive',
           onPress: () => {
             if (!isCurrentViewer()) return;
@@ -578,7 +577,7 @@ export default function BillingScreen() {
                     refundIdempotencyKeys.current.delete(refundIdempotencyScope);
                   }
                   throw new Error(result.error?.message || getApiErrorMessage(
-                    result.data, '退款申请未能提交，请稍后重试。', result.response.status,
+                    result.data, t('billing.refundSubmitFailed'), result.response.status,
                   ));
                 }
                 const envelope = isRecord(result.data) && isRecord(result.data.data)
@@ -587,15 +586,15 @@ export default function BillingScreen() {
                 const status = typeof envelope?.status === 'string' ? envelope.status : 'PENDING';
                 if (status === 'FAILED') refundIdempotencyKeys.current.delete(refundIdempotencyScope);
                 Alert.alert(
-                  '退款申请已提交',
+                  t('billing.refundSubmitted'),
                   status === 'SUCCEEDED'
-                    ? '支付服务已确认退款成功。'
-                    : '当前状态：' + refundStatusLabel(status) + '。请以退款记录和支付服务商回调确认为准。',
+                    ? t('billing.refundConfirmed')
+                    : t('billing.refundCurrentStatus', { status: refundStatusLabel(status, t) }),
                 );
                 await loadAll(true);
               } catch (cause) {
                 if (isCurrentViewer()) {
-                  Alert.alert('退款申请失败', cause instanceof Error ? cause.message : '请稍后重试。');
+                  Alert.alert(t('billing.refundFailedTitle'), cause instanceof Error ? cause.message : t('billing.tryAgain'));
                 }
               } finally {
                 if (isCurrentViewer()) {
@@ -607,7 +606,7 @@ export default function BillingScreen() {
         },
       ],
     );
-  }, [loadAll, viewerId]);
+  }, [loadAll, viewerId, t, localeTag]);
 
   const visibleItems: BillingItem[] = activeTab === 'documents'
     ? visibleDocuments
@@ -616,10 +615,7 @@ export default function BillingScreen() {
   const renderItem = useCallback(({ item }: { item: BillingItem }) => {
     if (isBillingDocument(item)) {
       return (
-        <DocumentRow
-          item={item}
-          onPress={() => Alert.alert('账单单据', documentSummary(item))}
-        />
+        <DocumentRow item={item} t={t} localeTag={localeTag} onPress={() => Alert.alert(t('billing.documentTitle'), documentSummary(item, t, localeTag))} />
       );
     }
     if (isPaymentHistoryItem(item)) {
@@ -629,11 +625,13 @@ export default function BillingScreen() {
           pendingRefund={pendingRefundPaymentIds.has(item.paymentId)}
           refundBusy={Boolean(viewerId) && refundBusyKey === viewerId + ':' + item.paymentId}
           onRefund={() => handleRefund(item)}
+          t={t}
+          localeTag={localeTag}
         />
       );
     }
-    return <RefundRow item={item} />;
-  }, [handleRefund, pendingRefundPaymentIds, refundBusyKey, viewerId]);
+    return <RefundRow item={item} t={t} localeTag={localeTag} />;
+  }, [handleRefund, pendingRefundPaymentIds, refundBusyKey, viewerId, t, localeTag]);
 
   const requiresAuthentication = authRequired || authStatus !== 'authenticated' || !viewerId;
   const currentLoading = authStatus === 'loading' || (
@@ -655,19 +653,19 @@ export default function BillingScreen() {
       <View className="flex-row items-center border-b border-neutral-200 px-4 py-3 dark:border-neutral-800">
         <Pressable
           accessibilityRole="button"
-          accessibilityLabel="返回"
+          accessibilityLabel={t('common.back')}
           onPress={() => router.back()}
           className="mr-3 h-10 w-10 items-center justify-center rounded-full"
         >
           <Feather name="arrow-left" size={22} color="#64748b" />
         </Pressable>
         <View className="flex-1">
-          <Text className="text-xl font-extrabold text-neutral-900 dark:text-white">账单与付款</Text>
-          <Text className="mt-0.5 text-xs text-neutral-500">付款、发票收据与退款记录</Text>
+          <Text className="text-xl font-extrabold text-neutral-900 dark:text-white">{t('billing.title')}</Text>
+          <Text className="mt-0.5 text-xs text-neutral-500">{t('billing.subtitle')}</Text>
         </View>
         <Pressable
           accessibilityRole="button"
-          accessibilityLabel="刷新账单"
+          accessibilityLabel={t('billing.refresh')}
           onPress={() => void loadAll(true)}
           className="h-10 w-10 items-center justify-center rounded-full"
         >
@@ -689,7 +687,7 @@ export default function BillingScreen() {
             >
               <Text className={'text-xs font-bold ' +
                 (selected ? 'text-white' : 'text-neutral-700 dark:text-neutral-300')}>
-                {TAB_LABELS[tab]}
+                {t(TAB_LABELS[tab])}
               </Text>
             </Pressable>
           );
@@ -699,15 +697,15 @@ export default function BillingScreen() {
       {currentLoading ? (
         <View className="flex-1 items-center justify-center">
           <ActivityIndicator size="large" color="#1d9bf0" />
-          <Text className="mt-3 text-sm text-neutral-500">正在加载账单…</Text>
+          <Text className="mt-3 text-sm text-neutral-500">{t('billing.loading')}</Text>
         </View>
       ) : requiresAuthentication ? (
         <View className="flex-1 items-center justify-center px-8">
           <Feather name="lock" size={34} color="#94a3b8" />
-          <Text className="mt-4 text-base font-bold text-neutral-900 dark:text-white">请先登录</Text>
-          <Text className="mt-2 text-center text-sm text-neutral-500">登录后查看你的付款、发票和退款记录。</Text>
+          <Text className="mt-4 text-base font-bold text-neutral-900 dark:text-white">{t('billing.loginRequired')}</Text>
+          <Text className="mt-2 text-center text-sm text-neutral-500">{t('billing.loginDescription')}</Text>
           <Pressable onPress={openLogin} className="mt-5 rounded-full bg-sky-500 px-6 py-3">
-            <Text className="font-bold text-white">登录</Text>
+            <Text className="font-bold text-white">{t('common.signIn')}</Text>
           </Pressable>
         </View>
       ) : error && visibleItems.length === 0 ? (
@@ -715,7 +713,7 @@ export default function BillingScreen() {
           <Feather name="alert-circle" size={30} color="#f59e0b" />
           <Text className="mt-3 text-center text-sm text-neutral-600 dark:text-neutral-300">{error}</Text>
           <Pressable onPress={() => void loadAll(true)} className="mt-4 rounded-full bg-sky-500 px-5 py-3">
-            <Text className="font-bold text-white">重新加载</Text>
+            <Text className="font-bold text-white">{t('billing.reload')}</Text>
           </Pressable>
         </View>
       ) : (
@@ -738,8 +736,8 @@ export default function BillingScreen() {
               />
               <Text className="mt-3 text-sm text-neutral-500">
                 {activeTab === 'documents'
-                  ? '暂时没有已开具的发票或收据。'
-                  : activeTab === 'payments' ? '暂时没有付款记录。' : '暂时没有退款记录。'}
+                  ? t('billing.emptyDocuments')
+                  : activeTab === 'payments' ? t('billing.emptyPayments') : t('billing.emptyRefunds')}
               </Text>
             </View>
           }
@@ -749,10 +747,10 @@ export default function BillingScreen() {
                 <ActivityIndicator color="#1d9bf0" />
               ) : more[activeTab] ? (
                 <Pressable onPress={() => void loadMore()} className="rounded-full border border-neutral-300 px-5 py-2 dark:border-neutral-700">
-                  <Text className="text-sm font-semibold text-neutral-600 dark:text-neutral-300">加载更多</Text>
+                  <Text className="text-sm font-semibold text-neutral-600 dark:text-neutral-300">{t('billing.loadMore')}</Text>
                 </Pressable>
               ) : visibleItems.length > 0 ? (
-                <Text className="text-xs text-neutral-400">已显示全部记录</Text>
+                <Text className="text-xs text-neutral-400">{t('billing.allRecordsShown')}</Text>
               ) : null}
               {error ? <Text className="mt-2 text-xs text-rose-600">{error}</Text> : null}
             </View>
