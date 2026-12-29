@@ -661,5 +661,10 @@
   "auth.recovery.twoFactorVerifying": "正在验证…",
   "auth.recovery.twoFactorSubmit": "验证并登录",
   "auth.recovery.twoFactorUseRecovery": "改用备用恢复码",
-  "auth.recovery.twoFactorUseAuthenticator": "改用身份验证器验证码"
+  "auth.recovery.twoFactorUseAuthenticator": "改用身份验证器验证码",
+  "common.languageSaving": "正在保存…",
+  "common.languageLoadFailed": "无法读取账号语言设置。",
+  "common.languageVersionConflict": "账号设置已在其他位置更新，请刷新后重试。",
+  "common.languageSaveFailed": "无法保存账号语言设置，请稍后重试。",
+  "common.languageSaveGeneric": "无法保存语言设置，请稍后重试。"
 }
