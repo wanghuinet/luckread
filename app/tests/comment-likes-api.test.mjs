@@ -123,7 +123,7 @@ test('wires the reply like button to the tested API adapter and authoritative li
   expect(component).toContain('toggleCommentLike as toggleCommentLikeRequest');
   expect(component).toContain('item.likedByViewer === true');
   expect(component).toContain('onPress={() => void toggleCommentLike(comment)}');
-  expect(component).toContain("accessibilityLabel={likedComments[comment.id] ? 'Unlike reply' : 'Like reply'}");
+  expect(component).toContain("accessibilityLabel={likedComments[comment.id] ? t('comments.unlike') : t('comments.like')}");
 });
 
 
