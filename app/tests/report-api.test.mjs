@@ -70,7 +70,7 @@ test('wires the feed and post-detail report menu entries to the shared dialog', 
   const postDetail = readFileSync(new URL('../app/(drawer)/(tabs)/(index,search,messages,grok,video,notifications)/post/[id].tsx', import.meta.url), 'utf8');
   const dialog = readFileSync(new URL('../components/ReportPostDialog.tsx', import.meta.url), 'utf8');
 
-  expect(feedItem).toContain("id: 'report', title: 'Report post'");
+  expect(feedItem).toContain("id: 'report', title: t('feed.menu.report')");
   expect(feedItem).toContain("case 'report': setReportDialogOpen(true); break;");
   expect(feedItem).toContain('<ReportPostDialog visible={reportDialogOpen} contentId={itemData.contentId}');
   expect(postDetail).toContain("id: 'report', title: t('post.report')");
