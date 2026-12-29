@@ -97,7 +97,10 @@ export default function GlobeLanguageMenu({ initialLocale = 'en', reloadOnChange
                     const current = currentResult.response
                     if (current.status === 401) {
                       setPublicLocaleCookie(language.value, 'guest')
-                      window.location.reload()
+                      setSelectedLanguage(language.value)
+                      setOpen(false)
+                      if (reloadOnChange) window.location.reload()
+                      else setSaving(false)
                       return
                     }
                     if (!current.ok) throw new Error('Could not load your account language preference.')
