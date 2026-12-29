@@ -411,7 +411,7 @@ export default function Comments({ contentId, sort = 'relevant', onReplySubmitte
     <View className="mt-3 border-t border-neutral-200 dark:border-neutral-800 px-3 pb-5">
       <View className="flex-row items-center justify-between py-3">
         <Text className="text-lg font-extrabold text-black dark:text-white">Replies</Text>
-        <TouchableOpacity accessibilityRole="button" accessibilityLabel={refreshing || loading ? t('comments.refreshing') : t('comments.refresh')} accessibilityHint=t('comments.refreshHint') accessibilityState={{ disabled: refreshing || loading, busy: refreshing || loading }} onPress={refreshComments} disabled={refreshing || loading}>
+        <TouchableOpacity accessibilityRole="button" accessibilityLabel={refreshing || loading ? t('comments.refreshing') : t('comments.refresh')} accessibilityHint={t('comments.refreshHint')} accessibilityState={{ disabled: refreshing || loading, busy: refreshing || loading }} onPress={refreshComments} disabled={refreshing || loading}>
           <Feather name="refresh-cw" size={17} color="#536471" />
         </TouchableOpacity>
       </View>
@@ -439,7 +439,7 @@ export default function Comments({ contentId, sort = 'relevant', onReplySubmitte
             disabled={!body.trim() || submitting}
             onPress={() => void submitComment()}
           >
-            <Text className="font-bold text-white">{submitting ? t('comments.sending') : 'Post'}</Text>
+            <Text className="font-bold text-white">{submitting ? t('comments.sending') : t('comments.publishAction')}</Text>
           </TouchableOpacity>
         </View>
       </View>
@@ -448,7 +448,7 @@ export default function Comments({ contentId, sort = 'relevant', onReplySubmitte
         <View className="mt-3">
           <Text accessibilityRole="alert" className="text-sm text-rose-600">{message}</Text>
           {!loading && comments.length === 0 ? (
-            <TouchableOpacity accessibilityRole="button" accessibilityLabel=t('comments.retryLoad') accessibilityHint=t('comments.retryLoadHint') onPress={() => void loadComments()}>
+            <TouchableOpacity accessibilityRole="button" accessibilityLabel={t('comments.retryLoad')} accessibilityHint={t('comments.retryLoadHint')} onPress={() => void loadComments()}>
               <Text className="font-semibold text-sky-500">Retry</Text>
             </TouchableOpacity>
           ) : null}
