@@ -1,9 +1,8 @@
 'use client'
 
 import GlobeLanguageMenu from '../i18n/GlobeLanguageMenu'
+import type { PublicLocale } from '../i18n/public-locale'
 
-type StudioLocale = 'zh-CN' | 'en-US'
-
-export default function CreatorLanguageToggle({ locale }: { locale: StudioLocale }) {
+export default function CreatorLanguageToggle({ locale }: { locale: PublicLocale }) {
   return <GlobeLanguageMenu initialLocale={locale} />
 }
