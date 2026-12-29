@@ -84,8 +84,8 @@ describe('public frontend i18n', () => {
     expect(registerPage).toContain('<PublicLanguageToggle locale={locale} />')
     expect(loginPage).toContain('<PublicLanguageToggle locale={locale} />')
     expect(verifyEmailPage).toContain('<PublicLanguageToggle locale={locale} />')
-    expect(forgotPasswordPage).toContain('<PublicLanguageToggle locale={locale} />')
-    expect(resetPasswordPage).toContain('<PublicLanguageToggle locale={locale} />')
+    expect(forgotPasswordPage).toContain('<PublicLanguageToggle locale={locale} reloadOnChange={false} />')
+    expect(resetPasswordPage).toContain('<PublicLanguageToggle locale={locale} reloadOnChange={false} />')
     const localeManifest = JSON.parse(read('../../packages/i18n/locales.json')) as {
       defaultLocale: string
       rtlLocales: string[]
@@ -178,13 +178,13 @@ describe('public frontend i18n', () => {
     for (const source of [forgot, reset, verifyPage, verifyForm, mfa, twoFactor]) {
       expect(source).toContain('getPublicMessage(locale, key)')
     }
-    expect(forgot).toContain('<PublicLanguageToggle locale={locale} />')
-    expect(reset).toContain('<PublicLanguageToggle locale={locale} />')
+    expect(forgot).toContain('<PublicLanguageToggle locale={locale} reloadOnChange={false} />')
+    expect(reset).toContain('<PublicLanguageToggle locale={locale} reloadOnChange={false} />')
     expect(reset).toContain('<ResetPasswordForm locale={locale} />')
     expect(verifyPage).toContain('<PublicLanguageToggle locale={locale} />')
     expect(verifyPage).toContain('<VerifyEmailForm locale={locale} />')
-    expect(mfa).toContain('<PublicLanguageToggle locale={locale} />')
-    expect(twoFactor).toContain('<PublicLanguageToggle locale={locale} />')
+    expect(mfa).toContain('<PublicLanguageToggle locale={locale} reloadOnChange={false} />')
+    expect(twoFactor).toContain('<PublicLanguageToggle locale={locale} reloadOnChange={false} />')
     expect(twoFactor).toContain('PUBLIC_AUTH_STATE_CHANGE_EVENT')
     expect(languageToggle).toContain('reloadOnChange = true')
     expect(languageMenu).toContain('if (reloadOnChange) window.location.reload()')
