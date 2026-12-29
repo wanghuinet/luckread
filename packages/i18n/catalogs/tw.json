@@ -957,5 +957,7 @@
   "thread.nextPlaceholder": "繼續撰寫下一則…",
   "thread.delete": "刪除",
   "thread.addNext": "新增下一則",
-  "thread.lockedNotice": "為避免重複發布，提交開始後內容與貼文數量會鎖定。若發生錯誤，請點選發布重試。"
+  "thread.lockedNotice": "為避免重複發布，提交開始後內容與貼文數量會鎖定。若發生錯誤，請點選發布重試。",
+  "comments.publishAction": "發布",
+  "thread.description": "每則貼文會獨立發布，再依序連結成串文。首版支援純文字與立即發布；每則最多 500 個字元。"
 }
