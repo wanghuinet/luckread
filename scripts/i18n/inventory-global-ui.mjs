@@ -122,9 +122,9 @@ export async function buildGlobalUiInventory(root = ROOT) {
   for (const scanRoot of SCAN_ROOTS) {
     const absoluteRoot = resolve(root, scanRoot.root)
     const files = (await walk(absoluteRoot)).filter((file) => {
-      const path = relative(absoluteRoot, file).replaceAll('\\\\', '/')
-      return !/(^|\\/)(tests?|__tests__|migrations?|generated|node_modules)(\\/|$)/i.test(path)
-        && !/(^|\\/)admin(\\/|$)/i.test(path)
+      const segments = relative(absoluteRoot, file).split('/')
+      const excluded = new Set(['test', 'tests', '__tests__', 'migration', 'migrations', 'generated', 'node_modules', 'admin'])
+      return !segments.some((segment) => excluded.has(segment.toLowerCase()))
     })
     for (const absoluteFile of files) {
       const relativeFile = relative(root, absoluteFile).replaceAll('\\\\', '/')
