@@ -2,6 +2,7 @@ import React, { useRef, useState } from 'react';
 import { Text, View } from 'react-native';
 import { useRouter } from 'expo-router';
 import { getApiErrorMessage } from '../lib/api-client';
+import { useTranslation } from '../lib/i18n/use-translation';
 
 import {
   AuthInput,
@@ -19,6 +20,7 @@ import {
 
 export default function ForgotPasswordScreen() {
   const router = useRouter();
+  const t = useTranslation();
   const [email, setEmail] = useState('');
   const [submitting, setSubmitting] = useState(false);
   const [message, setMessage] = useState('');
@@ -31,7 +33,7 @@ export default function ForgotPasswordScreen() {
     setErrorMessage('');
     const normalizedEmail = normalizeAuthEmail(email);
     if (!isValidAuthEmail(normalizedEmail)) {
-      setErrorMessage('请输入有效的注册邮箱。');
+      setErrorMessage(t('auth.forgot.invalidEmail'));
       return;
     }
 
@@ -41,17 +43,17 @@ export default function ForgotPasswordScreen() {
       const { response, data } = await requestPasswordRecovery(normalizedEmail);
       if (emailRevision.current !== requestRevision) return;
       if (response.ok) {
-        setMessage('如果该邮箱对应 LuckRead 账号，系统会发送密码找回邮件。请检查收件箱和垃圾邮件。邮件中的安全链接将在网页中打开。');
+        setMessage(t('auth.forgot.accepted'));
       } else if (response.status === 429) {
-        setErrorMessage('请求过于频繁，请稍等片刻后重试。');
+        setErrorMessage(t('auth.forgot.rateLimited'));
       } else if (response.status >= 500) {
-        setErrorMessage('密码找回服务暂时不可用，请稍后重试。');
+        setErrorMessage(t('auth.forgot.unavailable'));
       } else {
-        setErrorMessage(getApiErrorMessage(data, '找回请求未能处理，请检查邮箱格式后重试。', response.status));
+        setErrorMessage(getApiErrorMessage(data, t('auth.forgot.failed'), response.status));
       }
     } catch (cause) {
       if (emailRevision.current === requestRevision) {
-        setErrorMessage(cause instanceof Error ? cause.message : '网络异常，找回请求未能完成。');
+        setErrorMessage(cause instanceof Error ? cause.message : t('auth.forgot.networkError'));
       }
     } finally {
       setSubmitting(false);
@@ -59,10 +61,10 @@ export default function ForgotPasswordScreen() {
   };
 
   return (
-    <AuthScreen title="找回密码" subtitle="输入注册邮箱，我们会发送安全的密码重置链接。">
+    <AuthScreen title={t('auth.forgot.title')} subtitle={t('auth.forgot.subtitle')}>
       <AuthInput
-        label="注册邮箱"
-        accessibilityLabel="注册邮箱"
+        label={t('auth.email')}
+        accessibilityLabel={t('auth.email')}
         autoCapitalize="none"
         autoComplete="email"
         autoCorrect={false}
@@ -74,7 +76,7 @@ export default function ForgotPasswordScreen() {
           setMessage('');
           setErrorMessage('');
         }}
-        placeholder="name@example.com"
+        placeholder={t('auth.emailPlaceholder')}
         returnKeyType="go"
         onSubmitEditing={() => void submit()}
         textContentType="emailAddress"
@@ -83,13 +85,13 @@ export default function ForgotPasswordScreen() {
       />
       <AuthMessage message={errorMessage} />
       <AuthMessage message={message} variant="success" />
-      <AuthPrimaryButton label="发送找回邮件" busy={submitting} onPress={() => void submit()} />
+      <AuthPrimaryButton label={t('auth.forgot.send')} busy={submitting} onPress={() => void submit()} />
       <View style={{ marginTop: 18, alignItems: 'center' }}>
-        <AuthTextLink label="返回登录" onPress={() => router.replace('/login' as never)} />
-        <AuthTextLink label="创建账号" onPress={() => router.push('/register' as never)} />
+        <AuthTextLink label={t('auth.backToLogin')} onPress={() => router.replace('/login' as never)} />
+        <AuthTextLink label={t('auth.createAccount')} onPress={() => router.push('/register' as never)} />
       </View>
       <Text style={{ color: AUTH_COLORS.secondary, fontSize: 12, lineHeight: 18, marginTop: 16, textAlign: 'center' }}>
-        为保护隐私，无论邮箱是否已注册，系统都会显示相同的成功提示。
+        {t('auth.forgot.privacyNotice')}
       </Text>
     </AuthScreen>
   );
