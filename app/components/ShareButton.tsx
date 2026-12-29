@@ -82,7 +82,7 @@ export default function ShareButton({ contentId, contentText, iconColor }: Share
       const preview = contentText?.trim();
       const message = preview
         ? preview + '\n\n' + result.url
-        : 'Check out this post on LuckRead:\n' + result.url;
+        : t('feed.share.preview') + '\n' + result.url;
 
       if (Platform.OS === 'ios') {
         ActionSheetIOS.showActionSheetWithOptions(
