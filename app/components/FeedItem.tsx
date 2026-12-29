@@ -554,7 +554,7 @@ export const FeedItem: React.FC<FeedItemProps> = ({ itemData, onPress, detailVie
                                 const record = envelope?.data?.id ? envelope.data : envelope?.doc?.id ? envelope.doc : envelope;
                                 if (!record?.id) throw new Error(t('post.loadError'));
                                 if (record.ownerUserId && currentUser?.id && record.ownerUserId !== currentUser.id) {
-                                    throw new Error(t('post.cannotEdit'));
+                                    throw new Error(t('post.ownPostOnly'));
                                 }
                                 return {
                                     state: typeof record.state === 'string' ? record.state : '',
@@ -685,7 +685,7 @@ export const FeedItem: React.FC<FeedItemProps> = ({ itemData, onPress, detailVie
                         if (!record?.id) throw new Error(t('post.loadError'));
                         if (record.contentType && record.contentType !== 'post') throw new Error(t('post.unsupportedContentType'));
                         if (record.ownerUserId && currentUser?.id && record.ownerUserId !== currentUser.id) {
-                            throw new Error(t('post.cannotEdit'));
+                            throw new Error(t('post.ownPostOnly'));
                         }
                         const etag = typeof record.etag === 'string'
                             ? record.etag
