@@ -1,4 +1,4 @@
-import { cleanup, render, waitFor } from '@testing-library/react'
+import { act, cleanup, render, waitFor } from '@testing-library/react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import PublicLocaleBootstrap from '../../src/app/(frontend)/i18n/PublicLocaleBootstrap'
 import {
@@ -38,7 +38,8 @@ describe('Web account locale bootstrap', () => {
     const reload = vi.fn()
     render(<PublicLocaleBootstrap hasSession reload={reload} />)
 
-    await waitFor(() => expect(fetchMock).toHaveBeenCalledTimes(2))
+    await waitFor(() => expect(readPublicLocaleCookieSource()).toBe('account'))
+    expect(fetchMock).toHaveBeenCalledTimes(2)
     const patch = fetchMock.mock.calls[1]?.[1] as RequestInit
     expect(patch.method).toBe('PATCH')
     expect(new Headers(patch.headers).get('If-Match')).toBe('"locale-v1"')
