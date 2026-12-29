@@ -146,7 +146,7 @@ export default function SocialPoll({ contentId }: { contentId: string }) {
         <Text style={[styles.title, isDark && { color: '#f9fafb' }]}>{t('poll.unavailable')}</Text>
         <Text style={[styles.description, isDark && { color: '#9ca3af' }]}>{errorMessage}</Text>
         <Pressable accessibilityRole="button" onPress={() => setRefreshKey((value) => value + 1)} style={[styles.retryButton, isDark && { borderColor: '#52525b' }]}>
-          <Text style={styles.retryText}{t('poll.retry')}</Text>
+          <Text style={styles.retryText}>{t('poll.retry')}</Text>
         </Pressable>
       </View>
     );
@@ -220,7 +220,7 @@ export default function SocialPoll({ contentId }: { contentId: string }) {
       {errorMessage && poll ? <Text accessibilityLiveRegion="assertive" style={styles.inlineError}>{errorMessage}</Text> : null}
       {errorMessage && poll ? (
         <Pressable accessibilityRole="button" onPress={() => setRefreshKey((value) => value + 1)} style={[styles.retryButton, isDark && { borderColor: '#52525b' }]}>
-          <Text style={styles.retryText}{t('poll.refresh')}</Text>
+          <Text style={styles.retryText}>{t('poll.refresh')}</Text>
         </Pressable>
       ) : null}
     </View>
