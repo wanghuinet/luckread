@@ -14,6 +14,7 @@ describe('standalone email verification page', () => {
     expect(form).toContain('normalizedEmail.length > 254')
     expect(form).toContain('.toLowerCase()')
     expect(form).toContain("t('auth.recovery.verifyAccepted')")
+    expect(form).toContain('getPublicMessage(locale, key)')
     expect(form).toContain("status === 'sending'")
   })
 
@@ -30,6 +31,7 @@ describe('standalone email verification page', () => {
     expect(page).toContain('VerifyEmailForm')
     expect(page).toContain('href="/login"')
     expect(page).toContain('href="/register"')
+    expect(page).toContain('<VerifyEmailForm locale={locale} />')
     expect(login).toContain('href="/verify-email"')
   })
 })
