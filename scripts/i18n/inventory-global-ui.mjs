@@ -146,6 +146,8 @@ export async function buildGlobalUiInventory(root = ROOT) {
     scannedSourceFiles: scannedFiles.filter((item) => item.surface === surface).length,
     candidateStringCount: findings.filter((item) => scannedFiles.some((file) => file.surface === surface && file.sourceFile === item.file)).length,
     routeSourceFiles: routeFiles.filter((item) => (surface === 'native-app' && item.surface === 'native-app') || (surface === 'w01-shared-runtime' && item.surface.startsWith('w01-'))).length,
+    routeEntryFiles: routeFiles.filter((item) => ((surface === 'native-app' && item.surface === 'native-app') || (surface === 'w01-shared-runtime' && item.surface.startsWith('w01-'))) && ['route', 'page'].includes(item.fileKind)).length,
+    layoutFiles: routeFiles.filter((item) => ((surface === 'native-app' && item.surface === 'native-app') || (surface === 'w01-shared-runtime' && item.surface.startsWith('w01-'))) && item.fileKind === 'layout').length,
   }]))
   return {
     schemaVersion: 1,
