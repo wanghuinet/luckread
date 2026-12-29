@@ -59,8 +59,8 @@ test('About page never substitutes OTA metadata for the installed native binary 
 });
 
 test('Login legal links report failures instead of silently swallowing them', () => {
-  expect(login).toContain("openPolicy('https://luckread.com/terms', '用户协议')");
-  expect(login).toContain("openPolicy('https://luckread.com/privacy', '隐私政策')");
-  expect(login).toContain('暂时无法打开${label}');
+  expect(login).toContain("openPolicy('https://luckread.com/terms')");
+  expect(login).toContain("openPolicy('https://luckread.com/privacy')");
+  expect(login).toContain("setErrorMessage(t('auth.register.openPolicyFailed'))");
   expect(login).not.toContain("catch(() => undefined)");
 });
