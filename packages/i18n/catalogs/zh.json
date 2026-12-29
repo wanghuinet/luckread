@@ -820,5 +820,10 @@
   "feed.access.authorHint": "打开作者个人资料",
   "feed.access.moreActions": "更多动态操作",
   "feed.access.moreActionsHint": "打开动态操作菜单",
-  "feed.detail.views": "浏览量"
+  "feed.detail.views": "浏览量",
+  "feed.error.cannotEdit": "无法编辑动态",
+  "feed.error.deleteOnlyPost": "当前页面只能删除普通社交动态。",
+  "feed.error.deleteOwn": "只能删除自己发布的动态。",
+  "feed.error.deleteNoVersion": "服务器未返回内容版本，不能安全删除。请刷新后重试。",
+  "feed.error.deleteFailed": "删除动态失败，请重试。"
 }
