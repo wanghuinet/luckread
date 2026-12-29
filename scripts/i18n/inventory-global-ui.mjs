@@ -25,7 +25,7 @@ const NON_UI_ATTRIBUTES = new Set([
 ])
 const UI_ATTRIBUTES = new Set([
   'aria-label', 'aria-description', 'aria-placeholder', 'placeholder', 'title',
-  'alt', 'label', 'accessibilityLabel', 'accessibilityHint', 'accessibilityRole',
+  'alt', 'label', 'accessibilityLabel', 'accessibilityHint',
   'emptyText', 'helperText', 'errorMessage', 'submitText', 'cancelText', 'description', 'message', 'caption', 'text', 'hint',
 ])
 
@@ -133,7 +133,7 @@ export async function buildGlobalUiInventory(root = ROOT) {
     const files = (await walk(absoluteRoot)).filter((file) => {
       const segments = relative(absoluteRoot, file).split('/')
       const excluded = new Set(['test', 'tests', '__tests__', 'migration', 'migrations', 'generated', 'node_modules', 'admin'])
-      return !segments.some((segment) => excluded.has(segment.toLowerCase()))
+      return !segments.some((segment) => excluded.has(segment.toLowerCase()) || segment === '(payload)')
     })
     for (const absoluteFile of files) {
       const relativeFile = relative(root, absoluteFile).replaceAll('\\\\', '/')
@@ -157,7 +157,7 @@ export async function buildGlobalUiInventory(root = ROOT) {
       'W01 route groups are kept separate; hostnames and Web-versus-H5 delivery must be verified from deployment/domain configuration before assigning a client surface.',
       'String findings are JSX/TSX candidates for human review, not a definitive list of translatable strings. Dynamic values, API errors, accessibility copy, and strings assembled outside JSX may require additional extraction.',
       'A candidate is not counted as translated or untranslated until its rendering path and localization API usage are reviewed.',
-      'Test, migration, generated, node_modules, and admin paths are excluded from the TSX candidate scan.',
+      'Test, migration, generated, node_modules, admin, and the separate Payload admin route group are excluded from the user-facing TSX candidate scan.',
     ],
     summary: {
       routeSourceFiles: routeFiles.length,
