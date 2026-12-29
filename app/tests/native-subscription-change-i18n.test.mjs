@@ -3,7 +3,7 @@ import { readFileSync } from 'node:fs';
 
 const screen = readFileSync(new URL('../app/(drawer)/subscription-change.tsx', import.meta.url), 'utf8');
 const catalogs = ['en', 'zh', 'tw'].map((locale) =>
-  JSON.parse(readFileSync(new URL(\`../../packages/i18n/catalogs/\${locale}.json\`, import.meta.url), 'utf8')),
+  JSON.parse(readFileSync(new URL('../../packages/i18n/catalogs/' + locale + '.json', import.meta.url), 'utf8')),
 );
 
 test('subscription change screen has EN/ZH/TW catalog parity for all referenced keys', () => {
