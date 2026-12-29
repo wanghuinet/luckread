@@ -31,6 +31,7 @@ import { useLocaleStore } from '~/lib/i18n/locale-store';
 import { getLocaleTag } from '~/lib/i18n/locale';
 
 type BillingTab = 'payments' | 'documents' | 'refunds';
+type Translate = ReturnType<typeof useTranslation>;
 type BillingItem = BillingDocument | PaymentHistoryItem | RefundHistoryItem;
 
 const PAGE_SIZE = 20;
@@ -41,17 +42,17 @@ const REFUND_PENDING_STATUSES = new Set([
   'RECONCILIATION_REQUIRED',
 ]);
 
-const TAB_LABELS: Record<BillingTab, string> = {
+const TAB_LABELS: Record<BillingTab, Parameters<Translate>[0]> = {
   payments: 'billing.tabPayments',
   documents: 'billing.tabDocuments',
   refunds: 'billing.tabRefunds',
 };
 
-const REFUND_STATUS_LABELS: Record<string, string> = {
+const REFUND_STATUS_LABELS: Record<string, Parameters<Translate>[0]> = {
   REQUESTED: 'billing.refundRequested', PENDING: 'billing.processing', SUCCEEDED: 'billing.refundSucceeded', FAILED: 'billing.refundFailed', REVIEW: 'billing.reviewPending', RECONCILIATION_REQUIRED: 'billing.reconciliationPending',
 };
 
-const PAYMENT_STATUS_LABELS: Record<string, string> = {
+const PAYMENT_STATUS_LABELS: Record<string, Parameters<Translate>[0]> = {
   succeeded: 'billing.paymentSucceeded', captured: 'billing.captured', partially_captured: 'billing.partiallyCaptured', failed: 'billing.paymentFailed', cancelled: 'billing.cancelled', processing: 'billing.processing', requires_action: 'billing.requiresAction', requires_payment_method: 'billing.paymentMethodRequired',
 };
 
@@ -101,12 +102,12 @@ function formatDate(value: string | null | undefined, localeTag: string): string
   return Number.isFinite(timestamp) ? new Date(timestamp).toLocaleString(localeTag) : '—';
 }
 
-function paymentStatusLabel(status: string, t: (key: string) => string): string {
+function paymentStatusLabel(status: string, t: Translate): string {
   const key = PAYMENT_STATUS_LABELS[status.toLowerCase()];
   return key ? t(key) : status;
 }
 
-function refundStatusLabel(status: string, t: (key: string) => string): string {
+function refundStatusLabel(status: string, t: Translate): string {
   const key = REFUND_STATUS_LABELS[status];
   return key ? t(key) : status;
 }
@@ -115,20 +116,20 @@ function refundBalance(item: PaymentHistoryItem): number {
   return Math.max(0, item.amountMinor - item.refundedMinor);
 }
 
-function documentSummary(item: BillingDocument, t: (key: string, values?: Record<string, string>) => string, localeTag: string): string {
+function documentSummary(item: BillingDocument, t: Translate, localeTag: string): string {
   const snapshot = item.snapshot;
   const lines = [
     item.documentType === 'INVOICE' ? t('billing.invoice') : t('billing.receipt'),
-    t('billing.documentNumber', { value: item.documentNumber }),
-    t('billing.orderNumber', { value: item.orderId }),
-    t('billing.amount', { value: formatAmount(item.amountMinor, item.currency, localeTag) }),
-    t('billing.issuedAt', { value: formatDate(item.issuedAt, localeTag) }),
+    t('billing.documentNumber') + item.documentNumber,
+    t('billing.orderNumber') + item.orderId,
+    t('billing.amount') + formatAmount(item.amountMinor, item.currency, localeTag),
+    t('billing.issuedAt') + formatDate(item.issuedAt, localeTag),
   ];
   if (typeof snapshot.subtotalMinor === 'number') {
-    lines.push(t('billing.subtotal', { value: formatAmount(snapshot.subtotalMinor, item.currency, localeTag) }));
+    lines.push(t('billing.subtotal') + formatAmount(snapshot.subtotalMinor, item.currency, localeTag));
   }
   if (typeof snapshot.taxMinor === 'number') {
-    lines.push(t('billing.tax', { value: formatAmount(snapshot.taxMinor, item.currency, localeTag) }));
+    lines.push(t('billing.tax') + formatAmount(snapshot.taxMinor, item.currency, localeTag));
   }
   if (Array.isArray(snapshot.items)) {
     const names = snapshot.items.slice(0, 5).map((entry) => {
@@ -138,16 +139,16 @@ function documentSummary(item: BillingDocument, t: (key: string, values?: Record
         : typeof entry.itemRef === 'string' ? entry.itemRef : t('billing.lineItem');
       return name;
     }).filter(Boolean);
-    if (names.length > 0) lines.push(t('billing.items', { value: names.join(t('billing.listSeparator')) }));
+    if (names.length > 0) lines.push(t('billing.items') + names.join(t('billing.listSeparator')));
   }
   return lines.join('\n');
 }
 
-function DocumentRow({ item, onPress, t, localeTag }: { item: BillingDocument; onPress: () => void; t: (key: string, values?: Record<string, string>) => string; localeTag: string }) {
+function DocumentRow({ item, onPress, t, localeTag }: { item: BillingDocument; onPress: () => void; t: Translate; localeTag: string }) {
   return (
     <Pressable
       accessibilityRole="button"
-      accessibilityLabel={t('billing.viewDocument', { type: item.documentType === 'INVOICE' ? t('billing.invoice') : t('billing.receipt'), number: item.documentNumber })}
+      accessibilityLabel={t('billing.view') + ' ' + (item.documentType === 'INVOICE' ? t('billing.invoice') : t('billing.receipt')) + ' ' + item.documentNumber}
       onPress={onPress}
       className="mx-4 mb-3 rounded-2xl border border-neutral-200 bg-white p-4 dark:border-neutral-800 dark:bg-neutral-950"
     >
@@ -164,7 +165,7 @@ function DocumentRow({ item, onPress, t, localeTag }: { item: BillingDocument; o
         {item.documentNumber}
       </Text>
       <View className="mt-2 flex-row items-center justify-between">
-        <Text className="text-xs text-neutral-500">{t('billing.orderNumber', { value: item.orderId })}</Text>
+        <Text className="text-xs text-neutral-500">{t('billing.orderNumber') + item.orderId}</Text>
         <Text className="text-base font-bold text-neutral-900 dark:text-white">
           {formatAmount(item.amountMinor, item.currency, localeTag)}
         </Text>
@@ -186,7 +187,7 @@ function PaymentRow({
   pendingRefund: boolean;
   refundBusy: boolean;
   onRefund: () => void;
-  t: (key: string, values?: Record<string, string>) => string;
+  t: Translate;
   localeTag: string;
 }) {
   const status = item.status.toLowerCase();
@@ -209,10 +210,10 @@ function PaymentRow({
         {formatAmount(item.amountMinor, item.currency, localeTag)}
       </Text>
       <View className="mt-2 flex-row items-center justify-between">
-        <Text className="text-xs text-neutral-500">{t('billing.refundedAmount', { value: formatAmount(item.refundedMinor, item.currency, localeTag) })}</Text>
+        <Text className="text-xs text-neutral-500">{t('billing.refundedAmount') + formatAmount(item.refundedMinor, item.currency, localeTag)}</Text>
         <Text className="text-xs text-neutral-500">{formatDate(item.createdAt, localeTag)}</Text>
       </View>
-      <Text selectable className="mt-2 text-[11px] text-neutral-400">{t('billing.paymentId', { value: item.paymentId })}</Text>
+      <Text selectable className="mt-2 text-[11px] text-neutral-400">{t('billing.paymentId') + item.paymentId}</Text>
       {pendingRefund ? (
         <Text className="mt-3 text-xs font-semibold text-amber-600">{t('billing.refundPendingForPayment')}</Text>
       ) : canRefund ? (
@@ -225,7 +226,7 @@ function PaymentRow({
         >
           {refundBusy ? <ActivityIndicator size="small" color="#e11d48" /> : null}
           <Text className="ml-2 text-sm font-bold text-rose-600 dark:text-rose-400">
-            {t('billing.requestRefundAmount', { value: formatAmount(refundBalance(item), item.currency, localeTag) })}
+            {t('billing.requestRefundAmount') + formatAmount(refundBalance(item), item.currency, localeTag)}
           </Text>
         </Pressable>
       ) : null}
@@ -233,7 +234,7 @@ function PaymentRow({
   );
 }
 
-function RefundRow({ item, t, localeTag }: { item: RefundHistoryItem; t: (key: string, values?: Record<string, string>) => string; localeTag: string }) {
+function RefundRow({ item, t, localeTag }: { item: RefundHistoryItem; t: Translate; localeTag: string }) {
   return (
     <View className="mx-4 mb-3 rounded-2xl border border-neutral-200 bg-white p-4 dark:border-neutral-800 dark:bg-neutral-950">
       <View className="flex-row items-center justify-between">
@@ -245,10 +246,10 @@ function RefundRow({ item, t, localeTag }: { item: RefundHistoryItem; t: (key: s
       <Text className="mt-2 text-lg font-extrabold text-neutral-900 dark:text-white">
         {formatAmount(item.amountMinor, item.currency, localeTag)}
       </Text>
-      <Text selectable className="mt-2 text-xs text-neutral-500">{t('billing.orderNumber', { value: item.orderId })}</Text>
-      <Text selectable className="mt-1 text-xs text-neutral-500">{t('billing.paymentId', { value: item.paymentId })}</Text>
-      {item.reason ? <Text className="mt-2 text-xs text-neutral-500">{t('billing.reason', { value: item.reason })}</Text> : null}
-      <Text selectable className="mt-2 text-[11px] text-neutral-400">{t('billing.refundId', { value: item.refundId })}</Text>
+      <Text selectable className="mt-2 text-xs text-neutral-500">{t('billing.orderNumber') + item.orderId}</Text>
+      <Text selectable className="mt-1 text-xs text-neutral-500">{t('billing.paymentId') + item.paymentId}</Text>
+      {item.reason ? <Text className="mt-2 text-xs text-neutral-500">{t('billing.reason') + item.reason}</Text> : null}
+      <Text selectable className="mt-2 text-[11px] text-neutral-400">{t('billing.refundId') + item.refundId}</Text>
     </View>
   );
 }
@@ -547,7 +548,7 @@ export default function BillingScreen() {
 
     Alert.alert(
       t('billing.confirmRefundTitle'),
-      t('billing.refundConfirmation', { value: formatAmount(amountMinor, item.currency, localeTag) }),
+      t('billing.refundConfirmationPrefix') + formatAmount(amountMinor, item.currency, localeTag) + t('billing.refundConfirmationSuffix'),
       [
         { text: t('billing.notNow'), style: 'cancel' },
         {
@@ -589,7 +590,7 @@ export default function BillingScreen() {
                   t('billing.refundSubmitted'),
                   status === 'SUCCEEDED'
                     ? t('billing.refundConfirmed')
-                    : t('billing.refundCurrentStatus', { status: refundStatusLabel(status, t) }),
+                    : t('billing.currentStatus') + refundStatusLabel(status, t) + t('billing.refundStatusNote'),
                 );
                 await loadAll(true);
               } catch (cause) {
