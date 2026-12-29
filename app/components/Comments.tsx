@@ -21,6 +21,7 @@ import { CommentDeleteApiError, deleteComment as deleteCommentRequest } from '~/
 import { resolveNativeMediaSource, unwrapApiData } from '~/lib/content-adapter';
 import { readSessionToken } from '~/lib/secure-session';
 import { useAuthStore } from '~/store/auth-store';
+import { useTranslation } from '~/lib/i18n/use-translation';
 
 type ApiComment = {
   id: string;
@@ -77,6 +78,7 @@ const formatDate = (value: string): string => {
 };
 
 export default function Comments({ contentId, sort = 'relevant', onReplySubmitted }: CommentsProps) {
+  const t = useTranslation();
   const router = useRouter();
   const { openReplyComposer } = useReplyComposer();
   const currentUserId = useAuthStore((state) => state.user?.id ?? null);
@@ -118,7 +120,7 @@ export default function Comments({ contentId, sort = 'relevant', onReplySubmitte
       );
       const page = unwrapApiData<CommentPage>(data);
       if (!response.ok || !page || !Array.isArray(page.items)) {
-        throw new Error(getApiErrorMessage(data, 'Could not load comments. Please retry.'));
+        throw new Error(getApiErrorMessage(data, t('comments.loadFailed')));
       }
       if (requestId !== requestIdRef.current || !isCurrentViewer()) return;
       setComments((current) => {
@@ -135,7 +137,7 @@ export default function Comments({ contentId, sort = 'relevant', onReplySubmitte
       setHasMore(page.hasMore === true);
     } catch (error) {
       if (requestId !== requestIdRef.current || !isCurrentViewer()) return;
-      setMessage(error instanceof Error ? error.message : 'Could not load comments. Please retry.');
+      setMessage(error instanceof Error ? error.message : t('comments.loadFailed'));
     } finally {
       if (requestId === requestIdRef.current && isCurrentViewer()) {
         setLoading(false);
@@ -143,7 +145,7 @@ export default function Comments({ contentId, sort = 'relevant', onReplySubmitte
         setRefreshing(false);
       }
     }
-  }, [contentId, sort, currentUserId]);
+  }, [contentId, sort, currentUserId, t]);
 
   const viewerScopeRef = useRef<string | null>(currentUserId);
   React.useLayoutEffect(() => {
@@ -284,7 +286,7 @@ export default function Comments({ contentId, sort = 'relevant', onReplySubmitte
         return;
       }
       if (!response.ok) {
-        setMessage(getApiErrorMessage(data, 'Could not publish your reply. Please retry.'));
+        setMessage(getApiErrorMessage(data, t('comments.publishFailed')));
         return;
       }
 
@@ -297,12 +299,12 @@ export default function Comments({ contentId, sort = 'relevant', onReplySubmitte
     } catch (error) {
       // Retain the same idempotency key for a retry of the identical draft.
       if ((useAuthStore.getState().user?.id ?? null) === viewerIdAtStart) {
-        setMessage(error instanceof Error ? error.message : 'Network error. Please retry.');
+        setMessage(error instanceof Error ? error.message : t('comments.networkError'));
       }
     } finally {
       if ((useAuthStore.getState().user?.id ?? null) === viewerIdAtStart) setSubmitting(false);
     }
-  }, [body, contentId, currentUserId, loadComments, router, submitting]);
+  }, [body, contentId, currentUserId, loadComments, router, submitting, t]);
 
   const deleteOwnComment = useCallback(async (comment: ApiComment) => {
     if (!currentUserId || comment.authorUserId !== currentUserId || deletingIds.has(comment.id)) return;
@@ -318,7 +320,7 @@ export default function Comments({ contentId, sort = 'relevant', onReplySubmitte
       if (useAuthStore.getState().user?.id !== viewerIdAtStart) return;
       delete pendingDeleteKeysRef.current[comment.id];
       setComments((current) => current.filter((candidate) => candidate.id !== comment.id));
-      setMessage('Reply deleted.');
+      setMessage(t('comments.deleted'));
     } catch (cause) {
       if (useAuthStore.getState().user?.id !== viewerIdAtStart) return;
       if (cause instanceof CommentDeleteApiError && cause.status === 401) {
@@ -337,7 +339,7 @@ export default function Comments({ contentId, sort = 'relevant', onReplySubmitte
       ) {
         delete pendingDeleteKeysRef.current[comment.id];
       }
-      setMessage(cause instanceof Error ? cause.message : 'Could not delete this reply. Please retry.');
+      setMessage(cause instanceof Error ? cause.message : t('comments.deleteFailed'));
     } finally {
       if ((useAuthStore.getState().user?.id ?? null) === viewerIdAtStart) {
         setDeletingIds((current) => {
@@ -347,30 +349,30 @@ export default function Comments({ contentId, sort = 'relevant', onReplySubmitte
         });
       }
     }
-  }, [currentUserId, deletingIds, router]);
+  }, [currentUserId, deletingIds, router, t]);
 
   const confirmDeleteOwnComment = useCallback((comment: ApiComment) => {
     if (!currentUserId || comment.authorUserId !== currentUserId || deletingIds.has(comment.id)) return;
     Alert.alert(
-      'Delete this reply?',
-      'This cannot be undone. A comment with replies may need to be kept.',
+      t('comments.deleteConfirmTitle'),
+      t('comments.deleteConfirmDescription'),
       [
-        { text: 'Cancel', style: 'cancel' },
+        { text: t('common.cancel'), style: 'cancel' },
         {
-          text: 'Delete',
+          text: t('comments.delete'),
           style: 'destructive',
           onPress: () => { void deleteOwnComment(comment); },
         },
       ],
     );
-  }, [currentUserId, deleteOwnComment, deletingIds]);
+  }, [currentUserId, deleteOwnComment, deletingIds, t]);
 
   const beginReply = useCallback((comment: ApiComment) => {
     const author = profiles[comment.authorUserId] ?? comment.author ?? undefined;
     openReplyComposer({
       contentId,
       parentId: comment.id,
-      authorName: author?.displayName?.trim() || author?.username || 'LuckRead member',
+      authorName: author?.displayName?.trim() || author?.username || t('common.user'),
       authorHandle: author?.username || comment.authorUserId,
       authorAvatar: author?.avatar ?? null,
       authorAvatarHeaders: author?.avatarHeaders,
@@ -381,7 +383,7 @@ export default function Comments({ contentId, sort = 'relevant', onReplySubmitte
       },
     });
     setMessage('');
-  }, [contentId, loadComments, onReplySubmitted, openReplyComposer, profiles]);
+  }, [contentId, loadComments, onReplySubmitted, openReplyComposer, profiles, t]);
 
   const toggleCommentLike = useCallback(async (comment: ApiComment) => {
     if (likingCommentId) return;
@@ -399,29 +401,29 @@ export default function Comments({ contentId, sort = 'relevant', onReplySubmitte
         router.push('/login' as never);
         return;
       }
-      setMessage(cause instanceof Error ? cause.message : 'Could not update the reply like. Please retry.');
+      setMessage(cause instanceof Error ? cause.message : t('comments.likeFailed'));
     } finally {
       if ((useAuthStore.getState().user?.id ?? null) === viewerIdAtStart) setLikingCommentId(null);
     }
-  }, [currentUserId, likingCommentId, router]);
+  }, [currentUserId, likingCommentId, router, t]);
 
   return (
     <View className="mt-3 border-t border-neutral-200 dark:border-neutral-800 px-3 pb-5">
       <View className="flex-row items-center justify-between py-3">
         <Text className="text-lg font-extrabold text-black dark:text-white">Replies</Text>
-        <TouchableOpacity accessibilityRole="button" accessibilityLabel={refreshing || loading ? "Refreshing replies" : "Refresh replies"} accessibilityHint="Reloads the replies for this post" accessibilityState={{ disabled: refreshing || loading, busy: refreshing || loading }} onPress={refreshComments} disabled={refreshing || loading}>
+        <TouchableOpacity accessibilityRole="button" accessibilityLabel={refreshing || loading ? t('comments.refresh') : t('comments.refresh')} accessibilityHint={t('comments.refreshHint')} accessibilityState={{ disabled: refreshing || loading, busy: refreshing || loading }} onPress={refreshComments} disabled={refreshing || loading}>
           <Feather name="refresh-cw" size={17} color="#536471" />
         </TouchableOpacity>
       </View>
 
       <View className="rounded-2xl border border-neutral-200 dark:border-neutral-700 p-3">
         <TextInput
-          accessibilityLabel="Write a comment"
+          accessibilityLabel={t('comments.writeLabel')}
           className="min-h-20 text-base text-black dark:text-white"
           maxLength={10000}
           multiline
           onChangeText={setBody}
-          placeholder="Write a comment…"
+          placeholder={t('comments.placeholder')}
           placeholderTextColor="#8b98a5"
           textAlignVertical="top"
           value={body}
@@ -430,14 +432,14 @@ export default function Comments({ contentId, sort = 'relevant', onReplySubmitte
           <Text className="text-xs text-neutral-500">{body.length}/10000</Text>
           <TouchableOpacity
             accessibilityRole="button"
-            accessibilityLabel={submitting ? "Posting comment" : "Post comment"}
-            accessibilityHint="Publishes your reply to this post"
+            accessibilityLabel={submitting ? t('comments.posting') : t('comments.post')}
+            accessibilityHint={t('comments.publishHint')}
             accessibilityState={{ disabled: !body.trim() || submitting, busy: submitting }}
             className={`rounded-full px-4 py-2 ${body.trim() && !submitting ? 'bg-sky-500' : 'bg-neutral-300 dark:bg-neutral-700'}`}
             disabled={!body.trim() || submitting}
             onPress={() => void submitComment()}
           >
-            <Text className="font-bold text-white">{submitting ? 'Sending…' : 'Post'}</Text>
+            <Text className="font-bold text-white">{submitting ? t('auth.recovery.submitting') : t('comments.post')}</Text>
           </TouchableOpacity>
         </View>
       </View>
@@ -446,8 +448,8 @@ export default function Comments({ contentId, sort = 'relevant', onReplySubmitte
         <View className="mt-3">
           <Text accessibilityRole="alert" className="text-sm text-rose-600">{message}</Text>
           {!loading && comments.length === 0 ? (
-            <TouchableOpacity accessibilityRole="button" accessibilityLabel="Retry loading replies" accessibilityHint="Attempts to load replies again" onPress={() => void loadComments()}>
-              <Text className="font-semibold text-sky-500">Retry</Text>
+            <TouchableOpacity accessibilityRole="button" accessibilityLabel={t('comments.retryLoading')} accessibilityHint={t('comments.retryLoadingHint')} onPress={() => void loadComments()}>
+              <Text className="font-semibold text-sky-500">{t('common.retry')}</Text>
             </TouchableOpacity>
           ) : null}
         </View>
@@ -456,17 +458,17 @@ export default function Comments({ contentId, sort = 'relevant', onReplySubmitte
       {loading && comments.length === 0 ? (
         <View className="items-center py-6">
           <ActivityIndicator color="#1d9bf0" />
-          <Text className="mt-2 text-sm text-neutral-500">Loading replies…</Text>
+          <Text className="mt-2 text-sm text-neutral-500">{t('comments.loading')}</Text>
         </View>
       ) : null}
 
       {!loading && !message && comments.length === 0 ? (
-        <Text className="py-5 text-center text-sm text-neutral-500">No replies yet.</Text>
+        <Text className="py-5 text-center text-sm text-neutral-500">{t('comments.empty')}</Text>
       ) : null}
 
       {comments.map((comment) => {
         const author = profiles[comment.authorUserId] ?? comment.author ?? undefined;
-        const authorName = author?.displayName?.trim() || author?.username || 'LuckRead member';
+        const authorName = author?.displayName?.trim() || author?.username || t('common.user');
         const authorHandle = author?.username || comment.authorUserId;
         const createdAt = formatDate(comment.createdAt);
         const nestingLevel = Math.min(Math.max(comment.depth ?? (comment.parentId ? 1 : 0), 0), 3);
@@ -504,15 +506,15 @@ export default function Comments({ contentId, sort = 'relevant', onReplySubmitte
                   <TouchableOpacity
                     accessibilityRole="button"
                     accessibilityLabel={`Reply to ${authorName}`}
-                    accessibilityHint="Opens the reply composer for this comment"
+                    accessibilityHint={t('comments.replyHint')}
                     className="self-start"
                     onPress={() => beginReply(comment)}
                   >
-                    <Text className="text-sm font-semibold text-neutral-500">Reply</Text>
+                    <Text className="text-sm font-semibold text-neutral-500">{t('comments.reply')}</Text>
                   </TouchableOpacity>
                   <TouchableOpacity
                     accessibilityRole="button"
-                    accessibilityLabel={likedComments[comment.id] ? 'Unlike reply' : 'Like reply'}
+                    accessibilityLabel={likedComments[comment.id] ? t('comments.unlikeReply') : t('comments.likeReply')}
                     accessibilityState={{ disabled: likingCommentId !== null, selected: likedComments[comment.id] === true, busy: likingCommentId === comment.id }}
                     disabled={likingCommentId !== null}
                     onPress={() => void toggleCommentLike(comment)}
@@ -527,16 +529,16 @@ export default function Comments({ contentId, sort = 'relevant', onReplySubmitte
                       ? "ml-1 text-sm font-semibold text-sky-500"
                       : "ml-1 text-sm font-semibold text-neutral-500"}>
                       {likingCommentId === comment.id
-                        ? 'Saving…'
+                        ? t('comments.saving')
                         : likedComments[comment.id]
-                          ? 'Liked'
-                          : 'Like'}
+                          ? t('comments.liked')
+                           : t('comments.like')}
                     </Text>
                   </TouchableOpacity>
                   {comment.authorUserId !== viewer?.id ? (
                     <TouchableOpacity
                       accessibilityRole="button"
-                      accessibilityLabel="Report comment"
+                      accessibilityLabel={t('comments.report')}
                       className="ml-5"
                       onPress={() => setReportingCommentId(comment.id)}
                     >
@@ -546,13 +548,13 @@ export default function Comments({ contentId, sort = 'relevant', onReplySubmitte
                   {currentUserId && comment.authorUserId === currentUserId ? (
                     <TouchableOpacity
                       accessibilityRole="button"
-                      accessibilityLabel="Delete your reply"
+                      accessibilityLabel={t('comments.deleteReply')}
                       className="self-start"
                       disabled={deletingIds.has(comment.id)}
                       onPress={() => confirmDeleteOwnComment(comment)}
                     >
                       <Text className={'text-sm font-semibold ' + (deletingIds.has(comment.id) ? 'text-neutral-400' : 'text-rose-600')}>
-                        {deletingIds.has(comment.id) ? 'Deleting…' : 'Delete'}
+                        {deletingIds.has(comment.id) ? t('comments.deleting') : t('comments.delete')}
                       </Text>
                     </TouchableOpacity>
                   ) : null}
@@ -574,13 +576,13 @@ export default function Comments({ contentId, sort = 'relevant', onReplySubmitte
       {hasMore && cursor ? (
         <TouchableOpacity
           accessibilityRole="button"
-          accessibilityLabel={loadingMore ? "Loading more replies" : "Load more replies"}
+          accessibilityLabel={loadingMore ? t('comments.loadingMore') : t('comments.loadMore')}
           accessibilityState={{ disabled: loadingMore, busy: loadingMore }}
           className="items-center py-4"
           disabled={loadingMore}
           onPress={() => void loadComments(cursor)}
         >
-          {loadingMore ? <ActivityIndicator color="#1d9bf0" /> : <Text className="font-semibold text-sky-500">Load more replies</Text>}
+          {loadingMore ? <ActivityIndicator color="#1d9bf0" /> : <Text className="font-semibold text-sky-500">{t('comments.loadMore')}</Text>}
         </TouchableOpacity>
       ) : null}
     </View>
