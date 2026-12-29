@@ -573,5 +573,6 @@
   "auth.turnstile.loginLoadFailed": "The security check failed to load. Check your connection and try again; sign-in will not be submitted.",
   "auth.turnstile.registerLoadFailed": "The security check failed to load. Check your connection and try again; registration will not be submitted.",
   "auth.turnstile.reload": "Reload security check",
-  "auth.login.addAndSwitchAccount": "Add and switch to this account"
+  "auth.login.addAndSwitchAccount": "Add and switch to this account",
+  "auth.and": "and"
 }
