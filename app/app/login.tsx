@@ -16,11 +16,13 @@ import {
 import { requestEmailVerification, normalizeAuthEmail, isValidAuthEmail } from '../lib/auth-flow-api';
 import { getApiErrorMessage } from '../lib/api-client';
 import { AuthStoreError, useAuthStore } from '../store/auth-store';
+import { useTranslation } from '../lib/i18n/use-translation';
 
 export default function LoginScreen() {
   const { colorScheme } = useColorScheme();
   const isDark = colorScheme === 'dark';
   const router = useRouter();
+  const t = useTranslation();
   const params = useLocalSearchParams<{ verified?: string; addAccount?: string; returnTo?: string | string[] }>();
   const requestedReturnTo = Array.isArray(params.returnTo) ? params.returnTo[0] : params.returnTo;
   const safeReturnTo = requestedReturnTo && requestedReturnTo.startsWith('/') &&
@@ -43,11 +45,11 @@ export default function LoginScreen() {
   const inputRevision = useRef(0);
   const emailRevision = useRef(0);
 
-  const openPolicy = async (url: string, label: string) => {
+  const openPolicy = async (url: string) => {
     try {
       await Linking.openURL(url);
     } catch {
-      setErrorMessage(`暂时无法打开${label}，请检查网络后重试。`);
+      setErrorMessage(t('auth.register.openPolicyFailed'));
     }
   };
 
@@ -60,11 +62,11 @@ export default function LoginScreen() {
 
     const normalizedEmail = normalizeAuthEmail(email);
     if (!isValidAuthEmail(normalizedEmail)) {
-      setErrorMessage('请输入有效的邮箱地址。');
+      setErrorMessage(t('auth.login.invalidEmail'));
       return;
     }
     if (!password) {
-      setErrorMessage('请输入密码。');
+      setErrorMessage(t('auth.login.passwordRequired'));
       return;
     }
 
@@ -78,12 +80,12 @@ export default function LoginScreen() {
         setLoginChallengeRequired(true);
         setLoginChallengeToken('');
         setLoginChallengeResetVersion((version) => version + 1);
-        setErrorMessage('为保护账号安全，请完成安全验证后重试。');
+        setErrorMessage(t('auth.login.challengeRequired'));
       } else if (cause instanceof AuthStoreError && cause.code === 'EMAIL_NOT_VERIFIED') {
         setNeedsVerification(true);
-        setErrorMessage('这个邮箱还没有完成验证。请检查收件箱，或重新发送验证邮件。');
+        setErrorMessage(t('auth.login.emailNotVerified'));
       } else {
-        setErrorMessage(cause instanceof Error ? cause.message : '登录暂时无法完成，请检查网络后重试。');
+        setErrorMessage(cause instanceof Error ? cause.message : t('auth.login.failed'));
       }
     } finally {
       if (loginChallengeToken) {
@@ -97,7 +99,7 @@ export default function LoginScreen() {
   const resendVerification = async () => {
     const normalizedEmail = normalizeAuthEmail(email);
     if (!isValidAuthEmail(normalizedEmail)) {
-      setVerificationMessage('请先填写有效的注册邮箱。');
+      setVerificationMessage(t('auth.login.invalidEmail'));
       return;
     }
 
@@ -108,17 +110,17 @@ export default function LoginScreen() {
       const { response, data } = await requestEmailVerification(normalizedEmail);
       if (emailRevision.current !== requestEmailRevision) return;
       if (response.ok) {
-        setVerificationMessage('如果该邮箱对应尚未验证的账号，系统已受理验证邮件请求。请检查收件箱和垃圾邮件。');
+        setVerificationMessage(t('auth.login.verificationAccepted'));
       } else if (response.status === 429) {
-        setVerificationMessage('请求过于频繁，请稍等片刻后重试。');
+        setVerificationMessage(t('auth.login.verificationRateLimited'));
       } else if (response.status >= 500) {
-        setVerificationMessage('验证邮件服务暂时不可用，请稍后重试。');
+        setVerificationMessage(t('auth.login.verificationUnavailable'));
       } else {
-        setVerificationMessage(getApiErrorMessage(data, '验证邮件请求未能完成，请稍后重试。', response.status));
+        setVerificationMessage(getApiErrorMessage(data, t('auth.login.verificationFailed'), response.status));
       }
     } catch (cause) {
       if (emailRevision.current === requestEmailRevision) {
-        setVerificationMessage(cause instanceof Error ? cause.message : '网络异常，验证邮件请求未能完成。');
+        setVerificationMessage(cause instanceof Error ? cause.message : t('auth.login.networkError'));
       }
     } finally {
       setResending(false);
@@ -127,16 +129,16 @@ export default function LoginScreen() {
 
   return (
     <AuthScreen
-      title={isAddingAccount ? '登录其他账号' : '登录 LuckRead'}
+      title={isAddingAccount ? t('auth.login.addAccountTitle') : t('auth.login.title')}
       subtitle={isAddingAccount
-        ? '登录成功后将切换到此账号，当前设备保存的其他账号不会被移除。'
-        : '继续阅读你关注的内容，与创作者和社区保持联系。'}
+        ? t('auth.login.addAccountSubtitle')
+        : t('auth.login.subtitle')}
     >
-      {params.verified === '1' ? <AuthMessage message="邮箱验证成功，现在可以登录了。" variant="success" /> : null}
+      {params.verified === '1' ? <AuthMessage message={t('auth.login.emailVerified')} variant="success" /> : null}
 
       <AuthInput
-        label="邮箱"
-        accessibilityLabel="邮箱"
+        label={t('auth.email')}
+        accessibilityLabel={t('auth.email')}
         autoCapitalize="none"
         autoComplete="email"
         autoCorrect={false}
@@ -153,15 +155,15 @@ export default function LoginScreen() {
           setVerificationMessage('');
           setErrorMessage('');
         }}
-        placeholder="name@example.com"
+        placeholder={t('auth.emailPlaceholder')}
         returnKeyType="next"
         textContentType="emailAddress"
         value={email}
         editable={!submitting}
       />
       <AuthInput
-        label="密码"
-        accessibilityLabel="密码"
+        label={t('auth.password')}
+        accessibilityLabel={t('auth.password')}
         autoCapitalize="none"
         autoComplete="current-password"
         onChangeText={(value) => {
@@ -172,7 +174,7 @@ export default function LoginScreen() {
           setErrorMessage('');
         }}
         onSubmitEditing={() => void submit()}
-        placeholder="输入密码"
+        placeholder={t('auth.passwordPlaceholder')}
         returnKeyType="go"
         secureTextEntry
         textContentType="password"
@@ -181,7 +183,7 @@ export default function LoginScreen() {
       />
 
       <View style={{ alignItems: 'flex-end', marginTop: -12, marginBottom: 8 }}>
-        <AuthTextLink label="忘记密码？" onPress={() => router.push('/forgot-password' as never)} />
+        <AuthTextLink label={t('auth.forgotPassword')} onPress={() => router.push('/forgot-password' as never)} />
       </View>
 
       <AuthMessage message={errorMessage} />
@@ -191,7 +193,7 @@ export default function LoginScreen() {
       {needsVerification ? (
         <View style={{ marginBottom: 8 }}>
           <AuthSecondaryButton
-            label={resending ? '正在发送验证邮件…' : '重新发送验证邮件'}
+            label={resending ? t('auth.sendingVerification') : t('auth.resendVerification')}
             onPress={() => void resendVerification()}
             disabled={resending}
           />
@@ -200,32 +202,32 @@ export default function LoginScreen() {
       ) : null}
 
       <AuthPrimaryButton
-        label={isAddingAccount ? '添加并切换到此账号' : '登录'}
+        label={isAddingAccount ? t('auth.login.addAndSwitchAccount') : t('auth.signIn')}
         busy={submitting}
         onPress={() => void submit()}
         disabled={submitting || (loginChallengeRequired && !loginChallengeToken)}
       />
       {!isAddingAccount ? (
         <View style={{ marginTop: 20 }}>
-          <Text style={{ color: isDark ? '#9ca3af' : AUTH_COLORS.secondary, fontSize: 14, lineHeight: 21 }}>还没有账号？</Text>
-          <AuthSecondaryButton label="创建账号" onPress={() => router.push('/register' as never)} />
+          <Text style={{ color: isDark ? '#9ca3af' : AUTH_COLORS.secondary, fontSize: 14, lineHeight: 21 }}>{t('auth.noAccount')}</Text>
+          <AuthSecondaryButton label={t('auth.createAccount')} onPress={() => router.push('/register' as never)} />
         </View>
       ) : null}
 
       <View style={{ marginTop: 14, alignItems: 'center' }}>
         <Pressable onPress={() => router.push('/verify-email' as never)} accessibilityRole="button" hitSlop={8}>
-          <Text style={{ color: AUTH_COLORS.accent, fontSize: 13, fontWeight: '700' }}>收不到验证邮件？</Text>
+          <Text style={{ color: AUTH_COLORS.accent, fontSize: 13, fontWeight: '700' }}>{t('auth.login.verificationPrompt')}</Text>
         </Pressable>
       </View>
 
       <View style={{ marginTop: 22, flexDirection: 'row', justifyContent: 'center', alignItems: 'center', gap: 5 }}>
-        <Text style={{ color: isDark ? '#9ca3af' : '#8b98a5', fontSize: 12 }}>查看 LuckRead</Text>
-        <Pressable accessibilityRole="link" onPress={() => void openPolicy('https://luckread.com/terms', '用户协议')}>
-          <Text style={{ color: AUTH_COLORS.accent, fontSize: 12, fontWeight: '700' }}>用户协议</Text>
+        <Text style={{ color: isDark ? '#9ca3af' : '#8b98a5', fontSize: 12 }}>{t('auth.viewLuckRead')}</Text>
+        <Pressable accessibilityRole="link" onPress={() => void openPolicy('https://luckread.com/terms')}>
+          <Text style={{ color: AUTH_COLORS.accent, fontSize: 12, fontWeight: '700' }}>{t('auth.terms')}</Text>
         </Pressable>
-        <Text style={{ color: '#8b98a5', fontSize: 12 }}>和</Text>
-        <Pressable accessibilityRole="link" onPress={() => void openPolicy('https://luckread.com/privacy', '隐私政策')}>
-          <Text style={{ color: AUTH_COLORS.accent, fontSize: 12, fontWeight: '700' }}>隐私政策</Text>
+        <Text style={{ color: '#8b98a5', fontSize: 12 }}>{t('auth.and')}</Text>
+        <Pressable accessibilityRole="link" onPress={() => void openPolicy('https://luckread.com/privacy')}>
+          <Text style={{ color: AUTH_COLORS.accent, fontSize: 12, fontWeight: '700' }}>{t('auth.privacy')}</Text>
         </Pressable>
       </View>
     </AuthScreen>
