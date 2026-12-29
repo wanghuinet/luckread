@@ -1,6 +1,7 @@
 import React from 'react';
 
 import { AuthMessage } from './AuthScreen';
+import { useTranslation } from '../../lib/i18n/use-translation';
 
 type RegistrationTurnstileProps = {
   onTokenChange: (token: string) => void;
@@ -9,9 +10,10 @@ type RegistrationTurnstileProps = {
 
 /** The native WebView challenge is not available on web; fail closed instead of bypassing W02. */
 export default function RegistrationTurnstile(_props: RegistrationTurnstileProps) {
+  const t = useTranslation();
   return (
     <AuthMessage
-      message="此客户端尚未接入浏览器安全验证。请使用 LuckRead 注册网页完成安全验证。"
+      message={t('auth.turnstile.registerNotConfiguredWeb')}
       variant="info"
     />
   );
