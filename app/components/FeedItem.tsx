@@ -748,7 +748,7 @@ export const FeedItem: React.FC<FeedItemProps> = ({ itemData, onPress, detailVie
             { id: 'delete-own-post', title: t('feed.menu.delete'), attributes: { destructive: true } },
         ] : []),
         ...(itemData.contentId && itemData.contentType === 'post' ? [{ id: 'quote-post', title: t('feed.menu.quote') }] : []),
-        { id: 'view-post', title: 'View post', attributes: { disabled: !itemData.contentId } },
+        { id: 'view-post', title: t('feed.menu.viewPost'), attributes: { disabled: !itemData.contentId } },
         { id: 'interactions', title: t('feed.menu.interactions'), attributes: { disabled: !itemData.contentId } },
         { id: 'report', title: t('feed.menu.report'), attributes: { disabled: !itemData.contentId } },
         ...(!isOwnPost && targetUserId ? [{
