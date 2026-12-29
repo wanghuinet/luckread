@@ -43,7 +43,7 @@ export function extractUiStringCandidates(source, filePath = '<memory>') {
   const sourceFile = ts.createSourceFile(filePath, source, ts.ScriptTarget.Latest, true, filePath.endsWith('.tsx') ? ts.ScriptKind.TSX : ts.ScriptKind.TS)
   const findings = []
   const add = (node, kind, value, attribute = null) => {
-    const normalized = value.replace(/\\s+/g, ' ').trim()
+    const normalized = value.replace(/\s+/g, ' ').trim()
     if (!normalized || normalized.length < 2 || /^[-_./:#{}]+$/.test(normalized)) return
     const position = sourceFile.getLineAndCharacterOfPosition(node.getStart(sourceFile))
     findings.push({
@@ -82,14 +82,14 @@ export function extractUiStringCandidates(source, filePath = '<memory>') {
 }
 
 function classifyRoute(sourceRoot, file) {
-  const relativePath = relative(sourceRoot.root, file).replaceAll('\\\\', '/')
+  const relativePath = relative(sourceRoot.root, file).replaceAll('\\', '/')
   const leaf = relativePath.split('/').at(-1) ?? ''
   const kind = /^(page|layout|loading|error|not-found)\\.tsx?$/.exec(leaf)?.[1] ?? 'component-or-route-support'
   const routePath = relativePath
-    .replace(/\\/(page|layout|loading|error|not-found)\\.tsx?$/, '')
-    .replace(/\\.(tsx?|jsx?)$/, '')
+    .replace(/\/(page|layout|loading|error|not-found)\\.tsx?$/, '')
+    .replace(/\.(tsx?|jsx?)$/, '')
     .split('/')
-    .filter((segment) => !/^\\(.+\\)$/.test(segment))
+    .filter((segment) => !/^\(.+\)$/.test(segment))
     .join('/')
   return { routePath: '/' + routePath.replace(/^\\/+/, ''), fileKind: kind }
 }
@@ -101,7 +101,7 @@ export async function buildGlobalUiInventory(root = ROOT) {
     const absoluteRoot = resolve(root, sourceRoot.root)
     const files = await walk(absoluteRoot)
     for (const absoluteFile of files) {
-      const relativeFile = relative(root, absoluteFile).replaceAll('\\\\', '/')
+      const relativeFile = relative(root, absoluteFile).replaceAll('\\', '/')
       const route = classifyRoute(sourceRoot, absoluteFile)
       routeFiles.push({
         surface: sourceRoot.surface,
