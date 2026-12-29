@@ -17,7 +17,7 @@ test('Creator Studio localization catalogs have identical key coverage', () => {
 })
 
 test('every Creator Studio translation key resolves in all shipped catalogs', () => {
-  const used = new Set([...source.matchAll(/t\\('([^']+)'\\)/g)].map((match) => match[1]).filter((key) => key.startsWith('creator.')))
+  const used = new Set(source.split("t('").slice(1).map((part) => part.split("'")[0]).filter((key) => key.startsWith('creator.')))
   expect(used.size).toBeGreaterThan(70)
   for (const key of used) for (const catalog of catalogs) expect(catalog[key]).toBeTruthy()
 })
