@@ -185,6 +185,10 @@ function formatPrice(priceMinor: number, currency: string, localeTag: string): s
   }
 }
 
+function interpolateMessage(message: string, values: Record<string, string>): string {
+  return message.replace(/\\{([A-Za-z0-9_]+)\\}/g, (match, key: string) => values[key] ?? match);
+}
+
 function formatDate(value: string | null | undefined, localeTag: string): string {
   if (!value) return '—';
   const date = new Date(value);
@@ -463,7 +467,7 @@ export default function SubscriptionChangeScreen() {
         }
         setMessage(payload.status === 'APPLIED'
           ? t('subscriptionChange.changeApplied')
-          : t('subscriptionChange.downgradeScheduled', { date: formatDate(payload.effectiveAt, localeTag) }));
+          : interpolateMessage(t('subscriptionChange.downgradeScheduled'), { date: formatDate(payload.effectiveAt, localeTag) }));
         return;
       }
 
@@ -484,7 +488,7 @@ export default function SubscriptionChangeScreen() {
         }
         setMessage(payload.status === 'APPLIED'
           ? t('subscriptionChange.intervalApplied')
-          : t('subscriptionChange.intervalScheduled', { date: formatDate(payload.effectiveAt, localeTag) }));
+          : interpolateMessage(t('subscriptionChange.intervalScheduled'), { date: formatDate(payload.effectiveAt, localeTag) }));
         return;
       }
 
@@ -560,9 +564,9 @@ export default function SubscriptionChangeScreen() {
           <View className="mx-4 mb-4 rounded-2xl border border-neutral-200 bg-white p-4 dark:border-neutral-800 dark:bg-neutral-950">
             <Text className="text-xs font-bold uppercase tracking-wider text-neutral-500">{t('subscriptionChange.currentSubscription')}</Text>
             <Text className="mt-2 text-base font-extrabold text-neutral-900 dark:text-white">{subscription.planId}</Text>
-            <Text className="mt-2 text-sm text-neutral-600 dark:text-neutral-300">{t('subscriptionChange.status', { status: subscription.status })}</Text>
+            <Text className="mt-2 text-sm text-neutral-600 dark:text-neutral-300">{interpolateMessage(t('subscriptionChange.status'), { status: subscription.status })}</Text>
             <Text className="mt-1 text-sm text-neutral-600 dark:text-neutral-300">
-              {t('subscriptionChange.currentPeriod', { start: formatDate(subscription.currentPeriodStart, localeTag), end: formatDate(subscription.currentPeriodEnd, localeTag) })}
+              {interpolateMessage(t('subscriptionChange.currentPeriod'), { start: formatDate(subscription.currentPeriodStart, localeTag), end: formatDate(subscription.currentPeriodEnd, localeTag) })}
             </Text>
             <Text className="mt-3 text-xs leading-5 text-neutral-500">
               {t('subscriptionChange.subscriptionPolicy')}
@@ -580,7 +584,7 @@ export default function SubscriptionChangeScreen() {
         {subscription && (subscription.status !== 'ACTIVE' || subscription.cancelAt !== null) ? (
           <View className="mx-4 mb-3 rounded-2xl border border-neutral-200 bg-white p-4 dark:border-neutral-800 dark:bg-neutral-950">
             <Text className="text-sm leading-6 text-neutral-500 dark:text-neutral-400">
-              {t('subscriptionChange.inactiveStatus', { status: subscription.status })}
+              {interpolateMessage(t('subscriptionChange.inactiveStatus'), { status: subscription.status })}
             </Text>
           </View>
         ) : null}
@@ -667,7 +671,7 @@ export default function SubscriptionChangeScreen() {
             <View className="mt-2 flex-row justify-between">
               <Text className="text-sm text-neutral-500">{t('subscriptionChange.targetPrice')}</Text>
               <Text className="text-sm font-semibold text-neutral-900 dark:text-white">
-                {formatPrice(preview.targetPlan.priceMinor, preview.targetPlan.currency, localeTag)} / {planInterval(preview.targetPlan.billingInterval)}
+                {formatPrice(preview.targetPlan.priceMinor, preview.targetPlan.currency, localeTag)} / {planInterval(preview.targetPlan.billingInterval, t)}
               </Text>
             </View>
             <View className="mt-2 flex-row justify-between">
@@ -679,7 +683,7 @@ export default function SubscriptionChangeScreen() {
             {preview.changeType === 'UPGRADE' ? (
               <View className="mt-3 rounded-xl bg-sky-50 p-3 dark:bg-sky-950/30">
                 <Text className="text-sm font-bold text-sky-800 dark:text-sky-200">
-                  {t('subscriptionChange.initialProration', { amount: formatPrice(preview.prorationBaseMinor, preview.currency, localeTag) })}
+                  {interpolateMessage(t('subscriptionChange.initialProration'), { amount: formatPrice(preview.prorationBaseMinor, preview.currency, localeTag) })}
                 </Text>
                 <Text className="mt-1 text-xs leading-5 text-sky-700 dark:text-sky-300">
                   {t('subscriptionChange.prorationDisclaimer')}
