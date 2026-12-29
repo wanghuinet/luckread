@@ -1,6 +1,7 @@
 'use client'
 
 import { useEffect, useRef, useState } from 'react'
+import { getPublicMessage, type PublicLocale } from '../i18n/public-locale'
 
 type TurnstileWidgetOptions = {
   sitekey: string
@@ -23,16 +24,18 @@ const getTurnstile = () => (window as unknown as { turnstile?: TurnstileApi }).t
 type LoginTurnstileProps = {
   onTokenChange: (token: string) => void
   resetVersion: number
+  locale: PublicLocale
 }
 
 const SCRIPT_ID = 'luckread-login-cloudflare-turnstile'
 const SCRIPT_URL = 'https://challenges.cloudflare.com/turnstile/v0/api.js?render=explicit'
 
-export default function LoginTurnstile({ onTokenChange, resetVersion }: LoginTurnstileProps) {
+export default function LoginTurnstile({ onTokenChange, resetVersion, locale }: LoginTurnstileProps) {
+  const t = (key: Parameters<typeof getPublicMessage>[1]) => getPublicMessage(locale, key)
   const containerRef = useRef<HTMLDivElement>(null)
   const widgetIdRef = useRef<string | null>(null)
   const [widgetError, setWidgetError] = useState(false)
-  const [challengeStatus, setChallengeStatus] = useState('请完成安全验证。')
+  const [challengeStatus, setChallengeStatus] = useState(t('auth.turnstile.complete'))
   const [reloadVersion, setReloadVersion] = useState(0)
   const siteKey = process.env.NEXT_PUBLIC_TURNSTILE_SITE_KEY?.trim() ?? ''
 
@@ -57,25 +60,25 @@ export default function LoginTurnstile({ onTokenChange, resetVersion }: LoginTur
             if (!token || token.length > 2048) {
               onTokenChange('')
               setWidgetError(true)
-              setChallengeStatus('安全验证未返回有效结果，请重新加载后重试。')
+              setChallengeStatus(t('auth.turnstile.invalid'))
               return
             }
             onTokenChange(token)
             setWidgetError(false)
-            setChallengeStatus('安全验证已完成，可以继续登录。')
+            setChallengeStatus(t('auth.turnstile.success'))
           },
-          'expired-callback': () => { onTokenChange(''); setChallengeStatus('安全验证已过期，请重新完成验证。') },
+          'expired-callback': () => { onTokenChange(''); setChallengeStatus(t('auth.turnstile.expired')) },
           'error-callback': () => {
             onTokenChange('')
             setWidgetError(true)
-            setChallengeStatus('安全验证暂时不可用，请重新加载后重试。')
+            setChallengeStatus(t('auth.turnstile.unavailable'))
           },
-          'timeout-callback': () => { onTokenChange(''); setChallengeStatus('安全验证已超时，请重新完成验证。') },
+          'timeout-callback': () => { onTokenChange(''); setChallengeStatus(t('auth.turnstile.timeout')) },
         })
       } catch {
         onTokenChange('')
         setWidgetError(true)
-        setChallengeStatus('安全验证初始化失败，请重新加载后重试。')
+        setChallengeStatus(t('auth.turnstile.initFailed'))
       }
     }
 
@@ -95,7 +98,7 @@ export default function LoginTurnstile({ onTokenChange, resetVersion }: LoginTur
         if (!cancelled) {
           onTokenChange('')
           setWidgetError(true)
-          setChallengeStatus('安全验证加载失败，请检查网络后重新加载。')
+          setChallengeStatus(t('auth.turnstile.loadFailed'))
           script?.remove()
         }
       }, { once: true })
@@ -109,31 +112,31 @@ export default function LoginTurnstile({ onTokenChange, resetVersion }: LoginTur
         widgetIdRef.current = null
       }
     }
-  }, [onTokenChange, reloadVersion, resetVersion, siteKey])
+  }, [locale, onTokenChange, reloadVersion, resetVersion, siteKey])
 
   if (!siteKey) {
     return (
       <div className="rounded-xl border border-accent-red/20 bg-accent-red/10 p-3 text-sm text-accent-red" role="alert">
-        登录安全验证尚未配置。为保护账号安全，当前暂不能提交登录。
+        {t('auth.turnstile.loginNotConfigured')}
       </div>
     )
   }
 
   return (
-    <section className="grid gap-2" aria-label="登录安全验证" aria-describedby="login-challenge-status">
-      <p className="text-sm font-semibold">安全验证</p>
-      <div ref={containerRef} className="min-h-[65px]" role="group" aria-label="Cloudflare 登录安全验证控件" />
+    <section className="grid gap-2" aria-label={t("auth.turnstile.loginLabel")} aria-describedby="login-challenge-status">
+      <p className="text-sm font-semibold">{t("auth.turnstile.loginLabel")}</p>
+      <div ref={containerRef} className="min-h-[65px]" role="group" aria-label={t("auth.turnstile.widgetLabel")} />
       {widgetError ? (
         <div className="grid gap-2">
           <p className="text-sm text-accent-red" role="alert">
-            安全验证暂时无法加载，请检查网络后重试。
+            {t('auth.turnstile.unavailableMessage')}
           </p>
           <button
             className="w-fit rounded-full border border-light-line-reply px-4 py-2 text-sm font-bold text-main-accent hover:bg-main-accent/10 dark:border-dark-border"
             type="button"
-            onClick={() => { setWidgetError(false); setChallengeStatus('请完成安全验证。'); setReloadVersion((version) => version + 1) }}
+            onClick={() => { setWidgetError(false); setChallengeStatus(t('auth.turnstile.complete')); setReloadVersion((version) => version + 1) }}
           >
-            重新加载安全验证
+            {t('auth.turnstile.reload')}
           </button>
         </div>
       ) : null}
