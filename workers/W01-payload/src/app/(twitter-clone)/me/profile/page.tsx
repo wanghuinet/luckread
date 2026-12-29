@@ -5,7 +5,7 @@ import { useRouter } from 'next/navigation'
 import { ChangeEvent, FormEvent, useEffect, useState } from 'react'
 import { fetchJson, getApiErrorMessage } from '../../../../lib/client-api.js'
 import { usePublicLocale } from '../../../(frontend)/i18n/PublicLanguageToggle'
-import { getPublicLocaleTag, normalizePublicLocale, PUBLIC_LOCALES, setPublicLocaleCookie, type PublicLocale } from '../../../(frontend)/i18n/public-locale'
+import { clearAccountPublicLocaleCookie, getPublicLocaleTag, normalizePublicLocale, PUBLIC_LOCALES, setPublicLocaleCookie, type PublicLocale } from '../../../(frontend)/i18n/public-locale'
 import TwitterCloneSecondaryPageLayout from '../../TwitterCloneSecondaryPageLayout'
 
 type Profile = {
@@ -151,6 +151,7 @@ export default function ProfilePage() {
       if (!response.ok && response.status !== 401) {
         throw new Error('LOGOUT_FAILED')
       }
+      clearAccountPublicLocaleCookie()
       window.location.assign('/')
     } catch {
       setError('退出登录失败，请稍后重试。')
@@ -273,7 +274,7 @@ export default function ProfilePage() {
       setProfile(data as Profile)
       setEtag(response.headers.get('ETag') ?? etag)
       const savedLocale = normalizePublicLocale(data.locale)
-      setPublicLocaleCookie(savedLocale)
+      setPublicLocaleCookie(savedLocale, 'account')
       setMessage(copy.saved)
       window.location.reload()
     } catch (cause) {
