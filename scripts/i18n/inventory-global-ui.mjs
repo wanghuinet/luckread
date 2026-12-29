@@ -10,6 +10,10 @@ const SOURCE_ROOTS = [
   { root: 'workers/W01-payload/src/app/(frontend)', surface: 'w01-web-route-group', routeKind: 'next-app-router' },
   { root: 'workers/W01-payload/src/app/(twitter-clone)', surface: 'w01-twitter-route-group', routeKind: 'next-app-router' },
 ]
+const SCAN_ROOTS = [
+  { root: 'app', surface: 'native-app' },
+  { root: 'workers/W01-payload/src', surface: 'w01-shared-runtime' },
+]
 const EXTENSIONS = new Set(['.ts', '.tsx'])
 const NON_UI_ATTRIBUTES = new Set([
   'className', 'style', 'id', 'key', 'ref', 'role', 'type', 'name', 'href', 'src',
@@ -19,7 +23,7 @@ const NON_UI_ATTRIBUTES = new Set([
 const UI_ATTRIBUTES = new Set([
   'aria-label', 'aria-description', 'aria-placeholder', 'placeholder', 'title',
   'alt', 'label', 'accessibilityLabel', 'accessibilityHint', 'accessibilityRole',
-  'emptyText', 'helperText', 'errorMessage', 'submitText', 'cancelText',
+  'emptyText', 'helperText', 'errorMessage', 'submitText', 'cancelText', 'description', 'message', 'caption', 'text', 'hint',
 ])
 
 async function walk(directory) {
@@ -60,7 +64,7 @@ export function extractUiStringCandidates(source, filePath = '<memory>') {
     if (ts.isJsxText(node)) add(node, 'jsx-text', node.getText(sourceFile))
     if (ts.isJsxAttribute(node)) {
       const name = node.name.getText(sourceFile)
-      if (!NON_UI_ATTRIBUTES.has(name) && (UI_ATTRIBUTES.has(name) || /^[a-z]/.test(name))) {
+      if (!NON_UI_ATTRIBUTES.has(name) && UI_ATTRIBUTES.has(name)) {
         const initializer = node.initializer
         if (initializer && ts.isStringLiteral(initializer)) add(initializer, 'jsx-attribute', initializer.text, name)
         else if (initializer && ts.isJsxExpression(initializer) && initializer.expression) {
@@ -96,12 +100,13 @@ function classifyRoute(sourceRoot, file) {
 
 export async function buildGlobalUiInventory(root = ROOT) {
   const routeFiles = []
+  const scannedFiles = []
   const findings = []
   for (const sourceRoot of SOURCE_ROOTS) {
     const absoluteRoot = resolve(root, sourceRoot.root)
     const files = await walk(absoluteRoot)
     for (const absoluteFile of files) {
-      const relativeFile = relative(root, absoluteFile).replaceAll('\\', '/')
+      const relativeFile = relative(root, absoluteFile).replaceAll('\\\\', '/')
       const route = classifyRoute(sourceRoot, absoluteFile)
       routeFiles.push({
         surface: sourceRoot.surface,
@@ -109,31 +114,47 @@ export async function buildGlobalUiInventory(root = ROOT) {
         sourceFile: relativeFile,
         ...route,
       })
+    }
+  }
+  for (const scanRoot of SCAN_ROOTS) {
+    const absoluteRoot = resolve(root, scanRoot.root)
+    const files = (await walk(absoluteRoot)).filter((file) => {
+      const path = relative(absoluteRoot, file).replaceAll('\\\\', '/')
+      return !/(^|\\/)(tests?|__tests__|migrations?|generated|node_modules)(\\/|$)/i.test(path)
+        && !/(^|\\/)admin(\\/|$)/i.test(path)
+    })
+    for (const absoluteFile of files) {
+      const relativeFile = relative(root, absoluteFile).replaceAll('\\\\', '/')
+      scannedFiles.push({ surface: scanRoot.surface, sourceFile: relativeFile })
       const source = await readFile(absoluteFile, 'utf8')
       findings.push(...extractUiStringCandidates(source, relativeFile))
     }
   }
-  const bySurface = Object.fromEntries(SOURCE_ROOTS.map(({ surface }) => [surface, {
-    sourceFiles: routeFiles.filter((item) => item.surface === surface).length,
-    routeEntryFiles: routeFiles.filter((item) => item.surface === surface && ['page', 'index'].includes(item.fileKind)).length,
-    candidateStringCount: findings.filter((item) => routeFiles.find((route) => route.surface === surface && route.sourceFile === item.file)).length,
+  const bySurface = Object.fromEntries(SCAN_ROOTS.map(({ surface }) => [surface, {
+    scannedSourceFiles: scannedFiles.filter((item) => item.surface === surface).length,
+    candidateStringCount: findings.filter((item) => scannedFiles.some((file) => file.surface === surface && file.sourceFile === item.file)).length,
+    routeSourceFiles: routeFiles.filter((item) => (surface === 'native-app' && item.surface === 'native-app') || (surface === 'w01-shared-runtime' && item.surface.startsWith('w01-'))).length,
   }]))
   return {
     schemaVersion: 1,
     generatedAt: new Date().toISOString(),
-    sourceRoots: SOURCE_ROOTS.map(({ root: path, surface, routeKind }) => ({ path, surface, routeKind })),
+    routeRoots: SOURCE_ROOTS.map(({ root: path, surface, routeKind }) => ({ path, surface, routeKind })),
+    scanRoots: SCAN_ROOTS,
     classificationNotes: [
-      'This is a source inventory, not a claim that each file is a unique user-visible screen.',
+      'Route source-file counts are not unique user-visible screen counts; layouts and supporting files are listed separately.',
       'W01 route groups are kept separate; hostnames and Web-versus-H5 delivery must be verified from deployment/domain configuration before assigning a client surface.',
-      'String findings are candidates for human review, not a definitive list of translatable strings. Dynamic values, API errors, accessibility copy, and strings assembled outside JSX may require additional extraction.',
+      'String findings are JSX/TSX candidates for human review, not a definitive list of translatable strings. Dynamic values, API errors, accessibility copy, and strings assembled outside JSX may require additional extraction.',
       'A candidate is not counted as translated or untranslated until its rendering path and localization API usage are reviewed.',
+      'Test, migration, generated, node_modules, and admin paths are excluded from the TSX candidate scan.',
     ],
     summary: {
-      sourceFiles: routeFiles.length,
+      routeSourceFiles: routeFiles.length,
+      scannedSourceFiles: scannedFiles.length,
       candidateStringCount: findings.length,
       bySurface,
     },
     routeFiles: routeFiles.sort((a, b) => a.surface.localeCompare(b.surface) || a.sourceFile.localeCompare(b.sourceFile)),
+    scannedFiles: scannedFiles.sort((a, b) => a.surface.localeCompare(b.surface) || a.sourceFile.localeCompare(b.sourceFile)),
     stringCandidates: findings.sort((a, b) => a.file.localeCompare(b.file) || a.line - b.line || a.column - b.column),
   }
 }
@@ -149,7 +170,7 @@ async function main() {
     await writeFile(target, `${JSON.stringify(report, null, 2)}\\n`)
     process.stdout.write(`Wrote global UI inventory: ${target}\\n`)
   }
-  process.stdout.write(`${JSON.stringify({ summary: report.summary, sourceRoots: report.sourceRoots }, null, 2)}\\n`)
+  process.stdout.write(`${JSON.stringify({ summary: report.summary, routeRoots: report.routeRoots, scanRoots: report.scanRoots }, null, 2)}\\n`)
 }
 
 if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.url)) await main()
