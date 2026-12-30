@@ -30,6 +30,8 @@ describe('personal social relationship pages', () => {
     expect(component).toContain("'Idempotency-Key': 'social-unfollow:' + crypto.randomUUID()")
     expect(component).toContain('if (isFollowers || unfollowingId) return')
     expect(component).toContain("getPublicMessage(locale, 'social.relationships.unfollow')")
+    expect(component).toContain('const locale = usePublicLocale()')
+    expect(component).not.toContain("selectedLocale === 'zh' || selectedLocale === 'tw'")
   })
 
   it('cancels stale follow-list requests on refresh, pagination, and navigation', () => {
