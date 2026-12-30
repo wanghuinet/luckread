@@ -126,7 +126,7 @@ try {
     enrolledAt: null,
     pendingEnrollment: false,
   })
-  await pool.query('UPDATE "user" SET mfa_enrollment_key_hash = $1 WHERE id = $2', ['a'.repeat(64), userId])
+  await pool.query('UPDATE "user" SET two_factor_enabled = FALSE, mfa_enrollment_key_hash = $1 WHERE id = $2', ['a'.repeat(64), userId])
   assert.deepEqual(await readAuthoritativeMfaStatusPostgres(pool, userId, now), {
     enabled: false,
     verified: false,
