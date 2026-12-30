@@ -26,7 +26,7 @@ describe('W01 W02 self-profile projection client', () => {
   beforeEach(() => vi.clearAllMocks())
 
   it('reads only the current session subject through the W02 service binding', async () => {
-    const fetch = vi.fn(async (_input: RequestInfo | URL) => Response.json(profile, {
+    const fetch = vi.fn(async (_input: RequestInfo | URL) => Response.json({ data: profile }, {
       headers: { 'cache-control': 'no-store' },
     }))
     mocks.getCloudflareContext.mockResolvedValue({ env: { W02_AUTH: { fetch } } })
