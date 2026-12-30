@@ -2557,6 +2557,8 @@ paths:
         profile. The response is private and non-cacheable; Payload independently
         revalidates W02 on every protected admin operation.
       operationId: getPayloadAdminSession
+      x-luckread-contract-status: CONTRACTED_PARTIAL
+      x-luckread-source: contracts/api/auth-operation-policy.v1.json
       security:
         - bearerAuth: []
       responses:
