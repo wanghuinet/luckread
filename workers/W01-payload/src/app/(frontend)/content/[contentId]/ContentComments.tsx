@@ -6,7 +6,7 @@ import { FormEvent, useCallback, useEffect, useRef, useState } from 'react'
 
 import { fetchJson, getApiErrorMessage } from '../../../../lib/client-api.js'
 import { getCachedPublicProfile, type PublicProfile } from '../../../../lib/social-post-profile-cache.js'
-import { getPublicCopy, type PublicLocale } from '../../i18n/public-locale'
+import { getPublicLocaleTag, getPublicMessage, type PublicLocale } from '../../i18n/public-locale'
 import DiscussionThread from './DiscussionThread'
 import { resolveCommentPagePagination } from './comment-pagination'
 import SocialMentionText, { type SocialMentionReference } from '../../../../components/SocialMentionText.js'
@@ -35,15 +35,15 @@ export default function ContentComments({
   contentId,
   viewerUserId,
   interactionRestricted = false,
-  locale = 'zh',
+  locale = 'en',
 }: {
   contentId: string
   viewerUserId: string | null
   interactionRestricted?: boolean
   locale?: PublicLocale
 }) {
-  const copy = getPublicCopy(locale)
-  const dateLocale = locale === 'en' ? 'en-US' : locale === 'tw' ? 'zh-TW' : 'zh-CN'
+  const dateLocale = getPublicLocaleTag(locale)
+  const loadError = getPublicMessage(locale, 'content.comments.loadError')
   const [comments, setComments] = useState<CommentItem[]>([])
   const [commentProfiles, setCommentProfiles] = useState<Record<string, PublicProfile>>({})
   const [cursor, setCursor] = useState<string | null>(null)
@@ -71,7 +71,7 @@ export default function ContentComments({
     if (nextCursor && requestedCommentCursorsRef.current.has(nextCursor)) {
       setCursor(null)
       setHasMore(false)
-      setMessage(copy.comments.loadError)
+      setMessage(loadError)
       return
     }
     if (!nextCursor) requestedCommentCursorsRef.current.clear()
@@ -94,7 +94,7 @@ export default function ContentComments({
         },
       )
       if (!response.ok || !data?.data) {
-        throw new Error(getApiErrorMessage(data, copy.comments.loadError))
+        throw new Error(getApiErrorMessage(data, loadError))
       }
       const page = data.data as CommentPage
       if (requestId !== commentsRequestIdRef.current) return
@@ -115,19 +115,19 @@ export default function ContentComments({
       })
       setCursor(pagination.nextCursor)
       setHasMore(pagination.hasMore)
-      if (pagination.repeatedCursor) setMessage(copy.comments.loadError)
+      if (pagination.repeatedCursor) setMessage(loadError)
     } catch (error) {
       if (error instanceof DOMException && error.name === 'AbortError') return
       if (requestId !== commentsRequestIdRef.current) return
       if (nextCursor) requestedCommentCursorsRef.current.delete(nextCursor)
-      setMessage(error instanceof Error ? error.message : copy.comments.loadError)
+      setMessage(error instanceof Error ? error.message : loadError)
     } finally {
       if (requestId !== commentsRequestIdRef.current) return
       commentsRequestRef.current = null
       setLoading(false)
       setLoadingMore(false)
     }
-  }, [contentId, copy.comments.loadError])
+  }, [contentId, loadError])
 
   useEffect(() => {
     const timer = window.setTimeout(() => {
@@ -190,7 +190,7 @@ export default function ContentComments({
       }
 
       if (!statusResponse.ok || typeof statusData?.data?.liked !== 'boolean') {
-        setMessage(statusData?.data ? (locale === 'en' ? 'Could not read comment like status.' : locale === 'tw' ? '留言按讚狀態讀取失敗。' : '评论点赞状态读取失败。') : copy.comments.likeError)
+        setMessage(statusData?.data ? (getPublicMessage(locale, 'content.comments.likeStatusFailed')) : getPublicMessage(locale, 'content.comments.likeError'))
         return
       }
 
@@ -211,13 +211,13 @@ export default function ContentComments({
         return
       }
       if (!response.ok && response.status !== 204) {
-        setMessage(getApiErrorMessage(data, copy.comments.likeError))
+        setMessage(getApiErrorMessage(data, getPublicMessage(locale, 'content.comments.likeError')))
         return
       }
 
       setLikedComments((current) => ({ ...current, [comment.id]: !liked }))
     } catch {
-      setMessage(copy.comments.networkError)
+      setMessage(getPublicMessage(locale, 'content.comments.networkError'))
     } finally {
       setLikingCommentId(null)
     }
@@ -247,14 +247,14 @@ export default function ContentComments({
       if (!response.ok) {
         setMessage(
           data?.error?.code === 'COMMENT_HAS_REPLIES'
-            ? copy.comments.tooManyReplies
-            : getApiErrorMessage(data, copy.comments.deleteError),
+            ? getPublicMessage(locale, 'content.comments.tooManyReplies')
+            : getApiErrorMessage(data, getPublicMessage(locale, 'content.comments.deleteError')),
         )
         return
       }
       setComments((current) => current.filter((item) => item.id !== comment.id))
     } catch {
-      setMessage(copy.comments.networkError)
+      setMessage(getPublicMessage(locale, 'content.comments.networkError'))
     } finally {
       setDeletingId(null)
     }
@@ -285,11 +285,11 @@ export default function ContentComments({
         return
       }
       if (response.status === 412) {
-        setMessage(copy.comments.conflict)
+        setMessage(getPublicMessage(locale, 'content.comments.conflict'))
         return
       }
       if (!response.ok || !data?.data) {
-        setMessage(getApiErrorMessage(data, copy.comments.updateError))
+        setMessage(getApiErrorMessage(data, getPublicMessage(locale, 'content.comments.updateError')))
         return
       }
       const updated = data.data as CommentItem
@@ -297,7 +297,7 @@ export default function ContentComments({
       setEditingId(null)
       setEditBody('')
     } catch {
-      setMessage(copy.comments.networkError)
+      setMessage(getPublicMessage(locale, 'content.comments.networkError'))
     } finally {
       setSavingEdit(false)
     }
@@ -343,16 +343,16 @@ export default function ContentComments({
         return
       }
       if (!response.ok || !data?.data) {
-        throw new Error(getApiErrorMessage(data, locale === 'en' ? 'Report failed.' : locale === 'tw' ? '檢舉失敗，請稍後再試。' : '举报失败，请稍后重试。'))
+        throw new Error(getApiErrorMessage(data, getPublicMessage(locale, 'content.comments.reportFailed')))
       }
       setReportingCommentId(null)
       setMessage(data.data.status === 'DEDUPLICATED'
-        ? (locale === 'en' ? 'You have already reported this comment.' : locale === 'tw' ? '你先前已檢舉過此留言。' : '你此前已举报过这条评论。')
-        : (locale === 'en' ? 'Comment report submitted.' : locale === 'tw' ? '留言檢舉已提交。' : '评论举报已提交。'))
+        ? (getPublicMessage(locale, 'content.comments.reportDuplicate'))
+        : (getPublicMessage(locale, 'content.comments.reportSubmitted')))
     } catch (error) {
       setMessage(error instanceof Error
         ? error.message
-        : (locale === 'en' ? 'Report failed.' : locale === 'tw' ? '檢舉失敗，請稍後再試。' : '举报失败，请稍后重试。'))
+        : (getPublicMessage(locale, 'content.comments.reportFailed')))
     } finally {
       setReportBusy(false)
     }
@@ -384,7 +384,7 @@ export default function ContentComments({
         return
       }
       if (!response.ok || !data?.data) {
-        setMessage(getApiErrorMessage(data, copy.comments.submitError))
+        setMessage(getApiErrorMessage(data, getPublicMessage(locale, 'content.comments.submitError')))
         return
       }
       const created = data.data as CommentItem
@@ -392,7 +392,7 @@ export default function ContentComments({
       setBody('')
       setReplyingTo(null)
     } catch {
-      setMessage(copy.comments.networkError)
+      setMessage(getPublicMessage(locale, 'content.comments.networkError'))
     } finally {
       setSubmitting(false)
     }
@@ -401,40 +401,40 @@ export default function ContentComments({
   return (
     <section className="content-comments" aria-labelledby="content-comments-heading">
       <div className="content-comments-heading">
-        <h2 id="content-comments-heading">{copy.comments.title}</h2>
+        <h2 id="content-comments-heading">{getPublicMessage(locale, 'content.comments.title')}</h2>
       </div>
 
       {!interactionRestricted ? (
         <form className="content-comment-form" onSubmit={submitComment}>
-        <label htmlFor="content-comment-body">{copy.comments.formLabel}</label>
+        <label htmlFor="content-comment-body">{getPublicMessage(locale, 'content.comments.formLabel')}</label>
         <textarea
           id="content-comment-body"
           maxLength={10000}
           onChange={(event) => setBody(event.target.value)}
-          placeholder={replyingTo ? copy.comments.replyPlaceholder : copy.comments.commentPlaceholder}
+          placeholder={replyingTo ? getPublicMessage(locale, 'content.comments.replyPlaceholder') : getPublicMessage(locale, 'content.comments.commentPlaceholder')}
           rows={4}
           value={body}
         />
         <div className="content-comment-form-actions">
           <span>{body.length}/10000</span>
           {replyingTo ? (
-            <button disabled={submitting} onClick={() => { setReplyingTo(null); setBody('') }} type="button">{copy.comments.cancelReply}</button>
+            <button disabled={submitting} onClick={() => { setReplyingTo(null); setBody('') }} type="button">{getPublicMessage(locale, 'content.comments.cancelReply')}</button>
           ) : null}
           <button disabled={!body.trim() || submitting} type="submit">
-            {submitting ? copy.comments.submitting : copy.comments.submit}
+            {submitting ? getPublicMessage(locale, 'content.comments.submitting') : getPublicMessage(locale, 'content.comments.submit')}
           </button>
           </div>
         </form>
       ) : (
-        <p className="content-comment-message" role="status">{copy.comments.restricted}</p>
+        <p className="content-comment-message" role="status">{getPublicMessage(locale, 'content.comments.restricted')}</p>
       )}
 
       {message && !reportingCommentId ? <p className="content-comment-message" role="status">{message}</p> : null}
 
       {loading ? (
-        <p className="content-comment-state" role="status">{copy.comments.loading}</p>
+        <p className="content-comment-state" role="status">{getPublicMessage(locale, 'content.comments.loading')}</p>
       ) : comments.length === 0 ? (
-        <p className="content-comment-state">{copy.comments.empty}</p>
+        <p className="content-comment-state">{getPublicMessage(locale, 'content.comments.empty')}</p>
       ) : (
         <DiscussionThread
           comments={comments}
@@ -442,7 +442,7 @@ export default function ContentComments({
             <article className="content-comment-item" key={comment.id} style={{ marginInlineStart: Math.min(comment.depth, 3) * 24 }}>
               {(() => {
                 const authorProfile = commentProfiles[comment.authorUserId]
-                const authorName = authorProfile?.displayName?.trim() || authorProfile?.username?.trim() || copy.comments.reader
+                const authorName = authorProfile?.displayName?.trim() || authorProfile?.username?.trim() || getPublicMessage(locale, 'content.comments.reader')
                 const authorHref = authorProfile?.id
                   ? '/users/' + encodeURIComponent(authorProfile.id)
                   : '/users/' + encodeURIComponent(comment.authorUserId)
@@ -472,7 +472,7 @@ export default function ContentComments({
               })()}
               {editingId === comment.id ? (
                 <div className="content-comment-form">
-                  <label htmlFor={'content-comment-edit-' + comment.id}>{locale === 'en' ? 'Edit comment' : locale === 'tw' ? '編輯留言' : '编辑评论'}</label>
+                  <label htmlFor={'content-comment-edit-' + comment.id}>{getPublicMessage(locale, 'content.comments.editComment')}</label>
                   <textarea
                     id={'content-comment-edit-' + comment.id}
                     maxLength={10000}
@@ -490,14 +490,14 @@ export default function ContentComments({
                       }}
                       type="button"
                     >
-                      {copy.comments.cancel}
+                      {getPublicMessage(locale, 'content.comments.cancel')}
                     </button>
                     <button
                       disabled={!editBody.trim() || savingEdit}
                       onClick={() => void updateComment(comment)}
                       type="button"
                     >
-                      {savingEdit ? copy.comments.saving : copy.comments.save}
+                      {savingEdit ? getPublicMessage(locale, 'content.comments.saving') : getPublicMessage(locale, 'content.comments.save')}
                     </button>
                   </div>
                 </div>
@@ -514,10 +514,10 @@ export default function ContentComments({
                       type="button"
                     >
                       {likingCommentId === comment.id
-                        ? copy.comments.processing
+                        ? getPublicMessage(locale, 'content.comments.processing')
                         : likedComments[comment.id]
-                          ? copy.comments.liked
-                          : copy.comments.like}
+                          ? getPublicMessage(locale, 'content.comments.liked')
+                          : getPublicMessage(locale, 'content.comments.like')}
                     </button>
                   ) : null}
                   {comment.authorUserId === viewerUserId ? (
@@ -531,7 +531,7 @@ export default function ContentComments({
                       }}
                       type="button"
                     >
-                      {copy.comments.edit}
+                      {getPublicMessage(locale, 'content.comments.edit')}
                     </button>
                   ) : null}
                   {comment.authorUserId !== viewerUserId ? (
@@ -541,7 +541,7 @@ export default function ContentComments({
                       onClick={() => openCommentReport(comment)}
                       type="button"
                     >
-                      {locale === 'en' ? 'Report' : locale === 'tw' ? '檢舉' : '举报'}
+                      {getPublicMessage(locale, 'content.comments.report')}
                     </button>
                   ) : null}
                   {comment.authorUserId === viewerUserId ? (
@@ -551,7 +551,7 @@ export default function ContentComments({
                       onClick={() => void deleteComment(comment)}
                       type="button"
                     >
-                      {deletingId === comment.id ? copy.comments.deleting : copy.comments.delete}
+                      {deletingId === comment.id ? getPublicMessage(locale, 'content.comments.deleting') : getPublicMessage(locale, 'content.comments.delete')}
                     </button>
                   ) : null}
                   {!interactionRestricted && comment.depth < 3 ? (
@@ -564,7 +564,7 @@ export default function ContentComments({
                       }}
                       type="button"
                     >
-                      {copy.comments.reply}
+                      {getPublicMessage(locale, 'content.comments.reply')}
                     </button>
                   ) : null}
                 </>
@@ -581,7 +581,7 @@ export default function ContentComments({
           onClick={() => void loadComments(cursor)}
           type="button"
         >
-          {loadingMore ? copy.content.loading : copy.comments.more}
+          {loadingMore ? getPublicMessage(locale, 'content.comments.moreLoading') : getPublicMessage(locale, 'content.comments.more')}
         </button>
       ) : null}
 
@@ -604,10 +604,10 @@ export default function ContentComments({
             tabIndex={-1}
           >
             <h2 className="text-lg font-bold" id="comment-report-title">
-              {locale === 'en' ? 'Report comment' : locale === 'tw' ? '檢舉留言' : '举报评论'}
+              {getPublicMessage(locale, 'content.comments.reportComment')}
             </h2>
             <p className="mt-2 text-sm text-light-secondary dark:text-dark-secondary">
-              {locale === 'en' ? 'Choose the reason that best describes this comment.' : locale === 'tw' ? '請選擇最符合此留言情況的檢舉原因。' : '请选择最符合这条评论情况的举报原因。'}
+              {getPublicMessage(locale, 'content.comments.reportDescription')}
             </p>
             {comments.find((comment) => comment.id === reportingCommentId) ? (
               <blockquote className="mt-3 line-clamp-3 rounded-xl bg-main-sidebar-background px-3 py-2 text-sm">
@@ -616,14 +616,14 @@ export default function ContentComments({
             ) : null}
             <fieldset className="mt-4 flex flex-col gap-2">
               <legend className="sr-only">
-                {locale === 'en' ? 'Report reason' : locale === 'tw' ? '檢舉原因' : '举报原因'}
+                {getPublicMessage(locale, 'content.comments.reportReason')}
               </legend>
               {[
-                { value: 'SPAM', label: locale === 'en' ? 'Spam or unwanted promotion' : locale === 'tw' ? '垃圾訊息或廣告' : '垃圾信息或广告' },
-                { value: 'ABUSE', label: locale === 'en' ? 'Abuse or harassment' : locale === 'tw' ? '騷擾或辱罵' : '骚扰或辱骂' },
-                { value: 'IMPERSONATION', label: locale === 'en' ? 'Impersonation' : locale === 'tw' ? '冒充他人' : '冒充他人' },
-                { value: 'COPYRIGHT', label: locale === 'en' ? 'Copyright infringement' : locale === 'tw' ? '侵犯版權' : '侵犯版权' },
-                { value: 'OTHER', label: locale === 'en' ? 'Other' : locale === 'tw' ? '其他原因' : '其他原因' },
+                { value: 'SPAM', label: getPublicMessage(locale, 'content.comments.reasonSpam') },
+                { value: 'ABUSE', label: getPublicMessage(locale, 'content.comments.reasonAbuse') },
+                { value: 'IMPERSONATION', label: getPublicMessage(locale, 'content.comments.reasonImpersonation') },
+                { value: 'COPYRIGHT', label: getPublicMessage(locale, 'content.comments.reasonCopyright') },
+                { value: 'OTHER', label: getPublicMessage(locale, 'content.comments.reasonOther') },
               ].map((reason) => (
                 <label className="flex min-h-11 cursor-pointer items-center gap-3 rounded-xl px-3 hover:bg-light-primary/10 dark:hover:bg-dark-primary/10" key={reason.value}>
                   <input
@@ -648,7 +648,7 @@ export default function ContentComments({
                 onClick={() => setReportingCommentId(null)}
                 type="button"
               >
-                {locale === 'en' ? 'Cancel' : locale === 'tw' ? '取消' : '取消'}
+                {getPublicMessage(locale, 'content.comments.cancel')}
               </button>
               <button
                 className="rounded-full bg-main-accent px-4 py-2 text-sm font-bold text-white disabled:opacity-50"
@@ -657,8 +657,8 @@ export default function ContentComments({
                 type="button"
               >
                 {reportBusy
-                  ? (locale === 'en' ? 'Submitting…' : locale === 'tw' ? '提交中…' : '提交中…')
-                  : (locale === 'en' ? 'Submit report' : locale === 'tw' ? '提交檢舉' : '提交举报')}
+                  ? (getPublicMessage(locale, 'content.comments.submittingReport'))
+                  : (getPublicMessage(locale, 'content.comments.submitReport'))}
               </button>
             </div>
           </section>
