@@ -377,6 +377,7 @@ if (blockers.length === 0) {
       !mfaPendingRestartMigration.toLowerCase().includes('password') &&
       /FOR UPDATE/.test(mfaPendingRestartStore) &&
       /consumed_at IS NULL AND expires_at > \$1/.test(mfaPendingRestartStore) &&
+      /consumed_at IS NOT NULL AND expires_at > \$2/.test(mfaPendingRestartStore) &&
       /factorFingerprint !== await fingerprint\(currentFactor.secret\)/.test(mfaPendingRestartStore),
     mfaPendingRestartUsesBetterAuthAndSessionBoundPasswordProof:
       /dependencies\.auth\.verifyPassword\(request\.headers/.test(mfaPendingRestartHandler) &&
