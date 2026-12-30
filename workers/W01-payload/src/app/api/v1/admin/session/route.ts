@@ -1,4 +1,4 @@
-import { getBetterAuthPrincipal, getW02SelfIdentityProfile, W02AuthClientError } from '@/auth/w02-session-client'
+import { getBetterAuthPrincipal, W02AuthClientError } from '@/auth/w02-session-client'
 
 const responseHeaders = {
   'cache-control': 'private, no-store',
@@ -26,14 +26,6 @@ export async function GET(request: Request): Promise<Response> {
     }
     if (principal.layer !== 'L7' && principal.layer !== 'L8') {
       return json({ error: { code: 'PERMISSION_DENIED' } }, 403)
-    }
-
-    const profile = await getW02SelfIdentityProfile(request)
-    if (
-      profile.id !== principal.userId ||
-      profile.email.toLowerCase() !== principal.email.toLowerCase()
-    ) {
-      return json({ error: { code: 'ADMIN_PROFILE_NOT_READY' } }, 503)
     }
 
     return json({ data: { canAccessAdmin: true } })
