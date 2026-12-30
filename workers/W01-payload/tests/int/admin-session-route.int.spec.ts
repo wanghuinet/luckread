@@ -83,6 +83,7 @@ describe('W01 Payload admin session endpoint', () => {
     const response = await GET(makeRequest())
 
     expect(response.status).toBe(401)
+    expect(await response.json()).toEqual({ error: { code: 'UNAUTHENTICATED' } })
     expect(mocks.getW02SelfIdentityProfile).not.toHaveBeenCalled()
   })
 
