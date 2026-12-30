@@ -728,7 +728,8 @@
         "workers/W01-payload/src/app/(payload)/admin/login/page.tsx",
         "workers/W01-payload/src/auth/payload-admin-access.ts",
         "workers/W01-payload/src/auth/better-auth-payload-strategy.ts"
-      ]
+      ],
+      "schema_ref": "contracts/api/auth-operation-policy.v1.json#/operations/20"
     }
   }
 }
