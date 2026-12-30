@@ -1,4 +1,6 @@
 import { createElement, useState } from 'react'
+import { readFileSync } from 'node:fs'
+import { resolve } from 'node:path'
 import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
@@ -84,8 +86,10 @@ describe('content liked-by modal', () => {
   })
 
   it('uses the shared locale catalog and formats counts with the selected locale', async () => {
-    const component = await import('../../src/app/(frontend)/content/[contentId]/ContentLikesModal')
-    expect(component.default.toString()).toContain("getPublicMessage(locale, 'content.likes.title')")
+    const component = readFileSync(resolve(process.cwd(), 'src/app/(frontend)/content/[contentId]/ContentLikesModal.tsx'), 'utf8')
+    expect(component).toContain("getPublicMessage(locale, 'content.likes.title')")
+    expect(component).toContain('getPublicLocaleTag(locale)')
+    expect(component).not.toContain('copyFor(locale)')
     expect(getMessage('zh', 'content.likes.title')).toBe('点赞的人')
     expect(getMessage('tw', 'content.likes.title')).toBe('按讚者')
     expect(getMessage('en', 'content.likes.title')).toBe('Liked by')
