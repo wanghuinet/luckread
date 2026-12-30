@@ -2,9 +2,9 @@
 
 import { FormEvent, useEffect, useState } from 'react'
 import Link from 'next/link'
-import '../../../../styles/account-auth.css'
+import '../../../../../styles/account-auth.css'
 import { useRouter } from 'next/navigation'
-import { fetchJson, jsonHeaders } from '../../../../lib/client-api.js'
+import { fetchJson, jsonHeaders } from '../../../../../lib/client-api.js'
 import PublicLanguageToggle, { usePublicLocale } from '../../../i18n/PublicLanguageToggle'
 import { getPublicMessage } from '../../../i18n/public-locale'
 
