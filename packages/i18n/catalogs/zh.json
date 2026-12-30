@@ -1573,5 +1573,11 @@
   "social.publicProfile.reasonOther": "其他原因",
   "social.publicProfile.cancel": "取消",
   "social.publicProfile.submitting": "提交中…",
-  "social.publicProfile.submitReport": "提交举报"
+  "social.publicProfile.submitReport": "提交举报",
+  "social.publicProfile.unblockFailed": "解除屏蔽失败，请稍后重试。",
+  "social.publicProfile.blockFailed": "屏蔽操作失败，请稍后重试。",
+  "social.publicProfile.unmuteFailed": "取消静音失败，请稍后重试。",
+  "social.publicProfile.muteFailed": "静音操作失败，请稍后重试。",
+  "social.publicProfile.contentByAuthor": "作者内容",
+  "social.publicProfile.defaultUser": "LuckRead 用户"
 }
