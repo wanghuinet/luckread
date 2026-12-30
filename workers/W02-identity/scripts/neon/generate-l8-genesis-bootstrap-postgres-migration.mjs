@@ -180,7 +180,7 @@ FOR EACH STATEMENT EXECUTE FUNCTION reject_l8_genesis_bootstrap_audit_mutation_f
 writeFileSync(outputPath, output)
 process.stdout.write('W02_L8_GENESIS_BOOTSTRAP_POSTGRES_MIGRATION_GENERATION_PASS\\n')
 
-    OR reviewer_names[1] >= reviewer_names[2]
+    OR reviewer_names[1] = reviewer_names[2]
   THEN
     RETURN FALSE;
   END IF;
