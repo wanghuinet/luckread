@@ -23,6 +23,7 @@ export default async function RootLayout(props: { children: React.ReactNode }) {
   return (
     <html className="frontend-legacy-root" lang={language} dir={direction}>
       <body>
+        <PublicLocaleBootstrap hasSession={hasSession} />
         <UmamiAnalytics />
         <main>{children}</main>
       </body>
