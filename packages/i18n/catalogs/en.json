@@ -1438,5 +1438,18 @@
   "bookmarks.checkingMore": "Checking more saved items…",
   "bookmarks.article": "Article",
   "bookmarks.video": "Video",
-  "bookmarks.cover": "cover"
+  "bookmarks.cover": "cover",
+  "social.poll.title": "Poll",
+  "social.poll.vote": "Vote",
+  "social.poll.voting": "Voting…",
+  "social.poll.votes": "votes",
+  "social.poll.choose": "Choose an option first.",
+  "social.poll.closed": "Poll closed",
+  "social.poll.ends": "Poll ends",
+  "social.poll.login": "Sign in to vote",
+  "social.poll.failed": "Could not load poll.",
+  "social.poll.retry": "Retry",
+  "social.poll.unavailable": "Poll unavailable",
+  "social.poll.loading": "Loading poll…",
+  "social.poll.voteFailed": "Vote failed. Please try again."
 }
