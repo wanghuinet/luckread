@@ -21,7 +21,7 @@ describe('public creator profile', () => {
     expect(page).toContain('flex flex-wrap items-center justify-end gap-2')
     expect(page).toContain('main-tab grid h-10 w-10')
     expect(page).toContain('absolute right-0 top-[calc(100%+0.5rem)] z-50 min-w-36')
-    expect(page).toContain('aria-label="私信"')
+    expect(page).toContain("aria-label={getPublicMessage(locale, 'social.publicProfile.message')}")
     expect(page).toContain('aria-label="更多操作"')
     expect(page).toContain("void shareProfile()")
     expect(page).toContain('aria-controls="profile-actions-options"')
@@ -207,15 +207,16 @@ describe('public creator profile', () => {
 })
 
 
-  it('localizes the profile-report reason dialog in English, Traditional Chinese, and Simplified Chinese', () => {
+  it('localizes the profile-report dialog through the shared catalogs', () => {
     const page = read('src/app/(frontend)/users/[userId]/UserProfilePage.tsx')
 
-    expect(page).toContain("locale === 'en' ? 'Report user' : locale === 'tw' ? '檢舉使用者' : '举报用户'")
-    expect(page).toContain("locale === 'en' ? 'Choose the reason that best describes this account.' : locale === 'tw' ? '請選擇最符合此帳號情況的檢舉原因。' : '请选择最符合此账号情况的举报原因。'")
-    expect(page).toContain("locale === 'en' ? 'Abuse or harassment' : locale === 'tw' ? '騷擾或辱罵' : '骚扰或辱骂'")
-    expect(page).toContain("locale === 'en' ? 'Spam or unwanted promotion' : locale === 'tw' ? '垃圾訊息或廣告' : '垃圾信息或广告'")
-    expect(page).toContain("locale === 'en' ? 'Copyright infringement' : locale === 'tw' ? '侵犯版權' : '侵犯版权'")
-    expect(page).toContain("reportBusy ? (locale === 'en' ? 'Submitting…' : '提交中…') : locale === 'en' ? 'Submit report' : locale === 'tw' ? '提交檢舉' : '提交举报'")
+    expect(page).toContain("getPublicMessage(locale, 'social.publicProfile.reportUser')")
+    expect(page).toContain("getPublicMessage(locale, 'social.publicProfile.reportDescription')")
+    expect(page).toContain("getPublicMessage(locale, 'social.publicProfile.reasonAbuse')")
+    expect(page).toContain("getPublicMessage(locale, 'social.publicProfile.reasonSpam')")
+    expect(page).toContain("getPublicMessage(locale, 'social.publicProfile.reasonCopyright')")
+    expect(page).toContain("getPublicMessage(locale, 'social.publicProfile.submitReport')")
+    expect(page).not.toContain("locale === 'en' ? 'Report user'")
   })
 
 
