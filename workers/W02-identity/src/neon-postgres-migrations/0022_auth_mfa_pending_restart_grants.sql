@@ -1,5 +1,12 @@
--- Durable, one-time authorization for restarting an unverified MFA enrollment.
--- Tokens are stored only as SHA-256 hashes. This table is not an audit receipt.
+-- GENERATED FILE
+-- Source authority: workers/W02-identity/migrations/0014_auth_mfa_pending_restart_grants.sql
+-- Migration contract: contracts/migration/AUTH-007-mfa-pending-restart-grant.v1.json
+-- Append-only D1-01 migration order 890; no historical migration is modified.
+-- The grant stores only opaque token hashes and encrypted-factor fingerprints.
+-- It is not an audit receipt and contains no password, session token, TOTP secret or recovery code.
+-- Generator: workers/W02-identity/scripts/neon/generate-auth007-mfa-pending-restart-grant-postgres-migration.mjs
+-- Do not hand-edit. Regenerate from the canonical migration and contract.
+
 CREATE TABLE IF NOT EXISTS public.auth_mfa_pending_restart_grants (
   grant_id TEXT PRIMARY KEY,
   user_id TEXT NOT NULL REFERENCES public."user"(id) ON DELETE CASCADE,
