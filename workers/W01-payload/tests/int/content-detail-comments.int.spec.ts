@@ -96,7 +96,7 @@ describe('content comments UI', () => {
     expect(component).toContain(`'If-Match': '"' + comment.updatedAt + '"'`)
     expect(component).toContain("'Idempotency-Key': 'social-comment-update:' + crypto.randomUUID()")
     expect(component).toContain('comment.authorUserId === viewerUserId')
-    expect(component).toContain('getPublicMessage(locale, 'content.comments.save')')
+    expect(component).toContain("getPublicMessage(locale, 'content.comments.save')")
   })
 
   it('exposes author-only comment deletion with the canonical delete API', () => {
@@ -104,7 +104,7 @@ describe('content comments UI', () => {
     expect(component).toContain("method: 'DELETE'")
     expect(component).toContain('deleteComment(comment)')
     expect(component).toContain("'Idempotency-Key': 'social-comment-delete:' + crypto.randomUUID()")
-    expect(component).toContain('getPublicMessage(locale, 'content.comments.tooManyReplies')')
+    expect(component).toContain("getPublicMessage(locale, 'content.comments.tooManyReplies')")
   })
 
   it('cancels stale comment list requests before applying responses', () => {
@@ -132,6 +132,6 @@ describe('content comments UI', () => {
     expect(component).toContain('@{authorProfile.username.trim()}')
     expect(component).toContain('authorProfile.avatar')
     expect(component).toContain("'/users/' + encodeURIComponent(authorProfile.id)")
-    expect(component).toContain('getPublicMessage(locale, 'content.comments.reader')')
+    expect(component).toContain("getPublicMessage(locale, 'content.comments.reader')")
   })
 })
