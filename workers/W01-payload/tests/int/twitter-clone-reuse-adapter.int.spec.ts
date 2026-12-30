@@ -57,8 +57,8 @@ describe('Twitter Clone UI reuse through LuckRead API adapters', () => {
     expect(component).toContain("locale = 'en'")
     expect(component).toContain("t('reportTitle')")
     expect(component).toContain("t('submitReport')")
-    expect(component).not.toMatch(/locale\\s*===/)
-    expect(component).not.toMatch(/[\\u4e00-\\u9fff]/)
+    expect(component).not.toMatch(/locale\s*===/)
+    expect(component).not.toMatch(/[\u4e00-\u9fff]/)
 
     expect(getMessage('en', 'social.postCard.pinned')).toBe('Pinned')
     expect(getMessage('zh', 'social.postCard.pinned')).toBe('已置顶')
