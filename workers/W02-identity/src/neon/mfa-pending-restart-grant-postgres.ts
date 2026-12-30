@@ -77,7 +77,7 @@ export async function issueMfaPendingRestartGrantPostgres(
     }
 
     const session = await client.query<LockedSession>(
-      'SELECT id FROM public."session" WHERE id = $1 AND "userId" = $2 AND "expiresAt" > $3 FOR UPDATE',
+      'SELECT id FROM public."session" WHERE id = $1 AND user_id = $2 AND expires_at > $3 FOR UPDATE',
       [input.sessionId, input.userId, input.now],
     )
     if (session.rowCount !== 1) {
