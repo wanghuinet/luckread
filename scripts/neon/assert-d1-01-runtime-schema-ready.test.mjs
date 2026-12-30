@@ -48,14 +48,15 @@ const order855 = manifest.entries.find((entry) => entry.order === 855)
 const order860 = manifest.entries.find((entry) => entry.order === 860)
 const order870 = manifest.entries.find((entry) => entry.order === 870)
 const order880 = manifest.entries.find((entry) => entry.order === 880)
-assert.ok(order840 && order850 && order855 && order860 && order870 && order880, 'the applied prefix and deferred order-880 migration must remain in the manifest')
+const order890 = manifest.entries.find((entry) => entry.order === 890)
+assert.ok(order840 && order850 && order855 && order860 && order870 && order880 && order890, 'the applied prefix and deferred order-880/890 migrations must remain in the manifest')
 
 test('current production evidence admits the fully applied prefix through order 870', () => {
   const result = evaluateD101RuntimeReadiness({ manifest, audit: currentAudit, owners: ['W02'], throughOrder: 870 })
   assert.equal(result.ready, true, result.errors.join('; '))
   assert.equal(result.expectedMigrationRows, 41)
   assert.deepEqual(result.expectedOwnerRows, { W01: 2, W02: 21, W07: 14, W08: 4 })
-  assert.deepEqual(result.deferredMigrationIds, [order880.migrationId])
+  assert.deepEqual(result.deferredMigrationIds, [order880.migrationId, order890.migrationId])
 })
 
 test('rejects an unapplied migration ordered before the applied ledger maximum', () => {
@@ -92,10 +93,10 @@ test('rejects a deployment audit if deferred lifecycle order 870 has already bee
   assert.ok(result.errors.some((error) => error.includes('deferred manifest suffix')))
 })
 
-test('default full-manifest mode requires all 42 migrations including deferred order 880', () => {
+test('default full-manifest mode requires all 43 migrations including deferred orders 880 and 890', () => {
   const result = evaluateD101RuntimeReadiness({ manifest, audit: readyAudit(850), owners: ['W02'] })
   assert.equal(result.ready, false)
-  assert.ok(result.errors.some((error) => error.includes('expected 42, observed 38')))
+  assert.ok(result.errors.some((error) => error.includes('expected 43, observed 38')))
 })
 
 test('admits coordinated W01/W02 deployment from the applied registration prefix after order 860 retirement', () => {
