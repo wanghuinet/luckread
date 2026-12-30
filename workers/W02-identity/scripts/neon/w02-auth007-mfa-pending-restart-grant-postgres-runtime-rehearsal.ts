@@ -111,6 +111,13 @@ try {
     'encrypted-fixture-secret-changed',
     changed.userId,
   ])
+  const wrongSessionConsume = await store.consume({
+    userId: changed.userId,
+    sessionId: 'mfa-restart-session-not-owned',
+    grantHash: changedHash,
+    now,
+  })
+  if (wrongSessionConsume) throw new Error('MFA_PENDING_RESTART_RUNTIME_CONSUME_SESSION_BINDING_FAILED')
   const changedConsume = await store.consume({
     userId: changed.userId,
     sessionId: changed.sessionId,
@@ -118,6 +125,28 @@ try {
     now,
   })
   if (changedConsume) throw new Error('MFA_PENDING_RESTART_RUNTIME_FACTOR_FINGERPRINT_NOT_ENFORCED')
+
+  const factorIdSubject = await createPendingSubject('factor-id')
+  const factorIdHash = await sha256(token())
+  const factorIdIssue = await store.issue({
+    userId: factorIdSubject.userId,
+    sessionId: factorIdSubject.sessionId,
+    grantHash: factorIdHash,
+    now,
+    expiresAt,
+  })
+  if (factorIdIssue !== 'ISSUED') throw new Error('MFA_PENDING_RESTART_RUNTIME_FACTOR_ID_ISSUE_FAILED')
+  await adminPool.query('UPDATE public."twoFactor" SET id = $1 WHERE "userId" = $2', [
+    factorIdSubject.factorId + '-rotated',
+    factorIdSubject.userId,
+  ])
+  const factorIdConsume = await store.consume({
+    userId: factorIdSubject.userId,
+    sessionId: factorIdSubject.sessionId,
+    grantHash: factorIdHash,
+    now,
+  })
+  if (factorIdConsume) throw new Error('MFA_PENDING_RESTART_RUNTIME_FACTOR_ID_NOT_ENFORCED')
 
   const verified = await createPendingSubject('verified', true)
   const verifiedIssue = await store.issue({
