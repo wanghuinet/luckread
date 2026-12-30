@@ -10,6 +10,13 @@ describe('bookmarks page on the reused LuckRead content UI', () => {
   const shell = read('src/app/(twitter-clone)/TwitterCloneSecondaryPageLayout.tsx')
   const route = read('src/app/(twitter-clone)/bookmarks/page.tsx')
 
+  it('uses the shared public locale catalogs for all bookmark page copy', () => {
+    expect(page).toContain("import { getPublicMessage } from '../i18n/public-locale'")
+    expect(page).toContain("getPublicMessage(locale, 'bookmarks.title')")
+    expect(page).toContain("getPublicMessage(locale, 'bookmarks.checkingMore')")
+    expect(page).not.toMatch(/locale === ['\"](?:en|tw)['\"] \? ['\"]/)
+  })
+
   it('loads private, cursor-paginated bookmarks through the canonical W01 endpoint', () => {
     expect(page).toContain("'/api/v1/interactions/bookmarks?'")
     expect(page).toContain("new URLSearchParams({ list: 'true', limit: '18' })")
