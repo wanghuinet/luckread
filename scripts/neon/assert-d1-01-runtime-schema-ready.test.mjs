@@ -73,7 +73,7 @@ test('admits the applied registration prefix through 860 while deferring lifecyc
   const result = evaluateD101RuntimeReadiness({ manifest, audit: readyAudit(860), owners: ['W02'], throughOrder: 860 })
   assert.equal(result.ready, true, result.errors.join('; '))
   assert.equal(result.expectedMigrationRows, 40)
-  assert.deepEqual(result.deferredMigrationIds, [order870.migrationId, order880.migrationId])
+  assert.deepEqual(result.deferredMigrationIds, [order870.migrationId, order880.migrationId, order890.migrationId])
 })
 
 test('blocks runtime deployment until order 840, 850 and registration grants order 855 are applied', () => {
@@ -199,12 +199,12 @@ test('current production audit records read-only order-870 lifecycle evidence an
   assert.equal(d1.neonProjectId, evidence.projectId)
   assert.equal(d1.branchId, evidence.branchId)
   assert.equal(d1.databaseName, evidence.databaseName)
-  assert.equal(d1.migrationManifestEntries, 42)
+  assert.equal(d1.migrationManifestEntries, 43)
   assert.equal(d1.migrationLedgerRows, 41)
   assert.equal(d1.maximumAppliedMigrationOrder, 870)
   assert.deepEqual(d1.ownerMigrationRows, { W01: 2, W02: 21, W07: 14, W08: 4 })
-  assert.deepEqual(d1.missingManifestMigrations, [order880.migrationId])
-  assert.deepEqual(d1.missingManifestMigrationOrders, { [order880.migrationId]: 880 })
+  assert.deepEqual(d1.missingManifestMigrations, [order880.migrationId, order890.migrationId])
+  assert.deepEqual(d1.missingManifestMigrationOrders, { [order880.migrationId]: 880, [order890.migrationId]: 890 })
   assert.equal(d1.registrationRuntimeSchema.lifecycleActionsTablePresent, true)
   assert.equal(d1.registrationRuntimeSchema.lifecycleActionsDeleteDenied, true)
   assert.equal(evidence.exactLifecycleMigrationId, order870.migrationId)
@@ -212,7 +212,7 @@ test('current production audit records read-only order-870 lifecycle evidence an
   assert.deepEqual(evidence.lifecycleActionsRuntimePrivileges, {
     select: true, insert: true, update: true, delete: false,
   })
-  assert.deepEqual(evidence.deferredManifestSuffix, [order880.migrationId])
+  assert.deepEqual(evidence.deferredManifestSuffix, [order880.migrationId, order890.migrationId])
   assert.equal(evidence.ddlExecuted, false)
   assert.equal(evidence.businessDataRead, false)
   assert.equal(evidence.businessDataWritten, false)
