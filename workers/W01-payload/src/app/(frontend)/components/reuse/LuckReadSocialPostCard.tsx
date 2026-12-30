@@ -65,12 +65,6 @@ function TimelineIcon({ name, filled = false }: { name: TimelineIconName; filled
 type ContentMediaWarning = 'NUDITY' | 'VIOLENCE' | 'SENSITIVE'
 
 const POST_CARD_MESSAGES = {
-  "sensitiveNudity": "social.postCard.sensitiveNudity",
-  "sensitiveViolence": "social.postCard.sensitiveViolence",
-  "sensitiveEvents": "social.postCard.sensitiveEvents",
-  "sensitiveMediaTitle": "social.postCard.sensitiveMediaTitle",
-  "warningPrefix": "social.postCard.warningPrefix",
-  "viewMedia": "social.postCard.viewMedia",
   "likeFailed": "social.postCard.likeFailed",
   "repostFailed": "social.postCard.repostFailed",
   "reposted": "social.postCard.reposted",
@@ -140,7 +134,6 @@ const POST_CARD_MESSAGES = {
   "reasonCopyright": "social.postCard.reasonCopyright",
   "reasonOther": "social.postCard.reasonOther",
   "cancel": "social.postCard.cancel",
-  "submittingReport": "social.postCard.submittingReport",
   "submitReport": "social.postCard.submitReport"
 } as const
 
@@ -1181,7 +1174,7 @@ function LuckReadSocialPostCard({
             tabIndex={-1}
           >
             <h2 className="text-lg font-bold" id={'post-report-title-' + contentId}>
-              {t('reportPost')}
+              {t('reportTitle')}
             </h2>
             <p className="mt-2 text-sm text-light-secondary dark:text-dark-secondary">
               {t('reportDescription')}
