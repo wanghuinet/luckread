@@ -19,8 +19,8 @@ CREATE TABLE IF NOT EXISTS public.auth_mfa_pending_restart_grants (
   created_at TIMESTAMPTZ NOT NULL DEFAULT now()
 );
 
-CREATE INDEX IF NOT EXISTS idx_auth_mfa_pending_restart_grants_user
-  ON public.auth_mfa_pending_restart_grants (user_id, created_at);
+CREATE INDEX IF NOT EXISTS idx_auth_mfa_pending_restart_grants_user_expiry
+  ON public.auth_mfa_pending_restart_grants (user_id, expires_at);
 
 GRANT SELECT, INSERT, UPDATE, DELETE
   ON TABLE public.auth_mfa_pending_restart_grants
