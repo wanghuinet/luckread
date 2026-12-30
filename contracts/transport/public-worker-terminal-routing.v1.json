@@ -69,7 +69,7 @@
       ],
       "ingressWorker": "W01",
       "terminalWorker": "W02",
-      "transportBinding": "W01-W02-identity-http-binding.v1",
+      "transportBinding": "W01-W02-public-profile-http-binding.v1",
       "authorityNote": "W02 remains the session, account-state and effective-layer authority; W01 returns only a boolean Payload Admin capability."
     },
     {
