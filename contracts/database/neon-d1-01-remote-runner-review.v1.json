@@ -131,7 +131,7 @@
       },
       {
         "path": "scripts/neon/assert-d1-01-runtime-schema-ready.test.mjs",
-        "gitBlobSha1": "3b1ed3e3ba48f2f0e025b99e2f579bedffd5f882"
+        "gitBlobSha1": "d9a79f6bde7e54ea7c2a5489dd43b5b4514b7fdf"
       },
       {
         "path": "scripts/neon/assert-d1-01-schema-apply-admission.mjs",
@@ -199,7 +199,7 @@
       },
       {
         "path": "workers/W01-payload/src/auth/w02-session-client.ts",
-        "gitBlobSha1": "3dcc03dce58603a6747e35dc992ca7f5c93767e7"
+        "gitBlobSha1": "03090442a00e7380aca812b1de56e54b4591917b"
       },
       {
         "path": "workers/W01-payload/src/collections/Users.ts",
@@ -331,7 +331,7 @@
       },
       {
         "path": "workers/W02-identity/src/index.ts",
-        "gitBlobSha1": "c66fdaf7e7e833fdd8d95acdaec16a129292364e"
+        "gitBlobSha1": "caa7704fd8d0f92c3d5c3f678177ae0ef134b564"
       },
       {
         "path": "workers/W02-identity/src/neon-postgres-migrations/0011_auth_username_redirect_eligibility.sql",
@@ -411,7 +411,7 @@
       },
       {
         "path": ".github/workflows/w01-payload-app-deploy.yml",
-        "gitBlobSha1": "7c83a307d17ee3d1ccaa9ada272f0688589bf165"
+        "gitBlobSha1": "9f109e7e9e66ebf38b4e377d44ca0339ca8000f6"
       },
       {
         "path": ".github/workflows/w01-w02-binding-deploy.yml",
@@ -419,7 +419,7 @@
       },
       {
         "path": "contracts/database/neon-five-database-current-target-audit.v1.json",
-        "gitBlobSha1": "b458431c8243cfee5e77746c082e8e51a573ec5f"
+        "gitBlobSha1": "809cd2b3ba7419e80a754d3c6e1c043358fc7cda"
       },
       {
         "path": "workers/W02-identity/src/neon-postgres-migrations/0019_auth_registration_runtime_dml_grants.sql",
@@ -1473,6 +1473,39 @@
         {
           "path": "workers/W02-identity/src/auth/public-route-utils.ts",
           "gitBlobSha1": "771868ca1ef23333e14e118d14da7eab4b3bea4e"
+        }
+      ]
+    },
+    {
+      "reviewedAt": "2026-12-31",
+      "reviewer": "GPT-6",
+      "reviewedPullRequestNumber": 2927,
+      "reviewedPullRequestHeadSha": "3b942543095313ace0b42a2565e29ae166e482af",
+      "scope": "Focused D1-01 consuming-source re-review for PR #2927. Reviewed the exact current-target audit delta (D1-02 Hyperdrive identity refresh only), the W01 deployment workflow change (runtime readiness prefix advances from 860 to already-applied 870), and the corresponding readiness test assertion. Reviewed W01's W02 session client delta (read-only authenticated self-profile projection; no caller-supplied subject ID) and the W02 entrypoint delta adding the fixed-target one-time L7 workflow route; the W02 route remains behind the W01 service boundary and cryptographically verified owner-dispatched GitHub OIDC, with no D1-01 SQL, manifest, ledger, remote runner or migration execution change. Refreshed only the five exact consuming-source blob pins.",
+      "result": "D1_01_CONSUMING_SOURCE_REVIEWED_AND_EXACT_PINS_REFRESHED_FOR_PR_2927",
+      "formalGitHubReviewSubmissions": 0,
+      "findings": [],
+      "limitations": "Focused source review and exact blob-pin reconciliation only; not an independent third-party review or formal GitHub APPROVE. The complete disposable PostgreSQL 18 rehearsal and all exact-head CI remain required. No remote Neon DDL/DML, production mutation, Worker deployment, or Cloudflare configuration change.",
+      "sourceFiles": [
+        {
+          "path": "scripts/neon/assert-d1-01-runtime-schema-ready.test.mjs",
+          "gitBlobSha1": "d9a79f6bde7e54ea7c2a5489dd43b5b4514b7fdf"
+        },
+        {
+          "path": "workers/W01-payload/src/auth/w02-session-client.ts",
+          "gitBlobSha1": "03090442a00e7380aca812b1de56e54b4591917b"
+        },
+        {
+          "path": "workers/W02-identity/src/index.ts",
+          "gitBlobSha1": "caa7704fd8d0f92c3d5c3f678177ae0ef134b564"
+        },
+        {
+          "path": ".github/workflows/w01-payload-app-deploy.yml",
+          "gitBlobSha1": "9f109e7e9e66ebf38b4e377d44ca0339ca8000f6"
+        },
+        {
+          "path": "contracts/database/neon-five-database-current-target-audit.v1.json",
+          "gitBlobSha1": "809cd2b3ba7419e80a754d3c6e1c043358fc7cda"
         }
       ]
     }
