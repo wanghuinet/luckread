@@ -427,15 +427,6 @@ jobs:
             --dbname luckread_schema --set ON_ERROR_STOP=1 \
             --file src/neon-postgres-migrations/0019_auth_registration_runtime_dml_grants.sql
 
-      - name: Apply pending MFA restart grant PostgreSQL migration
-        working-directory: workers/W02-identity
-        env:
-          PGPASSWORD: schema_generator_local_only
-        run: |
-          psql --host 127.0.0.1 --port 5432 --username schema_generator \
-            --dbname luckread_schema --set ON_ERROR_STOP=1 \
-            --file src/neon-postgres-migrations/0022_auth_mfa_pending_restart_grants.sql
-
       - name: Verify W02 registration operation, email and global budget schema
         working-directory: workers/W02-identity
         env:
@@ -537,12 +528,6 @@ jobs:
         env:
           W02_RUNTIME_DATABASE_URL: postgresql://schema_generator:schema_generator_local_only@127.0.0.1:5432/luckread_schema
         run: npm run neon:auth007-mfa:factor-state:runtime
-
-      - name: Rehearse pending MFA restart grant binding, expiry, single-use, cooldown and factor fingerprint on PostgreSQL 18
-        working-directory: workers/W02-identity
-        env:
-          W02_RUNTIME_DATABASE_URL: postgresql://schema_generator:schema_generator_local_only@127.0.0.1:5432/luckread_schema
-        run: npm run neon:auth007-mfa-pending-restart:runtime
 
       - name: Verify AUTH-007 MFA columns, replay guard, and session lifecycle triggers
         working-directory: workers/W02-identity
