@@ -6,6 +6,7 @@ export type AuthoritativeMfaStatusPostgres = {
   enabled: boolean
   verified: boolean
   enrolledAt: string | null
+  pendingEnrollment: boolean
 }
 
 export type MfaFactorVerificationMaterialPostgres = {
@@ -18,6 +19,7 @@ type MfaStatusRow = {
   userEnabled: boolean
   enrolledAt: Date | string | null
   factorVerified: boolean | null
+  enrollmentKeyHash: string | null
 }
 
 type FactorVerificationRow = {
@@ -126,7 +128,7 @@ export async function readAuthoritativeMfaStatusPostgres(
 
   const result = await pool.query<MfaStatusRow>(
     'SELECT u.two_factor_enabled AS "userEnabled", u.mfa_enrolled_at AS "enrolledAt", ' +
-      'tf.verified AS "factorVerified" ' +
+      'u.mfa_enrollment_key_hash AS "enrollmentKeyHash", tf.verified AS "factorVerified" ' +
       'FROM "user" u LEFT JOIN "twoFactor" tf ON tf."userId" = u.id ' +
       'WHERE u.id = $1 LIMIT 1',
     [userId],
@@ -143,6 +145,9 @@ export async function readAuthoritativeMfaStatusPostgres(
     enabled,
     verified,
     enrolledAt: enabled ? new Date(enrolledAtMs).toISOString() : null,
+    // Require W02's reservation marker as well as an explicitly unverified factor.
+    pendingEnrollment: row.userEnabled === false && row.factorVerified === false &&
+      typeof row.enrollmentKeyHash === 'string' && row.enrollmentKeyHash.length > 0,
   }
 }
 

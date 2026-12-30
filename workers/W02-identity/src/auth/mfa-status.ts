@@ -6,6 +6,8 @@ export type AuthoritativeMfaStatus = {
   enabled: boolean
   verified: boolean
   enrolledAt: string | null
+  /** True only for a reserved, persisted factor that has not been verified. */
+  pendingEnrollment: boolean
 }
 
 export interface MfaStatusStore {

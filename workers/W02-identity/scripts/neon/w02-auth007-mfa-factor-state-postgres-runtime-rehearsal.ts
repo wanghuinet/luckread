@@ -98,6 +98,7 @@ try {
     enabled: true,
     verified: true,
     enrolledAt: enrolledAt.toISOString(),
+    pendingEnrollment: false,
   })
   assert.equal(await readAuthoritativeMfaStatusPostgres(pool, 'missing-' + suffix, now), null)
 
@@ -106,6 +107,7 @@ try {
     enabled: false,
     verified: false,
     enrolledAt: null,
+    pendingEnrollment: false,
   })
   await pool.query('UPDATE "user" SET mfa_enrolled_at = $1 WHERE id = $2', [
     new Date(now.getTime() + 60_000), userId,
@@ -114,6 +116,7 @@ try {
     enabled: false,
     verified: false,
     enrolledAt: null,
+    pendingEnrollment: false,
   })
   await pool.query('UPDATE "user" SET mfa_enrolled_at = $1 WHERE id = $2', [enrolledAt, userId])
   await pool.query('UPDATE "twoFactor" SET verified = FALSE WHERE "userId" = $1', [userId])
@@ -121,6 +124,21 @@ try {
     enabled: false,
     verified: false,
     enrolledAt: null,
+    pendingEnrollment: false,
+  })
+  await pool.query('UPDATE "user" SET mfa_enrollment_key_hash = $1 WHERE id = $2', ['a'.repeat(64), userId])
+  assert.deepEqual(await readAuthoritativeMfaStatusPostgres(pool, userId, now), {
+    enabled: false,
+    verified: false,
+    enrolledAt: null,
+    pendingEnrollment: true,
+  })
+  await pool.query('UPDATE "user" SET mfa_enrollment_key_hash = NULL WHERE id = $1', [userId])
+  assert.deepEqual(await readAuthoritativeMfaStatusPostgres(pool, userId, now), {
+    enabled: false,
+    verified: false,
+    enrolledAt: null,
+    pendingEnrollment: false,
   })
   await pool.query('UPDATE "twoFactor" SET verified = TRUE WHERE "userId" = $1', [userId])
   await pool.query('UPDATE "user" SET two_factor_enabled = FALSE WHERE id = $1', [userId])
@@ -128,6 +146,7 @@ try {
     enabled: false,
     verified: false,
     enrolledAt: null,
+    pendingEnrollment: false,
   })
   checks.publicStatusProjectionRequiresEnabledVerifiedAndValidEnrollmentTime = true
 

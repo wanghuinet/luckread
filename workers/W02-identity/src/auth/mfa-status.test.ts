@@ -27,7 +27,7 @@ const internalRequest = (includeW01Marker = true) => new Request(
 )
 
 const activePrincipal = { userId: 'postgres-user-1', accountState: 'ACTIVE' } as const
-const publicStatus = { enabled: true, verified: true, enrolledAt: '2026-10-24T11:00:00.000Z' }
+const publicStatus = { enabled: true, verified: true, enrolledAt: '2026-10-24T11:00:00.000Z', pendingEnrollment: false }
 
 describe('W02 private MFA status service-binding boundary', () => {
   beforeEach(() => vi.clearAllMocks())
@@ -56,14 +56,14 @@ describe('W02 private MFA status service-binding boundary', () => {
   it('uses an explicitly injected store and principal resolver', async () => {
     const env = {} as IdentityProviderEnv
     const store: MfaStatusStore = {
-      read: vi.fn().mockResolvedValue({ enabled: false, verified: false, enrolledAt: null }),
+      read: vi.fn().mockResolvedValue({ enabled: false, verified: false, enrolledAt: null, pendingEnrollment: false }),
     }
     const resolvePrincipal = vi.fn().mockResolvedValue(activePrincipal)
     const request = internalRequest()
     const response = await handleMfaStatusRequest(env, request, { store, resolvePrincipal })
     expect(response.status).toBe(200)
     await expect(response.json()).resolves.toEqual({
-      data: { enabled: false, verified: false, enrolledAt: null },
+      data: { enabled: false, verified: false, enrolledAt: null, pendingEnrollment: false },
     })
     expect(resolvePrincipal).toHaveBeenCalledWith(env, request)
     expect(store.read).toHaveBeenCalledWith(activePrincipal.userId, expect.any(Date))
