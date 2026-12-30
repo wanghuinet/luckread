@@ -31,6 +31,7 @@ export default function MfaPendingResetPage() {
   const t = (key: Parameters<typeof getPublicMessage>[1]) => getPublicMessage(locale, key)
   const [statusLoading, setStatusLoading] = useState(true)
   const [pending, setPending] = useState(false)
+  const [alreadyEnabled, setAlreadyEnabled] = useState(false)
   const [password, setPassword] = useState('')
   const [totpUri, setTotpUri] = useState('')
   const [recoveryCodes, setRecoveryCodes] = useState<string[]>([])
@@ -54,6 +55,7 @@ export default function MfaPendingResetPage() {
           setError(response.status === 401 ? getPublicMessage(locale, 'auth.recovery.mfaSessionExpired') : getPublicMessage(locale, 'auth.recovery.mfaPendingResetFailed'))
           return
         }
+        setAlreadyEnabled(data?.data?.enabled === true || data?.data?.verified === true)
         setPending(data?.data?.pendingEnrollment === true &&
           data.data.enabled !== true && data.data.verified !== true)
       } catch {
@@ -165,6 +167,11 @@ export default function MfaPendingResetPage() {
           ) : enabled ? (
             <div className="mt-6 grid gap-4">
               <p className="rounded-xl bg-main-sidebar-background p-3 text-sm text-light-primary dark:text-dark-primary" role="status">{t('auth.recovery.mfaEnabled')}</p>
+              <Link className="text-main-accent hover:underline" href="/home">{t('auth.recovery.mfaReturnHome')}</Link>
+            </div>
+          ) : alreadyEnabled ? (
+            <div className="mt-6 grid gap-4">
+              <p className="rounded-xl bg-main-sidebar-background p-3 text-sm text-light-primary dark:text-dark-primary" role="status">{t('auth.recovery.mfaAlreadyEnabled')}</p>
               <Link className="text-main-accent hover:underline" href="/home">{t('auth.recovery.mfaReturnHome')}</Link>
             </div>
           ) : !pending ? (
