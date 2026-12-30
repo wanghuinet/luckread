@@ -71,8 +71,6 @@ export default function BookmarksPage() {
     article: getPublicMessage(locale, 'bookmarks.article'),
     video: getPublicMessage(locale, 'bookmarks.video'),
     cover: getPublicMessage(locale, 'bookmarks.cover'),
-    videoCover: getPublicMessage(locale, 'bookmarks.videoCover'),
-    emptyPageMore: getPublicMessage(locale, 'bookmarks.emptyPageMore'),
   }
 
   const load = useCallback(async (cursor: string | null): Promise<void> => {
@@ -260,7 +258,7 @@ export default function BookmarksPage() {
               return (
                 <article className="border-b border-light-border px-4 py-4 dark:border-dark-border" key={item.id}>
                   <div className="flex items-center gap-2 text-xs text-light-secondary dark:text-dark-secondary">
-                    <span>{item.contentType === 'article' ? (labels.article) : (labels.video)}</span>
+                    <span>{item.contentType === 'article' ? labels.article : labels.video}</span>
                     <span aria-hidden="true">·</span>
                     <time dateTime={item.createdAt || item.updatedAt || undefined}>{item.createdAt ? new Date(item.createdAt).toLocaleDateString(locale === 'en' ? 'en-US' : locale === 'tw' ? 'zh-TW' : 'zh-CN') : ''}</time>
                   </div>
