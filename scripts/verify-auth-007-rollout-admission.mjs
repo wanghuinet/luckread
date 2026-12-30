@@ -318,7 +318,7 @@ if (blockers.length === 0) {
   const canonicalOperationIds = new Set((apiContract.operations ?? []).map((operation) => operation.operationId))
 
   const sourceEvidenceChecks = {
-    apiListsAllSixOperations: apiContract.evidenceStatus?.api?.includes('all six canonical operationIds') === true,
+    apiListsAllEightOperations: apiContract.evidenceStatus?.api?.includes('all eight canonical operationIds') === true,
     apiNoLongerClaimsRoutesMissing: !apiContract.evidenceStatus?.api?.includes('other five operations lack runtime adapters'),
     runtimeDescriptionAccurate:
       (apiContract.evidenceStatus?.runtime?.startsWith('SOURCE_IMPLEMENTED_TESTED_LOCALLY;') === true ||
@@ -474,7 +474,7 @@ if (blockers.length === 0) {
       ['CONTRACTED_NOT_VERIFIED', 'VERIFIED', 'GREEN'].includes(lifecycle.status),
     sourceEvidenceIsAccurateAndPromotionConsistent: Object.values(sourceEvidenceChecks).every((passed) => passed === true),
     ...Object.fromEntries(Object.entries(sourceEvidenceChecks).map(([key, passed]) => ['evidence_' + key, passed])),
-    allSixPublicRoutesAndTestsPresent: operations.every((operation) =>
+    allEightPublicRoutesAndTestsPresent: operations.every((operation) =>
       exists(operation.route) &&
       exists(operation.test) &&
       policyIds.has(operation.id) &&
