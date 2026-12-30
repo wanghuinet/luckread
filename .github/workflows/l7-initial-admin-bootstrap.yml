@@ -47,6 +47,12 @@ jobs:
     timeout-minutes: 5
     environment: l7-initial-admin-bootstrap
     steps:
+      - name: Checkout protected main revision
+        uses: actions/checkout@v4
+        with:
+          ref: ${{ github.sha }}
+          persist-credentials: false
+
       - name: Setup Node 24
         uses: actions/setup-node@v4
         with:
