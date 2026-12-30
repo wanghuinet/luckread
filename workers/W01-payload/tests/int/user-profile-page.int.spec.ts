@@ -101,6 +101,16 @@ describe('public profile locale propagation', () => {
     expect(en['social.publicProfile.channelLabel']).toBe('Creator content channels')
     expect(zh['social.publicProfile.channelLabel']).toBe('作者内容频道')
     expect(tw['social.publicProfile.channelLabel']).toBe('創作者內容頻道')
+    expect(page).toContain("getPublicMessage(locale, 'social.publicProfile.posts')")
+    expect(page).toContain("getPublicMessage(locale, 'social.publicProfile.reportDescription')")
+    expect(page).toContain("getPublicMessage(locale, 'social.publicProfile.block')")
+    expect(page).not.toContain("locale === 'en' ? 'Report user'")
+    const profileKeys = Object.keys(en).filter((key) => key.startsWith('social.publicProfile.'))
+    expect(profileKeys.length).toBeGreaterThan(50)
+    for (const key of profileKeys) {
+      expect(typeof zh[key]).toBe('string')
+      expect(typeof tw[key]).toBe('string')
+    }
   })
 
   it('keeps the existing profile APIs and relationship safety actions unchanged', () => {

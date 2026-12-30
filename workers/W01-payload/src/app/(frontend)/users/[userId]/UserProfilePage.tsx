@@ -102,19 +102,6 @@ type ProfileLikedContentListResponse = {
 
 type ProfileChannel = 'posts' | 'replies' | 'media' | 'likes' | 'articles'
 
-const filterLabels: Record<ProfileChannel, string> = {
-  posts: '帖子',
-  replies: '回复',
-  media: '媒体',
-  likes: '点赞',
-  articles: '文章',
-}
-
-const contentTypeLabels: Record<PublicContent['contentType'], string> = {
-  article: '文章',
-  post: '笔记',
-  video: '视频',
-}
 
 export default function PublicProfilePage({
   params,
@@ -123,6 +110,18 @@ export default function PublicProfilePage({
 }) {
   const router = useRouter()
   const locale = usePublicLocale()
+  const filterLabels: Record<ProfileChannel, string> = {
+    posts: getPublicMessage(locale, 'social.publicProfile.posts'),
+    replies: getPublicMessage(locale, 'social.publicProfile.replies'),
+    media: getPublicMessage(locale, 'social.publicProfile.media'),
+    likes: getPublicMessage(locale, 'social.publicProfile.likes'),
+    articles: getPublicMessage(locale, 'social.publicProfile.articles'),
+  }
+  const contentTypeLabels: Record<PublicContent['contentType'], string> = {
+    article: getPublicMessage(locale, 'social.publicProfile.article'),
+    post: getPublicMessage(locale, 'social.publicProfile.post'),
+    video: getPublicMessage(locale, 'social.publicProfile.video'),
+  }
   const [profile, setProfile] = useState<PublicProfile | null>(null)
   const [followers, setFollowers] = useState<number | null>(null)
   const [following, setFollowing] = useState<number | null>(null)
@@ -189,7 +188,7 @@ export default function PublicProfilePage({
         const data = profileResult.data
         if (profileResult.response.status === 404) throw new Error('USER_NOT_FOUND')
         if (!profileResult.response.ok || !data || !('id' in data)) {
-          throw new Error(getApiErrorMessage(data, '资料加载失败'))
+          throw new Error(getApiErrorMessage(data, getPublicMessage(locale, 'social.publicProfile.profileLoadFailed')))
         }
 
         if (cancelled) return
@@ -296,11 +295,11 @@ export default function PublicProfilePage({
           setContents(sortPinnedFirst(items, nextPinnedContentId))
           setContentCursor(typeof contentData?.data?.nextCursor === 'string' ? contentData.data.nextCursor : null)
           setContentHasMore(contentData?.data?.hasMore === true)
-          setContentError(contentResult.response.ok ? '' : '暂时无法加载作者作品。')
+          setContentError(contentResult.response.ok ? '' : getPublicMessage(locale, 'social.publicProfile.contentLoadFailed'))
         }
       } catch (cause) {
         if (cancelled || controller.signal.aborted) return
-        setError(cause instanceof Error && cause.message === 'USER_NOT_FOUND' ? '用户不存在。' : '暂时无法加载该用户资料。')
+        setError(cause instanceof Error && cause.message === 'USER_NOT_FOUND' ? getPublicMessage(locale, 'social.publicProfile.userNotFound') : getPublicMessage(locale, 'social.publicProfile.profileLoadFailed'))
       } finally {
         if (!cancelled) setLoading(false)
       }
@@ -382,7 +381,7 @@ export default function PublicProfilePage({
     } catch (cause) {
       if (cause instanceof DOMException && cause.name === 'AbortError') return
       if (requestId !== contentRequestIdRef.current) return
-      setContentError(nextFilter === 'replies' ? '暂时无法加载回复/讨论，请稍后重试。' : nextFilter === 'likes' ? '暂时无法加载点赞内容，请稍后重试。' : '暂时无法加载作品，请稍后重试。')
+      setContentError(nextFilter === 'replies' ? getPublicMessage(locale, 'social.publicProfile.repliesLoadFailed') : nextFilter === 'likes' ? getPublicMessage(locale, 'social.publicProfile.likesLoadFailed') : getPublicMessage(locale, 'social.publicProfile.contentLoadFailed'))
     } finally {
       if (requestId === contentRequestIdRef.current) setContentLoading(false)
     }
@@ -448,7 +447,7 @@ export default function PublicProfilePage({
     } catch (cause) {
       if (cause instanceof DOMException && cause.name === 'AbortError') return
       if (requestId !== contentRequestIdRef.current) return
-      setContentError('暂时无法加载更多内容，请稍后重试。')
+      setContentError(getPublicMessage(locale, 'social.publicProfile.moreLoadFailed'))
     } finally {
       if (requestId === contentRequestIdRef.current) setContentLoading(false)
     }
@@ -492,7 +491,7 @@ export default function PublicProfilePage({
       }
     } catch (cause) {
       if (cause instanceof DOMException && cause.name === 'AbortError') return
-      setError('关注操作失败，请稍后重试。')
+      setError(getPublicMessage(locale, 'social.publicProfile.followFailed'))
     } finally {
       setFollowBusy(false)
     }
@@ -520,11 +519,11 @@ export default function PublicProfilePage({
         return
       }
       if (!response.ok || !data?.data) throw new Error(getApiErrorMessage(data, 'REPORT_FAILED'))
-      setSafetyMessage(data.data.status === 'DEDUPLICATED' ? '举报已记录：你此前已举报过该用户。' : '举报已提交。')
+      setSafetyMessage(data.data.status === 'DEDUPLICATED' ? getPublicMessage(locale, 'social.publicProfile.reportDuplicate') : getPublicMessage(locale, 'social.publicProfile.reportSubmitted'))
       setReportDialogOpen(false)
     } catch (cause) {
       if (cause instanceof DOMException && cause.name === 'AbortError') return
-      setSafetyMessage('举报提交失败，请稍后重试。')
+      setSafetyMessage(getPublicMessage(locale, 'social.publicProfile.reportFailed'))
     } finally {
       setReportBusy(false)
     }
@@ -563,17 +562,17 @@ export default function PublicProfilePage({
 
       if (action === 'block') {
         setBlocked(!active)
-        setSafetyMessage(active ? '已取消屏蔽。' : '已屏蔽该作者。')
+        setSafetyMessage(active ? getPublicMessage(locale, 'social.publicProfile.unblocked') : getPublicMessage(locale, 'social.publicProfile.blocked'))
       } else {
         setMuted(!active)
-        setSafetyMessage(active ? '已取消静音。' : '已静音该作者。')
+        setSafetyMessage(active ? getPublicMessage(locale, 'social.publicProfile.unmuted') : getPublicMessage(locale, 'social.publicProfile.muted'))
       }
     } catch (cause) {
       if (cause instanceof DOMException && cause.name === 'AbortError') return
       setSafetyMessage(
         action === 'block'
-          ? (active ? '取消屏蔽失败，请稍后重试。' : '屏蔽操作失败，请稍后重试。')
-          : (active ? '取消静音失败，请稍后重试。' : '静音操作失败，请稍后重试。'),
+          ? (active ? getPublicMessage(locale, 'social.publicProfile.unblockFailed') : getPublicMessage(locale, 'social.publicProfile.blockFailed'))
+          : (active ? getPublicMessage(locale, 'social.publicProfile.unmuteFailed') : getPublicMessage(locale, 'social.publicProfile.muteFailed')),
       )
     } finally {
       if (action === 'block') setBlockBusy(false)
@@ -584,7 +583,7 @@ export default function PublicProfilePage({
   async function shareProfile() {
     if (!profile) return
     const shareData = {
-      title: displayName(profile),
+      title: displayName(profile, locale),
       text: 'LuckRead Creator',
       url: window.location.href,
     }
@@ -594,39 +593,39 @@ export default function PublicProfilePage({
         return
       }
       await navigator.clipboard.writeText(window.location.href)
-      setSafetyMessage('主页链接已复制。')
+      setSafetyMessage(getPublicMessage(locale, 'social.publicProfile.linkCopied'))
     } catch (cause) {
       if (cause instanceof DOMException && cause.name === 'AbortError') return
-      setSafetyMessage('暂时无法分享该主页。')
+      setSafetyMessage(getPublicMessage(locale, 'social.publicProfile.shareFailed'))
     }
   }
 
   if (loading) {
-    const loadingTitle = locale === 'en' ? 'Profile' : locale === 'tw' ? '個人主頁' : '个人主页'
+    const loadingTitle = getPublicMessage(locale, 'social.publicProfile.title')
     return (
       <TwitterCloneSecondaryPageLayout locale={locale} title={loadingTitle} active="profile">
         <p className="px-4 py-5 text-sm text-light-secondary dark:text-dark-secondary" role="status" aria-busy="true">
-          {locale === 'en' ? 'Loading profile…' : locale === 'tw' ? '正在載入個人主頁…' : '正在加载个人主页…'}
+          {getPublicMessage(locale, 'social.publicProfile.loading')}
         </p>
       </TwitterCloneSecondaryPageLayout>
     )
   }
 
   if (error && !profile) {
-    const errorTitle = locale === 'en' ? 'Profile' : locale === 'tw' ? '個人主頁' : '个人主页'
+    const errorTitle = getPublicMessage(locale, 'social.publicProfile.title')
     return (
       <TwitterCloneSecondaryPageLayout locale={locale} title={errorTitle} active="profile">
         <div className="flex flex-col items-start gap-3 px-4 py-8 text-sm" role="alert">
           <p>{error}</p>
           <Link className="rounded-full border border-light-border px-4 py-2 font-bold dark:border-dark-border" href="/content">
-            {locale === 'en' ? 'Explore content' : locale === 'tw' ? '探索內容' : '返回发现'}
+            {getPublicMessage(locale, 'social.publicProfile.exploreContent')}
           </Link>
         </div>
       </TwitterCloneSecondaryPageLayout>
     )
   }
 
-  const name = displayName(profile)
+  const name = displayName(profile, locale)
   const initial = name.slice(0, 1).toUpperCase()
   const visibleContents = filter === 'media'
     ? contents.filter(isMediaContent)
@@ -651,7 +650,7 @@ export default function PublicProfilePage({
     <TwitterCloneSecondaryPageLayout locale={locale} title={name} active="profile">
       <section className="flex min-w-0 w-full flex-col pb-20">
         <div className="border-b border-light-border px-4 py-2 dark:border-dark-border">
-          <Link className="main-tab inline-flex rounded-full px-3 py-2 text-sm font-bold hover:bg-light-primary/10 dark:hover:bg-dark-primary/10" href="/content">← 返回发现</Link>
+          <Link className="main-tab inline-flex rounded-full px-3 py-2 text-sm font-bold hover:bg-light-primary/10 dark:hover:bg-dark-primary/10" href="/content">← {getPublicMessage(locale, 'social.publicProfile.backToDiscover')}</Link>
         </div>
 
         <TwitterCloneProfileHeader
@@ -665,13 +664,13 @@ export default function PublicProfilePage({
           statusMessage={viewerUserId !== (profile.identityId || profile.id) ? safetyMessage : undefined}
           actions={
             <>
-          <div className="flex items-center justify-end gap-2" aria-label="快捷操作">
+          <div className="flex items-center justify-end gap-2" aria-label={getPublicMessage(locale, 'social.publicProfile.quickActions')}>
             {viewerUserId !== (profile.identityId || profile.id) ? (
               <button
                 className="main-tab grid h-10 w-10 place-items-center rounded-full border border-light-border hover:bg-light-primary/10 dark:border-dark-border dark:hover:bg-dark-primary/10"
                 type="button"
-                aria-label="私信"
-                onClick={() => setSafetyMessage('私信功能将在消息中心接通后启用。')}
+                aria-label={getPublicMessage(locale, 'social.publicProfile.message')}
+                onClick={() => setSafetyMessage(getPublicMessage(locale, 'social.publicProfile.messagesComingSoon'))}
               >
                 <span aria-hidden="true">✉</span>
               </button>
@@ -681,14 +680,14 @@ export default function PublicProfilePage({
                 ref={actionsTriggerRef}
                 className="main-tab grid h-10 w-10 place-items-center rounded-full border border-light-border hover:bg-light-primary/10 dark:border-dark-border dark:hover:bg-dark-primary/10"
                 type="button"
-                aria-label="更多操作"
+                aria-label={getPublicMessage(locale, 'social.publicProfile.moreActions')}
                 aria-expanded={actionsOpen}
                 aria-controls="profile-actions-options"
                 onClick={() => setActionsOpen((open) => !open)}
               >
                 <span aria-hidden="true">•••</span>
               </button>
-              <div id="profile-actions-options" hidden={!actionsOpen} className="absolute right-0 top-[calc(100%+0.5rem)] z-50 min-w-36 rounded-2xl border border-light-border bg-main-background p-1 shadow-lg dark:border-dark-border" role="group" aria-label="更多操作选项">
+              <div id="profile-actions-options" hidden={!actionsOpen} className="absolute right-0 top-[calc(100%+0.5rem)] z-50 min-w-36 rounded-2xl border border-light-border bg-main-background p-1 shadow-lg dark:border-dark-border" role="group" aria-label={getPublicMessage(locale, 'social.publicProfile.moreActionOptions')}>
                   <button
                     className="block min-h-10 w-full rounded-lg px-3 text-left text-sm font-medium hover:bg-light-primary/10 disabled:cursor-wait disabled:opacity-50 dark:hover:bg-dark-primary/10"
                     type="button"
@@ -697,7 +696,7 @@ export default function PublicProfilePage({
                       void shareProfile()
                     }}
                   >
-                    分享
+                    {getPublicMessage(locale, 'social.publicProfile.share')}
                   </button>
                   {viewerUserId !== (profile.identityId || profile.id) ? (
                     <>
@@ -710,7 +709,7 @@ export default function PublicProfilePage({
                           void applySafetyAction('mute')
                         }}
                       >
-                        {muteBusy ? (muted ? '取消中…' : '静音中…') : muted ? '取消静音' : '静音'}
+                        {muteBusy ? (muted ? getPublicMessage(locale, 'social.publicProfile.unmuting') : getPublicMessage(locale, 'social.publicProfile.muting')) : muted ? getPublicMessage(locale, 'social.publicProfile.unmute') : getPublicMessage(locale, 'social.publicProfile.mute')}
                       </button>
                       <button
                         className="block min-h-10 w-full rounded-lg px-3 text-left text-sm font-medium hover:bg-light-primary/10 disabled:cursor-wait disabled:opacity-50 dark:hover:bg-dark-primary/10"
@@ -721,7 +720,7 @@ export default function PublicProfilePage({
                           void applySafetyAction('block')
                         }}
                       >
-                        {blockBusy ? (blocked ? '取消中…' : '屏蔽中…') : blocked ? '取消屏蔽' : '屏蔽'}
+                        {blockBusy ? (blocked ? getPublicMessage(locale, 'social.publicProfile.unblocking') : getPublicMessage(locale, 'social.publicProfile.blocking')) : blocked ? getPublicMessage(locale, 'social.publicProfile.unblock') : getPublicMessage(locale, 'social.publicProfile.block')}
                       </button>
                       <button
                         className="block min-h-10 w-full rounded-lg px-3 text-left text-sm font-medium hover:bg-light-primary/10 disabled:cursor-wait disabled:opacity-50 dark:hover:bg-dark-primary/10"
@@ -733,7 +732,7 @@ export default function PublicProfilePage({
                           setReportDialogOpen(true)
                         }}
                       >
-                        {reportBusy ? '举报中…' : '举报'}
+                        {reportBusy ? getPublicMessage(locale, 'social.publicProfile.reporting') : getPublicMessage(locale, 'social.publicProfile.report')}
                       </button>
                     </>
                   ) : null}
@@ -744,7 +743,7 @@ export default function PublicProfilePage({
           <div className="flex flex-wrap items-center justify-end gap-2">
             {viewerUserId === (profile.identityId || profile.id) ? (
               <Link className="rounded-full bg-main-accent px-4 py-2 text-sm font-bold text-white hover:brightness-90 disabled:opacity-50" href="/me/profile">
-                {locale === 'en' ? 'Edit profile' : locale === 'tw' ? '編輯個人資料' : '编辑资料'}
+                {getPublicMessage(locale, 'social.publicProfile.editProfile')}
               </Link>
             ) : !blocked && !blockedBy ? (
               <button
@@ -753,7 +752,7 @@ export default function PublicProfilePage({
                 onClick={() => void toggleFollow()}
                 type="button"
               >
-                {followBusy ? '处理中…' : isFollowing ? '已关注' : '关注'}
+                {followBusy ? getPublicMessage(locale, 'social.publicProfile.processing') : isFollowing ? getPublicMessage(locale, 'social.publicProfile.following') : getPublicMessage(locale, 'social.publicProfile.follow')}
               </button>
             ) : null}
             {viewerUserId !== (profile.identityId || profile.id) ? (
@@ -761,10 +760,10 @@ export default function PublicProfilePage({
                 className="main-tab rounded-full border border-light-border px-4 py-2 text-sm font-bold hover:bg-light-primary/10 dark:border-dark-border dark:hover:bg-dark-primary/10"
                 href={'/membership/' + encodeURIComponent(profile.identityId || profile.id)}
               >
-                订阅
+                {getPublicMessage(locale, 'social.publicProfile.subscribe')}
               </Link>
             ) : null}
-            {mutualFollow ? <span className="rounded-full bg-main-sidebar-background px-3 py-2 text-xs font-bold text-light-secondary dark:text-dark-secondary">互相关注</span> : null}
+            {mutualFollow ? <span className="rounded-full bg-main-sidebar-background px-3 py-2 text-xs font-bold text-light-secondary dark:text-dark-secondary">{getPublicMessage(locale, 'social.publicProfile.mutualFollow')}</span> : null}
           </div>
             </>
           }
@@ -777,7 +776,7 @@ export default function PublicProfilePage({
           onSelect={(value) => { void reloadContents(value) }}
         />
 
-        <section className="min-w-0 w-full" id="works" role="tabpanel" aria-labelledby={`profile-tab-${filter}`} tabIndex={0} aria-label={`作者内容：${filterLabels[filter]}`}>
+        <section className="min-w-0 w-full" id="works" role="tabpanel" aria-labelledby={`profile-tab-${filter}`} tabIndex={0} aria-label={getPublicMessage(locale, 'social.publicProfile.contentByAuthor') + ': ' + filterLabels[filter]}>
           <header className="flex justify-end px-4 py-2">
             {contentHasMore && contentCursor ? (
               <button
@@ -786,7 +785,7 @@ export default function PublicProfilePage({
                 disabled={contentLoading}
                 onClick={() => void loadMoreContents()}
               >
-                {contentLoading ? '加载中…' : '加载更多'}
+                {contentLoading ? getPublicMessage(locale, 'social.publicProfile.loadingMore') : getPublicMessage(locale, 'social.publicProfile.loadMore')}
               </button>
             ) : null}
           </header>
@@ -798,12 +797,12 @@ export default function PublicProfilePage({
           ) : null}
           {contentLoading && contents.length === 0 && replies.length === 0 ? (
             <div className="grid min-h-24 place-items-center border-b border-light-border px-4 py-10 text-center text-sm text-light-secondary dark:border-dark-border dark:text-dark-secondary">
-              <p role="status">正在加载{filterLabels[filter]}…</p>
+              <p role="status">{getPublicMessage(locale, 'social.publicProfile.loadingContent')} {filterLabels[filter]}…</p>
             </div>
           ) : null}
           {!contentLoading && visibleContents.length === 0 && replies.length === 0 && !contentError ? (
             <div className="grid min-h-24 place-items-center border-b border-light-border px-4 py-10 text-center text-sm text-light-secondary dark:border-dark-border dark:text-dark-secondary">
-              <p>{filter === 'replies' ? '暂无回复或讨论' : filter === 'likes' ? '暂无点赞内容' : '暂无' + filterLabels[filter] + '公开作品'}</p>
+              <p>{filter === 'replies' ? getPublicMessage(locale, 'social.publicProfile.emptyReplies') : filter === 'likes' ? getPublicMessage(locale, 'social.publicProfile.emptyLikes') : getPublicMessage(locale, 'social.publicProfile.emptyContent') + ' ' + filterLabels[filter]}</p>
             </div>
           ) : null}
 
@@ -817,7 +816,7 @@ export default function PublicProfilePage({
                 >
                   <div className="min-w-0">
                     <span className="mb-1 block text-xs text-light-secondary dark:text-dark-secondary">
-                      {reply.parentId ? '回复讨论' : '讨论'}
+                      {reply.parentId ? getPublicMessage(locale, 'social.publicProfile.reply') : getPublicMessage(locale, 'social.publicProfile.discussion')}
                     </span>
                     <p className="whitespace-pre-wrap break-words text-[15px] leading-5">{reply.body}</p>
                     <time className="mt-2 block text-xs text-light-secondary dark:text-dark-secondary" dateTime={reply.createdAt}>
@@ -912,16 +911,16 @@ export default function PublicProfilePage({
             className="w-full max-w-md rounded-2xl border border-light-border bg-main-background p-5 shadow-xl dark:border-dark-border"
             role="dialog"
           >
-            <h2 className="text-lg font-bold" id="profile-report-title">{locale === 'en' ? 'Report user' : locale === 'tw' ? '檢舉使用者' : '举报用户'}</h2>
-            <p className="mt-2 text-sm text-light-secondary dark:text-dark-secondary">{locale === 'en' ? 'Choose the reason that best describes this account.' : locale === 'tw' ? '請選擇最符合此帳號情況的檢舉原因。' : '请选择最符合此账号情况的举报原因。'}</p>
+            <h2 className="text-lg font-bold" id="profile-report-title">{getPublicMessage(locale, 'social.publicProfile.reportUser')}</h2>
+            <p className="mt-2 text-sm text-light-secondary dark:text-dark-secondary">{getPublicMessage(locale, 'social.publicProfile.reportDescription')}</p>
             <fieldset className="mt-4 flex flex-col gap-2">
-              <legend className="sr-only">{locale === 'en' ? 'Report reason' : locale === 'tw' ? '檢舉原因' : '举报原因'}</legend>
+              <legend className="sr-only">{getPublicMessage(locale, 'social.publicProfile.reportReason')}</legend>
               {[
-                { value: 'ABUSE', label: locale === 'en' ? 'Abuse or harassment' : locale === 'tw' ? '騷擾或辱罵' : '骚扰或辱骂' },
-                { value: 'SPAM', label: locale === 'en' ? 'Spam or unwanted promotion' : locale === 'tw' ? '垃圾訊息或廣告' : '垃圾信息或广告' },
-                { value: 'IMPERSONATION', label: locale === 'en' ? 'Impersonation' : locale === 'tw' ? '冒充他人' : '冒充他人' },
-                { value: 'COPYRIGHT', label: locale === 'en' ? 'Copyright infringement' : locale === 'tw' ? '侵犯版權' : '侵犯版权' },
-                { value: 'OTHER', label: locale === 'en' ? 'Other' : locale === 'tw' ? '其他原因' : '其他原因' },
+                { value: 'ABUSE', label: getPublicMessage(locale, 'social.publicProfile.reasonAbuse') },
+                { value: 'SPAM', label: getPublicMessage(locale, 'social.publicProfile.reasonSpam') },
+                { value: 'IMPERSONATION', label: getPublicMessage(locale, 'social.publicProfile.reasonImpersonation') },
+                { value: 'COPYRIGHT', label: getPublicMessage(locale, 'social.publicProfile.reasonCopyright') },
+                { value: 'OTHER', label: getPublicMessage(locale, 'social.publicProfile.reasonOther') },
               ].map((reason) => (
                 <label className="flex min-h-11 cursor-pointer items-center gap-3 rounded-xl px-3 hover:bg-light-primary/10 dark:hover:bg-dark-primary/10" key={reason.value}>
                   <input
@@ -943,7 +942,7 @@ export default function PublicProfilePage({
                 onClick={() => setReportDialogOpen(false)}
                 type="button"
               >
-                {locale === 'en' ? 'Cancel' : '取消'}
+                {getPublicMessage(locale, 'social.publicProfile.cancel')}
               </button>
               <button
                 className="rounded-full bg-main-accent px-4 py-2 text-sm font-bold text-white disabled:opacity-50"
@@ -951,7 +950,7 @@ export default function PublicProfilePage({
                 onClick={() => void reportProfile()}
                 type="button"
               >
-                {reportBusy ? (locale === 'en' ? 'Submitting…' : '提交中…') : locale === 'en' ? 'Submit report' : locale === 'tw' ? '提交檢舉' : '提交举报'}
+                {reportBusy ? getPublicMessage(locale, 'social.publicProfile.submitting') : getPublicMessage(locale, 'social.publicProfile.submitReport')}
               </button>
             </div>
           </section>
@@ -987,6 +986,6 @@ function isMediaContent(item: PublicContent): boolean {
   return item.contentType === 'video' || Boolean(item.coverRef) || Boolean(item.mediaRefs?.length)
 }
 
-function displayName(profile: PublicProfile | null): string {
-  return profile?.displayName?.trim() || profile?.username || 'LuckRead 用户'
+function displayName(profile: PublicProfile | null, locale: Parameters<typeof getPublicMessage>[0]): string {
+  return profile?.displayName?.trim() || profile?.username || getPublicMessage(locale, 'social.publicProfile.defaultUser')
 }
