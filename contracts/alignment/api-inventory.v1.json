@@ -235,7 +235,7 @@
       "domain": "auth_identity",
       "status": "DISCOVERED",
       "featureIds": [],
-      "schemaRef": "",
+      "schemaRef": "contracts/api/auth-operation-policy.v1.json#/operations/20",
       "openapiRef": "contracts/openapi/v1/openapi.yaml#get:/admin/session",
       "sourceRefs": [
         "contracts/openapi/v1/openapi.yaml",
