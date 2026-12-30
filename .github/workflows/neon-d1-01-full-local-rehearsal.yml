@@ -243,6 +243,12 @@ jobs:
           npm run neon:auth007-mfa-receipts:verify > artifacts/neon/w02-auth007-mfa-receipts-postflight.json
           npm run neon:registration-operation:verify > artifacts/neon/w02-registration-operation-postflight.json
 
+      - name: Rehearse pending MFA restart grant binding, expiry, single-use, cooldown and factor fingerprint on PostgreSQL 18
+        working-directory: workers/W02-identity
+        env:
+          W02_RUNTIME_DATABASE_URL: postgresql://postgres:postgres_local_only@127.0.0.1:5432/luckread_schema
+        run: npm run neon:auth007-mfa-pending-restart:runtime
+
       - name: Rehearse W02 DeveloperApp registry operations on PostgreSQL 18
         working-directory: workers/W02-identity
         env:
