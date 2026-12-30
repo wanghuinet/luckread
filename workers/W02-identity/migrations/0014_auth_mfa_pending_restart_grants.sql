@@ -12,5 +12,5 @@ CREATE TABLE IF NOT EXISTS auth_mfa_pending_restart_grants (
   created_at TEXT NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%fZ', 'now'))
 );
 
-CREATE INDEX IF NOT EXISTS idx_auth_mfa_pending_restart_grants_user
-  ON auth_mfa_pending_restart_grants (user_id, created_at);
+CREATE INDEX IF NOT EXISTS idx_auth_mfa_pending_restart_grants_user_expiry
+  ON auth_mfa_pending_restart_grants (user_id, expires_at);
