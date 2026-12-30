@@ -1,38 +1,45 @@
-'use client'
+import { headers } from 'next/headers'
+import { redirect } from 'next/navigation'
 
-import { FormEvent, useState } from 'react'
+import { getBetterAuthPrincipal } from '@/auth/w02-session-client'
 
-import { fetchJson, getApiErrorMessage, jsonHeaders } from '../../../../lib/client-api.js'
+type SearchParams = {
+  returnTo?: string | string[]
+}
 
-export default function AdminLoginPage() {
-  const [email, setEmail] = useState('')
-  const [password, setPassword] = useState('')
-  const [error, setError] = useState('')
-  const [busy, setBusy] = useState(false)
+/**
+ * Reuse the canonical W02/Better Auth login and MFA flow. An already
+ * authenticated L7/L8 administrator can return directly to Payload Admin.
+ */
+export default async function AdminLoginPage({
+  searchParams,
+}: {
+  searchParams: Promise<SearchParams>
+}) {
+  const params = await searchParams
+  const requested = Array.isArray(params.returnTo) ? params.returnTo[0] : params.returnTo
+  const requestedPath = requested?.split(/[?#]/, 1)[0]
+  const safeReturnTo =
+    requested && (requestedPath === '/admin' || requestedPath?.startsWith('/admin/'))
+      ? requested
+      : '/admin'
 
-  async function submit(event: FormEvent<HTMLFormElement>) {
-    event.preventDefault(); setBusy(true); setError('')
-    try {
-      const { response, data } = await fetchJson<{ error?: { message?: string } }>('/api/v1/auth/login', {
-        method: 'POST',
-        headers: jsonHeaders(),
-        credentials: 'include',
-        body: JSON.stringify({ identity: email.trim(), credential: password }),
-      })
-      if (!response.ok) { setError(getApiErrorMessage(data, 'Authentication failed')); return }
-      window.location.assign('/admin')
-    } catch { setError('Authentication service unavailable') } finally { setBusy(false) }
+  try {
+    const incomingHeaders = await headers()
+    const principal = await getBetterAuthPrincipal(new Request('https://luckread-w01.internal/admin/login', {
+      headers: incomingHeaders,
+    }))
+    if (
+      principal.active === true &&
+      principal.accountState === 'ACTIVE' &&
+      (principal.layer === 'L7' || principal.layer === 'L8')
+    ) {
+      redirect(safeReturnTo)
+    }
+  } catch {
+    // No valid W02 session (including an incomplete MFA challenge): continue
+    // through the canonical login screen, which owns Turnstile and MFA UX.
   }
 
-  return (
-    <main style={{ minHeight: '100vh', display: 'grid', placeItems: 'center', padding: 24 }}>
-      <form onSubmit={submit} style={{ width: '100%', maxWidth: 420, display: 'grid', gap: 16 }}>
-        <h1>LuckRead Admin</h1>
-        <label>Email<input autoComplete='email' required type='email' value={email} onChange={event => setEmail(event.target.value)} /></label>
-        <label>Password<input autoComplete='current-password' required type='password' value={password} onChange={event => setPassword(event.target.value)} /></label>
-        {error ? <p role='alert'>{error}</p> : null}
-        <button disabled={busy} type='submit'>{busy ? 'Signing in…' : 'Sign in'}</button>
-      </form>
-    </main>
-  )
+  redirect('/login?returnTo=' + encodeURIComponent(safeReturnTo))
 }
