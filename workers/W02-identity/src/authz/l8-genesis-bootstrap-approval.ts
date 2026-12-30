@@ -260,7 +260,7 @@ export async function verifyTargetBoundDualApproval(input: {
       Number.isSafeInteger(item.reviewer?.id) &&
       typeof item.reviewer?.login === 'string' &&
       item.reviewer.login.trim().length > 0)
-  const configuredLogins = configuredReviewers.map((item) => item.reviewer!.login!.toLowerCase())
+  const configuredLogins = configuredReviewers.map((item) => item.reviewer!.login!.trim().toLowerCase())
   if (
     environment.name !== 'l8-genesis-bootstrap' ||
     environment.can_admins_bypass !== false ||
@@ -288,6 +288,8 @@ export async function verifyTargetBoundDualApproval(input: {
     !pull.merged_at ||
     !mergeSha ||
     !headSha ||
+    typeof pull.user?.login !== 'string' ||
+    pull.user.login.trim().length === 0 ||
     pull.base?.ref !== 'main' ||
     pull.base?.repo?.full_name?.toLowerCase() !== REPOSITORY
   ) {
@@ -308,7 +310,9 @@ export async function verifyTargetBoundDualApproval(input: {
     const submittedAt = Date.parse(String(review.submitted_at ?? ''))
     if (!login || !Number.isFinite(submittedAt)) continue
     const previous = latestReviewByLogin.get(login)
-    if (!previous || Date.parse(String(previous.submitted_at)) < submittedAt) {
+    if (!previous ||
+      Date.parse(String(previous.submitted_at)) < submittedAt ||
+      (Date.parse(String(previous.submitted_at)) === submittedAt && Number(previous.id ?? 0) < Number(review.id ?? 0))) {
       latestReviewByLogin.set(login, review)
     }
   }
@@ -329,7 +333,8 @@ export async function verifyTargetBoundDualApproval(input: {
     )
   }
 
-  const permissionEntries = await Promise.all(approvedLogins.map(async (login) => {
+  const requiredApprovers = approvedLogins.slice(0, 2)
+  const permissionEntries = await Promise.all(requiredApprovers.map(async (login) => {
     const payload = await githubRequest<{ permission?: string; role_name?: string }>(
       '/repos/' + REPOSITORY + '/collaborators/' + encodeURIComponent(login) + '/permission',
       input.githubToken,
@@ -348,7 +353,7 @@ export async function verifyTargetBoundDualApproval(input: {
     return [login, permission] as const
   }))
   const reviewerPermissions = Object.fromEntries(permissionEntries)
-  const approvedReviewers = approvedLogins
+  const approvedReviewers = requiredApprovers
 
   const files = await githubRequest<Array<{ filename?: string }>>(
     requestPath + '/files?per_page=100',
