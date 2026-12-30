@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { verifyTargetBoundSingleApproval } from './l8-genesis-bootstrap-approval.js'
+import { verifyTargetBoundDualApproval } from './l8-genesis-bootstrap-approval.js'
 
 const encodeBase64Url = (value: string | Uint8Array): string => {
   const bytes = typeof value === 'string' ? new TextEncoder().encode(value) : value
@@ -129,7 +129,7 @@ function githubFetcher(input: {
 }
 
 const callVerifier = (token: string, fetcher: typeof fetch, now: Date) =>
-  verifyTargetBoundSingleApproval({
+  verifyTargetBoundDualApproval({
     oidcToken: token,
     githubToken: 'ghs_' + 'x'.repeat(40),
     requestPrNumber: 77,
