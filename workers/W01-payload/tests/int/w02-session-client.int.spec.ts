@@ -26,7 +26,7 @@ describe('W01 W02 self-profile projection client', () => {
   beforeEach(() => vi.clearAllMocks())
 
   it('reads only the current session subject through the W02 service binding', async () => {
-    const fetch = vi.fn(async () => Response.json(profile, {
+    const fetch = vi.fn(async (_input: RequestInfo | URL) => Response.json(profile, {
       headers: { 'cache-control': 'no-store' },
     }))
     mocks.getCloudflareContext.mockResolvedValue({ env: { W02_AUTH: { fetch } } })
@@ -40,7 +40,7 @@ describe('W01 W02 self-profile projection client', () => {
     await expect(getW02SelfIdentityProfile(request)).resolves.toEqual(profile)
 
     expect(fetch).toHaveBeenCalledOnce()
-    const forwarded = fetch.mock.calls[0][0] as Request
+    const forwarded = fetch.mock.calls[0]?.[0] as Request
     expect(new URL(forwarded.url).pathname).toBe('/internal/identity/profile/me')
     expect(forwarded.method).toBe('GET')
     expect(forwarded.headers.get('X-LuckRead-Caller')).toBe('W01')
