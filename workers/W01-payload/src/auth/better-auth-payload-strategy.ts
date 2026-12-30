@@ -72,6 +72,22 @@ export const betterAuthPayloadStrategy: AuthStrategy = {
           return { user: null }
         }
 
+        // Recheck the live role after reading the profile so a revoked/expired
+        // L7/L8 grant cannot be used to create a new admin projection.
+        const confirmedPrincipal = await getBetterAuthPrincipal(new Request('https://luckread-w01.internal/payload-admin-projection-confirm', {
+          method: 'POST',
+          headers: new Headers(headers),
+        }))
+        if (
+          confirmedPrincipal.active !== true ||
+          confirmedPrincipal.accountState !== 'ACTIVE' ||
+          confirmedPrincipal.userId !== principal.userId ||
+          confirmedPrincipal.email.toLowerCase() !== principal.email.toLowerCase() ||
+          (confirmedPrincipal.layer !== 'L7' && confirmedPrincipal.layer !== 'L8')
+        ) {
+          return { user: null }
+        }
+
         try {
           projection = await payload.create({
             collection: 'users',
