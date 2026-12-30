@@ -675,7 +675,7 @@ export default {
       }
 
       const authorization = request.headers.get('authorization') ?? ''
-      const tokenMatch = authorization.match(/^Bearer\\s+(\\S+)$/i)
+      const tokenMatch = authorization.match(/^Bearer\s+(\S+)$/i)
       if (!tokenMatch || tokenMatch[1].length > 8192) {
         return json({ error: { code: 'UNAUTHENTICATED', message: 'GitHub workflow identity token required' } }, 401)
       }
