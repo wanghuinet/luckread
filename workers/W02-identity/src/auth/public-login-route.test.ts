@@ -14,6 +14,7 @@ function provider(response: Response) {
     }),
     isTrustedOrigin: vi.fn(async (origin: string) => trusted(origin)),
     getSession: vi.fn(),
+    verifyPassword: vi.fn(async () => undefined),
     getSessionTokenCookieName: vi.fn(),
   }
 }

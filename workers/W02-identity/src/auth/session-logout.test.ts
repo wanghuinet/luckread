@@ -8,6 +8,7 @@ const mocks = vi.hoisted(() => ({
 vi.mock('./identity-provider.js', () => ({
   createIdentityProvider: () => ({
     getSession: mocks.getSession,
+    verifyPassword: async () => undefined,
     handleRequest: mocks.handler,
     getSessionTokenCookieName: async () => 'better-auth.session_token',
     isTrustedOrigin: async (origin: string) => origin === 'https://luckread.com' || origin === 'https://luckread-w02.internal',
