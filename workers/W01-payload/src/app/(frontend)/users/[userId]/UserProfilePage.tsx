@@ -986,6 +986,6 @@ function isMediaContent(item: PublicContent): boolean {
   return item.contentType === 'video' || Boolean(item.coverRef) || Boolean(item.mediaRefs?.length)
 }
 
-function displayName(profile: PublicProfile | null, locale: string): string {
+function displayName(profile: PublicProfile | null, locale: Parameters<typeof getPublicMessage>[0]): string {
   return profile?.displayName?.trim() || profile?.username || getPublicMessage(locale, 'social.publicProfile.defaultUser')
 }
