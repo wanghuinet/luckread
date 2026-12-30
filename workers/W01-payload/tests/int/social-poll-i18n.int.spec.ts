@@ -26,6 +26,11 @@ describe('SocialPoll shared public locale catalogs', () => {
     'social.poll.voteFailed',
   ]
 
+  it('keeps the poll message key list unique and complete', () => {
+    expect(new Set(keys).size).toBe(keys.length)
+    expect(keys).toHaveLength(13)
+  })
+
   it('resolves every poll UI message through the shared public locale catalog', () => {
     expect(component).toContain("import { getPublicLocaleTag, getPublicMessage, type PublicLocale } from '../../i18n/public-locale'")
     for (const key of keys) expect(component).toContain("getPublicMessage(locale, '" + key + "')")
