@@ -56,6 +56,8 @@ export type IdentitySessionReadOptions = {
 export interface IdentityProvider {
   handleRequest(request: Request): Promise<Response>
   getSession(headers: Headers, options?: IdentitySessionReadOptions): Promise<IdentitySession | null>
+  /** Server-only Better Auth password verification bound to the current session. */
+  verifyPassword(headers: Headers, password: string): Promise<void>
   getSessionTokenCookieName(): Promise<string>
   isTrustedOrigin(origin: string): Promise<boolean>
 }

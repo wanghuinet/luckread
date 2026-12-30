@@ -26,6 +26,12 @@ export function createIdentityProviderFromAdapter(provider: BetterAuthAdapterIns
       return await provider.api.getSession({ headers, query }) as IdentitySession | null
     },
 
+    async verifyPassword(headers: Headers, password: string) {
+      // Call Better Auth's server-only API directly. Never expose this as a
+      // public HTTP route or reimplement credential hashing in W02.
+      await provider.api.verifyPassword({ body: { password }, headers })
+    },
+
     async getSessionTokenCookieName() {
       const context = await provider.$context
       return context.authCookies.sessionToken.name
