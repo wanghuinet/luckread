@@ -1372,5 +1372,22 @@
   "social.profile.following": "Following",
   "social.profile.followers": "Followers",
   "social.profile.works": "Works",
-  "social.profile.statistics": "Profile statistics"
+  "social.profile.statistics": "Profile statistics",
+  "social.blocked.title": "Blocked accounts",
+  "social.blocked.eyebrow": "PRIVACY AND SAFETY",
+  "social.blocked.description": "Accounts you have blocked. You can unblock an account here at any time.",
+  "social.blocked.since": "Blocked since",
+  "social.blocked.loading": "Loading blocked accounts…",
+  "social.blocked.loadingMore": "Loading…",
+  "social.blocked.more": "Load more",
+  "social.blocked.empty": "You have not blocked any accounts.",
+  "social.blocked.emptyHelp": "When you block an account from its profile, it will appear here.",
+  "social.blocked.error": "Blocked accounts could not be loaded. Please try again.",
+  "social.blocked.unblock": "Unblock",
+  "social.blocked.unblocking": "Unblocking…",
+  "social.blocked.unblockError": "Could not unblock this account. Please try again.",
+  "social.blocked.loginMessage": "Sign in to manage blocked accounts.",
+  "social.blocked.login": "Sign in",
+  "social.blocked.discover": "Explore LuckRead",
+  "social.blocked.retry": "Try again"
 }
