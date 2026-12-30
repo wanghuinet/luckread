@@ -19,15 +19,56 @@
     "manifestOrder": 890
   },
   "columns": [
-    {"column":"grant_id","type":"TEXT","nullable":false,"primaryKey":true},
-    {"column":"user_id","type":"TEXT","nullable":false,"references":"user.id"},
-    {"column":"session_id","type":"TEXT","nullable":false},
-    {"column":"factor_id","type":"TEXT","nullable":false},
-    {"column":"factor_fingerprint","type":"TEXT","nullable":false,"format":"sha256-hex"},
-    {"column":"grant_hash","type":"TEXT","nullable":false,"unique":true,"format":"sha256-hex"},
-    {"column":"expires_at","type":"TIMESTAMPTZ","nullable":false},
-    {"column":"consumed_at","type":"TIMESTAMPTZ","nullable":true},
-    {"column":"created_at","type":"TIMESTAMPTZ","nullable":false}
+    {
+      "column": "grant_id",
+      "type": "TEXT",
+      "nullable": false,
+      "primaryKey": true
+    },
+    {
+      "column": "user_id",
+      "type": "TEXT",
+      "nullable": false,
+      "references": "user.id"
+    },
+    {
+      "column": "session_id",
+      "type": "TEXT",
+      "nullable": false
+    },
+    {
+      "column": "factor_id",
+      "type": "TEXT",
+      "nullable": false
+    },
+    {
+      "column": "factor_fingerprint",
+      "type": "TEXT",
+      "nullable": false,
+      "format": "sha256-hex"
+    },
+    {
+      "column": "grant_hash",
+      "type": "TEXT",
+      "nullable": false,
+      "unique": true,
+      "format": "sha256-hex"
+    },
+    {
+      "column": "expires_at",
+      "type": "TIMESTAMPTZ",
+      "nullable": false
+    },
+    {
+      "column": "consumed_at",
+      "type": "TIMESTAMPTZ",
+      "nullable": true
+    },
+    {
+      "column": "created_at",
+      "type": "TIMESTAMPTZ",
+      "nullable": false
+    }
   ],
   "rules": {
     "opaqueGrantTokenStoredAsHashOnly": true,
@@ -41,7 +82,8 @@
     "notAnAuditReceipt": true,
     "verifiedFactorCannotBeRestarted": true,
     "firstEnrollmentReservationSqlUnchanged": true,
-    "historicalMigrationsImmutable": true
+    "historicalMigrationsImmutable": true,
+    "noConcurrentRestartWithinGrantLifetime": true
   },
   "remoteExecution": {
     "mode": "CONTROLLED_REMOTE_D1",
