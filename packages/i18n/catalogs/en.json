@@ -1573,5 +1573,11 @@
   "social.publicProfile.reasonOther": "Other",
   "social.publicProfile.cancel": "Cancel",
   "social.publicProfile.submitting": "Submitting…",
-  "social.publicProfile.submitReport": "Submit report"
+  "social.publicProfile.submitReport": "Submit report",
+  "social.publicProfile.unblockFailed": "Unable to unblock this user. Please try again.",
+  "social.publicProfile.blockFailed": "Unable to block this user. Please try again.",
+  "social.publicProfile.unmuteFailed": "Unable to unmute this user. Please try again.",
+  "social.publicProfile.muteFailed": "Unable to mute this user. Please try again.",
+  "social.publicProfile.contentByAuthor": "Content by creator",
+  "social.publicProfile.defaultUser": "LuckRead user"
 }
