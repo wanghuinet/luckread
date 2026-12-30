@@ -126,7 +126,10 @@ try {
     enrolledAt: null,
     pendingEnrollment: false,
   })
-  await pool.query('UPDATE "user" SET two_factor_enabled = FALSE, mfa_enrollment_key_hash = $1 WHERE id = $2', ['a'.repeat(64), userId])
+  // Disabling MFA intentionally clears enrollment metadata via the lifecycle trigger.
+  // Model a fresh pending reservation only after that transition has completed.
+  await pool.query('UPDATE "user" SET two_factor_enabled = FALSE WHERE id = $1', [userId])
+  await pool.query('UPDATE "user" SET mfa_enrollment_key_hash = $1 WHERE id = $2', ['a'.repeat(64), userId])
   assert.deepEqual(await readAuthoritativeMfaStatusPostgres(pool, userId, now), {
     enabled: false,
     verified: false,
