@@ -1,6 +1,6 @@
 import type { ReactNode } from 'react'
 
-import type { PublicLocale } from '../../i18n/public-locale'
+import { getPublicMessage, type PublicLocale } from '../../i18n/public-locale'
 
 export type TwitterCloneProfile = {
   id: string
@@ -22,15 +22,18 @@ type Props = {
   actions: ReactNode
 }
 
-const labelsFor = (locale: PublicLocale) => locale === 'en'
-  ? { avatar: 'Profile photo', bio: 'No bio yet', following: 'Following', followers: 'Followers', works: 'Works' }
-  : locale === 'tw'
-    ? { avatar: '個人頭像', bio: '尚無個人簡介', following: '追蹤中', followers: '粉絲', works: '作品' }
-    : { avatar: '头像', bio: '尚无个人简介', following: '关注', followers: '粉丝', works: '作品' }
+const labelsFor = (locale: PublicLocale) => ({
+  avatar: getPublicMessage(locale, 'social.profile.avatar'),
+  bio: getPublicMessage(locale, 'social.profile.bioEmpty'),
+  following: getPublicMessage(locale, 'social.profile.following'),
+  followers: getPublicMessage(locale, 'social.profile.followers'),
+  works: getPublicMessage(locale, 'social.profile.works'),
+})
 
 const formatCount = (value: number | null, locale: PublicLocale) => value === null
   ? '—'
-  : value.toLocaleString(locale === 'en' ? 'en-US' : locale === 'tw' ? 'zh-TW' : 'zh-CN')
+  : value.toLocaleString(locale === 'zh' ? 'zh-CN' : locale === 'tw' ? 'zh-TW' : locale)
+
 
 /**
  * Presentation-only adaptation of ccrsxx/twitter-clone's UserHomeLayout,
@@ -81,7 +84,7 @@ export default function TwitterCloneProfileHeader({
       </div>
 
       <dl
-        aria-label={locale === 'en' ? 'Profile statistics' : locale === 'tw' ? '個人資料統計' : '个人资料统计'}
+        aria-label={getPublicMessage(locale, 'social.profile.statistics')}
         className="flex flex-wrap gap-x-5 gap-y-2 border-t border-light-border px-4 py-4 text-sm text-light-secondary dark:border-dark-border dark:text-dark-secondary [&>div>dd]:font-bold [&>div>dd]:text-light-primary dark:[&>div>dd]:text-dark-primary"
       >
         <div className="flex items-baseline gap-1.5"><dd>{formatCount(following, locale)}</dd><dt>{labels.following}</dt></div>
