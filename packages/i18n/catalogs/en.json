@@ -1736,5 +1736,20 @@
   "search.discovery.loadMore": "Load more results",
   "search.discovery.loadingMore": "Loading more…",
   "search.discovery.loadMoreError": "Could not load more results. Please try again.",
-  "search.discovery.retry": "Retry"
+  "search.discovery.retry": "Retry",
+  "social.homeFeed.timeline": "LuckRead timeline",
+  "social.homeFeed.noPublicContent": "No public content yet",
+  "social.homeFeed.emptyDescription": "Explore available articles, discussions, and videos, or publish your first post if your account has creator access.",
+  "social.homeFeed.exploreContent": "Explore content",
+  "social.homeFeed.loadMoreError": "Unable to load more content.",
+  "social.homeFeed.loadError": "Unable to load the timeline.",
+  "social.homeFeed.retry": "Retry",
+  "social.homeFeed.loading": "Loading…",
+  "social.homeFeed.loadingMore": "Loading more as you scroll",
+  "social.homeFeed.followingEmptyTitle": "No posts from followed accounts yet",
+  "social.homeFeed.signInTitle": "Sign in to see posts from accounts you follow",
+  "social.homeFeed.signInLabel": "Sign in",
+  "social.homeFeed.refreshFeed": "Refresh feed",
+  "social.homeFeed.followingWindowNotice": "This timeline currently includes the most recently followed 500 accounts; posts from older follows may be missing.",
+  "social.homeFeed.followMoreAccounts": "Follow more accounts to build your timeline."
 }
