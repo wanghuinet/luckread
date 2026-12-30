@@ -86,6 +86,7 @@ export default function MfaPendingResetPage() {
       if (!authorization.response.ok || typeof grantToken !== 'string' || !/^[a-f0-9]{64}$/.test(grantToken)) {
         if (authorization.response.status === 401) setError(t('auth.recovery.mfaSessionExpired'))
         else if (authorization.response.status === 429) setError(t('auth.recovery.mfaRateLimited'))
+        else if (authorization.response.status === 409 && authorization.data?.error?.code === 'MFA_RESTART_IN_PROGRESS') setError(t('auth.recovery.mfaPendingResetInProgress'))
         else if (authorization.response.status === 409) setError(t('auth.recovery.mfaPendingResetNone'))
         else setError(t('auth.recovery.mfaPendingResetFailed'))
         return
