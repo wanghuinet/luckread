@@ -1503,5 +1503,6 @@
   "notifications.inbox.readError": "Could not update notification status.",
   "notifications.inbox.backHome": "Back to home",
   "notifications.inbox.signInPrompt": "Sign in to see your notifications",
-  "notifications.inbox.signIn": "Sign in"
+  "notifications.inbox.signIn": "Sign in",
+  "social.publicProfile.channelLabel": "Creator content channels"
 }
