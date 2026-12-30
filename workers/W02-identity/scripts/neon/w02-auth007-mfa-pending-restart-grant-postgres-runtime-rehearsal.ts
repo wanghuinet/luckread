@@ -4,7 +4,7 @@ import { createPostgresMfaPendingRestartGrantStore } from '../../src/neon/mfa-pe
 const databaseUrl = process.env.W02_RUNTIME_DATABASE_URL
 if (!databaseUrl) throw new Error('W02_RUNTIME_DATABASE_URL is required')
 const adminPool = new Pool({ connectionString: databaseUrl, max: 3 })
-const runtimePool = new Pool({ connectionString: databaseUrl, max: 3, options: '-c role=luckread_runtime' })
+const runtimePool = new Pool({ connectionString: databaseUrl, max: 3 })
 const store = createPostgresMfaPendingRestartGrantStore(runtimePool)
 const now = new Date()
 const createdUserIds: string[] = []
