@@ -43,6 +43,7 @@ export default function ContentComments({
   locale?: PublicLocale
 }) {
   const dateLocale = getPublicLocaleTag(locale)
+  const loadError = getPublicMessage(locale, 'content.comments.loadError')
   const [comments, setComments] = useState<CommentItem[]>([])
   const [commentProfiles, setCommentProfiles] = useState<Record<string, PublicProfile>>({})
   const [cursor, setCursor] = useState<string | null>(null)
@@ -70,7 +71,7 @@ export default function ContentComments({
     if (nextCursor && requestedCommentCursorsRef.current.has(nextCursor)) {
       setCursor(null)
       setHasMore(false)
-      setMessage(getPublicMessage(locale, 'content.comments.loadError'))
+      setMessage(loadError)
       return
     }
     if (!nextCursor) requestedCommentCursorsRef.current.clear()
@@ -93,7 +94,7 @@ export default function ContentComments({
         },
       )
       if (!response.ok || !data?.data) {
-        throw new Error(getApiErrorMessage(data, getPublicMessage(locale, 'content.comments.loadError')))
+        throw new Error(getApiErrorMessage(data, loadError))
       }
       const page = data.data as CommentPage
       if (requestId !== commentsRequestIdRef.current) return
@@ -114,19 +115,19 @@ export default function ContentComments({
       })
       setCursor(pagination.nextCursor)
       setHasMore(pagination.hasMore)
-      if (pagination.repeatedCursor) setMessage(getPublicMessage(locale, 'content.comments.loadError'))
+      if (pagination.repeatedCursor) setMessage(loadError)
     } catch (error) {
       if (error instanceof DOMException && error.name === 'AbortError') return
       if (requestId !== commentsRequestIdRef.current) return
       if (nextCursor) requestedCommentCursorsRef.current.delete(nextCursor)
-      setMessage(error instanceof Error ? error.message : getPublicMessage(locale, 'content.comments.loadError'))
+      setMessage(error instanceof Error ? error.message : loadError)
     } finally {
       if (requestId !== commentsRequestIdRef.current) return
       commentsRequestRef.current = null
       setLoading(false)
       setLoadingMore(false)
     }
-  }, [contentId, getPublicMessage(locale, 'content.comments.loadError')])
+  }, [contentId, loadError])
 
   useEffect(() => {
     const timer = window.setTimeout(() => {
