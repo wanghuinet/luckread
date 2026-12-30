@@ -18,7 +18,7 @@ const required = [
   'expires_at TEXT NOT NULL',
   'consumed_at TEXT',
   'created_at TEXT NOT NULL',
-  'idx_auth_mfa_pending_restart_grants_user',
+  'idx_auth_mfa_pending_restart_grants_user_expiry',
 ]
 for (const token of required) {
   if (!source.includes(token)) throw new Error('MFA pending restart migration source drift: ' + token)
@@ -45,8 +45,8 @@ const sql = [
   '  created_at TIMESTAMPTZ NOT NULL DEFAULT now()',
   ');',
   '',
-  'CREATE INDEX IF NOT EXISTS idx_auth_mfa_pending_restart_grants_user',
-  '  ON public.auth_mfa_pending_restart_grants (user_id, created_at);',
+  'CREATE INDEX IF NOT EXISTS idx_auth_mfa_pending_restart_grants_user_expiry',
+  '  ON public.auth_mfa_pending_restart_grants (user_id, expires_at);',
   '',
   'GRANT SELECT, INSERT, UPDATE, DELETE',
   '  ON TABLE public.auth_mfa_pending_restart_grants',
