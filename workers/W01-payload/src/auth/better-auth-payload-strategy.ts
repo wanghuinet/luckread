@@ -31,7 +31,12 @@ export const betterAuthPayloadStrategy: AuthStrategy = {
       return { user: null }
     }
 
-    if (principal.active !== true || typeof principal.userId !== 'string' || typeof principal.layer !== 'string') {
+    if (
+      principal.active !== true ||
+      principal.accountState !== 'ACTIVE' ||
+      typeof principal.userId !== 'string' ||
+      (principal.layer !== 'L7' && principal.layer !== 'L8')
+    ) {
       return { user: null }
     }
 
