@@ -109,17 +109,18 @@ if (!hasMfaEnforcement || !auth007PromotionVerified) {
   blockers.push('AUTH-007 must be GREEN with implementation authorization true before the L8 genesis grant is allowed.')
 }
 
-// Require a single, explicitly configured GitHub Environment reviewer, validated
-// by W02 from the GitHub API, rather than accepting a user-supplied approval flag.
-const hasTargetBoundSingleApproval =
+// Require two distinct, explicitly configured GitHub Environment reviewers and
+// two current-HEAD PR approvals, independently validated by W02.
+const hasTargetBoundDualApproval =
   /\/internal\/authz\/bootstrap-super-admin/.test(w02Index) &&
   /bootstrapSuperAdmin|grantSuperAdminBootstrap/.test(w02ProductionCode) &&
   /verifyTargetBoundSingleApproval/.test(w02ProductionCode) &&
-  /SINGLE_APPROVAL_ENVIRONMENT_NOT_CONFIGURED/.test(w02ProductionCode) &&
+  /DUAL_APPROVAL_ENVIRONMENT_NOT_CONFIGURED/.test(w02ProductionCode) &&
+  /DUAL_APPROVAL_REQUIRED/.test(w02ProductionCode) &&
   /bootstrapSuperAdmin|grantSuperAdminBootstrap/.test(w02TestCode) &&
   /verifyTargetBoundSingleApproval/.test(w02TestCode)
-if (!hasTargetBoundSingleApproval) {
-  blockers.push('W02 bootstrap write path lacks target-bound single-environment-approval enforcement with matching W02 tests.')
+if (!hasTargetBoundDualApproval) {
+  blockers.push('W02 bootstrap write path lacks target-bound dual-reviewer approval enforcement with matching W02 tests.')
 }
 
 const hasNoSelfApprovalPolicy =
