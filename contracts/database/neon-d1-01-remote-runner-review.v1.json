@@ -35,7 +35,7 @@
       },
       {
         "path": ".github/workflows/neon-d1-01-w02-better-auth-schema.yml",
-        "gitBlobSha1": "b939c85cc060614351666286b866c616e3c1e6a4"
+        "gitBlobSha1": "3d1dced804b090d72326556b0033112978eac3e9"
       },
       {
         "path": ".github/workflows/neon-w01-payload-postgres-runtime-rehearsal.yml",
@@ -263,7 +263,7 @@
       },
       {
         "path": "workers/W02-identity/package.json",
-        "gitBlobSha1": "86caa2d8510fc7668dac1fcbce8f430b4525c7b1"
+        "gitBlobSha1": "267ae0ec9c5477e9608da0a24d75b71d5175ac82"
       },
       {
         "path": "workers/W02-identity/scripts/neon/developer-app-registry-postgres-runtime-rehearsal.ts",
