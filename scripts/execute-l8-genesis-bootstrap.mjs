@@ -81,7 +81,7 @@ if (!Number.isSafeInteger(requestPrNumber) || requestPrNumber < 1) {
         productionMutationPerformed: false,
       }, null, 2))
 
-      // Same approved run proceeds to the single one-time write only after the
+      // Same dual-approved run proceeds to the one-time write only after the
       // preflight passed. W02 repeats all mutable checks and atomically commits.
       const grant = await postToW01('/api/v1/admin/bootstrap/super-admin')
       if (!grant.response.ok) {
