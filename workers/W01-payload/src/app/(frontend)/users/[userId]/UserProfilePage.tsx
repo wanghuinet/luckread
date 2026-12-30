@@ -7,6 +7,7 @@ import { useRouter } from 'next/navigation'
 import { fetchJson, getApiErrorMessage } from '../../../../lib/client-api.js'
 import { buildPublicContentHref } from '../../../../lib/public-content-url.js'
 import { usePublicLocale } from '../../i18n/PublicLanguageToggle'
+import { getPublicLocaleTag } from '../../i18n/public-locale'
 import TwitterCloneSecondaryPageLayout from '../../../(twitter-clone)/TwitterCloneSecondaryPageLayout'
 import TwitterCloneProfileHeader from './TwitterCloneProfileHeader'
 import TwitterCloneProfileNav from './TwitterCloneProfileNav'
@@ -772,6 +773,7 @@ export default function PublicProfilePage({
         <TwitterCloneProfileNav
           selected={filter}
           labels={filterLabels}
+          ariaLabel={getPublicMessage(locale, 'social.publicProfile.channelLabel')}
           onSelect={(value) => { void reloadContents(value) }}
         />
 
@@ -819,7 +821,7 @@ export default function PublicProfilePage({
                     </span>
                     <p className="whitespace-pre-wrap break-words text-[15px] leading-5">{reply.body}</p>
                     <time className="mt-2 block text-xs text-light-secondary dark:text-dark-secondary" dateTime={reply.createdAt}>
-                      {new Date(reply.createdAt).toLocaleDateString('zh-CN')}
+                      {new Date(reply.createdAt).toLocaleDateString(getPublicLocaleTag(locale))}
                     </time>
                   </div>
                 </Link>
@@ -844,7 +846,7 @@ export default function PublicProfilePage({
                       mediaWarning={item.mediaWarning}
                       createdAt={item.createdAt}
                       updatedAt={item.updatedAt}
-                      locale="zh"
+                      locale={locale}
                       onPinChanged={(changedContentId, isPinned) => {
                         const nextPinnedContentId = isPinned ? changedContentId : null
                         const nextPinnedContent = isPinned
@@ -885,7 +887,7 @@ export default function PublicProfilePage({
                       <h3 className="mt-1 break-words text-[15px] font-bold leading-5">{item.title}</h3>
                       {item.updatedAt ? (
                         <time className="mt-2 block text-xs text-light-secondary dark:text-dark-secondary" dateTime={item.updatedAt}>
-                          {new Date(item.updatedAt).toLocaleDateString('zh-CN')}
+                          {new Date(item.updatedAt).toLocaleDateString(getPublicLocaleTag(locale))}
                         </time>
                       ) : null}
                     </div>
