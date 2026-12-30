@@ -49,7 +49,7 @@ describe('W01 Payload admin session endpoint', () => {
 
     expect(response.status).toBe(200)
     expect(body).toEqual({ data: { canAccessAdmin: true } })
-    expect(response.headers.get('cache-control')).toBe('no-store')
+    expect(response.headers.get('cache-control')).toBe('private, no-store')
     expect(response.headers.get('vary')).toBe('Cookie')
     expect(mocks.getBetterAuthPrincipal).toHaveBeenCalledOnce()
     expect(mocks.getW02SelfIdentityProfile).toHaveBeenCalledOnce()
@@ -67,7 +67,7 @@ describe('W01 Payload admin session endpoint', () => {
     const response = await GET(makeRequest())
 
     expect(response.status).toBe(403)
-    expect(await response.json()).toEqual({ data: { canAccessAdmin: false } })
+    expect(await response.json()).toEqual({ error: { code: 'PERMISSION_DENIED' } })
     expect(mocks.getW02SelfIdentityProfile).not.toHaveBeenCalled()
   })
 
