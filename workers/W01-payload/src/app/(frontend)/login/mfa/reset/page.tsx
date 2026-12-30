@@ -32,6 +32,7 @@ export default function MfaPendingResetPage() {
   const [statusLoading, setStatusLoading] = useState(true)
   const [pending, setPending] = useState(false)
   const [alreadyEnabled, setAlreadyEnabled] = useState(false)
+  const [needsSignIn, setNeedsSignIn] = useState(false)
   const [password, setPassword] = useState('')
   const [totpUri, setTotpUri] = useState('')
   const [recoveryCodes, setRecoveryCodes] = useState<string[]>([])
@@ -52,6 +53,7 @@ export default function MfaPendingResetPage() {
         })
         if (!active) return
         if (!response.ok) {
+          if (response.status === 401) setNeedsSignIn(true)
           setError(response.status === 401 ? getPublicMessage(locale, 'auth.recovery.mfaSessionExpired') : getPublicMessage(locale, 'auth.recovery.mfaPendingResetFailed'))
           return
         }
@@ -84,7 +86,7 @@ export default function MfaPendingResetPage() {
       })
       const grantToken = authorization.data?.data?.grantToken
       if (!authorization.response.ok || typeof grantToken !== 'string' || !/^[a-f0-9]{64}$/.test(grantToken)) {
-        if (authorization.response.status === 401) setError(t('auth.recovery.mfaSessionExpired'))
+        if (authorization.response.status === 401) { setNeedsSignIn(true); setError(t('auth.recovery.mfaSessionExpired')) }
         else if (authorization.response.status === 429) setError(t('auth.recovery.mfaRateLimited'))
         else if (authorization.response.status === 409 && authorization.data?.error?.code === 'MFA_RESTART_IN_PROGRESS') setError(t('auth.recovery.mfaPendingResetInProgress'))
         else if (authorization.response.status === 409) setError(t('auth.recovery.mfaPendingResetNone'))
@@ -102,7 +104,7 @@ export default function MfaPendingResetPage() {
       if (!restarted.response.ok || typeof data?.totpUri !== 'string' ||
           !data.totpUri.startsWith('otpauth://totp/') ||
           !Array.isArray(data.recoveryCodes) || data.recoveryCodes.length < 1) {
-        if (restarted.response.status === 401) setError(t('auth.recovery.mfaSessionExpired'))
+        if (restarted.response.status === 401) { setNeedsSignIn(true); setError(t('auth.recovery.mfaSessionExpired')) }
         else if (restarted.response.status === 429) setError(t('auth.recovery.mfaRateLimited'))
         else setError(t('auth.recovery.mfaPendingResetFailed'))
         return
@@ -169,6 +171,11 @@ export default function MfaPendingResetPage() {
             <div className="mt-6 grid gap-4">
               <p className="rounded-xl bg-main-sidebar-background p-3 text-sm text-light-primary dark:text-dark-primary" role="status">{t('auth.recovery.mfaEnabled')}</p>
               <Link className="text-main-accent hover:underline" href="/home">{t('auth.recovery.mfaReturnHome')}</Link>
+            </div>
+          ) : needsSignIn ? (
+            <div className="mt-6 grid gap-4">
+              <p className="text-sm text-light-secondary dark:text-dark-secondary" role="alert">{error || t('auth.recovery.mfaSessionExpired')}</p>
+              <Link className="text-main-accent hover:underline" href="/login">{t('common.signIn')}</Link>
             </div>
           ) : alreadyEnabled ? (
             <div className="mt-6 grid gap-4">
