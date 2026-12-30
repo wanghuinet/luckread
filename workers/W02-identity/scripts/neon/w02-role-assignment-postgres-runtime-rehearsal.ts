@@ -141,7 +141,7 @@ try {
   const expectL7Error = async (code: string): Promise<void> => {
     let caught: unknown
     try {
-      await bootstrapInitialL7AdminPostgres(pool, now)
+      await bootstrapInitialL7AdminPostgres(pool, new Date().toISOString())
     } catch (error) {
       caught = error
     }
@@ -165,7 +165,8 @@ try {
     [now, userL7],
   )
 
-  const l7Grant = await bootstrapInitialL7AdminPostgres(pool, now)
+  const l7Now = new Date().toISOString()
+  const l7Grant = await bootstrapInitialL7AdminPostgres(pool, l7Now)
   assert.deepEqual(l7Grant, {
     assignmentId: 'ra-l7-initial-admin-v1',
     subjectId: userL7,
@@ -175,7 +176,7 @@ try {
     replayed: false,
     roleVersion: 3,
   })
-  const l7Replay = await bootstrapInitialL7AdminPostgres(pool, now)
+  const l7Replay = await bootstrapInitialL7AdminPostgres(pool, l7Now)
   assert.equal(l7Replay.replayed, true)
   assert.equal(l7Replay.assignmentId, l7Grant.assignmentId)
   assert.equal(l7Replay.roleVersion, 3)
