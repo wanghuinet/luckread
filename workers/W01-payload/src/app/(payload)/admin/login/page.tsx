@@ -1,49 +1,73 @@
-import { headers } from 'next/headers'
-import { redirect } from 'next/navigation'
+'use client'
 
-import { getBetterAuthPrincipal } from '@/auth/w02-session-client'
+import { useEffect, useState } from 'react'
 
-type SearchParams = {
-  returnTo?: string | string[]
+import { fetchJson } from '../../../../lib/client-api.js'
+
+type AdminSessionResponse = {
+  data?: {
+    canAccessAdmin?: boolean
+  }
 }
 
-/**
- * Reuse the canonical W02/Better Auth login and MFA flow. An already
- * authenticated L7/L8 administrator can return directly to Payload Admin.
- */
-export default async function AdminLoginPage({
-  searchParams,
-}: {
-  searchParams: Promise<SearchParams>
-}) {
-  const params = await searchParams
-  const requested = Array.isArray(params.returnTo) ? params.returnTo[0] : params.returnTo
+const safeAdminReturnTo = (): string => {
+  const requested = new URLSearchParams(window.location.search).get('returnTo')
   const requestedPath = requested?.split(/[?#]/, 1)[0]
-  const requestedSegments = requestedPath?.split('/') ?? []
-  const safeAdminPath =
+  const segments = requestedPath?.split('/') ?? []
+  const isAdminPath =
     requestedPath === '/admin' ||
     (requestedPath?.startsWith('/admin/') === true &&
-      !requestedSegments.some((segment) => segment === '.' || segment === '..'))
-  const safeReturnTo =
-    requested && safeAdminPath && !requested.startsWith('//') && !requested.includes('\\')
-      ? requested
-      : '/admin'
+      !segments.some((segment) => segment === '.' || segment === '..'))
+  return requested && isAdminPath && !requested.startsWith('//') && !requested.includes('\\')
+    ? requested
+    : '/admin'
+}
 
-  let authorized = false
-  try {
-    const incomingHeaders = await headers()
-    const principal = await getBetterAuthPrincipal(new Request('https://luckread-w01.internal/admin/login', {
-      headers: incomingHeaders,
-    }))
-    authorized =
-      principal.active === true &&
-      principal.accountState === 'ACTIVE' &&
-      (principal.layer === 'L7' || principal.layer === 'L8')
-  } catch {
-    // No valid W02 session (including an incomplete MFA challenge): continue
-    // through the canonical login screen, which owns Turnstile and MFA UX.
-  }
+export default function AdminLoginPage() {
+  const [unavailable, setUnavailable] = useState(false)
+  const [attempt, setAttempt] = useState(0)
 
-  if (authorized) redirect(safeReturnTo)
-  redirect('/login?returnTo=' + encodeURIComponent(safeReturnTo))
+  useEffect(() => {
+    let active = true
+    const returnTo = safeAdminReturnTo()
+    const loginPath = '/login?returnTo=' + encodeURIComponent(returnTo)
+
+    void fetchJson<AdminSessionResponse>('/api/v1/admin/session', {
+      method: 'GET',
+      credentials: 'include',
+      cache: 'no-store',
+      headers: { accept: 'application/json' },
+    }).then(({ response, data }) => {
+      if (!active) return
+      if (response.ok && data?.data?.canAccessAdmin === true) {
+        window.location.replace(returnTo)
+        return
+      }
+      if (response.status === 401 || response.status === 403) {
+        window.location.replace(loginPath)
+        return
+      }
+      setUnavailable(true)
+    }).catch(() => {
+      if (active) setUnavailable(true)
+    })
+
+    return () => {
+      active = false
+    }
+  }, [attempt])
+
+  return (
+    <main className="mx-auto flex min-h-[60vh] max-w-xl flex-col items-center justify-center gap-4 px-6 text-center">
+      <p role="status">Checking your LuckRead administrator session…</p>
+      {unavailable ? (
+        <>
+          <p role="alert">The identity service is temporarily unavailable. Your CMS access has not been granted.</p>
+          <button type="button" onClick={() => setAttempt((value) => value + 1)}>
+            Retry
+          </button>
+        </>
+      ) : null}
+    </main>
+  )
 }
