@@ -104,6 +104,7 @@ describe('Payload Better Auth strategy', () => {
   it.each(['L7', 'L8'] as const)('repairs a missing numeric Payload projection only for a current %s principal', async (layer) => {
     mocks.getBetterAuthPrincipal.mockResolvedValue({
       active: true,
+      accountState: 'ACTIVE',
       userId: 'admin-identity-123',
       email: 'admin@example.test',
       layer,
@@ -151,6 +152,7 @@ describe('Payload Better Auth strategy', () => {
   it('recovers a concurrent first-login projection insert by re-reading the W02 identity mapping', async () => {
     mocks.getBetterAuthPrincipal.mockResolvedValue({
       active: true,
+      accountState: 'ACTIVE',
       userId: 'admin-identity-123',
       email: 'admin@example.test',
       layer: 'L7',
@@ -181,9 +183,49 @@ describe('Payload Better Auth strategy', () => {
     expect(result).toEqual({ user: { collection: 'users', ...existing } })
   })
 
+  it('does not provision when the L7/L8 entitlement is revoked during profile lookup', async () => {
+    mocks.getBetterAuthPrincipal
+      .mockResolvedValueOnce({
+        active: true,
+        accountState: 'ACTIVE',
+        userId: 'admin-identity-123',
+        email: 'admin@example.test',
+        layer: 'L7',
+      })
+      .mockResolvedValueOnce({
+        active: true,
+        accountState: 'ACTIVE',
+        userId: 'admin-identity-123',
+        email: 'admin@example.test',
+        layer: 'L2',
+      })
+    mocks.getW02SelfIdentityProfile.mockResolvedValue({
+      id: 'admin-identity-123',
+      username: 'admin123',
+      email: 'admin@example.test',
+      displayName: 'LuckRead Admin',
+      bio: null as string | null,
+      avatar: null as string | null,
+      locale: null,
+      timezone: null,
+      updatedAt: '2026-12-30T00:00:00.000Z',
+    })
+    const payload = {
+      find: vi.fn().mockResolvedValue({ docs: [] }),
+      create: vi.fn(),
+    }
+
+    const result = await authenticate({ payload, headers: new Headers() } as never)
+
+    expect(mocks.getBetterAuthPrincipal).toHaveBeenCalledTimes(2)
+    expect(result).toEqual({ user: null })
+    expect(payload.create).not.toHaveBeenCalled()
+  })
+
   it('fails closed when the authoritative W02 profile does not match the authenticated principal', async () => {
     mocks.getBetterAuthPrincipal.mockResolvedValue({
       active: true,
+      accountState: 'ACTIVE',
       userId: 'admin-identity-123',
       email: 'admin@example.test',
       layer: 'L7',
