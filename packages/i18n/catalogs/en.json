@@ -1438,7 +1438,5 @@
   "bookmarks.checkingMore": "Checking more saved items…",
   "bookmarks.article": "Article",
   "bookmarks.video": "Video",
-  "bookmarks.cover": "cover",
-  "bookmarks.videoCover": "Video",
-  "bookmarks.emptyPageMore": "This page has no published items to display yet. You can continue to the next page."
+  "bookmarks.cover": "cover"
 }
