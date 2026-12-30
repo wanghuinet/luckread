@@ -131,7 +131,7 @@
       },
       {
         "path": "scripts/neon/assert-d1-01-runtime-schema-ready.test.mjs",
-        "gitBlobSha1": "56b3cdc6be6ebd785ff8ea0a4c4010dd33531d42"
+        "gitBlobSha1": "3c11b21eb1cb0551329df238258eb765a8e4c12f"
       },
       {
         "path": "scripts/neon/assert-d1-01-schema-apply-admission.mjs",
