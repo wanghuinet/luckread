@@ -142,6 +142,14 @@
   },
   "x-permissions": [
     {
+      "name": "admin.cms.access",
+      "description": "Enter the Payload CMS administration surface through an active W02 session with an effective L7 or L8 platform layer.",
+      "minLayer": "L7",
+      "scope": "platform",
+      "sensitive": true,
+      "auditRequired": false
+    },
+    {
       "name": "analytics.read",
       "resource": "analytics",
       "action": "read",
