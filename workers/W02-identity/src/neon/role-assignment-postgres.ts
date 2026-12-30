@@ -533,8 +533,15 @@ export async function bootstrapInitialL7AdminPostgres(
   if (!isTimestampValid(now)) {
     throw new RoleAssignmentPostgresError('VALIDATION_FAILED', 'invalid L7 bootstrap timestamp')
   }
-  if (roleToLayer.get('admin') !== 'L7' || mfaRequiredByLayer.get('L7') !== true) {
-    throw new RoleAssignmentPostgresError('ROLE_MAPPING_INVALID', 'admin must remain canonical MFA-protected L7')
+  if (
+    roleToLayer.get('admin') !== 'L7' ||
+    roleToLayer.get('verified_user') !== 'L2' ||
+    mfaRequiredByLayer.get('L7') !== true
+  ) {
+    throw new RoleAssignmentPostgresError(
+      'ROLE_MAPPING_INVALID',
+      'admin must remain MFA-protected L7 and verified_user must remain L2',
+    )
   }
 
   const client = await pool.connect()
