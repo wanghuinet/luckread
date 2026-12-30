@@ -92,6 +92,7 @@ describe('public profile locale propagation', () => {
     const zh = JSON.parse(read('../../packages/i18n/catalogs/zh.json')) as Record<string, string>
     const tw = JSON.parse(read('../../packages/i18n/catalogs/tw.json')) as Record<string, string>
     expect(page).toContain('locale={locale}')
+    expect(page).toContain("import { getPublicLocaleTag, getPublicMessage } from '../../i18n/public-locale'")
     expect(page).not.toContain('locale="zh"')
     expect(page).toContain('toLocaleDateString(getPublicLocaleTag(locale))')
     expect(page).toContain("getPublicMessage(locale, 'social.publicProfile.channelLabel')")
