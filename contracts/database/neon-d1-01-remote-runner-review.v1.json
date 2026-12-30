@@ -59,11 +59,11 @@
       },
       {
         "path": "contracts/database/neon-d1-01-migration-manifest.v1.json",
-        "gitBlobSha1": "23a8d625cd20c21e853f5ef98f91426216bedf1c"
+        "gitBlobSha1": "eee2f657411e31638a3f1b45edbb54aa0dd74354"
       },
       {
         "path": "contracts/database/neon-d1-01-schema-sources.v1.json",
-        "gitBlobSha1": "aa1c8c20db6a1aa04bbd29cc2125f0e023dfcf6e"
+        "gitBlobSha1": "107ee16e8fbbd943850d19d131503a7c2ad44f22"
       },
       {
         "path": "contracts/database/neon-d1-01-w02-identity-schema.v1.json",
@@ -139,7 +139,7 @@
       },
       {
         "path": "scripts/neon/d1-01-migration-manifest.mjs",
-        "gitBlobSha1": "b8685da65ae82ade33c4803232ba6e41bc4ef22d"
+        "gitBlobSha1": "9fdca6e9338de2405a807a7a0c6db820eb80c9b9"
       },
       {
         "path": "scripts/neon/d1-01/0001_schema_migration_ledger.sql",
