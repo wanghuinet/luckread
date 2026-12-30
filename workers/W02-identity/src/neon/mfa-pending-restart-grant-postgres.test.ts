@@ -76,6 +76,8 @@ describe('PostgreSQL pending MFA restart grants', () => {
     expect(insert?.params[3]).toBe('factor-12345678')
     expect(insert?.params[4]).toBe(await factorFingerprint(encryptedSecret))
     expect(insert?.params[5]).toBe('b'.repeat(64))
+    const sessionCheck = calls.find(call => call.sql.includes('SELECT id FROM public."session"'))
+    expect(sessionCheck?.sql).toContain('user_id = $2 AND expires_at > $3')
     expect(JSON.stringify(insert?.params)).not.toContain(encryptedSecret)
     expect(client.release).toHaveBeenCalledOnce()
   })
@@ -105,6 +107,7 @@ describe('PostgreSQL pending MFA restart grants', () => {
       userId, sessionId, grantHash: 'f'.repeat(64), now,
     })).toBe(true)
     expect(calls.some(call => call.sql.startsWith('UPDATE public.auth_mfa_pending_restart_grants SET consumed_at'))).toBe(true)
+    expect(calls.find(call => call.sql.includes('SELECT id FROM public."session"'))?.sql).toContain('user_id = $2 AND expires_at > $3')
 
     const changedFactor = makePool({ grant: {
       grantId: 'grant-12345678',
