@@ -3,8 +3,9 @@ import { createPostgresMfaPendingRestartGrantStore } from '../../src/neon/mfa-pe
 
 const databaseUrl = process.env.W02_RUNTIME_DATABASE_URL
 if (!databaseUrl) throw new Error('W02_RUNTIME_DATABASE_URL is required')
-const pool = new Pool({ connectionString: databaseUrl, max: 3 })
-const store = createPostgresMfaPendingRestartGrantStore(pool)
+const adminPool = new Pool({ connectionString: databaseUrl, max: 3 })
+const runtimePool = new Pool({ connectionString: databaseUrl, max: 3, options: '-c role=luckread_runtime' })
+const store = createPostgresMfaPendingRestartGrantStore(runtimePool)
 const now = new Date()
 const createdUserIds: string[] = []
 
@@ -22,16 +23,16 @@ async function createPendingSubject(suffix: string, verified = false) {
   const encryptedSecret = 'encrypted-fixture-secret-' + suffix
   const markerHash = await sha256('enrollment-marker-' + suffix)
   createdUserIds.push(userId)
-  await pool.query(
+  await adminPool.query(
     'INSERT INTO public."user" (id, name, email, email_verified, created_at, updated_at, account_state, two_factor_enabled, mfa_enrollment_key_hash) ' +
       'VALUES ($1, $2, $3, TRUE, $4, $4, \'ACTIVE\', FALSE, $5)',
     [userId, 'MFA restart runtime fixture', userId + '@example.invalid', now, markerHash],
   )
-  await pool.query(
+  await adminPool.query(
     'INSERT INTO public."session" (id, expires_at, token, created_at, updated_at, user_id) VALUES ($1, $2, $3, $4, $4, $5)',
     [sessionId, new Date(now.getTime() + 60 * 60 * 1000), token(), now, userId],
   )
-  await pool.query(
+  await adminPool.query(
     'INSERT INTO public."twoFactor" (id, "userId", secret, "backupCodes", verified) VALUES ($1, $2, $3, $4, $5)',
     [factorId, userId, encryptedSecret, 'encrypted-recovery-fixture-' + suffix, verified],
   )
@@ -39,6 +40,17 @@ async function createPendingSubject(suffix: string, verified = false) {
 }
 
 try {
+  const privileges = await adminPool.query<{ canSelect: boolean; canInsert: boolean; canUpdate: boolean; canDelete: boolean }>(
+    'SELECT has_table_privilege(\'luckread_runtime\', \'public.auth_mfa_pending_restart_grants\', \'SELECT\') AS "canSelect", ' +
+      'has_table_privilege(\'luckread_runtime\', \'public.auth_mfa_pending_restart_grants\', \'INSERT\') AS "canInsert", ' +
+      'has_table_privilege(\'luckread_runtime\', \'public.auth_mfa_pending_restart_grants\', \'UPDATE\') AS "canUpdate", ' +
+      'has_table_privilege(\'luckread_runtime\', \'public.auth_mfa_pending_restart_grants\', \'DELETE\') AS "canDelete"',
+  )
+  const grant = privileges.rows[0]
+  if (!grant?.canSelect || !grant.canInsert || !grant.canUpdate || !grant.canDelete) {
+    throw new Error('MFA_PENDING_RESTART_RUNTIME_ROLE_PRIVILEGES_INCOMPLETE')
+  }
+
   const pending = await createPendingSubject('pending')
   const rawGrant = token()
   const grantHash = await sha256(rawGrant)
@@ -53,7 +65,7 @@ try {
   })
   if (issued !== 'ISSUED') throw new Error('MFA_PENDING_RESTART_RUNTIME_ISSUE_FAILED:' + issued)
 
-  const persisted = await pool.query<{
+  const persisted = await adminPool.query<{
     grantHash: string
     factorFingerprint: string
     expiresAt: Date
@@ -95,7 +107,7 @@ try {
     expiresAt,
   })
   if (changedIssue !== 'ISSUED') throw new Error('MFA_PENDING_RESTART_RUNTIME_CHANGED_FACTOR_ISSUE_FAILED')
-  await pool.query('UPDATE public."twoFactor" SET secret = $1 WHERE "userId" = $2', [
+  await adminPool.query('UPDATE public."twoFactor" SET secret = $1 WHERE "userId" = $2', [
     'encrypted-fixture-secret-changed',
     changed.userId,
   ])
@@ -140,7 +152,8 @@ try {
   console.log('W02_AUTH007_PENDING_MFA_RESTART_POSTGRES18_RUNTIME_REHEARSAL_PASS')
 } finally {
   for (const userId of createdUserIds) {
-    await pool.query('DELETE FROM public."user" WHERE id = $1', [userId])
+    await adminPool.query('DELETE FROM public."user" WHERE id = $1', [userId])
   }
-  await pool.end()
+  await runtimePool.end()
+  await adminPool.end()
 }
