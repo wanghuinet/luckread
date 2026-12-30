@@ -1503,5 +1503,6 @@
   "notifications.inbox.readError": "無法更新通知狀態。",
   "notifications.inbox.backHome": "返回首頁",
   "notifications.inbox.signInPrompt": "登入以查看通知",
-  "notifications.inbox.signIn": "登入"
+  "notifications.inbox.signIn": "登入",
+  "social.publicProfile.channelLabel": "創作者內容頻道"
 }
