@@ -186,7 +186,7 @@ describe('unified W05 social closure adapters', () => {
     expect(route).toContain('invalidatePublicContentList(request)')
     expect(nativeComposer).toContain('媒体内容警告')
     expect(nativeComposer).toContain('mediaWarning,')
-    expect(nativeFeed).toContain('可能包含敏感内容')
+    expect(nativeFeed).toContain("t('feed.media.sensitiveTitle')")
     expect(nativeFeed).toContain('if (mediaWarning && !mediaRevealed) return')
     expect(webComposer).toContain('aria-label="媒体内容警告"')
     expect(webComposer).toContain('mediaWarning: type === \'post\' ? mediaWarning : null')
