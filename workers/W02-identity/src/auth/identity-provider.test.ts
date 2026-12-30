@@ -3,6 +3,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest'
 const mocks = vi.hoisted(() => ({
   handler: vi.fn(),
   getSession: vi.fn(),
+  verifyPassword: vi.fn(),
   context: Promise.resolve({
     authCookies: { sessionToken: { name: 'better-auth.session_token' } },
     isTrustedOrigin: vi.fn((origin: string, options: { allowRelativePaths: boolean }) =>
@@ -13,7 +14,7 @@ const mocks = vi.hoisted(() => ({
 vi.mock('./better-auth.js', () => ({
   createLuckReadAuth: () => ({
     handler: mocks.handler,
-    api: { getSession: mocks.getSession },
+    api: { getSession: mocks.getSession, verifyPassword: mocks.verifyPassword },
     $context: mocks.context,
   }),
 }))
@@ -54,4 +55,24 @@ describe('LuckRead identity provider port', () => {
     expect('isTrustedOrigin' in provider).toBe(true)
     expect('$context' in provider).toBe(false)
   })
+  it('verifies a current password through the server-only Better Auth API with the caller session headers', async () => {
+    const headers = new Headers({ cookie: 'better-auth.session_token=session-opaque' })
+    mocks.verifyPassword.mockResolvedValue({ status: true })
+    const provider = createIdentityProvider({})
+    await expect(provider.verifyPassword(headers, 'correct horse battery staple')).resolves.toBeUndefined()
+    expect(mocks.verifyPassword).toHaveBeenCalledTimes(1)
+    expect(mocks.verifyPassword).toHaveBeenCalledWith({
+      body: { password: 'correct horse battery staple' },
+      headers,
+    })
+    expect('verifyPassword' in provider).toBe(true)
+  })
+
+  it('propagates Better Auth password verification failures without converting them into success', async () => {
+    const failure = new Error('password verification rejected')
+    mocks.verifyPassword.mockRejectedValue(failure)
+    const provider = createIdentityProvider({})
+    await expect(provider.verifyPassword(new Headers(), 'wrong-password')).rejects.toBe(failure)
+  })
+
 })
