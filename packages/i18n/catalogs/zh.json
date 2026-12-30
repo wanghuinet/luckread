@@ -1503,5 +1503,6 @@
   "notifications.inbox.readError": "无法更新通知状态。",
   "notifications.inbox.backHome": "返回首页",
   "notifications.inbox.signInPrompt": "登录后查看通知",
-  "notifications.inbox.signIn": "登录"
+  "notifications.inbox.signIn": "登录",
+  "social.publicProfile.channelLabel": "作者内容频道"
 }

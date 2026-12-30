@@ -82,3 +82,34 @@ describe('password change page', () => {
     expect(page).toContain("router.replace('/login?returnTo='")
   })
 })
+
+describe('public profile locale propagation', () => {
+  it('passes the selected interface locale to embedded social cards and formats profile dates with the shared locale manifest', () => {
+    const page = read('src/app/(frontend)/users/[userId]/UserProfilePage.tsx')
+    const header = read('src/app/(frontend)/users/[userId]/TwitterCloneProfileHeader.tsx')
+    const nav = read('src/app/(frontend)/users/[userId]/TwitterCloneProfileNav.tsx')
+    const en = JSON.parse(read('../../packages/i18n/catalogs/en.json')) as Record<string, string>
+    const zh = JSON.parse(read('../../packages/i18n/catalogs/zh.json')) as Record<string, string>
+    const tw = JSON.parse(read('../../packages/i18n/catalogs/tw.json')) as Record<string, string>
+    expect(page).toContain('locale={locale}')
+    expect(page).toContain("import { getPublicLocaleTag, getPublicMessage } from '../../i18n/public-locale'")
+    expect(page).not.toContain('locale="zh"')
+    expect(page).toContain('toLocaleDateString(getPublicLocaleTag(locale))')
+    expect(page).toContain("getPublicMessage(locale, 'social.publicProfile.channelLabel')")
+    expect(header).toContain('getPublicLocaleTag(locale)')
+    expect(nav).toContain('aria-label={ariaLabel}')
+    expect(en['social.publicProfile.channelLabel']).toBe('Creator content channels')
+    expect(zh['social.publicProfile.channelLabel']).toBe('作者内容频道')
+    expect(tw['social.publicProfile.channelLabel']).toBe('創作者內容頻道')
+  })
+
+  it('keeps the existing profile APIs and relationship safety actions unchanged', () => {
+    const page = read('src/app/(frontend)/users/[userId]/UserProfilePage.tsx')
+    expect(page).toContain("'/api/v1/social/follows/' + encodeURIComponent(userId)")
+    expect(page).toContain("'/api/v1/users/' + encodeURIComponent(userId) + '/pinned-content'")
+    expect(page).toContain("const relationPath = action === 'block' ? 'blocks' : 'mutes'")
+    expect(page).toContain("'/api/v1/reports'")
+    expect(page).toContain('sortPinnedFirst')
+    expect(page).toContain('loadMoreContents')
+  })
+})

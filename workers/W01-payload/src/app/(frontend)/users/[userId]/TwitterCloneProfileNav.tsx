@@ -5,13 +5,14 @@ type ProfileContentType = 'posts' | 'replies' | 'media' | 'likes' | 'articles'
 type Props = {
   selected: ProfileContentType
   labels: Record<ProfileContentType, string>
+  ariaLabel: string
   onSelect: (type: ProfileContentType) => void
 }
 
 const profileChannels: ProfileContentType[] = ['posts', 'replies', 'media', 'likes', 'articles']
 
 /** Adapted from ccrsxx/twitter-clone's UserNav / UserNavLink composition. */
-export default function TwitterCloneProfileNav({ selected, labels, onSelect }: Props) {
+export default function TwitterCloneProfileNav({ selected, labels, ariaLabel, onSelect }: Props) {
   const select = (event: MouseEvent<HTMLButtonElement>, type: ProfileContentType) => {
     event.preventDefault()
     onSelect(type)
@@ -35,7 +36,7 @@ export default function TwitterCloneProfileNav({ selected, labels, onSelect }: P
   }
 
   return (
-    <nav className="hover-animation flex justify-between overflow-x-auto border-b border-light-border dark:border-dark-border" aria-label="作者内容频道" role="tablist">
+    <nav className="hover-animation flex justify-between overflow-x-auto border-b border-light-border dark:border-dark-border" aria-label={ariaLabel} role="tablist">
       {profileChannels.map((type) => {
         const active = selected === type
         return (

@@ -1,6 +1,6 @@
 import type { ReactNode } from 'react'
 
-import { getPublicMessage, type PublicLocale } from '../../i18n/public-locale'
+import { getPublicLocaleTag, getPublicMessage, type PublicLocale } from '../../i18n/public-locale'
 
 export type TwitterCloneProfile = {
   id: string
@@ -32,7 +32,7 @@ const labelsFor = (locale: PublicLocale) => ({
 
 const formatCount = (value: number | null, locale: PublicLocale) => value === null
   ? '—'
-  : value.toLocaleString(locale === 'zh' ? 'zh-CN' : locale === 'tw' ? 'zh-TW' : locale)
+  : value.toLocaleString(getPublicLocaleTag(locale))
 
 
 /**
