@@ -53,7 +53,4 @@ jobs:
           node-version: 24
 
       - name: Execute the fixed-target W02 L7 bootstrap once
-        env:
-          ACTIONS_ID_TOKEN_REQUEST_URL: ${{ env.ACTIONS_ID_TOKEN_REQUEST_URL }}
-          ACTIONS_ID_TOKEN_REQUEST_TOKEN: ${{ secrets.ACTIONS_ID_TOKEN_REQUEST_TOKEN }}
         run: node scripts/execute-l7-initial-admin-bootstrap.mjs
