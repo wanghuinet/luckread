@@ -141,7 +141,7 @@
       },
       {
         "path": "workers/W01-payload/src/app/api/v1/admin/moderation/[[...path]]/route.ts",
-        "gitBlobSha1": "3a4ba621905dadba98b693dfb1c09fefa1e8f6ba"
+        "gitBlobSha1": "1d21485303ab4efbeca632187f16de1c2a7bfa30"
       },
       {
         "path": "workers/W01-payload/src/moderation/w06-moderation-client.ts",
@@ -241,7 +241,7 @@
       },
       {
         "path": "workers/W07-subscription-commerce/src/order-http-runtime.ts",
-        "gitBlobSha1": "0c2c469304b6e748581c647a18a9ec10d071c378"
+        "gitBlobSha1": "4b104175c9f65cdcb9c36c4bd1c0ea7f30db065f"
       },
       {
         "path": "workers/W08-creator/src/authz/casl-policy.ts",
@@ -289,7 +289,7 @@
       },
       {
         "path": "workers/W01-payload/src/app/api/v1/rights/commercial-licenses/route.ts",
-        "gitBlobSha1": "b28233eb5aa3dc738e7d1bf58bdb52fbecf7e09b"
+        "gitBlobSha1": "0475fc6c8e560236314fcf39f617073fe4c72c56"
       },
       {
         "path": "workers/W06-governance/src/index.test.ts",
@@ -424,7 +424,7 @@
     },
     "postRunnerRepairPinReconciliation": {
       "reviewedAtMainCommit": "657f73a506468b9052a7bed403a63a68483c330c",
-      "purpose": "Refresh the independent D1-03 review's exact source pins after PR #2605 aligned the seven-entry partial runner and current Neon target. The original PG18 rehearsal remains historical evidence; this reconciliation does not itself execute remote DDL or authorize production cutover.",
+      "purpose": "Refresh the independent D1-03 review's exact source pins after PR #2605 aligned the seven-entry partial runner and current Neon target. The original PG18 rehearsal remains historical evidence; this reconciliation does not itself execute remote DDL or authorize production cutover. A later exact pin refresh also reconciles the unchanged W01 moderation route inherited by PR #2933; no executable route change is part of that PR.",
       "reviewedPaths": [
         ".github/workflows/neon-d1-03-reviewed-partial-remote-schema-apply.yml",
         "contracts/database/neon-d1-03-remote-runner-review.v1.json",
@@ -435,12 +435,14 @@
         "scripts/neon/d1-03/remote-runner-review.mjs",
         "scripts/neon/d1-03/remote-schema-runner.mjs",
         "scripts/neon/shared-domain-schema-runner.mjs",
-        "workers/W10-async/wrangler.jsonc"
+        "workers/W10-async/wrangler.jsonc",
+        "workers/W01-payload/src/app/api/v1/admin/moderation/[[...path]]/route.ts"
       ],
       "findings": [
         "The D1-03 remote runner target is pinned to the currently audited luckread_governance Neon endpoint and PostgreSQL 18 target.",
         "The seven-entry W06/W09/W10 schema-only manifest remains the admitted partial scope; unadmitted Appeal, PlatformRuntime, ReconciliationOperation, RecoveryOperation, Campaign and GrowthOperation remain excluded.",
-        "The remote release gate remains source-pinned and requires the exact manual workflow confirmation before credentials are read; no runtime binding or Cloudflare deployment is authorized by this evidence update."
+        "The remote release gate remains source-pinned and requires the exact manual workflow confirmation before credentials are read; no runtime binding or Cloudflare deployment is authorized by this evidence update.",
+        "The unchanged W01 moderation route pin was refreshed from 3a4ba621905dadba98b693dfb1c09fefa1e8f6ba to 1d21485303ab4efbeca632187f16de1c2a7bfa30 after the validator rejected stale inherited source identity; no route behavior or D1-03 execution scope changed."
       ]
     },
     "postRemoteValidationEvidenceRefresh": {

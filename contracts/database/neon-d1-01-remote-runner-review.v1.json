@@ -15,7 +15,7 @@
   "review": {
     "reviewer": "GPT-6",
     "reviewType": "GPT-6 code-path audit plus current-SHA CI evidence reconciliation",
-    "reviewedAt": "2026-12-25",
+    "reviewedAt": "2026-12-31",
     "reviewedMainSha": "8be1dd0b555a054438b57aae49a443f6e49c918c",
     "implementationMergeSha": "37f19bf7e8bded795e2a8996639bb6ea8dbc5a49",
     "postflightTargetFixMergeSha": "279549700211df85c0eaf92ceb488122722e2f31",
@@ -23,11 +23,11 @@
     "reviewedFiles": [
       {
         "path": ".github/workflows/neon-d1-01-full-local-rehearsal.yml",
-        "gitBlobSha1": "eb6cc12966c50a95e27ca303d2618253155a589e"
+        "gitBlobSha1": "55d237fe662dab6de64e922af3f4ad442c29f1a6"
       },
       {
         "path": ".github/workflows/neon-d1-01-migration-ledger.yml",
-        "gitBlobSha1": "7e723743d65585570506b768b86341d942f3652d"
+        "gitBlobSha1": "2a18a8b1bc76b15bac6f0bff69768ac8cddd44fc"
       },
       {
         "path": ".github/workflows/neon-d1-01-reviewed-remote-schema-apply.yml",
@@ -59,11 +59,11 @@
       },
       {
         "path": "contracts/database/neon-d1-01-migration-manifest.v1.json",
-        "gitBlobSha1": "b1012ee86369cfa090754664570668edf9dccb8f"
+        "gitBlobSha1": "eee2f657411e31638a3f1b45edbb54aa0dd74354"
       },
       {
         "path": "contracts/database/neon-d1-01-schema-sources.v1.json",
-        "gitBlobSha1": "e3fe4c212502663368aaec804b4eab9233a29407"
+        "gitBlobSha1": "107ee16e8fbbd943850d19d131503a7c2ad44f22"
       },
       {
         "path": "contracts/database/neon-d1-01-w02-identity-schema.v1.json",
@@ -131,7 +131,7 @@
       },
       {
         "path": "scripts/neon/assert-d1-01-runtime-schema-ready.test.mjs",
-        "gitBlobSha1": "d9a79f6bde7e54ea7c2a5489dd43b5b4514b7fdf"
+        "gitBlobSha1": "56b3cdc6be6ebd785ff8ea0a4c4010dd33531d42"
       },
       {
         "path": "scripts/neon/assert-d1-01-schema-apply-admission.mjs",
@@ -139,7 +139,7 @@
       },
       {
         "path": "scripts/neon/d1-01-migration-manifest.mjs",
-        "gitBlobSha1": "701b0c0c2bbcb7bf92bc998ecef4106c4b349b30"
+        "gitBlobSha1": "9fdca6e9338de2405a807a7a0c6db820eb80c9b9"
       },
       {
         "path": "scripts/neon/d1-01/0001_schema_migration_ledger.sql",
@@ -147,7 +147,7 @@
       },
       {
         "path": "scripts/neon/d1-01/verify-combined-local-rehearsal.mjs",
-        "gitBlobSha1": "af9a2d4656da270db20da58cc2e5ae3b85133c5c"
+        "gitBlobSha1": "0272f954533a16a5e407c4617edf11011c77837c"
       },
       {
         "path": "scripts/neon/plan-d1-01-schema-migrations.mjs",
@@ -167,7 +167,7 @@
       },
       {
         "path": "scripts/neon/run-schema-migrations.mjs",
-        "gitBlobSha1": "d99b5159cd4cc123273f1cc5ac5f3dd486ae23c1"
+        "gitBlobSha1": "98a1dddd79124af1c8fd5e5339fd6edf326ae186"
       },
       {
         "path": "scripts/neon/run-schema-migrations.test.mjs",
@@ -419,7 +419,7 @@
       },
       {
         "path": "contracts/database/neon-five-database-current-target-audit.v1.json",
-        "gitBlobSha1": "809cd2b3ba7419e80a754d3c6e1c043358fc7cda"
+        "gitBlobSha1": "383bc4af0f9a24d8d24d983202dcd0623d20595c"
       },
       {
         "path": "workers/W02-identity/src/neon-postgres-migrations/0019_auth_registration_runtime_dml_grants.sql",
@@ -452,6 +452,10 @@
       {
         "path": "workers/W02-identity/src/auth/public-route-utils.ts",
         "gitBlobSha1": "771868ca1ef23333e14e118d14da7eab4b3bea4e"
+      },
+      {
+        "path": "workers/W02-identity/src/neon-postgres-migrations/0021_auth_login_account_spray_runtime_dml_grants.sql",
+        "gitBlobSha1": "89ac444faaa5de3ea6f5d4f1586573d25069dd1f"
       }
     ],
     "controlsChecked": [
@@ -498,31 +502,11 @@
     ],
     "findings": [],
     "limitations": [
-      "PR #1629 and PR #1630 have no submitted GitHub review records; this is a GPT-6 code review record, not a human approval or GitHub APPROVE review.",
-      "The same GPT-6 agent authored the D1-01 release-gate patch and performed this review; this is not an independent third-party review.",
-      "Remote Neon DDL has not been executed. Remote apply remains a separate manually dispatched action and must produce fresh postflight evidence.",
-      "The remote runner has only been exercised against disposable PostgreSQL 18 in CI; no claim of remote Neon execution success is made.",
-      "Review scope includes the appended W07 order-770 renewal receipt migration, restored immutable order-500 artifact, 31-entry manifest and checksums, shared transaction runner, target/TLS/ledger guards, owner-specific postflight verifiers, and the Group Seat pool/slot lock correction.",
-      "The AUTH-001 recovery-only runtime changes in PR #2615 were reviewed for D1-01 schema-only compatibility; no migration artifact, DDL, remote runner, production D1, or Neon schema was changed.",
-      "PR #2615 adds a single W01-to-W02 registration prepare boundary. Review covers current source hashes and confirms no DDL, schema bootstrap, migration runner, or production database mutation.",
-      "PR #2618 adds synchronous compensation for newly created W02 identities only. Durable retry after a failed rollback call and safe reconciliation of pre-existing orphaned pending identities are not implemented by this change.",
-      "PR #2623 changes only W01 registration fingerprint computation, contract metadata, tests, and secret operations guidance. No Neon schema, SQL migration, D1-01 runner, or production data changes are included.",
-      "The dedicated REGISTRATION_FINGERPRINT_KEY_K1 secret has not been configured and no Worker has been deployed; production rollout remains blocked until an operator provisions a unique secret per environment.",
-      "The W02 registration operation store is a persistence foundation only: the public Better Auth registration handler does not yet invoke the operation state machine, and no authenticated W01 outbox consumer or end-to-end crash-recovery proof is included.",
-      "PR #2649 source-pin refresh was performed by GPT-6 under repository-owner authorization; it is not an independent third-party review. Remote Neon DDL remains unexecuted and separately protected.",
-      "The D1-01 migration-ledger workflow pin was reconciled to the exact current source blob after correcting the 37-entry manifest assertion; this is source-pin reconciliation only, not a remote DDL authorization or independent formal GitHub review.",
-      "REG-S4 W01 ingress route and its boundary test source pins were reconciled to the exact current PR blobs after owner-authorized implementation. This is source-pin reconciliation only, not independent security review, runtime proof, production ingress approval or authorization to execute remote DDL.",
-      "REG-S4 W01 ingress route and its boundary test source pins were reconciled to exact current PR blobs after owner-authorized implementation. Source-pin reconciliation is not independent security review, runtime proof, production ingress approval or remote DDL authorization.",
-      "PR #2669 adds the W02 DeveloperApp persistence foundation only. No public/internal registration route, W08 organization authorization orchestration, W06 review transition, MiniApp release/artifact pipeline, or host runtime launch is included.",
-      "Entity-level persistence is verified locally; the complete B09-MINIAPP-002 feature remains unverified until W08 organization authorization and W01 public API integration are implemented.",
-      "A production workflow attempt on 2026-12-22 stopped before executing the remote migration runner because the runner still allowed only order 830. The exact failure was a pre-connection argument guard; this amendment fixes the stale guard and preserves the order-860 exclusion. Current-head CI and PostgreSQL 18 rehearsal are required before retry.",
-      "PR #2784 current-head CI and disposable PostgreSQL 18 rehearsals must pass before merge; production migration remains unexecuted.",
-      "The production runtime role currently lacks email verification budget DML and retention privileges as well as registration operation-store DML; order 855 must be applied and all grants verified before registration retest.",
-      "PR #2818 source refresh reviewed the W01 deploy preflight/post-deploy readback and the W02 deploy/validation Wrangler 4.128.0 pins; D1-01 schema runner, manifest, remote-apply authorization and database artifacts are unchanged.",
-      "This source-pin refresh performs no production Worker deployment and no remote Neon DDL; those remain separately authorized operations.",
-      "The lifecycle order-870 migration is reviewed as append-only after the live-verified order-860 prefix; the temporary Neon branch rehearsal was discarded and production DDL remains unapplied.",
-      "The order-870 PostgreSQL 18 runtime rehearsal uses synthetic identities on a disposable local database and is not evidence of production request handling or production account cleanup.",
-      "The 2026-12-25 W02 staging-origin isolation change was re-reviewed for D1-01 runner impact. It changes W02 runtime origin selection, request host routing, Better Auth baseURL/trusted origins/cookie domain, verification/reset link construction, and CI test wiring; it does not change migration files, schema generators, the shared remote runner, or DDL behavior."
+      "GPT-6 focused source review under repository-owner authorization; not an independent third-party review.",
+      "No submitted GitHub review records; this is not a formal GitHub APPROVE.",
+      "Remote Neon DDL has not been executed; the order-880 migration remains deferred and is not authorized for remote application.",
+      "Exact-head PostgreSQL 18 rehearsal and all required CI evidence remain mandatory before merge or any production change.",
+      "No production DDL/DML, Worker deployment, Cloudflare configuration change, or L7 authorization was performed."
     ],
     "formalGitHubReviewSubmissions": 0,
     "followUpReview": {
@@ -558,8 +542,8 @@
       "confirmation": "APPLY_REVIEWED_SCHEMA_D1_01_REGISTRATION_LUCKREAD",
       "productionDdlExecutedDuringReview": false
     },
-    "reviewedPrNumber": 2818,
-    "reviewedPrHeadSha": "48b58fc1770fbd214bca9c97e1414773aacd3bec",
+    "reviewedPrNumber": 2933,
+    "reviewedPrHeadSha": "47b9551d0a0896c7a2a36b11c003febf7c6590ca",
     "sourcePinRefreshes": [
       {
         "reviewedAt": "2026-12-20",
@@ -684,9 +668,20 @@
         "limitations": [
           "This is a focused source-pin reconciliation, not a formal GitHub APPROVE, production DDL/DML, deployment, or L7 grant."
         ]
+      },
+      {
+        "reviewedAt": "2026-12-31",
+        "reviewer": "GPT-6",
+        "reviewedPullRequestNumber": 2933,
+        "reviewedPullRequestHeadSha": "47b9551d0a0896c7a2a36b11c003febf7c6590ca",
+        "scope": "Focused review of the additive W02 login spray runtime grants migration at order 880 and exact source-pin reconciliation. Remote runner allowlist remains unchanged at 855/860/870; 880 remains deferred.",
+        "result": "W02_LOGIN_SPRAY_RUNTIME_GRANTS_SOURCE_PINS_RECONCILED",
+        "formalGitHubReviewSubmissions": 0,
+        "findings": [],
+        "limitations": "Not an independent third-party review or formal GitHub APPROVE. No remote Neon DDL or production mutation."
       }
     ],
-    "scope": "Re-reviewed the D1-01 protected remote runner and registration runtime privilege repair for PR #2784. The approved contiguous W02 registration prefix now ends at order 855, which adds only the least-privilege registration DML grants migration after order 850. Order 860 legacy W01 envelope retirement remains explicitly excluded because production inspection found two existing IN_PROGRESS rows in auth_registration_envelopes. The new grants migration is independent of order 860 and depends only on the already-applied order 850 migration. The remote runner accepts only stop-after-order=855 and rejects 850 as an incomplete target and 860 as a destructive deferred migration. Runtime readiness requires verified INSERT/UPDATE and row-lock privileges plus absence of registration DELETE privileges. Production cutover remains unauthorized; remote DDL remains manually dispatched behind main-only, exact confirmation, AUTH-007 environment approval, TLS verification, advisory lock, exact checksums and postflight. The registration email-verification send-budget table also receives INSERT/UPDATE and the narrowly scoped DELETE required by its existing 30-day keyed-pseudonym retention task; DELETE remains denied on operations, risk decisions, global budgets and projection outbox. The shared runner's SQL effect parser explicitly recognizes GRANT ... ON TABLE targets as affected schema objects, allowing a grants-only migration while retaining the existing target-table existence checks and exact transaction/ledger safeguards. The effect parser strips SQL line/block comments before recognizing CREATE/ALTER/DROP/GRANT statements, and a regression test proves comment-only GRANT text cannot satisfy the table-effect gate. The combined W01/W02/W07/W08 local PostgreSQL 18 rehearsal now validates the complete 40-entry manifest; the production-applied prefix remains 38 entries through order 850 until the reviewed order-855 grants migration is applied. Focused corrective follow-up after production run 51571343467: preserved all three existing auth_registration_risk_decisions rows (all ALLOW, expired) without deletion; runner classifies the table as preserved-existing business state, tests require unchanged/nondecreasing row counts and fail closed on loss, and PostgreSQL 18 rehearsal provenance is bumped to runner 1.1.5. No production DDL/DML or Worker deployment.",
+    "scope": "Re-reviewed the D1-01 protected remote runner and registration runtime privilege repair for PR #2784. The approved contiguous W02 registration prefix now ends at order 855, which adds only the least-privilege registration DML grants migration after order 850. Order 860 legacy W01 envelope retirement remains explicitly excluded because production inspection found two existing IN_PROGRESS rows in auth_registration_envelopes. The new grants migration is independent of order 860 and depends only on the already-applied order 850 migration. The remote runner accepts only stop-after-order=855 and rejects 850 as an incomplete target and 860 as a destructive deferred migration. Runtime readiness requires verified INSERT/UPDATE and row-lock privileges plus absence of registration DELETE privileges. Production cutover remains unauthorized; remote DDL remains manually dispatched behind main-only, exact confirmation, AUTH-007 environment approval, TLS verification, advisory lock, exact checksums and postflight. The registration email-verification send-budget table also receives INSERT/UPDATE and the narrowly scoped DELETE required by its existing 30-day keyed-pseudonym retention task; DELETE remains denied on operations, risk decisions, global budgets and projection outbox. The shared runner's SQL effect parser explicitly recognizes GRANT ... ON TABLE targets as affected schema objects, allowing a grants-only migration while retaining the existing target-table existence checks and exact transaction/ledger safeguards. The effect parser strips SQL line/block comments before recognizing CREATE/ALTER/DROP/GRANT statements, and a regression test proves comment-only GRANT text cannot satisfy the table-effect gate. The combined W01/W02/W07/W08 local PostgreSQL 18 rehearsal now validates the complete 40-entry manifest; the production-applied prefix remains 38 entries through order 850 until the reviewed order-855 grants migration is applied. Focused corrective follow-up after production run 51571343467: preserved all three existing auth_registration_risk_decisions rows (all ALLOW, expired) without deletion; runner classifies the table as preserved-existing business state, tests require unchanged/nondecreasing row counts and fail closed on loss, and PostgreSQL 18 rehearsal provenance is bumped to runner 1.1.5. No production DDL/DML or Worker deployment. Focused PR #2933 review: confirmed order 880 is an append-only W02 grants migration for the existing login spray budget table; the shared runner continues to permit remote apply only at 855, 860 and 870, and its exact confirmation allowlist is unchanged. Verified the SQL grants only INSERT/UPDATE/DELETE to luckread_runtime on the single existing table; no role creation, ownership change, data mutation, or remote execution scope expansion. Reconciled exact current blob pins for the manifest, schema source inventory, manifest validator, and new SQL artifact. Production audit remains at 41 applied ledger rows through order 870; order 880 remains deferred and is not approved for remote application.",
     "preservationGuardFollowUp": {
       "reviewedAt": "2026-12-24",
       "workflowRunId": 51571343467,
@@ -732,7 +727,7 @@
       "limitations": "Focused source review and pin reconciliation only; not an independent third-party review or formal GitHub approval. Exact-head CI and PostgreSQL 18 rehearsal remain required. No remote Neon DDL or production mutation is authorized."
     },
     "scopeNote": "Reviewed the D1-01 runner preservation classification regression: W02 auth_013_publication_journal, auth_email_verification_send_budgets, auth_registration_global_budgets, and auth_registration_operations are existing production-owned runtime tables. Their preflight/postflight row counts are preserved; none is treated as an empty disposable business table. Unrelated business-table empty guards and fail-closed count-decrease/missing-table checks remain unchanged. Runner version advanced to 1.1.4; no production DDL was executed during this review.",
-    "reviewedSourceHeadSha": "a2526707bec86f6ad32332e5ba9933d715242070",
+    "reviewedSourceHeadSha": "47b9551d0a0896c7a2a36b11c003febf7c6590ca",
     "followUpSourcePinRefreshes": [
       {
         "reviewedAt": "2026-12-25",
@@ -769,8 +764,85 @@
         "productionMutation": false,
         "workerDeployment": false,
         "remoteApplyAuthorized": false
+      },
+      {
+        "reviewedAt": "2026-12-31",
+        "reviewer": "GPT-6",
+        "reviewedPullRequestNumber": 2933,
+        "reviewedPullRequestHeadSha": "3b0c19bcd8b2445d421976ff43b45e78eb327e29",
+        "scope": "Corrected the through-order-860 readiness test to assert both unapplied suffix migrations: order 870 and order 880. The order-880 migration remains deferred; no runner allowlist or production execution scope changed.",
+        "previousTestBlobSha1": "d9a79f6bde7e54ea7c2a5489dd43b5b4514b7fdf",
+        "currentTestBlobSha1": "56b3cdc6be6ebd785ff8ea0a4c4010dd33531d42",
+        "result": "READINESS_TEST_EXPECTATION_CORRECTED_SOURCE_PIN_REFRESHED",
+        "formalGitHubReviewSubmissions": 0,
+        "findings": [],
+        "limitations": "Focused test assertion and exact source-pin refresh only. Exact-head CI and PostgreSQL 18 rehearsal remain required. No production Neon DDL/DML or Worker deployment was performed.",
+        "productionMutation": false,
+        "workerDeployment": false,
+        "remoteApplyAuthorized": false
+      },
+      {
+        "reviewedAt": "2026-12-31",
+        "reviewer": "GPT-6",
+        "reviewedPullRequestNumber": 2933,
+        "reviewedPullRequestHeadSha": "ecf354b7accaff28a94921ee9b4ceba825f3fdb0",
+        "scope": "Refresh the exact D1-01 production-audit contract source pin after recording order 880 as a deferred manifest suffix while retaining 41 applied ledger rows through order 870. This is inventory metadata only and does not assert that order 880 has been applied.",
+        "previousAuditBlobSha1": "809cd2b3ba7419e80a754d3c6e1c043358fc7cda",
+        "currentAuditBlobSha1": "383bc4af0f9a24d8d24d983202dcd0623d20595c",
+        "result": "AUDIT_INVENTORY_SOURCE_PIN_REFRESHED",
+        "formalGitHubReviewSubmissions": 0,
+        "findings": [],
+        "limitations": "Focused source-pin reconciliation only; no live production audit refresh, production DDL/DML, Worker deployment, or remote migration authorization.",
+        "productionMutation": false,
+        "workerDeployment": false,
+        "remoteApplyAuthorized": false
+      },
+      {
+        "reviewedAt": "2026-12-31",
+        "reviewer": "GPT-6",
+        "reviewedPullRequestNumber": 2933,
+        "reviewedPullRequestHeadSha": "ba12055bf301c9f20addb706aaca50af90c16cc7",
+        "scope": "Refresh exact source pins for the D1-01 order-880 local rehearsal path. The manifest is now 42 entries, while production ledger evidence remains 41 applied through order 870 and order 880 stays deferred. Updated runner and combined verifier accept the expanded manifest for local-only rehearsal; remote apply remains allowlisted only for [855, 860, 870].",
+        "previousBlobPins": {
+          ".github/workflows/neon-d1-01-full-local-rehearsal.yml": "eb6cc12966c50a95e27ca303d2618253155a589e",
+          "scripts/neon/run-schema-migrations.mjs": "d99b5159cd4cc123273f1cc5ac5f3dd486ae23c1",
+          "scripts/neon/d1-01/verify-combined-local-rehearsal.mjs": "af9a2d4656da270db20da58cc2e5ae3b85133c5c",
+          "workers/W02-identity/src/neon-postgres-migrations/0021_auth_login_spray_runtime_dml_grants.sql": "89ac444faaa5de3ea6f5d4f1586573d25069dd1f"
+        },
+        "currentBlobPins": {
+          ".github/workflows/neon-d1-01-full-local-rehearsal.yml": "55d237fe662dab6de64e922af3f4ad442c29f1a6",
+          "scripts/neon/run-schema-migrations.mjs": "98a1dddd79124af1c8fd5e5339fd6edf326ae186",
+          "scripts/neon/d1-01/verify-combined-local-rehearsal.mjs": "0272f954533a16a5e407c4617edf11011c77837c",
+          "workers/W02-identity/src/neon-postgres-migrations/0021_auth_login_spray_runtime_dml_grants.sql": "89ac444faaa5de3ea6f5d4f1586573d25069dd1f"
+        },
+        "result": "ORDER_880_LOCAL_REHEARSAL_SOURCE_PINS_REFRESHED",
+        "formalGitHubReviewSubmissions": 0,
+        "findings": [],
+        "limitations": "Focused source-pin refresh and local rehearsal guard correction only; not an independent third-party review or formal GitHub approval. Exact-head CI and PostgreSQL 18 rehearsal remain mandatory. No production DDL/DML, remote apply authorization, or Worker deployment.",
+        "productionMutation": false,
+        "workerDeployment": false,
+        "remoteApplyAuthorized": false
+      },
+      {
+        "reviewedAt": "2026-12-31",
+        "reviewer": "GPT-6",
+        "reviewedPullRequestNumber": 2933,
+        "reviewedPullRequestHeadSha": "729ab9ac3126aed75b164cec2959f93a01eb8ba6",
+        "scope": "Focused correction of the D1-01 shared migration-ledger workflow's read-only manifest-count assertion from 41 to 42 after adding deferred W02 order-880 migration 0021. The workflow still runs plan generation and validation only; it applies the ledger solely to disposable PostgreSQL 18 and does not access Neon credentials or production.",
+        "result": "D1_01_LEDGER_WORKFLOW_42_ENTRY_ASSERTION_RECONCILED",
+        "formalGitHubReviewSubmissions": 0,
+        "findings": [],
+        "limitations": "Focused workflow assertion and exact blob-pin reconciliation only. This does not approve or execute migration 0021 remotely. Order 880 remains deferred and outside the remote apply allowlist.",
+        "sourceFiles": [
+          {
+            "path": ".github/workflows/neon-d1-01-migration-ledger.yml",
+            "gitBlobSha1": "2a18a8b1bc76b15bac6f0bff69768ac8cddd44fc"
+          }
+        ]
       }
-    ]
+    ],
+    "reviewedPullRequestNumber": 2933,
+    "reviewedPullRequestHeadSha": "47b9551d0a0896c7a2a36b11c003febf7c6590ca"
   },
   "verificationEvidence": {
     "fullD1_01LocalPostgres18Rehearsal": {
