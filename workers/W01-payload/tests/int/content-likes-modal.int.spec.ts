@@ -3,6 +3,7 @@ import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/re
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
 import ContentLikesModal from '../../src/app/(frontend)/content/[contentId]/ContentLikesModal'
+import { getMessage } from '../../../../packages/i18n/src'
 
 const contentId = 'content-likes-modal-test'
 const requests: string[] = []
@@ -80,6 +81,14 @@ describe('content liked-by modal', () => {
   afterEach(() => {
     cleanup()
     vi.unstubAllGlobals()
+  })
+
+  it('uses the shared locale catalog and formats counts with the selected locale', async () => {
+    const component = await import('../../src/app/(frontend)/content/[contentId]/ContentLikesModal')
+    expect(component.default.toString()).toContain("getPublicMessage(locale, 'content.likes.title')")
+    expect(getMessage('zh', 'content.likes.title')).toBe('点赞的人')
+    expect(getMessage('tw', 'content.likes.title')).toBe('按讚者')
+    expect(getMessage('en', 'content.likes.title')).toBe('Liked by')
   })
 
   it('loads likers, paginates through W01, and closes accessibly', async () => {
