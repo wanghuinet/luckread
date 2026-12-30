@@ -32,7 +32,7 @@ for (const fragment of requiredSourceFragments) {
   }
 }
 
-const output = \`-- GENERATED FILE
+const output = `-- GENERATED FILE
 -- Source authority: workers/W02-identity/migrations/0007_l8_genesis_bootstrap_audit.sql
 -- Change control: docs/change-control/CC-L8-GENESIS-BOOTSTRAP-OUT-OF-BAND-APPROVAL-2026-10-24.md
 -- This additive PostgreSQL migration is deliberately outside the reviewed fourteen-entry D1-01 shared ledger.
@@ -161,7 +161,7 @@ FOR EACH ROW EXECUTE FUNCTION reject_l8_genesis_bootstrap_audit_mutation_fn();
 CREATE TRIGGER l8_genesis_bootstrap_audit_no_truncate
 BEFORE TRUNCATE ON l8_genesis_bootstrap_audit
 FOR EACH STATEMENT EXECUTE FUNCTION reject_l8_genesis_bootstrap_audit_mutation_fn();
-\`
+`
 
 writeFileSync(outputPath, output)
 process.stdout.write('W02_L8_GENESIS_BOOTSTRAP_POSTGRES_MIGRATION_GENERATION_PASS\\n')
