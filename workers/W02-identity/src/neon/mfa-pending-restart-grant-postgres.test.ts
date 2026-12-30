@@ -20,6 +20,7 @@ function makePool(options: {
   session?: Record<string, unknown> | null
   grant?: Record<string, unknown> | null
   consumedRowCount?: number
+  consumedGrant?: boolean
 } = {}) {
   const calls: Array<{ sql: string; params: unknown[] }> = []
   const client = {
@@ -30,6 +31,10 @@ function makePool(options: {
         return { rows: options.user === undefined ? [{
           accountState: 'ACTIVE', twoFactorEnabled: false, enrollmentKeyHash: 'a'.repeat(64),
         }] : options.user ? [options.user] : [], rowCount: options.user === null ? 0 : 1 }
+      }
+      if (sql.includes('SELECT grant_id AS "grantId" FROM public.auth_mfa_pending_restart_grants') &&
+          sql.includes('consumed_at IS NOT NULL')) {
+        return { rows: options.consumedGrant ? [{ grantId: 'grant-recently-consumed' }] : [], rowCount: options.consumedGrant ? 1 : 0 }
       }
       if (sql.includes('SELECT id, secret, verified FROM public."twoFactor"')) {
         return { rows: options.factor === undefined ? [{
@@ -69,7 +74,7 @@ describe('PostgreSQL pending MFA restart grants', () => {
       userId, sessionId, grantHash: 'b'.repeat(64), now,
       expiresAt: new Date(now.getTime() + 5 * 60_000),
     })
-    expect(result).toBe(true)
+    expect(result).toBe('ISSUED')
     const insert = calls.find(call => call.sql.startsWith('INSERT INTO public.auth_mfa_pending_restart_grants'))
     expect(insert?.params[1]).toBe(userId)
     expect(insert?.params[2]).toBe(sessionId)
@@ -86,19 +91,25 @@ describe('PostgreSQL pending MFA restart grants', () => {
     const verified = makePool({ factor: { id: 'factor-12345678', secret: encryptedSecret, verified: true } })
     expect(await issueMfaPendingRestartGrantPostgres(verified.pool, {
       userId, sessionId, grantHash: 'c'.repeat(64), now, expiresAt: new Date(now.getTime() + 60_000),
-    })).toBe(false)
+    })).toBe('NO_PENDING_FACTOR')
 
     const noSession = makePool({ session: null })
     expect(await issueMfaPendingRestartGrantPostgres(noSession.pool, {
       userId, sessionId, grantHash: 'd'.repeat(64), now, expiresAt: new Date(now.getTime() + 60_000),
-    })).toBe(false)
+    })).toBe('SESSION_INVALID')
 
     const inactive = makePool({ user: {
       accountState: 'SUSPENDED', twoFactorEnabled: false, enrollmentKeyHash: 'a'.repeat(64),
     } })
     expect(await issueMfaPendingRestartGrantPostgres(inactive.pool, {
       userId, sessionId, grantHash: 'e'.repeat(64), now, expiresAt: new Date(now.getTime() + 60_000),
-    })).toBe(false)
+    })).toBe('NO_PENDING_FACTOR')
+
+    const cooldown = makePool({ consumedGrant: true })
+    expect(await issueMfaPendingRestartGrantPostgres(cooldown.pool, {
+      userId, sessionId, grantHash: '9'.repeat(64), now, expiresAt: new Date(now.getTime() + 60_000),
+    })).toBe('RESTART_IN_PROGRESS')
+    expect(cooldown.calls.some(call => call.sql.startsWith('INSERT INTO public.auth_mfa_pending_restart_grants'))).toBe(false)
   })
 
   it('consumes once only when user, session, pending factor and encrypted fingerprint still match', async () => {
