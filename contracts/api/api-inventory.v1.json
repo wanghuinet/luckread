@@ -41,6 +41,7 @@
         "DELETE /v1/auth/credentials/{credentialId}",
         "DELETE /v1/auth/sessions/{sessionId}",
         "GET /v1/account/sessions",
+        "GET /v1/admin/session",
         "GET /v1/auth/credentials",
         "GET /v1/auth/mfa",
         "GET /v1/auth/principal",
