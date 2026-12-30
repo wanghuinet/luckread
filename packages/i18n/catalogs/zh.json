@@ -1372,5 +1372,22 @@
   "social.profile.following": "关注",
   "social.profile.followers": "粉丝",
   "social.profile.works": "作品",
-  "social.profile.statistics": "个人资料统计"
+  "social.profile.statistics": "个人资料统计",
+  "social.blocked.title": "已屏蔽的账号",
+  "social.blocked.eyebrow": "隐私与安全",
+  "social.blocked.description": "这里列出你已屏蔽的账号，你也可以随时解除屏蔽。",
+  "social.blocked.since": "屏蔽时间",
+  "social.blocked.loading": "正在加载已屏蔽账号…",
+  "social.blocked.loadingMore": "加载中…",
+  "social.blocked.more": "加载更多",
+  "social.blocked.empty": "你目前没有屏蔽任何账号。",
+  "social.blocked.emptyHelp": "在其他账号的个人主页屏蔽用户后，对方会显示在这里。",
+  "social.blocked.error": "屏蔽账号列表加载失败，请重试。",
+  "social.blocked.unblock": "解除屏蔽",
+  "social.blocked.unblocking": "正在解除屏蔽…",
+  "social.blocked.unblockError": "解除屏蔽失败，请重试。",
+  "social.blocked.loginMessage": "登录后即可管理已屏蔽账号。",
+  "social.blocked.login": "登录",
+  "social.blocked.discover": "去发现内容",
+  "social.blocked.retry": "重新加载"
 }
