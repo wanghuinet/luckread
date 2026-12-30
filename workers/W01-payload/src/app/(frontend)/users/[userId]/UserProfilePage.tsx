@@ -571,8 +571,8 @@ export default function PublicProfilePage({
       if (cause instanceof DOMException && cause.name === 'AbortError') return
       setSafetyMessage(
         action === 'block'
-          ? (active ? '取消屏蔽失败，请稍后重试。' : '屏蔽操作失败，请稍后重试。')
-          : (active ? '取消静音失败，请稍后重试。' : '静音操作失败，请稍后重试。'),
+          ? (active ? getPublicMessage(locale, 'social.publicProfile.unblockFailed') : getPublicMessage(locale, 'social.publicProfile.blockFailed'))
+          : (active ? getPublicMessage(locale, 'social.publicProfile.unmuteFailed') : getPublicMessage(locale, 'social.publicProfile.muteFailed')),
       )
     } finally {
       if (action === 'block') setBlockBusy(false)
@@ -625,7 +625,7 @@ export default function PublicProfilePage({
     )
   }
 
-  const name = displayName(profile)
+  const name = displayName(profile, locale)
   const initial = name.slice(0, 1).toUpperCase()
   const visibleContents = filter === 'media'
     ? contents.filter(isMediaContent)
@@ -776,7 +776,7 @@ export default function PublicProfilePage({
           onSelect={(value) => { void reloadContents(value) }}
         />
 
-        <section className="min-w-0 w-full" id="works" role="tabpanel" aria-labelledby={`profile-tab-${filter}`} tabIndex={0} aria-label={`作者内容：${filterLabels[filter]}`}>
+        <section className="min-w-0 w-full" id="works" role="tabpanel" aria-labelledby={`profile-tab-${filter}`} tabIndex={0} aria-label={getPublicMessage(locale, 'social.publicProfile.contentByAuthor') + ': ' + filterLabels[filter]}>
           <header className="flex justify-end px-4 py-2">
             {contentHasMore && contentCursor ? (
               <button
@@ -986,6 +986,6 @@ function isMediaContent(item: PublicContent): boolean {
   return item.contentType === 'video' || Boolean(item.coverRef) || Boolean(item.mediaRefs?.length)
 }
 
-function displayName(profile: PublicProfile | null): string {
-  return profile?.displayName?.trim() || profile?.username || 'LuckRead 用户'
+function displayName(profile: PublicProfile | null, locale: string): string {
+  return profile?.displayName?.trim() || profile?.username || getPublicMessage(locale, 'social.publicProfile.defaultUser')
 }
