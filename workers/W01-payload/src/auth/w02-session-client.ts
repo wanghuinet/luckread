@@ -33,9 +33,10 @@ const errorCode = (value: unknown): string | null => {
 }
 
 /**
- * W01 may call W02 internally only to resolve an authenticated immutable author
- * ID or execute a separately contracted content/business operation. This
- * transport helper is not a public identity or Better Auth proxy.
+ * W01 calls W02 internally to resolve the authenticated immutable principal,
+ * read the same subject's W02-owned profile for the read-only Payload admin
+ * compatibility projection, or execute a separately contracted business
+ * operation. This transport helper is not a public identity or Better Auth proxy.
  */
 export async function callW02(
   path: string,
