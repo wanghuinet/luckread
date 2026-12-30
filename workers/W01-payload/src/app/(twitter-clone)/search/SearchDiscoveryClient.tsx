@@ -3,7 +3,7 @@
 import Link from 'next/link'
 import { useRouter } from 'next/navigation'
 import { useEffect, useRef, useState, type FormEvent } from 'react'
-import type { PublicLocale } from '../../(frontend)/i18n/public-locale'
+import { getPublicMessage, type PublicLocale } from '../../(frontend)/i18n/public-locale'
 import { apiFetch } from '../../../lib/client-api.js'
 import { appendUniqueSearchResults } from './search-results.js'
 
@@ -19,77 +19,29 @@ type SearchResult = {
 type SearchPageData = { items: SearchResult[]; nextCursor: string | null; hasMore: boolean }
 type Status = 'idle' | 'loading' | 'ready' | 'error'
 
-const copy = (locale: PublicLocale) => locale === 'en'
-  ? {
-      title: 'What are you looking for?',
-      placeholder: 'Search LuckRead',
-      submit: 'Search',
-      trending: 'Trending searches',
-      trendingHint: 'Popular public search terms from this edge region',
-      noTrends: 'No trending searches yet. Try searching for a topic.',
-      trendUnavailable: 'Trending searches are temporarily unavailable.',
-      results: 'Search results',
-      empty: 'No public content matched this search.',
-      enterQuery: 'Enter a search term to find public articles, posts, and videos.',
-      loading: 'Searching…',
-      error: 'Search is temporarily unavailable. Please try again.',
-      article: 'Article',
-      post: 'Post',
-      video: 'Video',
-      openContent: 'Open content',
-      recentSearches: 'Search suggestions',
-      loadMore: 'Load more results',
-      loadingMore: 'Loading more…',
-      loadMoreError: 'Could not load more results. Please try again.',
-      retry: 'Retry',
-    }
-  : locale === 'tw'
-    ? {
-        title: '你正在尋找什麼？',
-        placeholder: '搜尋 LuckRead',
-        submit: '搜尋',
-        trending: '熱門搜尋',
-        trendingHint: '此區域的公開熱門搜尋詞',
-        noTrends: '目前還沒有熱門搜尋，試著搜尋一個主題吧。',
-        trendUnavailable: '熱門搜尋暫時無法使用。',
-        results: '搜尋結果',
-        empty: '沒有找到符合條件的公開內容。',
-        enterQuery: '輸入關鍵詞，搜尋公開文章、動態與影片。',
-        loading: '搜尋中…',
-        error: '搜尋暫時無法使用，請稍後再試。',
-        article: '文章',
-        post: '動態',
-        video: '影片',
-        openContent: '查看內容',
-        recentSearches: '搜尋建議',
-        loadMore: '載入更多結果',
-        loadingMore: '正在載入更多…',
-        loadMoreError: '無法載入更多結果，請重試。',
-        retry: '重試',
-      }
-    : {
-        title: '你在寻找什么？',
-        placeholder: '搜索 LuckRead',
-        submit: '搜索',
-        trending: '热门搜索',
-        trendingHint: '当前边缘区域的公开热门搜索词',
-        noTrends: '暂时还没有热门搜索，试试搜索一个话题吧。',
-        trendUnavailable: '热门搜索暂时无法使用。',
-        results: '搜索结果',
-        empty: '没有找到匹配的公开内容。',
-        enterQuery: '输入关键词，搜索公开文章、动态和视频。',
-        loading: '搜索中…',
-        error: '搜索暂时无法使用，请稍后重试。',
-        article: '文章',
-        post: '动态',
-        video: '视频',
-        openContent: '查看内容',
-        recentSearches: '搜索建议',
-        loadMore: '加载更多结果',
-        loadingMore: '正在加载更多…',
-        loadMoreError: '无法加载更多结果，请重试。',
-        retry: '重试',
-      }
+const searchLabels = (locale: PublicLocale) => ({
+  title: getPublicMessage(locale, 'search.discovery.title'),
+  placeholder: getPublicMessage(locale, 'search.discovery.placeholder'),
+  submit: getPublicMessage(locale, 'search.discovery.submit'),
+  trending: getPublicMessage(locale, 'search.discovery.trending'),
+  trendingHint: getPublicMessage(locale, 'search.discovery.trendingHint'),
+  noTrends: getPublicMessage(locale, 'search.discovery.noTrends'),
+  trendUnavailable: getPublicMessage(locale, 'search.discovery.trendUnavailable'),
+  results: getPublicMessage(locale, 'search.discovery.results'),
+  empty: getPublicMessage(locale, 'search.discovery.empty'),
+  enterQuery: getPublicMessage(locale, 'search.discovery.enterQuery'),
+  loading: getPublicMessage(locale, 'search.discovery.loading'),
+  error: getPublicMessage(locale, 'search.discovery.error'),
+  article: getPublicMessage(locale, 'search.discovery.article'),
+  post: getPublicMessage(locale, 'search.discovery.post'),
+  video: getPublicMessage(locale, 'search.discovery.video'),
+  openContent: getPublicMessage(locale, 'search.discovery.openContent'),
+  recentSearches: getPublicMessage(locale, 'search.discovery.recentSearches'),
+  loadMore: getPublicMessage(locale, 'search.discovery.loadMore'),
+  loadingMore: getPublicMessage(locale, 'search.discovery.loadingMore'),
+  loadMoreError: getPublicMessage(locale, 'search.discovery.loadMoreError'),
+  retry: getPublicMessage(locale, 'search.discovery.retry'),
+})
 
 export default function SearchDiscoveryClient({
   locale,
@@ -99,7 +51,7 @@ export default function SearchDiscoveryClient({
   initialQuery: string
 }) {
   const router = useRouter()
-  const labels = copy(locale)
+  const labels = searchLabels(locale)
   const [query, setQuery] = useState(initialQuery)
   const [trends, setTrends] = useState<SearchTrend[]>([])
   const [trendingStatus, setTrendingStatus] = useState<Status>('loading')
