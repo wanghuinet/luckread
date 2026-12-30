@@ -88,8 +88,8 @@ export async function issueMfaPendingRestartGrantPostgres(
 
     const factorFingerprint = await fingerprint(currentFactor.secret)
     await client.query(
-      'DELETE FROM public.auth_mfa_pending_restart_grants WHERE user_id = $1 AND consumed_at IS NULL',
-      [input.userId],
+      'DELETE FROM public.auth_mfa_pending_restart_grants WHERE user_id = $1 AND (consumed_at IS NULL OR expires_at <= $2)',
+      [input.userId, input.now],
     )
     const inserted = await client.query<{ grantId: string }>(
       'INSERT INTO public.auth_mfa_pending_restart_grants ' +
