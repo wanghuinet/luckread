@@ -33,9 +33,10 @@ const errorCode = (value: unknown): string | null => {
 }
 
 /**
- * W01 may call W02 internally only to resolve an authenticated immutable author
- * ID or execute a separately contracted content/business operation. This
- * transport helper is not a public identity or Better Auth proxy.
+ * W01 calls W02 internally to resolve the authenticated immutable principal,
+ * read the same subject's W02-owned profile for the read-only Payload admin
+ * compatibility projection, or execute a separately contracted business
+ * operation. This transport helper is not a public identity or Better Auth proxy.
  */
 export async function callW02(
   path: string,
@@ -88,6 +89,53 @@ export async function getBetterAuthPrincipal(request: Request): Promise<BetterAu
     throw new W02AuthClientError(401, 'authentication denied')
   }
   throw new W02AuthClientError(503, 'authentication service unavailable')
+}
+
+export type W02SelfIdentityProfile = {
+  id: string
+  username: string
+  email: string
+  displayName: string
+  bio: string | null
+  avatar: string | null
+  locale: string | null
+  timezone: string | null
+  updatedAt: string
+}
+
+/**
+ * Read the authenticated subject's authoritative W02 profile for a narrowly
+ * controlled W01 Payload projection repair. W02 remains the profile authority;
+ * this route never accepts a caller-supplied user ID.
+ */
+export async function getW02SelfIdentityProfile(request: Request): Promise<W02SelfIdentityProfile> {
+  const response = await callW02('/internal/identity/profile/me', {
+    request,
+    method: 'GET',
+    headers: {
+      'X-LuckRead-Caller': 'W01',
+      'X-LuckRead-Transport-Version': '1.0',
+    },
+  })
+  let payload: unknown = null
+  try { payload = await response.json() } catch {}
+  if (
+    response.ok &&
+    payload && typeof payload === 'object' &&
+    (payload as { data?: unknown }).data &&
+    typeof (payload as { data: W02SelfIdentityProfile }).data.id === 'string' &&
+    typeof (payload as { data: W02SelfIdentityProfile }).data.username === 'string' &&
+    typeof (payload as { data: W02SelfIdentityProfile }).data.email === 'string' &&
+    typeof (payload as { data: W02SelfIdentityProfile }).data.displayName === 'string' &&
+    typeof (payload as { data: W02SelfIdentityProfile }).data.updatedAt === 'string'
+  ) return (payload as { data: W02SelfIdentityProfile }).data
+
+  const code = errorCode(payload)
+  const status =
+    response.status === 401 || code === 'UNAUTHENTICATED' ? 401 :
+    response.status === 403 || code === 'ACCOUNT_NOT_ELIGIBLE' ? 403 :
+    response.status === 404 || code === 'NOT_FOUND' ? 404 : 503
+  throw new W02AuthClientError(status, 'identity profile projection source is unavailable', code ?? undefined)
 }
 
 export type AccountStateTransitionResult = {
