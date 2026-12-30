@@ -4,8 +4,8 @@ import { createPostgresMfaPendingRestartGrantStore } from '../../src/neon/mfa-pe
 const databaseUrl = process.env.W02_RUNTIME_DATABASE_URL
 if (!databaseUrl) throw new Error('W02_RUNTIME_DATABASE_URL is required')
 const adminPool = new Pool({ connectionString: databaseUrl, max: 3 })
-const runtimePool = new Pool({ connectionString: databaseUrl, max: 3 })
-const store = createPostgresMfaPendingRestartGrantStore(runtimePool)
+const storePool = new Pool({ connectionString: databaseUrl, max: 3 })
+const store = createPostgresMfaPendingRestartGrantStore(storePool)
 const now = new Date()
 const createdUserIds: string[] = []
 
@@ -164,6 +164,6 @@ try {
   for (const userId of createdUserIds) {
     await adminPool.query('DELETE FROM public."user" WHERE id = $1', [userId])
   }
-  await runtimePool.end()
+  await storePool.end()
   await adminPool.end()
 }
