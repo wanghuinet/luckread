@@ -71,7 +71,7 @@ test('keeps the public profile and timeline inside the responsive X-style center
   await expect(page.getByTestId('luckread-social-post-card')).not.toHaveClass(/content-feed-card/)
 
   const profileTabs = page.getByRole('tab')
-  await expect(page.getByRole('tablist', { name: '作者内容频道' })).toBeVisible()
+  await expect(page.getByRole('tablist', { name: 'Creator content channels' })).toBeVisible()
   await expect(profileTabs).toHaveCount(5)
   await expect(profileTabs.nth(0)).toHaveAttribute('aria-selected', 'true')
   await expect(profileTabs.nth(0)).toHaveAttribute('tabindex', '0')
