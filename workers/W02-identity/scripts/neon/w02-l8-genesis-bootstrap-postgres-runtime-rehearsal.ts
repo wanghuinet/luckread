@@ -236,6 +236,17 @@ try {
     grantL2: true,
   })
   const approval = buildApproval(userId, now, suffix)
+  const singleReviewerApproval: VerifiedL8BootstrapApproval = {
+    ...approval,
+    approvedReviewers: ['approved-maintainer'],
+    reviewerPermissions: { 'approved-maintainer': 'admin' },
+  }
+  await expectReadinessError('VALIDATION_FAILED', () =>
+    checkL8BootstrapReadinessPostgres(pool!, singleReviewerApproval, now),
+  )
+  await expectCommandError('VALIDATION_FAILED', () =>
+    bootstrapSuperAdminPostgres(pool!, singleReviewerApproval, now),
+  )
   assert.equal(await readAuditCount(), 0)
   assert.equal(await readRoleVersion(userId), 1)
 
