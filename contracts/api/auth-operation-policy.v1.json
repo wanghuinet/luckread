@@ -1388,7 +1388,7 @@
         "requiresIdempotency": false
       },
       "event": {
-        "syncConsumersMax": 1,
+        "syncConsumersMax": 0,
         "asyncEventsMax": 0,
         "fanoutMax": 0
       },
@@ -1418,7 +1418,8 @@
         "pending_factor_only",
         "session_bound_grant",
         "grant_token_hash_only",
-        "no_store"
+        "no_store",
+        "single_flight_restart_window_prevents_overlapping_factor_rotation"
       ],
       "evidence": {
         "openapi": "PASS",
@@ -1469,7 +1470,7 @@
         "requiresIdempotency": false
       },
       "event": {
-        "syncConsumersMax": 1,
+        "syncConsumersMax": 0,
         "asyncEventsMax": 0,
         "fanoutMax": 0
       },
@@ -1499,7 +1500,8 @@
         "pending_factor_only",
         "verified_factor_never_replaced",
         "password_reverified_by_Better_Auth",
-        "no_store"
+        "no_store",
+        "single_flight_restart_window_prevents_overlapping_factor_rotation"
       ],
       "evidence": {
         "openapi": "PASS",
