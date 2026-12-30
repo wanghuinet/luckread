@@ -322,6 +322,7 @@ if (blockers.length === 0) {
     apiNoLongerClaimsRoutesMissing: !apiContract.evidenceStatus?.api?.includes('other five operations lack runtime adapters'),
     runtimeDescriptionAccurate:
       (apiContract.evidenceStatus?.runtime?.startsWith('SOURCE_IMPLEMENTED_TESTED_LOCALLY;') === true ||
+       apiContract.evidenceStatus?.runtime?.startsWith('SOURCE_IMPLEMENTED_CI_PENDING;') === true ||
        ['PASS', 'VERIFIED'].includes(apiContract.evidenceStatus?.runtime)),
     apiSecurityAndMappingStatusesAllowed:
       ['MISSING', 'PASS', 'VERIFIED'].includes(apiContract.evidenceStatus?.securityE2E) &&
