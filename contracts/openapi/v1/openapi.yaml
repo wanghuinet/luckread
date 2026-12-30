@@ -2560,7 +2560,7 @@ paths:
       x-luckread-contract-status: CONTRACTED_PARTIAL
       x-luckread-source: contracts/api/auth-operation-policy.v1.json
       security:
-        - bearerAuth: []
+        - sessionCookieAuth: []
       responses:
         '200':
           description: The current session has an effective Payload Admin entitlement.
