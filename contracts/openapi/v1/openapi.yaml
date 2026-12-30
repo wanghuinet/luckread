@@ -2546,6 +2546,44 @@ paths:
         '429': { $ref: '#/components/responses/RateLimited' }
         '503': { $ref: '#/components/responses/ServiceUnavailable' }
 
+  /admin/session:
+    get:
+      tags: [Admin]
+      summary: Check whether the current W02 session can enter Payload Admin.
+      description: >-
+        W01 resolves the current Better Auth session through W02 and returns
+        only a boolean capability result. Access is limited to an ACTIVE
+        account with an effective L7 or L8 layer and an available W02-owned
+        profile. The response is private and non-cacheable; Payload independently
+        revalidates W02 on every protected admin operation.
+      operationId: getPayloadAdminSession
+      security:
+        - bearerAuth: []
+      responses:
+        '200':
+          description: The current session has an effective Payload Admin entitlement.
+          headers:
+            Cache-Control:
+              schema: { type: string, const: 'private, no-store' }
+            Vary:
+              schema: { type: string, const: Cookie }
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data]
+                additionalProperties: false
+                properties:
+                  data:
+                    type: object
+                    required: [canAccessAdmin]
+                    additionalProperties: false
+                    properties:
+                      canAccessAdmin: { type: boolean, const: true }
+        '401': { $ref: '#/components/responses/Unauthenticated' }
+        '403': { $ref: '#/components/responses/PermissionDenied' }
+        '503': { $ref: '#/components/responses/ServiceUnavailable' }
+
   /admin/moderation:
     get:
       tags: [Admin]
