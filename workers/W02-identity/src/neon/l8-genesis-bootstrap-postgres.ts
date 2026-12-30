@@ -171,7 +171,7 @@ const isEffectiveL8Assignment = (
   Date.parse(now) < Date.parse(validUntil)
 
 /**
- * Read-only PostgreSQL preflight. The independent OIDC / GitHub single-review
+ * Read-only PostgreSQL preflight. The independent OIDC / GitHub dual-review
  * verifier remains the sole source of approval evidence. The write command
  * rechecks every mutable precondition under the one-time advisory lock.
  */
