@@ -1,0 +1,59 @@
+name: L7 Initial Admin Bootstrap (One-Time)
+run-name: L7 initial admin bootstrap by ${{ github.actor }}
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  id-token: write
+
+concurrency:
+  group: l7-initial-admin-bootstrap
+  cancel-in-progress: false
+
+jobs:
+  protected-main-admission:
+    name: Require protected main before L7 initialization
+    runs-on: ubuntu-latest
+    timeout-minutes: 2
+    permissions:
+      contents: read
+    steps:
+      - name: Reject dispatch outside protected main
+        env:
+          DISPATCH_REF: ${{ github.ref }}
+          REF_PROTECTED: ${{ github.ref_protected }}
+          ACTOR: ${{ github.actor }}
+        run: |
+          if [[ "$DISPATCH_REF" != "refs/heads/main" ]]; then
+            echo "::error::L7 initial admin bootstrap must be dispatched from refs/heads/main."
+            exit 1
+          fi
+          if [[ "$REF_PROTECTED" != "true" ]]; then
+            echo "::error::L7 initial admin bootstrap requires protected main."
+            exit 1
+          fi
+          if [[ "$ACTOR" != "wanghuinet" ]]; then
+            echo "::error::Only the repository owner may dispatch the one-time L7 bootstrap."
+            exit 1
+          fi
+          echo "Protected main and owner dispatch: PASS"
+
+  bootstrap:
+    needs: protected-main-admission
+    if: github.ref == 'refs/heads/main' && github.ref_protected == true && github.actor == 'wanghuinet'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    environment: l7-initial-admin-bootstrap
+    steps:
+      - name: Setup Node 24
+        uses: actions/setup-node@v4
+        with:
+          node-version: 24
+
+      - name: Execute the fixed-target W02 L7 bootstrap once
+        env:
+          ACTIONS_ID_TOKEN_REQUEST_URL: ${{ env.ACTIONS_ID_TOKEN_REQUEST_URL }}
+          ACTIONS_ID_TOKEN_REQUEST_TOKEN: ${{ secrets.ACTIONS_ID_TOKEN_REQUEST_TOKEN }}
+        run: node scripts/execute-l7-initial-admin-bootstrap.mjs
