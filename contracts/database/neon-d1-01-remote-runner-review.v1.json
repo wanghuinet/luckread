@@ -419,7 +419,7 @@
       },
       {
         "path": "contracts/database/neon-five-database-current-target-audit.v1.json",
-        "gitBlobSha1": "383bc4af0f9a24d8d24d983202dcd0623d20595c"
+        "gitBlobSha1": "f32129c20a3350eb568a7d372591e8779b80be94"
       },
       {
         "path": "workers/W02-identity/src/neon-postgres-migrations/0019_auth_registration_runtime_dml_grants.sql",
