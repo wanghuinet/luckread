@@ -293,6 +293,8 @@ if (blockers.length === 0) {
   const operations = [
     { id: 'authMfaStatus', route: 'workers/W02-identity/src/auth/public-mfa-route.ts', test: 'workers/W02-identity/src/auth/public-mfa-route.test.ts' },
     { id: 'authMfaEnrollmentStart', route: 'workers/W02-identity/src/auth/public-mfa-route.ts', test: 'workers/W02-identity/src/auth/public-mfa-route.test.ts' },
+    { id: 'authMfaPendingRestartAuthorize', route: 'workers/W02-identity/src/auth/public-mfa-route.ts', test: 'workers/W02-identity/src/auth/mfa-pending-restart.test.ts' },
+    { id: 'authMfaPendingRestart', route: 'workers/W02-identity/src/auth/public-mfa-route.ts', test: 'workers/W02-identity/src/auth/mfa-pending-restart.test.ts' },
     { id: 'authMfaEnrollmentConfirm', route: 'workers/W02-identity/src/auth/public-mfa-route.ts', test: 'workers/W02-identity/src/auth/public-mfa-route.test.ts' },
     { id: 'authMfaChallengeVerify', route: 'workers/W02-identity/src/auth/public-mfa-route.ts', test: 'workers/W02-identity/src/auth/public-mfa-route.test.ts' },
     { id: 'authMfaDisable', route: 'workers/W02-identity/src/auth/public-mfa-route.ts', test: 'workers/W02-identity/src/auth/public-mfa-route.test.ts' },
