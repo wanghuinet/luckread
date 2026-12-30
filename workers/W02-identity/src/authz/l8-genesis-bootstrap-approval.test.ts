@@ -229,13 +229,20 @@ describe('W02 L8 target-bound dual approval verifier', () => {
         protection_rules: [{
           type: 'required_reviewers',
           prevent_self_review: true,
-          reviewers: [{ type: 'User', reviewer: { id: 987654321, login: 'another-admin' } }],
+          reviewers: [
+          { type: 'User', reviewer: { id: 190754094, login: 'wanghuinet' } },
+          { type: 'User', reviewer: { id: 987654321, login: 'another-maintainer' } },
+        ],
         }],
         deployment_branch_policy: { protected_branches: true, custom_branch_policies: false },
       },
+      reviews: [
+        { id: 1, state: 'APPROVED', commit_id: 'a'.repeat(40), submitted_at: new Date(now.getTime() - 30_000).toISOString(), user: { login: 'wanghuinet' } },
+        { id: 2, state: 'APPROVED', commit_id: 'a'.repeat(40), submitted_at: new Date(now.getTime() - 20_000).toISOString(), user: { login: 'another-admin' } },
+      ],
     })
     await expect(callVerifier(signed.token, github.fetcher, now))
-      .rejects.toMatchObject({ code: 'DUAL_APPROVAL_ENVIRONMENT_NOT_CONFIGURED' })
+      .rejects.toMatchObject({ code: 'DUAL_APPROVAL_REQUIRED' })
   })
 
   it('rejects an environment with two configured reviewers when only one approved the current PR head', async () => {
