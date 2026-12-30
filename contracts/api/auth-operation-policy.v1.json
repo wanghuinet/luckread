@@ -1750,7 +1750,7 @@
       "security": [
         "W02_session_is_the_only_authentication_authority",
         "ACTIVE_account_and_effective_L7_or_L8_required",
-        "authenticated_self_profile_only",
+        "current_authenticated_session_subject_only",
         "no_identity_or_profile_fields_returned",
         "no_shared_cache",
         "Payload_revalidates_authorization_on_every_protected_operation"
