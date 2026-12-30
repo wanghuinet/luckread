@@ -1743,5 +1743,6 @@
   "auth.recovery.mfaPendingResetNone": "没有可重新开始的未完成双重验证设置。请在账号安全设置中开始新的设置。",
   "auth.recovery.mfaPendingResetButton": "重新开始未完成的设置",
   "auth.recovery.mfaPendingResetAuthorizing": "正在验证密码…",
-  "auth.recovery.mfaPendingResetFailed": "无法重新开始未完成的双重验证设置。请检查账号安全状态后重试。"
+  "auth.recovery.mfaPendingResetFailed": "无法重新开始未完成的双重验证设置。请检查账号安全状态后重试。",
+  "auth.recovery.mfaPendingResetInProgress": "刚刚已经尝试重新开始设置。请等待最多五分钟后再试。"
 }
