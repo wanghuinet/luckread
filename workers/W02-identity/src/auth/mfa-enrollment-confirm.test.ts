@@ -31,6 +31,7 @@ const status = {
   enabled: true,
   verified: true,
   enrolledAt: '2026-10-24T12:00:00.000Z',
+  pendingEnrollment: false,
 }
 const receiptId = 'mfaop_0123456789abcdef0123456789abcdef'
 
@@ -297,6 +298,7 @@ describe('W02 MFA enrollment confirmation authority', () => {
       enabled: false,
       verified: false,
       enrolledAt: null,
+      pendingEnrollment: false,
     })
     const failedReadback = await handleMfaEnrollmentConfirmRequest(
       {} as IdentityProviderEnv, makeRequest(), falsePositive.dependencies,
