@@ -51,19 +51,19 @@ export default function MfaPendingResetPage() {
         })
         if (!active) return
         if (!response.ok) {
-          setError(response.status === 401 ? t('auth.recovery.mfaSessionExpired') : t('auth.recovery.mfaPendingResetFailed'))
+          setError(response.status === 401 ? getPublicMessage(locale, 'auth.recovery.mfaSessionExpired') : getPublicMessage(locale, 'auth.recovery.mfaPendingResetFailed'))
           return
         }
         setPending(data?.data?.pendingEnrollment === true &&
           data.data.enabled !== true && data.data.verified !== true)
       } catch {
-        if (active) setError(t('auth.recovery.mfaPendingResetFailed'))
+        if (active) setError(getPublicMessage(locale, 'auth.recovery.mfaPendingResetFailed'))
       } finally {
         if (active) setStatusLoading(false)
       }
     })()
     return () => { active = false }
-  }, [])
+  }, [locale])
 
   async function restartPendingEnrollment(event: FormEvent<HTMLFormElement>) {
     event.preventDefault()
