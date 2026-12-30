@@ -141,10 +141,20 @@ try {
   })
   if (invalidSession !== 'SESSION_INVALID') throw new Error('MFA_PENDING_RESTART_RUNTIME_SESSION_BINDING_FAILED')
 
+  const expiredSubject = await createPendingSubject('expired')
+  const expiredHash = await sha256(token())
+  const expiredIssue = await store.issue({
+    userId: expiredSubject.userId,
+    sessionId: expiredSubject.sessionId,
+    grantHash: expiredHash,
+    now,
+    expiresAt,
+  })
+  if (expiredIssue !== 'ISSUED') throw new Error('MFA_PENDING_RESTART_RUNTIME_EXPIRY_ISSUE_FAILED')
   const expired = await store.consume({
-    userId: changed.userId,
-    sessionId: changed.sessionId,
-    grantHash: changedHash,
+    userId: expiredSubject.userId,
+    sessionId: expiredSubject.sessionId,
+    grantHash: expiredHash,
     now: new Date(now.getTime() + 6 * 60 * 1000),
   })
   if (expired) throw new Error('MFA_PENDING_RESTART_RUNTIME_EXPIRY_NOT_ENFORCED')
