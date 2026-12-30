@@ -1743,5 +1743,6 @@
   "auth.recovery.mfaPendingResetNone": "There is no unfinished MFA setup to restart. Start a new setup from your account security settings.",
   "auth.recovery.mfaPendingResetButton": "Restart unfinished setup",
   "auth.recovery.mfaPendingResetAuthorizing": "Verifying password…",
-  "auth.recovery.mfaPendingResetFailed": "The unfinished MFA setup could not be restarted. Check your account security status and try again."
+  "auth.recovery.mfaPendingResetFailed": "The unfinished MFA setup could not be restarted. Check your account security status and try again.",
+  "auth.recovery.mfaPendingResetInProgress": "A restart was just attempted. Wait up to five minutes before trying again."
 }
