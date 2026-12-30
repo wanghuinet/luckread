@@ -1372,5 +1372,22 @@
   "social.profile.following": "追蹤中",
   "social.profile.followers": "粉絲",
   "social.profile.works": "作品",
-  "social.profile.statistics": "個人資料統計"
+  "social.profile.statistics": "個人資料統計",
+  "social.blocked.title": "已封鎖的帳號",
+  "social.blocked.eyebrow": "隱私與安全",
+  "social.blocked.description": "你封鎖的帳號會顯示在這裡，也可以隨時解除封鎖。",
+  "social.blocked.since": "封鎖時間",
+  "social.blocked.loading": "正在載入封鎖帳號…",
+  "social.blocked.loadingMore": "載入中…",
+  "social.blocked.more": "載入更多",
+  "social.blocked.empty": "你目前沒有封鎖任何帳號。",
+  "social.blocked.emptyHelp": "從帳號個人主頁封鎖後，該帳號會出現在這裡。",
+  "social.blocked.error": "無法載入封鎖帳號，請重試。",
+  "social.blocked.unblock": "解除封鎖",
+  "social.blocked.unblocking": "正在解除封鎖…",
+  "social.blocked.unblockError": "解除封鎖失敗，請重試。",
+  "social.blocked.loginMessage": "登入後即可管理封鎖帳號。",
+  "social.blocked.login": "登入",
+  "social.blocked.discover": "探索 LuckRead",
+  "social.blocked.retry": "重新載入"
 }
