@@ -95,7 +95,7 @@ export default function MeFollowList({ direction }: { direction: Direction }) {
     setDisplayName(data.displayName?.trim() || data.username?.trim() || '我的账号')
     setUserId(data.id)
     return data.id
-  }, [])
+  }, [locale])
 
   const loadList = useCallback(async (
     ownerId: string,
@@ -123,7 +123,7 @@ export default function MeFollowList({ direction }: { direction: Direction }) {
     setTotalCount(data.data.totalCount)
     setNextCursor(data.data.nextCursor)
     setHasMore(data.data.hasMore)
-  }, [direction])
+  }, [direction, locale])
 
   const beginRequest = useCallback(() => {
     requestControllerRef.current?.abort()
