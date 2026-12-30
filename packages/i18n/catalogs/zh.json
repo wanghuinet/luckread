@@ -1389,5 +1389,6 @@
   "social.blocked.loginMessage": "登录后即可管理已屏蔽账号。",
   "social.blocked.login": "登录",
   "social.blocked.discover": "去发现内容",
-  "social.blocked.retry": "重新加载"
+  "social.blocked.retry": "重新加载",
+  "social.relationships.publicUser": "LuckRead 用户"
 }
