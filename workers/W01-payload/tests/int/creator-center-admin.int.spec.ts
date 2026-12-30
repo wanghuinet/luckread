@@ -16,6 +16,19 @@ describe('Creator Center admin extension', () => {
     expect(users).toContain('admin: payloadAdminOnly')
   })
 
+  it('routes Payload Admin login through the canonical W02 session, Turnstile and MFA flow', () => {
+    const adminLogin = read('src/app/(payload)/admin/login/page.tsx')
+    const publicLogin = read('src/app/(frontend)/login/LoginForm.tsx')
+
+    expect(adminLogin).toContain('getBetterAuthPrincipal')
+    expect(adminLogin).toContain("principal.accountState === 'ACTIVE'")
+    expect(adminLogin).toContain("principal.layer === 'L7' || principal.layer === 'L8'")
+    expect(adminLogin).toContain("redirect('/login?returnTo=' + encodeURIComponent(safeReturnTo))")
+    expect(adminLogin).not.toContain("'/api/v1/auth/login'")
+    expect(publicLogin).toContain("router.push('/login/two-factor?returnTo=' + encodeURIComponent(returnTo))")
+    expect(publicLogin).toContain('LoginTurnstile')
+  })
+
   it('persists structured article media references alongside uploaded assets', () => {
     const publisher = read('src/app/(frontend)/publish/PublishComposer.tsx')
     expect(publisher).toContain('mediaRefsFromArticleDocument(articleDocument)')
