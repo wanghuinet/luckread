@@ -87,14 +87,18 @@ export async function handleMfaPendingRestartAuthorizeRequest(
   const expiresAt = new Date(now.getTime() + 5 * 60 * 1000)
   const token = newGrantToken()
   try {
-    const issued = await dependencies.store.issue({
+    const issueResult = await dependencies.store.issue({
       userId: principal.userId,
       sessionId: principal.sessionId,
       grantHash: await sha256(token),
       now,
       expiresAt,
     })
-    if (!issued) return fail(409, 'MFA_PENDING_ENROLLMENT_NOT_FOUND', 'no unverified MFA enrollment is available to restart')
+    if (issueResult === 'RESTART_IN_PROGRESS') {
+      return fail(409, 'MFA_RESTART_IN_PROGRESS', 'a restart was recently attempted; wait for its authorization window to expire before trying again')
+    }
+    if (issueResult === 'SESSION_INVALID') return fail(401, 'UNAUTHENTICATED', 'the current session is no longer active')
+    if (issueResult !== 'ISSUED') return fail(409, 'MFA_PENDING_ENROLLMENT_NOT_FOUND', 'no unverified MFA enrollment is available to restart')
   } catch {
     return fail(503, 'SERVICE_UNAVAILABLE', 'MFA restart unavailable')
   }
