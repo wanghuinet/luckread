@@ -501,7 +501,13 @@
       "GRANT-only migration artifacts are accepted only when they explicitly target known public tables; target tables remain part of the runner's expected schema effect set."
     ],
     "findings": [],
-    "limitations": "Focused GPT-6 source review and exact blob-pin reconciliation under repository-owner authorization; not an independent third-party review or formal GitHub APPROVE. The PostgreSQL 18 rehearsal and exact-head CI remain required. No remote Neon DDL, production mutation, Worker deployment, or Cloudflare configuration change was performed.",
+    "limitations": [
+      "GPT-6 focused source review under repository-owner authorization; not an independent third-party review.",
+      "No submitted GitHub review records; this is not a formal GitHub APPROVE.",
+      "Remote Neon DDL has not been executed; the order-880 migration remains deferred and is not authorized for remote application.",
+      "Exact-head PostgreSQL 18 rehearsal and all required CI evidence remain mandatory before merge or any production change.",
+      "No production DDL/DML, Worker deployment, Cloudflare configuration change, or L7 authorization was performed."
+    ],
     "formalGitHubReviewSubmissions": 0,
     "followUpReview": {
       "reviewedAt": "2026-12-20",
