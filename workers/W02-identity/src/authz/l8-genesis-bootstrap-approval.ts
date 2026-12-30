@@ -222,7 +222,7 @@ const validRequest = (
     expires - created <= MAX_REQUEST_LIFETIME_MS
 }
 
-export async function verifyTargetBoundSingleApproval(input: {
+export async function verifyTargetBoundDualApproval(input: {
   oidcToken: string
   githubToken: string
   requestPrNumber: number
