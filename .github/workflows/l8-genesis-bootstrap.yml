@@ -1,4 +1,4 @@
-name: L8 Genesis Bootstrap (Single Protected Environment Approval)
+name: L8 Genesis Bootstrap (Dual Reviewer Approval)
 run-name: L8 genesis bootstrap - request PR #${{ inputs.request_pr_number }}
 
 on:
@@ -48,10 +48,10 @@ jobs:
     if: github.ref == 'refs/heads/main' && github.ref_protected == true
     runs-on: ubuntu-latest
     timeout-minutes: 5
-    # Configure this GitHub Environment with one required reviewer: the sole
-    # current repo admin/maintainer, and set prevent_self_review=true. Dispatch
-    # must be initiated by a separate authorized collaborator; otherwise remain
-    # blocked. W02 reads back and verifies the environment rules.
+    # Configure this GitHub Environment with at least two distinct human
+    # admin/maintain reviewers and prevent_self_review=true. W02 independently
+    # verifies two current-head PR approvals from those reviewers; the Environment
+    # gate is an additional control and cannot substitute for either PR approval.
     environment: l8-genesis-bootstrap
     steps:
       - name: Checkout protected main revision
