@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { readFileSync } from 'node:fs'
 import { resolve } from 'node:path'
+import { getMessage } from '../../../../packages/i18n/src'
 
 const read = (relativePath: string) =>
   readFileSync(resolve(process.cwd(), relativePath), 'utf8')
@@ -68,6 +69,13 @@ describe('public search v1 adapter', () => {
     expect(shell).toContain('href="/search"><SidebarIcon name="search" />')
     expect(page).toContain('<SearchDiscoveryClient key={initialQuery} locale={locale} initialQuery={initialQuery} />')
     expect(client).toContain("import { apiFetch } from '../../../lib/client-api.js'")
+    expect(client).toContain('searchLabels(locale)')
+    expect(client).toContain("getPublicMessage(locale, 'search.discovery.title')")
+    expect(client).not.toMatch(/locale\\s*===/)
+    expect(client).not.toMatch(/[\\u4e00-\\u9fff]/)
+    expect(getMessage('en', 'search.discovery.title')).toBe('What are you looking for?')
+    expect(getMessage('zh', 'search.discovery.title')).toBe('你在寻找什么？')
+    expect(getMessage('tw', 'search.discovery.title')).toBe('你正在尋找什麼？')
     expect(client).toContain("apiFetch('/api/v1/search/trending?limit=10'")
     expect(client).toContain("apiFetch('/api/v1/search?' + new URLSearchParams({ q: normalized, limit: '20' }).toString()")
     expect(client).toContain("router.push('/search?q=' + encodeURIComponent(term))")
