@@ -138,7 +138,7 @@ CREATE TRIGGER l8_genesis_bootstrap_audit_no_truncate
 BEFORE TRUNCATE ON l8_genesis_bootstrap_audit
 FOR EACH STATEMENT EXECUTE FUNCTION reject_l8_genesis_bootstrap_audit_mutation_fn();
 
-    OR reviewer_names[1] >= reviewer_names[2]
+    OR reviewer_names[1] = reviewer_names[2]
   THEN
     RETURN FALSE;
   END IF;
