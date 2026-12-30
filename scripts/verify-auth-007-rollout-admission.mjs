@@ -366,6 +366,7 @@ if (blockers.length === 0) {
       mfaPendingRestartContract.target?.manifestOrder === 890 &&
       mfaPendingRestartContract.rules?.opaqueGrantTokenStoredAsHashOnly === true &&
       mfaPendingRestartContract.rules?.singleUseAtomicConsumption === true &&
+      mfaPendingRestartContract.rules?.noConcurrentRestartWithinGrantLifetime === true &&
       mfaPendingRestartContract.rules?.verifiedFactorCannotBeRestarted === true &&
       mfaPendingRestartContract.rules?.firstEnrollmentReservationSqlUnchanged === true &&
       mfaPendingRestartContract.remoteExecution?.mutation === 'NOT_EXECUTED',
