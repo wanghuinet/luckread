@@ -24,22 +24,21 @@ export default async function AdminLoginPage({
       ? requested
       : '/admin'
 
+  let authorized = false
   try {
     const incomingHeaders = await headers()
     const principal = await getBetterAuthPrincipal(new Request('https://luckread-w01.internal/admin/login', {
       headers: incomingHeaders,
     }))
-    if (
+    authorized =
       principal.active === true &&
       principal.accountState === 'ACTIVE' &&
       (principal.layer === 'L7' || principal.layer === 'L8')
-    ) {
-      redirect(safeReturnTo)
-    }
   } catch {
     // No valid W02 session (including an incomplete MFA challenge): continue
     // through the canonical login screen, which owns Turnstile and MFA UX.
   }
 
+  if (authorized) redirect(safeReturnTo)
   redirect('/login?returnTo=' + encodeURIComponent(safeReturnTo))
 }
