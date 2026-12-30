@@ -317,7 +317,8 @@
     "schemaPrefixThroughOrder": 870,
     "appliedManifestEntries": 41,
     "deferredManifestSuffix": [
-      "D1-01-W02-0021_AUTH_LOGIN_SPRAY_RUNTIME_DML_GRANTS"
+      "D1-01-W02-0021_AUTH_LOGIN_SPRAY_RUNTIME_DML_GRANTS",
+      "D1-01-W02-0022_AUTH_MFA_PENDING_RESTART_GRANTS"
     ],
     "exactLifecycleMigrationId": "D1-01-W02-0020_AUTH_UNVERIFIED_REGISTRATION_LIFECYCLE",
     "lifecycleActionsTable": "public.auth_unverified_registration_lifecycle_actions",
