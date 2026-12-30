@@ -53,6 +53,14 @@ type GitHubEnvironment = {
   deployment_branch_policy?: { protected_branches?: boolean; custom_branch_policies?: boolean } | null
 }
 
+type GitHubPullReview = {
+  id?: number
+  state?: string
+  commit_id?: string
+  submitted_at?: string | null
+  user?: { login?: string }
+}
+
 type GitHubPull = {
   number: number
   state: string
@@ -236,11 +244,9 @@ export async function verifyTargetBoundSingleApproval(input: {
 
   const workflow = await verifyGitHubOidcToken(input.oidcToken, Math.floor(now.getTime() / 1000), fetcher)
 
-  // The workflow must have passed the GitHub Environment gate before this job
-  // starts. Also verify that the environment still requires exactly one human
-  // reviewer with repo maintain/admin permission, and only on protected branches.
-  // Self-review remains forbidden. A separate authorized actor must dispatch the
-  // run; immutable target binding, one-time consumption and four-hour expiry remain mandatory.
+  // Environment protection is an additional gate, not proof of two-person approval.
+  // W02 independently verifies two distinct, current-HEAD PR approvals from
+  // configured human reviewers with repository admin/maintain permission.
   const environment = await githubRequest<GitHubEnvironment>(
     '/repos/' + REPOSITORY + '/environments/l8-genesis-bootstrap',
     input.githubToken,
@@ -249,45 +255,101 @@ export async function verifyTargetBoundSingleApproval(input: {
   const requiredReviewerRules = (environment.protection_rules ?? [])
     .filter((rule) => rule.type === 'required_reviewers')
   const environmentReviewers = requiredReviewerRules[0]?.reviewers ?? []
-  const configuredReviewer = environmentReviewers[0]
-  const configuredReviewerLogin = configuredReviewer?.reviewer?.login?.toLowerCase()
+  const configuredReviewers = environmentReviewers
+    .filter((item) => item.type === 'User' &&
+      Number.isSafeInteger(item.reviewer?.id) &&
+      typeof item.reviewer?.login === 'string' &&
+      item.reviewer.login.trim().length > 0)
+  const configuredLogins = configuredReviewers.map((item) => item.reviewer!.login!.toLowerCase())
   if (
     environment.name !== 'l8-genesis-bootstrap' ||
     environment.can_admins_bypass !== false ||
     requiredReviewerRules.length !== 1 ||
-    environmentReviewers.length !== 1 ||
+    environmentReviewers.length < 2 ||
+    configuredReviewers.length !== environmentReviewers.length ||
+    new Set(configuredLogins).size !== configuredLogins.length ||
     requiredReviewerRules[0]?.prevent_self_review !== true ||
     environment.deployment_branch_policy?.protected_branches !== true ||
-    environment.deployment_branch_policy?.custom_branch_policies !== false ||
-    configuredReviewer?.type !== 'User' ||
-    !configuredReviewerLogin ||
-    configuredReviewer?.reviewer?.id !== 190754094 ||
-    !Number.isSafeInteger(configuredReviewer?.reviewer?.id)
+    environment.deployment_branch_policy?.custom_branch_policies !== false
   ) {
     throw new L8BootstrapApprovalError(
-      'SINGLE_APPROVAL_ENVIRONMENT_NOT_CONFIGURED',
-      'l8-genesis-bootstrap must disable admin bypass and require one human admin/maintainer on protected branches',
+      'DUAL_APPROVAL_ENVIRONMENT_NOT_CONFIGURED',
+      'l8-genesis-bootstrap must disable admin bypass, prevent self-review, and list at least two distinct human reviewers on protected branches',
     )
   }
-  const permissionPayload = await githubRequest<{ permission?: string; role_name?: string }>(
-    '/repos/' + REPOSITORY + '/collaborators/' + encodeURIComponent(configuredReviewerLogin) + '/permission',
+
+  const requestPath = '/repos/' + REPOSITORY + '/pulls/' + input.requestPrNumber
+  const pull = await githubRequest<GitHubPull>(requestPath, input.githubToken, fetcher)
+  const headSha = pull.head?.sha
+  const mergeSha = pull.merge_commit_sha
+  if (
+    pull.number !== input.requestPrNumber ||
+    pull.state !== 'closed' ||
+    !pull.merged_at ||
+    !mergeSha ||
+    !headSha ||
+    pull.base?.ref !== 'main' ||
+    pull.base?.repo?.full_name?.toLowerCase() !== REPOSITORY
+  ) {
+    throw new L8BootstrapApprovalError('PR_NOT_MERGED', 'bootstrap request PR must be merged into this repository main branch')
+  }
+
+  const reviews = await githubRequest<GitHubPullReview[]>(
+    requestPath + '/reviews?per_page=100',
     input.githubToken,
     fetcher,
   )
-  // GitHub's legacy "permission" field maps the maintain role to "write".
-  // Require the actual role_name for maintain so ordinary write collaborators
-  // are never mistaken for privileged bootstrap approvers.
-  const repositoryPermission = String(permissionPayload.permission ?? '').toLowerCase()
-  const repositoryRole = String(permissionPayload.role_name ?? '').toLowerCase()
-  const reviewerPermission =
-    repositoryPermission === 'admin' || repositoryRole === 'admin' ? 'admin' :
-    repositoryRole === 'maintain' ? 'maintain' : ''
-  if (!reviewerPermission) {
+  if (!Array.isArray(reviews) || reviews.length >= 100) {
+    throw new L8BootstrapApprovalError('DUAL_APPROVAL_EVIDENCE_INVALID', 'GitHub PR review evidence is incomplete or exceeds the verification limit')
+  }
+  const latestReviewByLogin = new Map<string, GitHubPullReview>()
+  for (const review of reviews) {
+    const login = review.user?.login?.trim().toLowerCase()
+    const submittedAt = Date.parse(String(review.submitted_at ?? ''))
+    if (!login || !Number.isFinite(submittedAt)) continue
+    const previous = latestReviewByLogin.get(login)
+    if (!previous || Date.parse(String(previous.submitted_at)) < submittedAt) {
+      latestReviewByLogin.set(login, review)
+    }
+  }
+
+  const pullAuthor = pull.user?.login?.toLowerCase()
+  const approvedLogins = [...latestReviewByLogin.entries()]
+    .filter(([login, review]) =>
+      review.state === 'APPROVED' &&
+      review.commit_id?.toLowerCase() === headSha.toLowerCase() &&
+      login !== pullAuthor &&
+      configuredLogins.includes(login))
+    .map(([login]) => login)
+    .sort()
+  if (approvedLogins.length < 2) {
     throw new L8BootstrapApprovalError(
-      'SINGLE_APPROVAL_ENVIRONMENT_NOT_CONFIGURED',
-      'the configured environment reviewer must have repository admin or maintain permission',
+      'DUAL_APPROVAL_REQUIRED',
+      'two distinct configured reviewers must approve the current PR head; the PR author cannot approve their own request',
     )
   }
+
+  const permissionEntries = await Promise.all(approvedLogins.map(async (login) => {
+    const payload = await githubRequest<{ permission?: string; role_name?: string }>(
+      '/repos/' + REPOSITORY + '/collaborators/' + encodeURIComponent(login) + '/permission',
+      input.githubToken,
+      fetcher,
+    )
+    const repositoryPermission = String(payload.permission ?? '').toLowerCase()
+    const repositoryRole = String(payload.role_name ?? '').toLowerCase()
+    const permission = repositoryPermission === 'admin' || repositoryRole === 'admin' ? 'admin' :
+      repositoryRole === 'maintain' ? 'maintain' : ''
+    if (!permission) {
+      throw new L8BootstrapApprovalError(
+        'DUAL_APPROVAL_REVIEWER_NOT_PRIVILEGED',
+        'both L8 approvers must have repository admin or maintain permission',
+      )
+    }
+    return [login, permission] as const
+  }))
+  const reviewerPermissions = Object.fromEntries(permissionEntries)
+  const approvedReviewers = approvedLogins
+
   const requestPath = '/repos/' + REPOSITORY + '/pulls/' + input.requestPrNumber
   const pull = await githubRequest<GitHubPull>(requestPath, input.githubToken, fetcher)
   const headSha = pull.head?.sha
@@ -337,8 +399,8 @@ export async function verifyTargetBoundSingleApproval(input: {
     requestPrNumber: input.requestPrNumber,
     requestHeadSha: headSha,
     requestMergeSha: mergeSha,
-    approvedReviewers: [configuredReviewerLogin],
-    reviewerPermissions: { [configuredReviewerLogin]: reviewerPermission },
+    approvedReviewers,
+    reviewerPermissions,
     workflowRunId: workflow.runId,
   }
 }
