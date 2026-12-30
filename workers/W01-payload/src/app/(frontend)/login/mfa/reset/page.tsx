@@ -138,7 +138,7 @@ export default function MfaPendingResetPage() {
         body: JSON.stringify({ code: normalizedCode }),
       })
       if (!response.ok || payload?.data?.enabled !== true ||
-          payload.data.verified !== true || !payload.data.enrolledAt) {
+          payload?.data?.verified !== true || !payload?.data?.enrolledAt) {
         if (response.status === 401) setError(t('auth.recovery.mfaVerifySessionExpired'))
         else if (response.status === 409) setError(t('auth.recovery.mfaEnrollmentConflict'))
         else if (response.status === 429) setError(t('auth.recovery.mfaVerifyRateLimited'))
