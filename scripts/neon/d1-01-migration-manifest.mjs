@@ -262,7 +262,7 @@ const expectedW02Files = [
   '0019_auth_registration_runtime_dml_grants.sql',
   '0018_retire_legacy_w01_registration_envelopes.sql',
   '0020_auth_unverified_registration_lifecycle.sql',
-  '0021_auth_login_spray_runtime_dml_grants.sql',
+  '0021_auth_login_account_spray_runtime_dml_grants.sql',
 ]
 const actualW02Files = manifest.entries
   .filter((entry) => entry.ownerWorker === 'W02' && entry.migrationId !== 'D1-01-W02-BETTER-AUTH-CORE-1.7.8')
