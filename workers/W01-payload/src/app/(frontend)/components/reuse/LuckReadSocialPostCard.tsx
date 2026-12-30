@@ -102,6 +102,7 @@ const POST_CARD_MESSAGES = {
   "deletePost": "social.postCard.deletePost",
   "quotePost": "social.postCard.quotePost",
   "reporting": "social.postCard.reporting",
+  "report": "social.postCard.report",
   "reportPost": "social.postCard.reportPost",
   "closeMenu": "social.postCard.closeMenu",
   "postMedia": "social.postCard.postMedia",
