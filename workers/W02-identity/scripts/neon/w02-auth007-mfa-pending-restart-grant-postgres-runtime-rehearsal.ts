@@ -119,8 +119,9 @@ try {
     throw new Error('MFA_PENDING_RESTART_RUNTIME_VERIFIED_FACTOR_NOT_REJECTED')
   }
 
+  const sessionBinding = await createPendingSubject('session-binding')
   const invalidSession = await store.issue({
-    userId: pending.userId,
+    userId: sessionBinding.userId,
     sessionId: 'mfa-restart-session-not-owned',
     grantHash: await sha256(token()),
     now,
