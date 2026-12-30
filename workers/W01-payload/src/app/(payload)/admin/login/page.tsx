@@ -19,8 +19,13 @@ export default async function AdminLoginPage({
   const params = await searchParams
   const requested = Array.isArray(params.returnTo) ? params.returnTo[0] : params.returnTo
   const requestedPath = requested?.split(/[?#]/, 1)[0]
+  const requestedSegments = requestedPath?.split('/') ?? []
+  const safeAdminPath =
+    requestedPath === '/admin' ||
+    (requestedPath?.startsWith('/admin/') === true &&
+      !requestedSegments.some((segment) => segment === '.' || segment === '..'))
   const safeReturnTo =
-    requested && (requestedPath === '/admin' || requestedPath?.startsWith('/admin/'))
+    requested && safeAdminPath && !requested.startsWith('//') && !requested.includes('\\')
       ? requested
       : '/admin'
 
