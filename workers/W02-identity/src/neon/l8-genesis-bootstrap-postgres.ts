@@ -90,12 +90,14 @@ const assertApprovalShape = (
     !/^[a-f0-9]{40}$/i.test(approval.requestMergeSha) ||
     !/^[0-9]+$/.test(approval.workflowRunId) ||
     reviewers.length !== 2 ||
-    reviewers.some((name) => !/^[a-z0-9-]{1,39}$/.test(name)) ||
+    reviewers.some((name, index) => !/^[a-z0-9-]{1,39}$/.test(name) || approval.approvedReviewers[index] !== name) ||
     reviewerSet.size !== 2 ||
     reviewerPermissionEntries.length !== 2 ||
     permissionSet.size !== 2 ||
     [...reviewerSet].some((login) => !permissionSet.has(login)) ||
-    reviewerPermissionEntries.some(([, permission]) => !['admin', 'maintain'].includes(permission)) ||
+    reviewerPermissionEntries.some(([login, permission], index) =>
+      !['admin', 'maintain'].includes(permission) ||
+      Object.keys(approval.reviewerPermissions)[index] !== login) ||
     !Number.isFinite(Date.parse(now))
   if (invalid) {
     throw new ErrorType('VALIDATION_FAILED', 'invalid verified L8 bootstrap approval')
