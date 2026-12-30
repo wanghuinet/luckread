@@ -114,11 +114,11 @@ if (!hasMfaEnforcement || !auth007PromotionVerified) {
 const hasTargetBoundDualApproval =
   /\/internal\/authz\/bootstrap-super-admin/.test(w02Index) &&
   /bootstrapSuperAdmin|grantSuperAdminBootstrap/.test(w02ProductionCode) &&
-  /verifyTargetBoundSingleApproval/.test(w02ProductionCode) &&
+  /verifyTargetBoundDualApproval/.test(w02ProductionCode) &&
   /DUAL_APPROVAL_ENVIRONMENT_NOT_CONFIGURED/.test(w02ProductionCode) &&
   /DUAL_APPROVAL_REQUIRED/.test(w02ProductionCode) &&
   /bootstrapSuperAdmin|grantSuperAdminBootstrap/.test(w02TestCode) &&
-  /verifyTargetBoundSingleApproval/.test(w02TestCode)
+  /verifyTargetBoundDualApproval/.test(w02TestCode)
 if (!hasTargetBoundDualApproval) {
   blockers.push('W02 bootstrap write path lacks target-bound dual-reviewer approval enforcement with matching W02 tests.')
 }
