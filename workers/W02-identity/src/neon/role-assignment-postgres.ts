@@ -555,9 +555,9 @@ export async function bootstrapInitialL7AdminPostgres(
     }>(
       'SELECT u.id, u.account_state AS "accountState", u.email, ' +
         'u.email_verified AS "emailVerified", u.two_factor_enabled AS "twoFactorEnabled", ' +
-        'u.mfa_enrolled_at AS "mfaEnrolledAt", tf.verified AS "totpVerified" ' +
-        'FROM "user" u LEFT JOIN "twoFactor" tf ON tf."userId" = u.id ' +
-        'WHERE lower(u.email) = lower($1) LIMIT 2 FOR UPDATE OF u',
+        'u.mfa_enrolled_at AS "mfaEnrolledAt", ' +
+        'EXISTS (SELECT 1 FROM "twoFactor" tf WHERE tf."userId" = u.id AND tf.verified = TRUE) AS "totpVerified" ' +
+        'FROM "user" u WHERE lower(u.email) = lower($1) LIMIT 2 FOR UPDATE OF u',
       [targetEmail],
     )
     if (targetResult.rows.length !== 1) {
