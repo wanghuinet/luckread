@@ -108,7 +108,7 @@ describe('X-style notifications page', () => {
     for (const key of keys) {
       expect(catalogs.every((catalog) => typeof catalog[key] === 'string' && catalog[key].length > 0)).toBe(true)
     }
-    expect(page).toContain("getPublicMessage(locale, 'notifications.title')")
+    expect(page).toContain("getPublicMessage(locale, 'notifications.inbox.title')")
     expect(page).toContain('getPublicLocaleTag(locale)')
     expect(page).not.toMatch(/locale\s*===/)
     expect(locale).toContain('getPublicLocaleTag')
