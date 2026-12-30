@@ -16,7 +16,7 @@ describe('Twitter Clone profile UI reuse on LuckRead public profile', () => {
     expect(header).toContain('bg-light-line-reply xs:h-48 sm:h-52')
     expect(header).toContain('aspect-square w-24 -translate-y-1/2')
     expect(header).toContain('id="creator-profile-title"')
-    expect(header).toContain("'Profile statistics'")
+    expect(header).toContain("getPublicMessage(locale, 'social.profile.statistics')")
     expect(header).toContain('profile.bio?.trim() ? profile.bio : <span')
     expect(header).not.toContain('/api/v1/')
     expect(header).not.toContain('firebase/')
