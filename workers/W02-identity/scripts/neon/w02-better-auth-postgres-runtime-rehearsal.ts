@@ -481,12 +481,12 @@ try {
   )
   assert.equal(mfaStatusResponse.status, 200, 'PostgreSQL MFA status handler must succeed')
   const mfaStatusPayload = await mfaStatusResponse.json() as {
-    data: { enabled: boolean; verified: boolean; enrolledAt: string | null }
+    data: { enabled: boolean; verified: boolean; enrolledAt: string | null; pendingEnrollment: boolean }
   }
   assert.deepEqual(mfaStatusPayload, {
-    data: { enabled: false, verified: false, enrolledAt: null },
+    data: { enabled: false, verified: false, enrolledAt: null, pendingEnrollment: false },
   })
-  assert.deepEqual(Object.keys(mfaStatusPayload.data).sort(), ['enabled', 'enrolledAt', 'verified'])
+  assert.deepEqual(Object.keys(mfaStatusPayload.data).sort(), ['enabled', 'enrolledAt', 'pendingEnrollment', 'verified'])
   assert.ok(!JSON.stringify(mfaStatusPayload).match(/secret|backup|recovery|lockedUntil|lastAccepted/i))
 
   // Add two disposable native Better Auth session rows with deterministic
