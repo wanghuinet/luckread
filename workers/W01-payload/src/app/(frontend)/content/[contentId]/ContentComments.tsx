@@ -210,7 +210,7 @@ export default function ContentComments({
         return
       }
       if (!response.ok && response.status !== 204) {
-        setMessage(getApiErrorMessage(data, getPublicMessage(locale, 'content.comments.like')Error))
+        setMessage(getApiErrorMessage(data, getPublicMessage(locale, 'content.comments.likeError')))
         return
       }
 
