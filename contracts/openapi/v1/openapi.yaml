@@ -2553,8 +2553,8 @@ paths:
       description: >-
         W01 resolves the current Better Auth session through W02 and returns
         only a boolean capability result. Access is limited to an ACTIVE
-        account with an effective L7 or L8 layer and an available W02-owned
-        profile. The response is private and non-cacheable; Payload independently
+        account with an effective L7 or L8 layer. The response is private
+        and non-cacheable; Payload independently
         revalidates W02 on every protected admin operation.
       operationId: getPayloadAdminSession
       x-luckread-contract-status: CONTRACTED_PARTIAL
