@@ -1389,5 +1389,6 @@
   "social.blocked.loginMessage": "登入後即可管理封鎖帳號。",
   "social.blocked.login": "登入",
   "social.blocked.discover": "探索 LuckRead",
-  "social.blocked.retry": "重新載入"
+  "social.blocked.retry": "重新載入",
+  "social.relationships.publicUser": "LuckRead 用戶"
 }
