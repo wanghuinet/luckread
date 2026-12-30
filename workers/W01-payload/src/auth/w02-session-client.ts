@@ -90,6 +90,52 @@ export async function getBetterAuthPrincipal(request: Request): Promise<BetterAu
   throw new W02AuthClientError(503, 'authentication service unavailable')
 }
 
+export type W02SelfIdentityProfile = {
+  id: string
+  username: string
+  email: string
+  displayName: string
+  bio: string | null
+  avatar: string | null
+  locale: string | null
+  timezone: string | null
+  updatedAt: string
+}
+
+/**
+ * Read the authenticated subject's authoritative W02 profile for a narrowly
+ * controlled W01 Payload projection repair. W02 remains the profile authority;
+ * this route never accepts a caller-supplied user ID.
+ */
+export async function getW02SelfIdentityProfile(request: Request): Promise<W02SelfIdentityProfile> {
+  const response = await callW02('/internal/identity/profile/me', {
+    request,
+    method: 'GET',
+    headers: {
+      'X-LuckRead-Caller': 'W01',
+      'X-LuckRead-Transport-Version': '1.0',
+    },
+  })
+  let payload: unknown = null
+  try { payload = await response.json() } catch {}
+  if (
+    response.ok &&
+    payload && typeof payload === 'object' &&
+    typeof (payload as W02SelfIdentityProfile).id === 'string' &&
+    typeof (payload as W02SelfIdentityProfile).username === 'string' &&
+    typeof (payload as W02SelfIdentityProfile).email === 'string' &&
+    typeof (payload as W02SelfIdentityProfile).displayName === 'string' &&
+    typeof (payload as W02SelfIdentityProfile).updatedAt === 'string'
+  ) return payload as W02SelfIdentityProfile
+
+  const code = errorCode(payload)
+  const status =
+    response.status === 401 || code === 'UNAUTHENTICATED' ? 401 :
+    response.status === 403 || code === 'ACCOUNT_NOT_ELIGIBLE' ? 403 :
+    response.status === 404 || code === 'NOT_FOUND' ? 404 : 503
+  throw new W02AuthClientError(status, 'identity profile projection source is unavailable', code ?? undefined)
+}
+
 export type AccountStateTransitionResult = {
   from: string
   to: string
