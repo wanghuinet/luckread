@@ -702,14 +702,14 @@ export default {
       } catch (error) {
         if (error instanceof L8BootstrapApprovalError) {
           const status =
-            error.code === 'OIDC_FORBIDDEN' || error.code === 'SINGLE_APPROVAL_ENVIRONMENT_NOT_CONFIGURED' ? 403 :
+            error.code === 'OIDC_FORBIDDEN' || error.code === 'DUAL_APPROVAL_ENVIRONMENT_NOT_CONFIGURED' || error.code === 'DUAL_APPROVAL_REQUIRED' || error.code === 'DUAL_APPROVAL_REVIEWER_NOT_PRIVILEGED' ? 403 :
             error.code === 'PR_NOT_MERGED' || error.code === 'REQUEST_FILE_MISSING' || error.code === 'REQUEST_PR_SCOPE_INVALID' ? 409 :
             error.code === 'REQUEST_EXPIRED_OR_INVALID' ? 412 :
             error.code === 'VALIDATION_FAILED' || error.code === 'OIDC_INVALID' ? 400 : 503
           return json({
             error: {
               code: error.code,
-              message: status === 403 ? 'single protected environment approval or trusted workflow identity was denied' :
+              message: status === 403 ? 'dual reviewer approval or trusted workflow identity was denied' :
                 status === 409 ? 'bootstrap request PR is not an eligible merged request' :
                 status === 412 ? 'bootstrap request has expired or violates the request contract' :
                 status === 400 ? 'bootstrap evidence was invalid' :
@@ -785,14 +785,14 @@ export default {
       } catch (error) {
         if (error instanceof L8BootstrapApprovalError) {
           const status =
-            error.code === 'OIDC_FORBIDDEN' || error.code === 'SINGLE_APPROVAL_ENVIRONMENT_NOT_CONFIGURED' ? 403 :
+            error.code === 'OIDC_FORBIDDEN' || error.code === 'DUAL_APPROVAL_ENVIRONMENT_NOT_CONFIGURED' || error.code === 'DUAL_APPROVAL_REQUIRED' || error.code === 'DUAL_APPROVAL_REVIEWER_NOT_PRIVILEGED' ? 403 :
             error.code === 'PR_NOT_MERGED' || error.code === 'REQUEST_FILE_MISSING' || error.code === 'REQUEST_PR_SCOPE_INVALID' ? 409 :
             error.code === 'REQUEST_EXPIRED_OR_INVALID' ? 412 :
             error.code === 'VALIDATION_FAILED' || error.code === 'OIDC_INVALID' ? 400 : 503
           return json({
             error: {
               code: error.code,
-              message: status === 403 ? 'single protected environment approval or trusted workflow identity was denied' :
+              message: status === 403 ? 'dual reviewer approval or trusted workflow identity was denied' :
                 status === 409 ? 'bootstrap request PR is not an eligible merged request' :
                 status === 412 ? 'bootstrap request has expired or violates the request contract' :
                 status === 400 ? 'bootstrap evidence was invalid' :
