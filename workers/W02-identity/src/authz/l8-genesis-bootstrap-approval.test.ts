@@ -173,7 +173,7 @@ describe('W02 L8 target-bound dual approval verifier', () => {
       },
     })
     await expect(callVerifier(signed.token, github.fetcher, now))
-      .rejects.toMatchObject({ code: 'SINGLE_APPROVAL_ENVIRONMENT_NOT_CONFIGURED' })
+      .rejects.toMatchObject({ code: 'DUAL_APPROVAL_ENVIRONMENT_NOT_CONFIGURED' })
   })
 
   it('fails closed when the GitHub environment does not require a human approval', async () => {
@@ -190,7 +190,7 @@ describe('W02 L8 target-bound dual approval verifier', () => {
       },
     })
     await expect(callVerifier(signed.token, github.fetcher, now))
-      .rejects.toMatchObject({ code: 'SINGLE_APPROVAL_ENVIRONMENT_NOT_CONFIGURED' })
+      .rejects.toMatchObject({ code: 'DUAL_APPROVAL_ENVIRONMENT_NOT_CONFIGURED' })
   })
 
   it('rejects a single-reviewer environment when self-review is permitted', async () => {
@@ -211,7 +211,7 @@ describe('W02 L8 target-bound dual approval verifier', () => {
       },
     })
     await expect(callVerifier(signed.token, github.fetcher, now))
-      .rejects.toMatchObject({ code: 'SINGLE_APPROVAL_ENVIRONMENT_NOT_CONFIGURED' })
+      .rejects.toMatchObject({ code: 'DUAL_APPROVAL_ENVIRONMENT_NOT_CONFIGURED' })
   })
 
   it('rejects a different administrator as the genesis approver when the repository owner is the sole configured maintainer', async () => {
@@ -232,7 +232,7 @@ describe('W02 L8 target-bound dual approval verifier', () => {
       },
     })
     await expect(callVerifier(signed.token, github.fetcher, now))
-      .rejects.toMatchObject({ code: 'SINGLE_APPROVAL_ENVIRONMENT_NOT_CONFIGURED' })
+      .rejects.toMatchObject({ code: 'DUAL_APPROVAL_ENVIRONMENT_NOT_CONFIGURED' })
   })
 
   it('rejects an environment with two configured reviewers when only one approved the current PR head', async () => {
@@ -267,7 +267,7 @@ describe('W02 L8 target-bound dual approval verifier', () => {
     const signed = await issueTestOidcToken(now)
     const github = githubFetcher({ now, jwk: signed.jwk, permissions: { permission: 'read' } })
     await expect(callVerifier(signed.token, github.fetcher, now))
-      .rejects.toMatchObject({ code: 'SINGLE_APPROVAL_ENVIRONMENT_NOT_CONFIGURED' })
+      .rejects.toMatchObject({ code: 'DUAL_APPROVAL_ENVIRONMENT_NOT_CONFIGURED' })
   })
 
   it('accepts a repository maintainer using GitHub role_name even though legacy permission is write', async () => {
@@ -275,7 +275,7 @@ describe('W02 L8 target-bound dual approval verifier', () => {
     const signed = await issueTestOidcToken(now)
     const github = githubFetcher({ now, jwk: signed.jwk, permissions: { permission: 'write', role_name: 'maintain' } })
     const result = await callVerifier(signed.token, github.fetcher, now)
-    expect(result.reviewerPermissions).toEqual({ wanghuinet: 'maintain' })
+    expect(result.reviewerPermissions).toEqual({ 'another-maintainer': 'maintain', wanghuinet: 'maintain' })
   })
 
 
@@ -297,7 +297,7 @@ describe('W02 L8 target-bound dual approval verifier', () => {
       },
     })
     await expect(callVerifier(signed.token, github.fetcher, now))
-      .rejects.toMatchObject({ code: 'SINGLE_APPROVAL_ENVIRONMENT_NOT_CONFIGURED' })
+      .rejects.toMatchObject({ code: 'DUAL_APPROVAL_ENVIRONMENT_NOT_CONFIGURED' })
   })
 
   it('rejects request PRs that bundle unrelated code changes with the bootstrap request', async () => {
