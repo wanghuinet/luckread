@@ -2,7 +2,7 @@
 
 import { useEffect, useRef, useState } from 'react'
 import { fetchJson } from '../../../../lib/client-api.js'
-import type { PublicLocale } from '../../i18n/public-locale'
+import { getPublicLocaleTag, getPublicMessage, type PublicLocale } from '../../i18n/public-locale'
 import TwitterCloneFollowRow from '../../users/TwitterCloneFollowRow'
 
 type Liker = {
@@ -26,43 +26,21 @@ type Props = {
   onClose: () => void
 }
 
-const copyFor = (locale: PublicLocale) => locale === 'en'
-  ? {
-      title: 'Liked by',
-      close: 'Close',
-      loading: 'Loading likes…',
-      empty: 'No likes yet.',
-      loadMore: 'Load more',
-      loadingMore: 'Loading…',
-      error: 'Could not load likes. Please try again.',
-      count: (count: number) => count === 1 ? '1 like' : `${count.toLocaleString('en-US')} likes`,
-      likedAt: 'Liked on',
-    }
-  : locale === 'tw'
-    ? {
-        title: '按讚者',
-        close: '關閉',
-        loading: '正在載入按讚名單…',
-        empty: '還沒有人按讚。',
-        loadMore: '載入更多',
-        loadingMore: '載入中…',
-        error: '暫時無法載入按讚名單，請稍後重試。',
-        count: (count: number) => `${count.toLocaleString('zh-TW')} 個讚`,
-        likedAt: '按讚於',
-      }
-    : {
-        title: '点赞的人',
-        close: '关闭',
-        loading: '正在加载点赞名单…',
-        empty: '还没有人点赞。',
-        loadMore: '加载更多',
-        loadingMore: '加载中…',
-        error: '暂时无法加载点赞名单，请稍后重试。',
-        count: (count: number) => `${count.toLocaleString('zh-CN')} 个赞`,
-        likedAt: '点赞于',
-      }
-
 export default function ContentLikesModal({ contentId, likeCount, locale, onClose }: Props) {
+  const dateLocale = getPublicLocaleTag(locale)
+  const copy = {
+    title: getPublicMessage(locale, 'content.likes.title'),
+    close: getPublicMessage(locale, 'content.likes.close'),
+    loading: getPublicMessage(locale, 'content.likes.loading'),
+    empty: getPublicMessage(locale, 'content.likes.empty'),
+    loadMore: getPublicMessage(locale, 'content.likes.loadMore'),
+    loadingMore: getPublicMessage(locale, 'content.likes.loadingMore'),
+    error: getPublicMessage(locale, 'content.likes.error'),
+    count: (count: number) => locale === 'en'
+      ? `${count.toLocaleString(dateLocale)} ${getPublicMessage(locale, count === 1 ? 'content.likes.countSingular' : 'content.likes.countPlural')}`
+      : `${count.toLocaleString(dateLocale)} ${getPublicMessage(locale, 'content.likes.countSuffix')}`,
+    likedAt: getPublicMessage(locale, 'content.likes.likedAt'),
+  }export default function ContentLikesModal({ contentId, likeCount, locale, onClose }: Props) {
   const copy = copyFor(locale)
   const [items, setItems] = useState<Liker[]>([])
   const [nextCursor, setNextCursor] = useState<string | null>(null)
