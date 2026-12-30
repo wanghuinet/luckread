@@ -100,8 +100,8 @@ const buildApproval = (
     requestPrNumber: 2_000_000_000 + Number.parseInt(salt.slice(0, 6), 16) % 100_000_000,
     requestHeadSha: 'a'.repeat(40),
     requestMergeSha: 'b'.repeat(40),
-    approvedReviewers: ['approved-maintainer'],
-    reviewerPermissions: { 'approved-maintainer': 'admin' },
+    approvedReviewers: ['approved-maintainer', 'second-approved-maintainer'],
+    reviewerPermissions: { 'approved-maintainer': 'admin', 'second-approved-maintainer': 'maintain' },
     workflowRunId: String(Date.now()),
   }
 }
