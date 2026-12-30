@@ -59,7 +59,7 @@ export default function MfaPendingResetPage() {
         }
         setAlreadyEnabled(data?.data?.enabled === true || data?.data?.verified === true)
         setPending(data?.data?.pendingEnrollment === true &&
-          data.data.enabled !== true && data.data.verified !== true)
+          data?.data?.enabled !== true && data?.data?.verified !== true)
       } catch {
         if (active) setError(getPublicMessage(locale, 'auth.recovery.mfaPendingResetFailed'))
       } finally {
