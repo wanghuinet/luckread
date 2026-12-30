@@ -583,7 +583,7 @@ export default function PublicProfilePage({
   async function shareProfile() {
     if (!profile) return
     const shareData = {
-      title: displayName(profile),
+      title: displayName(profile, locale),
       text: 'LuckRead Creator',
       url: window.location.href,
     }
