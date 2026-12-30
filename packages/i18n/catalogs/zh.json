@@ -1736,5 +1736,20 @@
   "search.discovery.loadMore": "加载更多结果",
   "search.discovery.loadingMore": "正在加载更多…",
   "search.discovery.loadMoreError": "无法加载更多结果，请重试。",
-  "search.discovery.retry": "重试"
+  "search.discovery.retry": "重试",
+  "social.homeFeed.timeline": "LuckRead 动态流",
+  "social.homeFeed.noPublicContent": "暂时没有公开内容",
+  "social.homeFeed.emptyDescription": "浏览可阅读的文章、讨论和视频；如果你的账号拥有创作者权限，也可以发布第一条动态。",
+  "social.homeFeed.exploreContent": "发现内容",
+  "social.homeFeed.loadMoreError": "暂时无法加载更多内容。",
+  "social.homeFeed.loadError": "暂时无法加载动态。",
+  "social.homeFeed.retry": "重试",
+  "social.homeFeed.loading": "正在加载…",
+  "social.homeFeed.loadingMore": "继续滚动以加载更多",
+  "social.homeFeed.followingEmptyTitle": "你关注的账号还没有动态",
+  "social.homeFeed.signInTitle": "登录后查看你关注账号的动态",
+  "social.homeFeed.signInLabel": "登录",
+  "social.homeFeed.refreshFeed": "刷新动态",
+  "social.homeFeed.followingWindowNotice": "当前仅加载最近关注的 500 个账号；更早关注的账号可能未出现在此动态中。",
+  "social.homeFeed.followMoreAccounts": "关注更多账号，开始建立你的动态。"
 }
