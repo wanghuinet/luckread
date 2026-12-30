@@ -14,8 +14,8 @@ describe('bookmarks page on the reused LuckRead content UI', () => {
     expect(page).toContain("import { getPublicMessage } from '../i18n/public-locale'")
     expect(page).toContain("getPublicMessage(locale, 'bookmarks.title')")
     expect(page).toContain("getPublicMessage(locale, 'bookmarks.checkingMore')")
-    const labelsBlock = page.match(/const labels = \{([\\s\\S]*?)\\n  \\}\\n\\n  const load/)?.[1] ?? ''
-    expect(labelsBlock).not.toMatch(/locale\\s*===/)
+    const labelsBlock = page.match(/const labels = \{([\s\S]*?)\n  \}\n\n  const load/)?.[1] ?? ''
+    expect(labelsBlock).not.toMatch(/locale\s*===/)
   })
 
   it('loads private, cursor-paginated bookmarks through the canonical W01 endpoint', () => {
