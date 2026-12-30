@@ -419,7 +419,7 @@
       },
       {
         "path": "contracts/database/neon-five-database-current-target-audit.v1.json",
-        "gitBlobSha1": "809cd2b3ba7419e80a754d3c6e1c043358fc7cda"
+        "gitBlobSha1": "383bc4af0f9a24d8d24d983202dcd0623d20595c"
       },
       {
         "path": "workers/W02-identity/src/neon-postgres-migrations/0019_auth_registration_runtime_dml_grants.sql",
@@ -777,6 +777,22 @@
         "formalGitHubReviewSubmissions": 0,
         "findings": [],
         "limitations": "Focused test assertion and exact source-pin refresh only. Exact-head CI and PostgreSQL 18 rehearsal remain required. No production Neon DDL/DML or Worker deployment was performed.",
+        "productionMutation": false,
+        "workerDeployment": false,
+        "remoteApplyAuthorized": false
+      },
+      {
+        "reviewedAt": "2026-12-31",
+        "reviewer": "GPT-6",
+        "reviewedPullRequestNumber": 2933,
+        "reviewedPullRequestHeadSha": "ecf354b7accaff28a94921ee9b4ceba825f3fdb0",
+        "scope": "Refresh the exact D1-01 production-audit contract source pin after recording order 880 as a deferred manifest suffix while retaining 41 applied ledger rows through order 870. This is inventory metadata only and does not assert that order 880 has been applied.",
+        "previousAuditBlobSha1": "809cd2b3ba7419e80a754d3c6e1c043358fc7cda",
+        "currentAuditBlobSha1": "383bc4af0f9a24d8d24d983202dcd0623d20595c",
+        "result": "AUDIT_INVENTORY_SOURCE_PIN_REFRESHED",
+        "formalGitHubReviewSubmissions": 0,
+        "findings": [],
+        "limitations": "Focused source-pin reconciliation only; no live production audit refresh, production DDL/DML, Worker deployment, or remote migration authorization.",
         "productionMutation": false,
         "workerDeployment": false,
         "remoteApplyAuthorized": false
