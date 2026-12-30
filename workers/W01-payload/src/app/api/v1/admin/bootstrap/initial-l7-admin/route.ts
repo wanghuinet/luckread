@@ -8,7 +8,7 @@ const jsonError = (status: number, code: string, message: string): Response =>
 
 export async function POST(request: Request): Promise<Response> {
   const authorization = request.headers.get('authorization') ?? ''
-  if (!/^Bearer\\s+\\S{100,8192}$/i.test(authorization)) {
+  if (!/^Bearer\s+\S{100,8192}$/i.test(authorization)) {
     return jsonError(401, 'UNAUTHENTICATED', 'GitHub Actions identity token is required')
   }
 
