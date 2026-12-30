@@ -59,6 +59,7 @@
     "neon:registration-operation:runtime": "tsx scripts/neon/registration-risk-decision-postgres-runtime-rehearsal.ts",
     "neon:developer-app:runtime": "tsx scripts/neon/developer-app-registry-postgres-runtime-rehearsal.ts",
     "neon:registration-lifecycle:runtime": "tsx scripts/neon/unverified-registration-lifecycle-postgres-runtime-rehearsal.ts",
-    "neon:auth007-mfa-pending-restart:generate": "node scripts/neon/generate-auth007-mfa-pending-restart-grant-postgres-migration.mjs"
+    "neon:auth007-mfa-pending-restart:generate": "node scripts/neon/generate-auth007-mfa-pending-restart-grant-postgres-migration.mjs",
+    "neon:auth007-mfa-pending-restart:runtime": "tsx scripts/neon/w02-auth007-mfa-pending-restart-grant-postgres-runtime-rehearsal.ts"
   }
 }
