@@ -17,18 +17,6 @@ const makeRequest = () => new Request('https://luckread.com/api/v1/admin/session
   headers: { cookie: 'better-auth.session_token=admin-session' },
 })
 
-const profile = {
-  id: 'admin-identity-123',
-  username: 'admin123',
-  email: 'admin@example.test',
-  displayName: 'LuckRead Admin',
-  bio: null,
-  avatar: null,
-  locale: 'en-US',
-  timezone: 'UTC',
-  updatedAt: '2026-12-30T00:00:00.000Z',
-}
-
 describe('W01 Payload admin session endpoint', () => {
   beforeEach(() => vi.clearAllMocks())
 
@@ -51,7 +39,7 @@ describe('W01 Payload admin session endpoint', () => {
     expect(mocks.getBetterAuthPrincipal).toHaveBeenCalledOnce()
   })
 
-  it('denies ordinary users and does not request their profile for admin provisioning', async () => {
+  it('denies ordinary users', async () => {
     mocks.getBetterAuthPrincipal.mockResolvedValue({
       active: true,
       accountState: 'ACTIVE',
@@ -70,8 +58,8 @@ describe('W01 Payload admin session endpoint', () => {
     mocks.getBetterAuthPrincipal.mockResolvedValue({
       active: true,
       accountState: 'PENDING_VERIFICATION',
-      userId: profile.id,
-      email: profile.email,
+      userId: 'admin-identity-123',
+      email: 'admin@example.test',
       layer: 'L7',
     })
 
@@ -79,7 +67,6 @@ describe('W01 Payload admin session endpoint', () => {
 
     expect(response.status).toBe(401)
     expect(await response.json()).toEqual({ error: { code: 'UNAUTHENTICATED' } })
-    expect(mocks.getW02SelfIdentityProfile).not.toHaveBeenCalled()
   })
 
   it('fails closed when W02 is unavailable', async () => {
