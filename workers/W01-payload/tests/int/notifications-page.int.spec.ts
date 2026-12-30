@@ -104,13 +104,13 @@ describe('X-style notifications page', () => {
   it('uses the shared notification catalog for all visible UI copy and locale-aware dates', () => {
     const locale = read('src/app/(frontend)/i18n/public-locale.ts')
     const catalogs = ['en', 'zh', 'tw'].map((name) => JSON.parse(read(`../../packages/i18n/catalogs/${name}.json`)) as Record<string, string>)
-    const keys = ["notifications.title","notifications.filters","notifications.allTab","notifications.mentionsTab","notifications.allCaughtUp","notifications.empty","notifications.emptyMentions","notifications.readAll","notifications.markRead","notifications.loading","notifications.loadError","notifications.retry","notifications.loadMore","notifications.loadingMore","notifications.user","notifications.follow","notifications.like","notifications.comment","notifications.reply","notifications.mention","notifications.view","notifications.unread","notifications.unreadLabel","notifications.pageError","notifications.readError","notifications.backHome","notifications.signInPrompt","notifications.signIn"]
+    const keys = ["notifications.inbox.title","notifications.inbox.filters","notifications.inbox.allTab","notifications.inbox.mentionsTab","notifications.inbox.allCaughtUp","notifications.inbox.empty","notifications.inbox.emptyMentions","notifications.inbox.readAll","notifications.inbox.markRead","notifications.inbox.loading","notifications.inbox.loadError","notifications.inbox.retry","notifications.inbox.loadMore","notifications.inbox.loadingMore","notifications.inbox.user","notifications.inbox.follow","notifications.inbox.like","notifications.inbox.comment","notifications.inbox.reply","notifications.inbox.mention","notifications.inbox.view","notifications.inbox.unread","notifications.inbox.unreadLabel","notifications.inbox.pageError","notifications.inbox.readError","notifications.inbox.backHome","notifications.inbox.signInPrompt","notifications.inbox.signIn"]
     for (const key of keys) {
       expect(catalogs.every((catalog) => typeof catalog[key] === 'string' && catalog[key].length > 0)).toBe(true)
     }
     expect(page).toContain("getPublicMessage(locale, 'notifications.title')")
     expect(page).toContain('getPublicLocaleTag(locale)')
-    expect(page).not.toMatch(/locale\\s*===/)
+    expect(page).not.toMatch(/locale\s*===/)
     expect(locale).toContain('getPublicLocaleTag')
   })
 
