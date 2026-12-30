@@ -2,6 +2,7 @@ import { createIdentityProvider } from './identity-provider.js'
 import type { IdentityProvider, IdentityProviderEnv } from './identity-provider-contract.js'
 import { getW02PostgresRuntime } from '../neon/runtime.js'
 import { handleMfaEnrollmentStartRequest } from './mfa-enrollment-start.js'
+import { handleMfaPendingRestartAuthorizeRequest, handleMfaPendingRestartRequest } from './mfa-pending-restart.js'
 import { handleMfaEnrollmentConfirmRequest } from './mfa-enrollment-confirm.js'
 import { handleMfaStatusRequest } from './mfa-status.js'
 import { resolveBetterAuthPrincipal } from './principal.js'
@@ -65,6 +66,8 @@ export async function handlePublicMfaRequest(
   const routes = new Set([
     '/v1/auth/mfa/status',
     '/v1/auth/mfa/enrollment',
+    '/v1/auth/mfa/pending/authorize',
+    '/v1/auth/mfa/pending/restart',
     '/v1/auth/mfa/enrollment/confirm',
     '/v1/auth/mfa/challenge/verify',
     '/v1/auth/mfa/disable',
@@ -99,6 +102,26 @@ export async function handlePublicMfaRequest(
   if (url.pathname === '/v1/auth/mfa/status' && request.method === 'GET') {
     const internal = internalRequest(request, '/internal/auth/mfa/status', {})
     return withCors(await handleMfaStatusRequest(env, internal, { store: postgres.mfaStatusStore }), origin)
+  }
+
+  if (url.pathname === '/v1/auth/mfa/pending/authorize' && request.method === 'POST') {
+    const body = await readBoundedJson(request, 4096)
+    if (body === null) return error(422, 'VALIDATION_FAILED', 'invalid MFA restart authorization request', origin)
+    const response = await handleMfaPendingRestartAuthorizeRequest(env, internalRequest(request, '/internal/auth/mfa/pending/authorize', body), {
+      store: postgres.mfaPendingRestartGrantStore,
+      auth,
+    })
+    return withCors(response, origin)
+  }
+
+  if (url.pathname === '/v1/auth/mfa/pending/restart' && request.method === 'POST') {
+    const body = await readBoundedJson(request, 4096)
+    if (body === null) return error(422, 'VALIDATION_FAILED', 'invalid MFA restart request', origin)
+    const response = await handleMfaPendingRestartRequest(env, internalRequest(request, '/internal/auth/mfa/pending/restart', body), {
+      store: postgres.mfaPendingRestartGrantStore,
+      auth,
+    })
+    return withCors(response, origin)
   }
 
   if (url.pathname === '/v1/auth/mfa/enrollment' && request.method === 'POST') {
