@@ -122,12 +122,13 @@ export async function getW02SelfIdentityProfile(request: Request): Promise<W02Se
   if (
     response.ok &&
     payload && typeof payload === 'object' &&
-    typeof (payload as W02SelfIdentityProfile).id === 'string' &&
-    typeof (payload as W02SelfIdentityProfile).username === 'string' &&
-    typeof (payload as W02SelfIdentityProfile).email === 'string' &&
-    typeof (payload as W02SelfIdentityProfile).displayName === 'string' &&
-    typeof (payload as W02SelfIdentityProfile).updatedAt === 'string'
-  ) return payload as W02SelfIdentityProfile
+    (payload as { data?: unknown }).data &&
+    typeof (payload as { data: W02SelfIdentityProfile }).data.id === 'string' &&
+    typeof (payload as { data: W02SelfIdentityProfile }).data.username === 'string' &&
+    typeof (payload as { data: W02SelfIdentityProfile }).data.email === 'string' &&
+    typeof (payload as { data: W02SelfIdentityProfile }).data.displayName === 'string' &&
+    typeof (payload as { data: W02SelfIdentityProfile }).data.updatedAt === 'string'
+  ) return (payload as { data: W02SelfIdentityProfile }).data
 
   const code = errorCode(payload)
   const status =
