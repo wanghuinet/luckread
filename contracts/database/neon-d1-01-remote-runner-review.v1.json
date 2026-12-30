@@ -131,7 +131,7 @@
       },
       {
         "path": "scripts/neon/assert-d1-01-runtime-schema-ready.test.mjs",
-        "gitBlobSha1": "d9a79f6bde7e54ea7c2a5489dd43b5b4514b7fdf"
+        "gitBlobSha1": "56b3cdc6be6ebd785ff8ea0a4c4010dd33531d42"
       },
       {
         "path": "scripts/neon/assert-d1-01-schema-apply-admission.mjs",
@@ -761,6 +761,22 @@
         "formalGitHubReviewSubmissions": 0,
         "findings": [],
         "limitations": "Focused GPT-6 code-path review and source-pin refresh only; not an independent third-party review or formal GitHub approval. Exact-head PostgreSQL 18 rehearsal and all required CI remain mandatory. Remote Neon DDL remains unexecuted.",
+        "productionMutation": false,
+        "workerDeployment": false,
+        "remoteApplyAuthorized": false
+      },
+      {
+        "reviewedAt": "2026-12-31",
+        "reviewer": "GPT-6",
+        "reviewedPullRequestNumber": 2933,
+        "reviewedPullRequestHeadSha": "3b0c19bcd8b2445d421976ff43b45e78eb327e29",
+        "scope": "Corrected the through-order-860 readiness test to assert both unapplied suffix migrations: order 870 and order 880. The order-880 migration remains deferred; no runner allowlist or production execution scope changed.",
+        "previousTestBlobSha1": "d9a79f6bde7e54ea7c2a5489dd43b5b4514b7fdf",
+        "currentTestBlobSha1": "56b3cdc6be6ebd785ff8ea0a4c4010dd33531d42",
+        "result": "READINESS_TEST_EXPECTATION_CORRECTED_SOURCE_PIN_REFRESHED",
+        "formalGitHubReviewSubmissions": 0,
+        "findings": [],
+        "limitations": "Focused test assertion and exact source-pin refresh only. Exact-head CI and PostgreSQL 18 rehearsal remain required. No production Neon DDL/DML or Worker deployment was performed.",
         "productionMutation": false,
         "workerDeployment": false,
         "remoteApplyAuthorized": false
