@@ -27,7 +27,7 @@
       },
       {
         "path": ".github/workflows/neon-d1-01-migration-ledger.yml",
-        "gitBlobSha1": "7e723743d65585570506b768b86341d942f3652d"
+        "gitBlobSha1": "2a18a8b1bc76b15bac6f0bff69768ac8cddd44fc"
       },
       {
         "path": ".github/workflows/neon-d1-01-reviewed-remote-schema-apply.yml",
@@ -822,6 +822,23 @@
         "productionMutation": false,
         "workerDeployment": false,
         "remoteApplyAuthorized": false
+      },
+      {
+        "reviewedAt": "2026-12-31",
+        "reviewer": "GPT-6",
+        "reviewedPullRequestNumber": 2933,
+        "reviewedPullRequestHeadSha": "729ab9ac3126aed75b164cec2959f93a01eb8ba6",
+        "scope": "Focused correction of the D1-01 shared migration-ledger workflow's read-only manifest-count assertion from 41 to 42 after adding deferred W02 order-880 migration 0021. The workflow still runs plan generation and validation only; it applies the ledger solely to disposable PostgreSQL 18 and does not access Neon credentials or production.",
+        "result": "D1_01_LEDGER_WORKFLOW_42_ENTRY_ASSERTION_RECONCILED",
+        "formalGitHubReviewSubmissions": 0,
+        "findings": [],
+        "limitations": "Focused workflow assertion and exact blob-pin reconciliation only. This does not approve or execute migration 0021 remotely. Order 880 remains deferred and outside the remote apply allowlist.",
+        "sourceFiles": [
+          {
+            "path": ".github/workflows/neon-d1-01-migration-ledger.yml",
+            "gitBlobSha1": "2a18a8b1bc76b15bac6f0bff69768ac8cddd44fc"
+          }
+        ]
       }
     ],
     "reviewedPullRequestNumber": 2933,
