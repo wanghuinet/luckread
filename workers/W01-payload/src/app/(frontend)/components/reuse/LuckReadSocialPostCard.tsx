@@ -775,11 +775,7 @@ function LuckReadSocialPostCard({
       window.dispatchEvent(new CustomEvent('luckread:profile-pin-changed', {
         detail: { contentId, pinned: nextPinned },
       }))
-      setMessage(locale === 'en'
-        ? (nextPinned ? 'Pinned to profile.' : 'Removed from profile pin.')
-        : locale === 'tw'
-          ? (nextPinned ? '已置頂到個人頁。' : '已取消個人頁置頂。')
-          : (nextPinned ? '已置顶到个人主页。' : '已取消个人主页置顶。'))
+      setMessage(nextPinned ? t('pinnedToProfile') : t('removedFromProfile'))
     } catch (cause) {
       setMessage(cause instanceof Error
         ? cause.message
@@ -1056,7 +1052,7 @@ function LuckReadSocialPostCard({
           >
             {repostBusy
               ? (t('reposting'))
-              : (locale === 'en' ? (reposted ? 'Undo repost' : 'Repost') : locale === 'tw' ? (reposted ? '取消轉推' : '轉推') : (reposted ? '取消转推' : '转推'))}
+              : (reposted ? t('undoRepost') : t('repost'))}
             {repostCount !== null ? ' ' + repostCount.toLocaleString(dateLocale) : ''}
           </button>
           <button
