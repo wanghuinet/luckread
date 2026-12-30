@@ -7,7 +7,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { fetchJson, getApiErrorMessage } from '../../../lib/client-api.js'
 import { getCachedPublicProfile, type PublicProfile } from '../../../lib/social-post-profile-cache.js'
 import { usePublicLocale } from '../../(frontend)/i18n/PublicLanguageToggle'
-import type { PublicLocale } from '../../(frontend)/i18n/public-locale'
+import { getPublicLocaleTag, getPublicMessage, type PublicLocale } from '../../(frontend)/i18n/public-locale'
 import TwitterCloneSecondaryPageLayout from '../TwitterCloneSecondaryPageLayout'
 
 type NotificationType = 'FOLLOW' | 'LIKE' | 'COMMENT' | 'REPLY' | 'MENTION'
@@ -37,35 +37,37 @@ type NotificationResponse = {
 }
 
 const copy = (locale: PublicLocale) => ({
-  title: locale === 'en' ? 'Notifications' : '通知',
-  filters: locale === 'en' ? 'Notification filters' : locale === 'tw' ? '通知篩選' : '通知筛选',
-  allTab: locale === 'en' ? 'All' : locale === 'tw' ? '全部' : '全部',
-  mentionsTab: locale === 'en' ? 'Mentions' : locale === 'tw' ? '提及' : '提及',
-  allCaughtUp: locale === 'en' ? "You're all caught up" : locale === 'tw' ? '目前沒有新通知' : '暂时没有新通知',
-  empty: locale === 'en' ? 'When someone follows, likes, replies to, or mentions you, it will show up here.' : locale === 'tw' ? '有人追蹤、按讚、回覆或提及你時，通知會顯示在這裡。' : '当有人关注、点赞、回复或提及你时，通知会显示在这里。',
-  emptyMentions: locale === 'en' ? 'When someone mentions you, it will show up here.' : locale === 'tw' ? '有人提及你時，通知會顯示在這裡。' : '有人提及你时，通知会显示在这里。',
-  readAll: locale === 'en' ? 'Mark all as read' : locale === 'tw' ? '全部標記為已讀' : '全部标记为已读',
-  markRead: locale === 'en' ? 'Mark as read' : locale === 'tw' ? '標記為已讀' : '标记为已读',
-  loading: locale === 'en' ? 'Loading notifications…' : locale === 'tw' ? '正在載入通知…' : '正在加载通知…',
-  loadError: locale === 'en' ? 'Unable to load notifications.' : locale === 'tw' ? '無法載入通知。' : '无法加载通知。',
-  retry: locale === 'en' ? 'Retry' : locale === 'tw' ? '重試' : '重试',
-  loadMore: locale === 'en' ? 'Load more' : locale === 'tw' ? '載入更多' : '加载更多',
-  loadingMore: locale === 'en' ? 'Loading…' : locale === 'tw' ? '載入中…' : '加载中…',
-  user: locale === 'en' ? 'Someone' : locale === 'tw' ? '有人' : '有人',
-  follow: locale === 'en' ? 'started following you' : locale === 'tw' ? '開始追蹤你' : '关注了你',
-  like: locale === 'en' ? 'liked your content' : locale === 'tw' ? '對你的內容按讚' : '赞了你的内容',
-  comment: locale === 'en' ? 'commented on your content' : locale === 'tw' ? '評論了你的內容' : '评论了你的内容',
-  reply: locale === 'en' ? 'replied to a comment' : locale === 'tw' ? '回覆了評論' : '回复了评论',
-  mention: locale === 'en' ? 'mentioned you' : locale === 'tw' ? '提及了你' : '提到了你',
-  view: locale === 'en' ? 'View' : locale === 'tw' ? '查看' : '查看',
-  unread: locale === 'en' ? 'unread' : locale === 'tw' ? '未讀' : '未读',
-  unreadLabel: locale === 'en' ? 'Unread notifications' : locale === 'tw' ? '未讀通知' : '未读通知',
-  pageError: locale === 'en' ? 'Something went wrong. Please try again.' : locale === 'tw' ? '發生錯誤，請重試。' : '发生错误，请重试。',
-  readError: locale === 'en' ? 'Could not update notification status.' : locale === 'tw' ? '無法更新通知狀態。' : '无法更新通知状态。',
-  backHome: locale === 'en' ? 'Back to home' : locale === 'tw' ? '返回首頁' : '返回首页',
+  title: getPublicMessage(locale, 'notifications.title'),
+  filters: getPublicMessage(locale, 'notifications.filters'),
+  allTab: getPublicMessage(locale, 'notifications.allTab'),
+  mentionsTab: getPublicMessage(locale, 'notifications.mentionsTab'),
+  allCaughtUp: getPublicMessage(locale, 'notifications.allCaughtUp'),
+  empty: getPublicMessage(locale, 'notifications.empty'),
+  emptyMentions: getPublicMessage(locale, 'notifications.emptyMentions'),
+  readAll: getPublicMessage(locale, 'notifications.readAll'),
+  markRead: getPublicMessage(locale, 'notifications.markRead'),
+  loading: getPublicMessage(locale, 'notifications.loading'),
+  loadError: getPublicMessage(locale, 'notifications.loadError'),
+  retry: getPublicMessage(locale, 'notifications.retry'),
+  loadMore: getPublicMessage(locale, 'notifications.loadMore'),
+  loadingMore: getPublicMessage(locale, 'notifications.loadingMore'),
+  user: getPublicMessage(locale, 'notifications.user'),
+  follow: getPublicMessage(locale, 'notifications.follow'),
+  like: getPublicMessage(locale, 'notifications.like'),
+  comment: getPublicMessage(locale, 'notifications.comment'),
+  reply: getPublicMessage(locale, 'notifications.reply'),
+  mention: getPublicMessage(locale, 'notifications.mention'),
+  view: getPublicMessage(locale, 'notifications.view'),
+  unread: getPublicMessage(locale, 'notifications.unread'),
+  unreadLabel: getPublicMessage(locale, 'notifications.unreadLabel'),
+  pageError: getPublicMessage(locale, 'notifications.pageError'),
+  readError: getPublicMessage(locale, 'notifications.readError'),
+  backHome: getPublicMessage(locale, 'notifications.backHome'),
+  signInPrompt: getPublicMessage(locale, 'notifications.signInPrompt'),
+  signIn: getPublicMessage(locale, 'notifications.signIn'),
 })
 
-const dateLocale = (locale: PublicLocale) => locale === 'en' ? 'en-US' : locale === 'tw' ? 'zh-TW' : 'zh-CN'
+const dateLocale = (locale: PublicLocale) => getPublicLocaleTag(locale)
 
 function notificationMessage(
   item: SocialNotification,
@@ -360,8 +362,8 @@ export default function NotificationsPage() {
 
         {authRequired ? (
           <div className="flex flex-col items-center gap-3 px-6 py-16 text-center">
-            <h2 className="text-xl font-bold">{locale === 'en' ? 'Sign in to see your notifications' : locale === 'tw' ? '登入以查看通知' : '登录后查看通知'}</h2>
-            <Link className="rounded-full bg-main-accent px-5 py-2 font-bold text-white" href={signInHref}>{locale === 'en' ? 'Sign in' : locale === 'tw' ? '登入' : '登录'}</Link>
+            <h2 className="text-xl font-bold">{labels.signInPrompt}</h2>
+            <Link className="rounded-full bg-main-accent px-5 py-2 font-bold text-white" href={signInHref}>{labels.signIn}</Link>
           </div>
         ) : null}
 
