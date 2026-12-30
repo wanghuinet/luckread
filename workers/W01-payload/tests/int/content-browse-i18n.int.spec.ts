@@ -42,7 +42,7 @@ describe('ContentBrowsePage shared locale catalogs', () => {
   it('uses the shared public locale resolver for all browse-page copy', () => {
     expect(page).toContain("import { getPublicLocaleTag, getPublicMessage, type PublicLocale } from '../i18n/public-locale'")
     for (const key of keys) expect(page).toContain("getPublicMessage(locale, '" + key + "')")
-    expect(page).not.toMatch(/locale\s*===\s*['"](?:en|tw|zh)['"]/
+    expect(page).not.toMatch(/locale\s*===\s*['"](?:en|tw|zh)['"]/)
     expect(page).not.toContain('No public content yet.')
     expect(page).not.toContain('目前還沒有公開內容')
     expect(page).not.toContain('还没有公开内容')
