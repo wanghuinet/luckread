@@ -378,7 +378,7 @@ if (blockers.length === 0) {
       /consumed_at IS NULL AND expires_at > \$1/.test(mfaPendingRestartStore) &&
       /factorFingerprint !== await fingerprint\(currentFactor.secret\)/.test(mfaPendingRestartStore),
     mfaPendingRestartUsesBetterAuthAndSessionBoundPasswordProof:
-      /auth\.verifyPassword\(request\.headers/.test(mfaPendingRestartHandler) &&
+      /dependencies\.auth\.verifyPassword\(request\.headers/.test(mfaPendingRestartHandler) &&
       /auth\.getSession\(headers, \{ fresh: true \}\)/.test(mfaPendingRestartHandler) &&
       /sessionId: principal\.sessionId/.test(mfaPendingRestartHandler) &&
       /two-factor\/enable/.test(mfaPendingRestartHandler),
