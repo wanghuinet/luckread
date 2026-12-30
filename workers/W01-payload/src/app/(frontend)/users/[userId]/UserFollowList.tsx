@@ -135,7 +135,7 @@ export default function UserFollowList({
         setLoadingMore(false)
       }
     }
-  }, [beginRequest, direction, isCurrentRequest, userId])
+  }, [beginRequest, direction, isCurrentRequest, locale, userId])
 
   useEffect(() => {
     const { controller, generation } = beginRequest()
@@ -185,7 +185,7 @@ export default function UserFollowList({
     return () => {
       if (activeRequestRef.current === controller) controller.abort()
     }
-  }, [beginRequest, isCurrentRequest, direction, userId])
+  }, [beginRequest, isCurrentRequest, direction, locale, userId])
 
   const displayName = profile?.displayName?.trim() || profile?.username || labels.publicUser
   const initial = displayName.slice(0, 1).toUpperCase()
