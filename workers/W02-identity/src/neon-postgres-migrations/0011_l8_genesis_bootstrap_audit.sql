@@ -63,81 +63,8 @@ BEGIN
   FROM jsonb_array_elements_text(approved_reviewers)
     WITH ORDINALITY AS item(value, ordinal);
 
-  IF reviewer_names[1] !~ '^[a-z0-9-]{1,39}  bootstrap_key TEXT NOT NULL PRIMARY KEY CHECK (bootstrap_key = 'first-l8'),
-  operation TEXT NOT NULL CHECK (operation = 'INITIAL_L8_BOOTSTRAP'),
-  request_pr_number INTEGER NOT NULL CHECK (request_pr_number BETWEEN 1 AND 2147483647),
-  request_head_sha TEXT NOT NULL CHECK (request_head_sha ~ '^[0-9a-f]{40}$'),
-  request_merge_sha TEXT NOT NULL CHECK (request_merge_sha ~ '^[0-9a-f]{40}$'),
-  target_user_id TEXT NOT NULL CHECK (length(target_user_id) BETWEEN 8 AND 128),
-  role_assignment_id TEXT NOT NULL UNIQUE,
-  nonce_sha256 TEXT NOT NULL UNIQUE CHECK (nonce_sha256 ~ '^[0-9a-f]{64}$'),
-  approved_reviewers_json JSONB NOT NULL CHECK (jsonb_typeof(approved_reviewers_json) = 'array' AND l8_bootstrap_jsonb_array_item_count(approved_reviewers_json) = 2),
-  reviewer_permissions_json JSONB NOT NULL CHECK (jsonb_typeof(reviewer_permissions_json) = 'object' AND l8_bootstrap_jsonb_object_key_count(reviewer_permissions_json) = 2),
-  workflow_run_id TEXT NOT NULL CHECK (workflow_run_id ~ '^[0-9]+$'),
-  valid_from TIMESTAMPTZ NOT NULL,
-  valid_until TIMESTAMPTZ NOT NULL,
-  created_at TIMESTAMPTZ NOT NULL,
-  CHECK (valid_until > valid_from),
-  CHECK (l8_bootstrap_valid_dual_approval_evidence(approved_reviewers_json, reviewer_permissions_json))
-);
-
-CREATE INDEX l8_genesis_bootstrap_audit_target_idx
-  ON l8_genesis_bootstrap_audit(target_user_id);
-
-CREATE OR REPLACE FUNCTION reject_l8_genesis_bootstrap_audit_mutation_fn()
-RETURNS TRIGGER
-LANGUAGE plpgsql
-AS $function$
-BEGIN
-  RAISE EXCEPTION USING ERRCODE = '55000', MESSAGE = 'L8_BOOTSTRAP_AUDIT_IMMUTABLE';
-END;
-$function$;
-
-CREATE TRIGGER l8_genesis_bootstrap_audit_no_update_or_delete
-BEFORE UPDATE OR DELETE ON l8_genesis_bootstrap_audit
-FOR EACH ROW EXECUTE FUNCTION reject_l8_genesis_bootstrap_audit_mutation_fn();
-
-CREATE TRIGGER l8_genesis_bootstrap_audit_no_truncate
-BEFORE TRUNCATE ON l8_genesis_bootstrap_audit
-FOR EACH STATEMENT EXECUTE FUNCTION reject_l8_genesis_bootstrap_audit_mutation_fn();
-
-    OR reviewer_names[2] !~ '^[a-z0-9-]{1,39}  bootstrap_key TEXT NOT NULL PRIMARY KEY CHECK (bootstrap_key = 'first-l8'),
-  operation TEXT NOT NULL CHECK (operation = 'INITIAL_L8_BOOTSTRAP'),
-  request_pr_number INTEGER NOT NULL CHECK (request_pr_number BETWEEN 1 AND 2147483647),
-  request_head_sha TEXT NOT NULL CHECK (request_head_sha ~ '^[0-9a-f]{40}$'),
-  request_merge_sha TEXT NOT NULL CHECK (request_merge_sha ~ '^[0-9a-f]{40}$'),
-  target_user_id TEXT NOT NULL CHECK (length(target_user_id) BETWEEN 8 AND 128),
-  role_assignment_id TEXT NOT NULL UNIQUE,
-  nonce_sha256 TEXT NOT NULL UNIQUE CHECK (nonce_sha256 ~ '^[0-9a-f]{64}$'),
-  approved_reviewers_json JSONB NOT NULL CHECK (jsonb_typeof(approved_reviewers_json) = 'array' AND l8_bootstrap_jsonb_array_item_count(approved_reviewers_json) = 1),
-  reviewer_permissions_json JSONB NOT NULL CHECK (jsonb_typeof(reviewer_permissions_json) = 'object' AND l8_bootstrap_jsonb_object_key_count(reviewer_permissions_json) = 1),
-  workflow_run_id TEXT NOT NULL CHECK (workflow_run_id ~ '^[0-9]+$'),
-  valid_from TIMESTAMPTZ NOT NULL,
-  valid_until TIMESTAMPTZ NOT NULL,
-  created_at TIMESTAMPTZ NOT NULL,
-  CHECK (valid_until > valid_from)
-);
-
-CREATE INDEX l8_genesis_bootstrap_audit_target_idx
-  ON l8_genesis_bootstrap_audit(target_user_id);
-
-CREATE OR REPLACE FUNCTION reject_l8_genesis_bootstrap_audit_mutation_fn()
-RETURNS TRIGGER
-LANGUAGE plpgsql
-AS $function$
-BEGIN
-  RAISE EXCEPTION USING ERRCODE = '55000', MESSAGE = 'L8_BOOTSTRAP_AUDIT_IMMUTABLE';
-END;
-$function$;
-
-CREATE TRIGGER l8_genesis_bootstrap_audit_no_update_or_delete
-BEFORE UPDATE OR DELETE ON l8_genesis_bootstrap_audit
-FOR EACH ROW EXECUTE FUNCTION reject_l8_genesis_bootstrap_audit_mutation_fn();
-
-CREATE TRIGGER l8_genesis_bootstrap_audit_no_truncate
-BEFORE TRUNCATE ON l8_genesis_bootstrap_audit
-FOR EACH STATEMENT EXECUTE FUNCTION reject_l8_genesis_bootstrap_audit_mutation_fn();
-
+  IF reviewer_names[1] !~ '^[a-z0-9-]{1,39}$'
+    OR reviewer_names[2] !~ '^[a-z0-9-]{1,39}$'
     OR reviewer_names[1] = reviewer_names[2]
   THEN
     RETURN FALSE;
@@ -146,43 +73,7 @@ FOR EACH STATEMENT EXECUTE FUNCTION reject_l8_genesis_bootstrap_audit_mutation_f
   IF EXISTS (
     SELECT 1
     FROM jsonb_each_text(reviewer_permissions) AS permission(login, permission_level)
-    WHERE login !~ '^[a-z0-9-]{1,39}  bootstrap_key TEXT NOT NULL PRIMARY KEY CHECK (bootstrap_key = 'first-l8'),
-  operation TEXT NOT NULL CHECK (operation = 'INITIAL_L8_BOOTSTRAP'),
-  request_pr_number INTEGER NOT NULL CHECK (request_pr_number BETWEEN 1 AND 2147483647),
-  request_head_sha TEXT NOT NULL CHECK (request_head_sha ~ '^[0-9a-f]{40}$'),
-  request_merge_sha TEXT NOT NULL CHECK (request_merge_sha ~ '^[0-9a-f]{40}$'),
-  target_user_id TEXT NOT NULL CHECK (length(target_user_id) BETWEEN 8 AND 128),
-  role_assignment_id TEXT NOT NULL UNIQUE,
-  nonce_sha256 TEXT NOT NULL UNIQUE CHECK (nonce_sha256 ~ '^[0-9a-f]{64}$'),
-  approved_reviewers_json JSONB NOT NULL CHECK (jsonb_typeof(approved_reviewers_json) = 'array' AND l8_bootstrap_jsonb_array_item_count(approved_reviewers_json) = 1),
-  reviewer_permissions_json JSONB NOT NULL CHECK (jsonb_typeof(reviewer_permissions_json) = 'object' AND l8_bootstrap_jsonb_object_key_count(reviewer_permissions_json) = 1),
-  workflow_run_id TEXT NOT NULL CHECK (workflow_run_id ~ '^[0-9]+$'),
-  valid_from TIMESTAMPTZ NOT NULL,
-  valid_until TIMESTAMPTZ NOT NULL,
-  created_at TIMESTAMPTZ NOT NULL,
-  CHECK (valid_until > valid_from)
-);
-
-CREATE INDEX l8_genesis_bootstrap_audit_target_idx
-  ON l8_genesis_bootstrap_audit(target_user_id);
-
-CREATE OR REPLACE FUNCTION reject_l8_genesis_bootstrap_audit_mutation_fn()
-RETURNS TRIGGER
-LANGUAGE plpgsql
-AS $function$
-BEGIN
-  RAISE EXCEPTION USING ERRCODE = '55000', MESSAGE = 'L8_BOOTSTRAP_AUDIT_IMMUTABLE';
-END;
-$function$;
-
-CREATE TRIGGER l8_genesis_bootstrap_audit_no_update_or_delete
-BEFORE UPDATE OR DELETE ON l8_genesis_bootstrap_audit
-FOR EACH ROW EXECUTE FUNCTION reject_l8_genesis_bootstrap_audit_mutation_fn();
-
-CREATE TRIGGER l8_genesis_bootstrap_audit_no_truncate
-BEFORE TRUNCATE ON l8_genesis_bootstrap_audit
-FOR EACH STATEMENT EXECUTE FUNCTION reject_l8_genesis_bootstrap_audit_mutation_fn();
-
+    WHERE login !~ '^[a-z0-9-]{1,39}$'
       OR permission_level IS NULL
       OR permission_level NOT IN ('admin', 'maintain')
   ) THEN
@@ -207,13 +98,14 @@ CREATE TABLE l8_genesis_bootstrap_audit (
   target_user_id TEXT NOT NULL CHECK (length(target_user_id) BETWEEN 8 AND 128),
   role_assignment_id TEXT NOT NULL UNIQUE,
   nonce_sha256 TEXT NOT NULL UNIQUE CHECK (nonce_sha256 ~ '^[0-9a-f]{64}$'),
-  approved_reviewers_json JSONB NOT NULL CHECK (jsonb_typeof(approved_reviewers_json) = 'array' AND l8_bootstrap_jsonb_array_item_count(approved_reviewers_json) = 1),
-  reviewer_permissions_json JSONB NOT NULL CHECK (jsonb_typeof(reviewer_permissions_json) = 'object' AND l8_bootstrap_jsonb_object_key_count(reviewer_permissions_json) = 1),
+  approved_reviewers_json JSONB NOT NULL CHECK (jsonb_typeof(approved_reviewers_json) = 'array' AND l8_bootstrap_jsonb_array_item_count(approved_reviewers_json) = 2),
+  reviewer_permissions_json JSONB NOT NULL CHECK (jsonb_typeof(reviewer_permissions_json) = 'object' AND l8_bootstrap_jsonb_object_key_count(reviewer_permissions_json) = 2),
   workflow_run_id TEXT NOT NULL CHECK (workflow_run_id ~ '^[0-9]+$'),
   valid_from TIMESTAMPTZ NOT NULL,
   valid_until TIMESTAMPTZ NOT NULL,
   created_at TIMESTAMPTZ NOT NULL,
-  CHECK (valid_until > valid_from)
+  CHECK (valid_until > valid_from),
+  CHECK (l8_bootstrap_valid_dual_approval_evidence(approved_reviewers_json, reviewer_permissions_json))
 );
 
 CREATE INDEX l8_genesis_bootstrap_audit_target_idx
