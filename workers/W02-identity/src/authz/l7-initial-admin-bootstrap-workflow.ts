@@ -75,7 +75,7 @@ export async function verifyL7InitialAdminWorkflowIdentity(
     claims.environment !== 'l7-initial-admin-bootstrap' ||
     claims.ref_protected !== 'true' ||
     typeof claims.run_id !== 'string' ||
-    !/^\\d+$/.test(claims.run_id)
+    !/^\d+$/.test(claims.run_id)
   ) {
     throw new L7BootstrapWorkflowIdentityError(
       'OIDC_FORBIDDEN',
