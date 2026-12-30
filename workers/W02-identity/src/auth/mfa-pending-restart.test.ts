@@ -38,7 +38,6 @@ describe('pending MFA enrollment restart', () => {
   beforeEach(() => {
     vi.clearAllMocks()
     resolvePrincipal.mockResolvedValue(principal)
-    ;(env.AUTH_SESSION_WRITE_LIMITER as { limit: ReturnType<typeof vi.fn> }).limit.mockResolvedValue({ success: true })
   })
 
   it('issues a short-lived opaque one-time grant only after Better Auth password verification', async () => {
