@@ -96,13 +96,13 @@ test('keeps the public profile and timeline inside the responsive X-style center
   await expect(profileTabs.nth(0)).toBeFocused()
   await expect(profileTabs.nth(0)).toHaveAttribute('aria-selected', 'true')
 
-  const actionsTrigger = page.getByRole('button', { name: '更多操作' })
+  const actionsTrigger = page.getByRole('button', { name: 'More actions' })
   await actionsTrigger.click()
   await expect(actionsTrigger).toHaveAttribute('aria-expanded', 'true')
   await expect(actionsTrigger).toHaveAttribute('aria-controls', 'profile-actions-options')
-  const actionsOptions = page.getByRole('group', { name: '更多操作选项' })
+  const actionsOptions = page.getByRole('group', { name: 'More profile actions' })
   await expect(actionsOptions).toBeVisible()
-  await expect(actionsOptions.getByRole('button', { name: '分享' })).toBeVisible()
+  await expect(actionsOptions.getByRole('button', { name: 'Share' })).toBeVisible()
 
   await page.keyboard.press('Escape')
   await expect(actionsOptions).toBeHidden()
