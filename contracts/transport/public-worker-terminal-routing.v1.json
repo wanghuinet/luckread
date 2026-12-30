@@ -63,6 +63,16 @@
       "authorityNote": "W03 is the Content/Article/Media/Translation authority and D1-02 owner."
     },
     {
+      "operationIdFamily": "admin-session-authz",
+      "publicPaths": [
+        "/api/v1/admin/session"
+      ],
+      "ingressWorker": "W01",
+      "terminalWorker": "W02",
+      "transportBinding": "W01-W02-identity-http-binding.v1",
+      "authorityNote": "W02 remains the session, account-state and effective-layer authority; W01 returns only a boolean Payload Admin capability."
+    },
+    {
       "operationIdFamily": "moderation",
       "publicPaths": [
         "/api/v1/admin/moderation/*"
