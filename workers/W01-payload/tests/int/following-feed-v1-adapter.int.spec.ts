@@ -2,6 +2,7 @@ import { describe, expect, it, vi } from 'vitest'
 import w04Worker from '../../../W04-feed-search/src/index.js'
 import { readFileSync } from 'node:fs'
 import { resolve } from 'node:path'
+import { getMessage } from '../../../../packages/i18n/src'
 
 const read = (relativePath: string) =>
   readFileSync(resolve(process.cwd(), relativePath), 'utf8')
@@ -45,6 +46,13 @@ describe('v1 following feed adapter and home timeline', () => {
   it('uses the active server-backed home timeline and following-feed pagination', () => {
     const feed = read('src/app/(twitter-clone)/TwitterCloneHomeFeed.tsx')
     const page = read('src/app/(twitter-clone)/home/page.tsx')
+    expect(feed).toContain("getPublicMessage(locale, 'social.homeFeed.timeline')")
+    expect(feed).toContain("getPublicMessage(locale, 'social.homeFeed.followingWindowNotice')")
+    expect(feed).not.toMatch(/locale\\s*===/)
+    expect(feed).not.toMatch(/[\\u4e00-\\u9fff]/)
+    expect(getMessage('en', 'social.homeFeed.followingEmptyTitle')).toBe('No posts from followed accounts yet')
+    expect(getMessage('zh', 'social.homeFeed.followingEmptyTitle')).toBe('你关注的账号还没有动态')
+    expect(getMessage('tw', 'social.homeFeed.followingEmptyTitle')).toBe('你追蹤的帳號還沒有動態')
     expect(feed).toContain("export type HomeFeedMode = 'for-you' | 'following'")
     expect(feed).toContain("feedMode !== 'following'")
     expect(feed).toContain("'/api/v1/feed/following?'")
