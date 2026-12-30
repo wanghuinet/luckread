@@ -1573,5 +1573,11 @@
   "social.publicProfile.reasonOther": "其他原因",
   "social.publicProfile.cancel": "取消",
   "social.publicProfile.submitting": "提交中…",
-  "social.publicProfile.submitReport": "提交檢舉"
+  "social.publicProfile.submitReport": "提交檢舉",
+  "social.publicProfile.unblockFailed": "解除封鎖失敗，請稍後再試。",
+  "social.publicProfile.blockFailed": "封鎖操作失敗，請稍後再試。",
+  "social.publicProfile.unmuteFailed": "取消靜音失敗，請稍後再試。",
+  "social.publicProfile.muteFailed": "靜音操作失敗，請稍後再試。",
+  "social.publicProfile.contentByAuthor": "創作者內容",
+  "social.publicProfile.defaultUser": "LuckRead 使用者"
 }
