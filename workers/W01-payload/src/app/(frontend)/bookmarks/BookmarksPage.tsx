@@ -5,6 +5,7 @@ import { useCallback, useEffect, useRef, useState } from 'react'
 
 import { fetchJson, getApiErrorMessage } from '../../../lib/client-api.js'
 import { usePublicLocale } from '../i18n/PublicLanguageToggle'
+import { getPublicMessage } from '../i18n/public-locale'
 import TwitterCloneSecondaryPageLayout from '../../(twitter-clone)/TwitterCloneSecondaryPageLayout'
 import LuckReadSocialPostCard from '../components/reuse/LuckReadSocialPostCard'
 import ArticleSummaryPreview from '../../../components/ArticleSummaryPreview.js'
@@ -49,29 +50,27 @@ export default function BookmarksPage() {
   const abortControllerRef = useRef<AbortController | null>(null)
 
   const labels = {
-    title: locale === 'en' ? 'Bookmarks' : locale === 'tw' ? '已收藏' : '我的收藏',
-    eyebrow: locale === 'en' ? 'YOUR READING LIST' : locale === 'tw' ? '你的收藏清單' : '我的内容收藏',
-    description: locale === 'en'
-      ? 'Posts, articles, and videos you saved for later.'
-      : locale === 'tw' ? '稍後想再閱讀的動態、文章與影片。' : '把收藏的动态、文章和视频集中在这里，方便稍后继续阅读。',
-    remove: locale === 'en' ? 'Remove saved item' : locale === 'tw' ? '取消收藏' : '取消收藏',
-    removing: locale === 'en' ? 'Removing…' : locale === 'tw' ? '取消中…' : '取消中…',
-    open: locale === 'en' ? 'Open content ↗' : locale === 'tw' ? '開啟內容 ↗' : '打开内容 ↗',
-    empty: locale === 'en'
-      ? 'Nothing saved yet. Bookmark a post, article, or video to find it here.'
-      : locale === 'tw' ? '目前還沒有收藏。收藏動態、文章或影片後，就會出現在這裡。' : '你还没有收藏内容。点击动态、文章或视频上的收藏按钮，它们就会出现在这里。',
-    errorFallback: locale === 'en' ? 'Your bookmarks could not be loaded.' : locale === 'tw' ? '無法載入收藏。' : '收藏列表加载失败，请稍后重试。',
-    removeError: locale === 'en' ? 'Could not remove this bookmark.' : locale === 'tw' ? '取消收藏失敗，請稍後再試。' : '取消收藏失败，请稍后重试。',
-    loading: locale === 'en' ? 'Loading bookmarks…' : locale === 'tw' ? '正在載入收藏…' : '正在加载收藏…',
-    more: locale === 'en' ? 'Load more' : locale === 'tw' ? '載入更多' : '加载更多',
-    loadingMore: locale === 'en' ? 'Loading…' : locale === 'tw' ? '載入中…' : '加载中…',
-    retry: locale === 'en' ? 'Try again' : locale === 'tw' ? '重新載入' : '重新加载',
-    login: locale === 'en' ? 'Sign in' : locale === 'tw' ? '登入' : '登录',
-    loginMessage: locale === 'en'
-      ? 'Sign in to view your bookmarks.'
-      : locale === 'tw' ? '登入後即可查看你的收藏。' : '登录后即可查看你收藏的内容。',
-    discover: locale === 'en' ? 'Discover content' : locale === 'tw' ? '探索內容' : '去发现内容',
-    summary: locale === 'en' ? 'Summary' : '文章摘要',
+    title: getPublicMessage(locale, 'bookmarks.title'),
+    eyebrow: getPublicMessage(locale, 'bookmarks.eyebrow'),
+    description: getPublicMessage(locale, 'bookmarks.description'),
+    remove: getPublicMessage(locale, 'bookmarks.remove'),
+    removing: getPublicMessage(locale, 'bookmarks.removing'),
+    open: getPublicMessage(locale, 'bookmarks.open'),
+    empty: getPublicMessage(locale, 'bookmarks.empty'),
+    errorFallback: getPublicMessage(locale, 'bookmarks.errorFallback'),
+    removeError: getPublicMessage(locale, 'bookmarks.removeError'),
+    loading: getPublicMessage(locale, 'bookmarks.loading'),
+    more: getPublicMessage(locale, 'bookmarks.more'),
+    loadingMore: getPublicMessage(locale, 'bookmarks.loadingMore'),
+    retry: getPublicMessage(locale, 'bookmarks.retry'),
+    login: getPublicMessage(locale, 'bookmarks.login'),
+    loginMessage: getPublicMessage(locale, 'bookmarks.loginMessage'),
+    discover: getPublicMessage(locale, 'bookmarks.discover'),
+    summary: getPublicMessage(locale, 'bookmarks.summary'),
+    checkingMore: getPublicMessage(locale, 'bookmarks.checkingMore'),
+    article: getPublicMessage(locale, 'bookmarks.article'),
+    video: getPublicMessage(locale, 'bookmarks.video'),
+    cover: getPublicMessage(locale, 'bookmarks.cover'),
   }
 
   const load = useCallback(async (cursor: string | null): Promise<void> => {
@@ -222,7 +221,7 @@ export default function BookmarksPage() {
 
         {!loading && page.items.length === 0 && page.hasMore && page.nextCursor ? (
           <div className="flex flex-col items-center gap-3 px-6 py-16 text-center">
-            <p className="text-sm text-light-secondary dark:text-dark-secondary">{locale === 'en' ? 'Checking more saved items…' : locale === 'tw' ? '正在查看更多收藏…' : '当前页没有可展示的已发布内容，还可以继续查看后续收藏。'}</p>
+            <p className="text-sm text-light-secondary dark:text-dark-secondary">{labels.checkingMore}</p>
             <button className="rounded-full border border-light-border px-5 py-2 text-sm font-bold disabled:opacity-50 dark:border-dark-border" type="button" disabled={loadingMore} onClick={() => void load(page.nextCursor)}>
               {loadingMore ? labels.loadingMore : labels.more}
             </button>
@@ -259,7 +258,7 @@ export default function BookmarksPage() {
               return (
                 <article className="border-b border-light-border px-4 py-4 dark:border-dark-border" key={item.id}>
                   <div className="flex items-center gap-2 text-xs text-light-secondary dark:text-dark-secondary">
-                    <span>{item.contentType === 'article' ? (locale === 'en' ? 'Article' : '文章') : (locale === 'en' ? 'Video' : locale === 'tw' ? '影片' : '视频')}</span>
+                    <span>{item.contentType === 'article' ? labels.article : labels.video}</span>
                     <span aria-hidden="true">·</span>
                     <time dateTime={item.createdAt || item.updatedAt || undefined}>{item.createdAt ? new Date(item.createdAt).toLocaleDateString(locale === 'en' ? 'en-US' : locale === 'tw' ? 'zh-TW' : 'zh-CN') : ''}</time>
                   </div>
@@ -270,7 +269,7 @@ export default function BookmarksPage() {
                     item.contentType === 'video' ? (
                       <video className="mt-3 max-h-96 w-full rounded-2xl border border-light-border bg-black dark:border-dark-border" aria-label={item.title} controls muted playsInline preload="metadata" src={cover} />
                     ) : (
-                      <img className="mt-3 max-h-96 w-full rounded-2xl border border-light-border object-cover dark:border-dark-border" alt={item.title ? item.title + (locale === 'en' ? ' cover' : '封面') : labels.title} loading="lazy" src={cover} />
+                      <img className="mt-3 max-h-96 w-full rounded-2xl border border-light-border object-cover dark:border-dark-border" alt={item.title ? item.title + (' ' + labels.cover) : labels.title} loading="lazy" src={cover} />
                     )
                   ) : null}
                   {item.contentType === 'article' ? (
