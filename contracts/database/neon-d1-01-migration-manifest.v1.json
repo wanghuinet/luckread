@@ -996,10 +996,10 @@
       "kind": "POSTGRESQL_SQL",
       "artifactState": "COMMITTED",
       "artifactPaths": [
-        "workers/W02-identity/src/neon-postgres-migrations/0021_auth_login_spray_runtime_dml_grants.sql"
+        "workers/W02-identity/src/neon-postgres-migrations/0021_auth_login_account_spray_runtime_dml_grants.sql"
       ],
       "sourcePaths": [
-        "workers/W02-identity/src/neon-postgres-migrations/0021_auth_login_spray_runtime_dml_grants.sql",
+        "workers/W02-identity/src/neon-postgres-migrations/0021_auth_login_account_spray_runtime_dml_grants.sql",
         "workers/W02-identity/src/neon/login-account-spray-budget-postgres.ts",
         "workers/W02-identity/src/auth/better-auth.ts"
       ],
