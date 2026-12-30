@@ -1,7 +1,7 @@
 import { getBetterAuthPrincipal, getW02SelfIdentityProfile, W02AuthClientError } from '@/auth/w02-session-client'
 
 const responseHeaders = {
-  'cache-control': 'no-store',
+  'cache-control': 'private, no-store',
   vary: 'Cookie',
 }
 
@@ -22,10 +22,10 @@ export async function GET(request: Request): Promise<Response> {
       principal.active !== true ||
       principal.accountState !== 'ACTIVE'
     ) {
-      return json({ data: { canAccessAdmin: false } }, 401)
+      return json({ error: { code: 'UNAUTHENTICATED' } }, 401)
     }
     if (principal.layer !== 'L7' && principal.layer !== 'L8') {
-      return json({ data: { canAccessAdmin: false } }, 403)
+      return json({ error: { code: 'PERMISSION_DENIED' } }, 403)
     }
 
     const profile = await getW02SelfIdentityProfile(request)
@@ -38,8 +38,8 @@ export async function GET(request: Request): Promise<Response> {
 
     return json({ data: { canAccessAdmin: true } })
   } catch (error) {
-    if (error instanceof W02AuthClientError && error.status === 401) {
-      return json({ data: { canAccessAdmin: false } }, 401)
+    if (error instanceof W02AuthClientError && (error.status === 401 || error.status === 403)) {
+      return json({ error: { code: error.status === 401 ? 'UNAUTHENTICATED' : 'PERMISSION_DENIED' } }, error.status)
     }
     return json({ error: { code: 'ADMIN_SESSION_UNAVAILABLE' } }, 503)
   }
