@@ -440,7 +440,7 @@
     "dto": "DTO_CONTRACT_BOUND; canonical request/response schemas and DTO records are registered and local route/adaptor tests are present. Production DTO/secret-redaction security E2E evidence remains unadmitted.",
     "entity": "PROPOSED",
     "persistence": "MISSING_REMOTE_SCHEMA_READBACK",
-    "runtime": "SOURCE_IMPLEMENTED_TESTED_LOCALLY; all eight MFA operations now enter the W02 public SSO adapter, which delegates to existing W02 lifecycle stores and Better Auth factor operations; persisted atomic TOTP replay-guard implementation remains W02-owned. Production deployment, remote D1 read-back and security E2E remain unverified.",
+    "runtime": "SOURCE_IMPLEMENTED_CI_PENDING; all eight MFA operations now enter the W02 public SSO adapter, which delegates to existing W02 lifecycle stores and Better Auth factor operations; persisted atomic TOTP replay-guard implementation remains W02-owned. Production deployment, remote D1 read-back and security E2E remain unverified.",
     "securityE2E": "MISSING",
     "mapping0": "MISSING",
     "auth007": "BLOCKED_NOT_GREEN"
