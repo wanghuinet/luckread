@@ -13,7 +13,7 @@ import { getSharedSocialSummary } from '../../../../lib/social-summary-request-c
 import { observeTimelineCard } from '../../../../lib/timeline-card-visibility.js'
 import SocialPoll from './SocialPoll'
 import QuotePostRelationshipPreview from './QuotePostRelationshipPreview'
-import type { PublicLocale } from '../../i18n/public-locale'
+import { getPublicLocaleTag, getPublicMessage, type PublicLocale } from '../../i18n/public-locale'
 
 /**
  * UI structure adapted from ccrsxx/twitter-clone's Tweet, TweetStats and user
@@ -64,6 +64,86 @@ function TimelineIcon({ name, filled = false }: { name: TimelineIconName; filled
 
 type ContentMediaWarning = 'NUDITY' | 'VIOLENCE' | 'SENSITIVE'
 
+const POST_CARD_MESSAGES = {
+  "sensitiveNudity": "social.postCard.sensitiveNudity",
+  "sensitiveViolence": "social.postCard.sensitiveViolence",
+  "sensitiveEvents": "social.postCard.sensitiveEvents",
+  "sensitiveMediaTitle": "social.postCard.sensitiveMediaTitle",
+  "warningPrefix": "social.postCard.warningPrefix",
+  "viewMedia": "social.postCard.viewMedia",
+  "likeFailed": "social.postCard.likeFailed",
+  "repostFailed": "social.postCard.repostFailed",
+  "reposted": "social.postCard.reposted",
+  "repostRemoved": "social.postCard.repostRemoved",
+  "bookmarkFailed": "social.postCard.bookmarkFailed",
+  "followFailed": "social.postCard.followFailed",
+  "followingCreator": "social.postCard.followingCreator",
+  "unfollowedCreator": "social.postCard.unfollowedCreator",
+  "postStateUpdateFailed": "social.postCard.postStateUpdateFailed",
+  "editConfirm": "social.postCard.editConfirm",
+  "editUnavailable": "social.postCard.editUnavailable",
+  "editOfflineNextStep": "social.postCard.editOfflineNextStep",
+  "deleteConfirm": "social.postCard.deleteConfirm",
+  "deleteFailed": "social.postCard.deleteFailed",
+  "reportFailed": "social.postCard.reportFailed",
+  "reportDuplicate": "social.postCard.reportDuplicate",
+  "reportSubmitted": "social.postCard.reportSubmitted",
+  "pinFailed": "social.postCard.pinFailed",
+  "pinnedToProfile": "social.postCard.pinnedToProfile",
+  "removedFromProfile": "social.postCard.removedFromProfile",
+  "shareLinkFailed": "social.postCard.shareLinkFailed",
+  "shareOpened": "social.postCard.shareOpened",
+  "shareCopied": "social.postCard.shareCopied",
+  "clipboardFallback": "social.postCard.clipboardFallback",
+  "pinned": "social.postCard.pinned",
+  "postActions": "social.postCard.postActions",
+  "morePostActions": "social.postCard.morePostActions",
+  "working": "social.postCard.working",
+  "unfollow": "social.postCard.unfollow",
+  "followCreator": "social.postCard.followCreator",
+  "unpinFromProfile": "social.postCard.unpinFromProfile",
+  "pinToProfile": "social.postCard.pinToProfile",
+  "editPost": "social.postCard.editPost",
+  "deleting": "social.postCard.deleting",
+  "deletePost": "social.postCard.deletePost",
+  "quotePost": "social.postCard.quotePost",
+  "reporting": "social.postCard.reporting",
+  "reportPost": "social.postCard.reportPost",
+  "closeMenu": "social.postCard.closeMenu",
+  "postMedia": "social.postCard.postMedia",
+  "replyOrDiscuss": "social.postCard.replyOrDiscuss",
+  "undoRepost": "social.postCard.undoRepost",
+  "repost": "social.postCard.repost",
+  "unlike": "social.postCard.unlike",
+  "like": "social.postCard.like",
+  "removeBookmark": "social.postCard.removeBookmark",
+  "bookmark": "social.postCard.bookmark",
+  "sharePost": "social.postCard.sharePost",
+  "share": "social.postCard.share",
+  "shareLink": "social.postCard.shareLink",
+  "openDiscussion": "social.postCard.openDiscussion",
+  "openReplies": "social.postCard.openReplies",
+  "discuss": "social.postCard.discuss",
+  "liked": "social.postCard.liked",
+  "likesPrefix": "social.postCard.likesPrefix",
+  "reposting": "social.postCard.reposting",
+  "saving": "social.postCard.saving",
+  "saved": "social.postCard.saved",
+  "sharing": "social.postCard.sharing",
+  "more": "social.postCard.more",
+  "reportTitle": "social.postCard.reportTitle",
+  "reportDescription": "social.postCard.reportDescription",
+  "reportReason": "social.postCard.reportReason",
+  "reasonAbuse": "social.postCard.reasonAbuse",
+  "reasonSpam": "social.postCard.reasonSpam",
+  "reasonImpersonation": "social.postCard.reasonImpersonation",
+  "reasonCopyright": "social.postCard.reasonCopyright",
+  "reasonOther": "social.postCard.reasonOther",
+  "cancel": "social.postCard.cancel",
+  "submittingReport": "social.postCard.submittingReport",
+  "submitReport": "social.postCard.submitReport"
+} as const
+
 function SensitiveMediaNotice({
   warning,
   locale,
@@ -73,28 +153,26 @@ function SensitiveMediaNotice({
   locale: PublicLocale
   onReveal: () => void
 }) {
-  const english = locale === 'en'
-  const traditional = locale === 'tw'
-  const category = warning === 'NUDITY'
-    ? english ? 'Nudity or adult content' : traditional ? '裸露或成人內容' : '裸露或成人内容'
+    const category = warning === 'NUDITY'
+    ? getPublicMessage(locale, 'social.postCard.sensitiveNudity')
     : warning === 'VIOLENCE'
-      ? english ? 'Violence' : traditional ? '暴力內容' : '暴力内容'
-      : english ? 'Sensitive events' : traditional ? '敏感事件' : '敏感事件'
+      ? getPublicMessage(locale, 'social.postCard.sensitiveViolence')
+      : getPublicMessage(locale, 'social.postCard.sensitiveEvents')
   return (
     <div className="mt-3 flex min-h-[220px] flex-col items-center justify-center gap-3 rounded-2xl border border-light-border bg-neutral-900 px-6 py-8 text-center text-white dark:border-dark-border">
       <span aria-hidden="true" className="text-2xl">⚠</span>
       <strong className="text-base font-semibold">
-        {english ? 'Potentially sensitive media' : traditional ? '可能包含敏感內容' : '可能包含敏感内容'}
+        {getPublicMessage(locale, 'social.postCard.sensitiveMediaTitle')}
       </strong>
       <p className="max-w-sm text-sm leading-5 text-neutral-300">
-        {english ? 'The author added a warning: ' : traditional ? '作者已標記：' : '作者已标记：'}{category}
+        {getPublicMessage(locale, 'social.postCard.warningPrefix')}{category}
       </p>
       <button
         className="rounded-full border border-neutral-500 px-5 py-2 text-sm font-semibold text-white transition hover:bg-white/10 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white"
         onClick={onReveal}
         type="button"
       >
-        {english ? 'View media' : traditional ? '查看媒體' : '查看媒体'}
+        {getPublicMessage(locale, 'social.postCard.viewMedia')}
       </button>
     </div>
   )
@@ -130,7 +208,7 @@ function LuckReadSocialPostCard({
   createdAt,
   updatedAt,
   presentation = 'content',
-  locale = 'zh',
+  locale = 'en',
   onBookmarkChanged,
   onPinChanged,
 }: Props) {
@@ -179,7 +257,8 @@ function LuckReadSocialPostCard({
   const profileName = displayedProfile?.displayName?.trim() || displayedProfile?.username || ''
   const username = displayedProfile?.username ? '@' + displayedProfile.username : ''
   const profileHref = displayedProfile?.username ? '/@' + encodeURIComponent(displayedProfile.username) : null
-  const dateLocale = locale === 'en' ? 'en-US' : locale === 'tw' ? 'zh-TW' : 'zh-CN'
+  const dateLocale = getPublicLocaleTag(locale)
+  const t = (key: keyof typeof POST_CARD_MESSAGES) => getPublicMessage(locale, POST_CARD_MESSAGES[key])
   const isOwnPost = Boolean(viewerUserId && resolvedCreatorId && viewerUserId === resolvedCreatorId)
   const canManagePost = Boolean(
     isOwnPost &&
@@ -394,14 +473,14 @@ function LuckReadSocialPostCard({
         return
       }
       if (!response.ok && response.status !== 204) {
-        throw new Error(getApiErrorMessage(data, locale === 'en' ? 'Like failed.' : '点赞失败，请稍后重试。'))
+        throw new Error(getApiErrorMessage(data, t('likeFailed')))
       }
     } catch (cause) {
       setLiked(previousLiked)
       setLikeCount((current) => current === null ? null : Math.max(0, current + (previousLiked ? 1 : -1)))
       setMessage(cause instanceof Error
         ? cause.message
-        : locale === 'en' ? 'Like failed.' : '点赞失败，请稍后重试。')
+        : t('likeFailed'))
     } finally {
       setLikeBusy(false)
     }
@@ -435,19 +514,15 @@ function LuckReadSocialPostCard({
         return
       }
       if (!response.ok && response.status !== 204) {
-        throw new Error(getApiErrorMessage(data, locale === 'en' ? 'Repost failed.' : '转推失败，请稍后重试。'))
+        throw new Error(getApiErrorMessage(data, t('repostFailed')))
       }
-      setMessage(locale === 'en'
-        ? (previousReposted ? 'Repost removed.' : 'Reposted.')
-        : locale === 'tw'
-          ? (previousReposted ? '已取消轉推。' : '已轉推。')
-          : (previousReposted ? '已取消转推。' : '已转推。'))
+      setMessage(previousReposted ? t('repostRemoved') : t('reposted'))
     } catch (cause) {
       setReposted(previousReposted)
       setRepostCount((current) => current === null ? null : Math.max(0, current + (previousReposted ? 1 : -1)))
       setMessage(cause instanceof Error
         ? cause.message
-        : locale === 'en' ? 'Repost failed.' : '转推失败，请稍后重试。')
+        : t('repostFailed'))
     } finally {
       setRepostBusy(false)
     }
@@ -479,14 +554,14 @@ function LuckReadSocialPostCard({
         return
       }
       if (!response.ok) {
-        throw new Error(getApiErrorMessage(data, locale === 'en' ? 'Bookmark failed.' : '收藏失败，请稍后重试。'))
+        throw new Error(getApiErrorMessage(data, t('bookmarkFailed')))
       }
     } catch (cause) {
       setBookmarked(previousBookmarked)
       onBookmarkChanged?.(previousBookmarked)
       setMessage(cause instanceof Error
         ? cause.message
-        : locale === 'en' ? 'Bookmark failed.' : '收藏失败，请稍后重试。')
+        : t('bookmarkFailed'))
     } finally {
       setBookmarkBusy(false)
     }
@@ -518,7 +593,7 @@ function LuckReadSocialPostCard({
       if (!response.ok) {
         throw new Error(getApiErrorMessage(
           data,
-          locale === 'en' ? 'Follow action failed.' : locale === 'tw' ? '追蹤操作失敗。' : '关注操作失败，请稍后重试。',
+          t('followFailed'),
         ))
       }
       const nextFollowing = typeof data?.data?.following === 'boolean'
@@ -526,12 +601,12 @@ function LuckReadSocialPostCard({
         : !wasFollowing
       setFollowing(nextFollowing)
       setMessage(nextFollowing
-        ? (locale === 'en' ? 'Following creator.' : locale === 'tw' ? '已追蹤作者。' : '已关注作者。')
-        : (locale === 'en' ? 'Unfollowed creator.' : locale === 'tw' ? '已取消追蹤。' : '已取消关注。'))
+        ? (t('followingCreator'))
+        : (t('unfollowedCreator')))
     } catch (cause) {
       setMessage(cause instanceof Error
         ? cause.message
-        : locale === 'en' ? 'Follow action failed.' : '关注操作失败，请稍后重试。')
+        : t('followFailed'))
     } finally {
       setFollowBusy(false)
     }
@@ -560,18 +635,14 @@ function LuckReadSocialPostCard({
       throw new Error('AUTH_REQUIRED')
     }
     if (!response.ok) {
-      throw new Error(getApiErrorMessage(data, locale === 'en' ? 'Post state update failed.' : '动态状态更新失败。'))
+      throw new Error(getApiErrorMessage(data, t('postStateUpdateFailed')))
     }
     return typeof data?.version === 'number' ? data.version : version + 1
   }
 
   const editPost = async () => {
     if (!canManagePost || contentVersion === null || ownerActionBusy) return
-    const confirmed = window.confirm(locale === 'en'
-      ? 'This post will be taken offline and moved to drafts before editing. Continue?'
-      : locale === 'tw'
-        ? '編輯前會先將此動態下線並轉為草稿，是否繼續？'
-        : '编辑前会先将这条动态下线并转为草稿，是否继续？')
+    const confirmed = window.confirm(t('editConfirm'))
     if (!confirmed) return
 
     setOwnerActionBusy(true)
@@ -587,11 +658,9 @@ function LuckReadSocialPostCard({
       if (cause instanceof Error && cause.message === 'AUTH_REQUIRED') return
       const baseMessage = cause instanceof Error
         ? cause.message
-        : locale === 'en' ? 'Could not open this post for editing.' : '暂时无法进入动态编辑。'
+        : t('editUnavailable')
       setMessage(hasBeenUnpublished
-        ? baseMessage + (locale === 'en'
-          ? ' The post is already offline. Open Creator Studio → Content to finish moving it to drafts.'
-          : ' 动态已下线；请进入创作者中心的内容管理，将其转为草稿后继续编辑。')
+        ? baseMessage + (' ' + t('editOfflineNextStep'))
         : baseMessage)
     } finally {
       setOwnerActionBusy(false)
@@ -600,9 +669,7 @@ function LuckReadSocialPostCard({
 
   const deletePost = async () => {
     if (!canManagePost || !contentEtag || ownerActionBusy) return
-    const confirmed = window.confirm(locale === 'en'
-      ? 'Delete this post? It will move to the deleted state.'
-      : locale === 'tw' ? '確定刪除此動態嗎？內容將進入已刪除狀態。' : '确定删除这条动态吗？内容将进入已删除状态。')
+    const confirmed = window.confirm(t('deleteConfirm'))
     if (!confirmed) return
 
     setOwnerActionBusy(true)
@@ -627,14 +694,14 @@ function LuckReadSocialPostCard({
         return
       }
       if (!response.ok) {
-        throw new Error(getApiErrorMessage(data, locale === 'en' ? 'Delete failed.' : '删除失败，请稍后重试。'))
+        throw new Error(getApiErrorMessage(data, t('deleteFailed')))
       }
       setIsDeleted(true)
       window.dispatchEvent(new Event('luckread:content-mutated'))
     } catch (cause) {
       setMessage(cause instanceof Error
         ? cause.message
-        : locale === 'en' ? 'Delete failed.' : '删除失败，请稍后重试。')
+        : t('deleteFailed'))
     } finally {
       setOwnerActionBusy(false)
     }
@@ -661,16 +728,16 @@ function LuckReadSocialPostCard({
         return
       }
       if (!response.ok || !data?.data) {
-        throw new Error(getApiErrorMessage(data, locale === 'en' ? 'Report failed.' : '举报提交失败，请稍后重试。'))
+        throw new Error(getApiErrorMessage(data, t('reportFailed')))
       }
       setMessage(data.data.status === 'DEDUPLICATED'
-        ? (locale === 'en' ? 'You have already reported this post.' : '你此前已举报过这条动态。')
-        : (locale === 'en' ? 'Report submitted.' : '举报已提交。'))
+        ? (t('reportDuplicate'))
+        : (t('reportSubmitted')))
       setReportDialogOpen(false)
     } catch (cause) {
       setMessage(cause instanceof Error
         ? cause.message
-        : locale === 'en' ? 'Report failed.' : '举报提交失败，请稍后重试。')
+        : t('reportFailed'))
     } finally {
       setReportBusy(false)
     }
@@ -700,7 +767,7 @@ function LuckReadSocialPostCard({
         return
       }
       if (!response.ok && response.status !== 204) {
-        throw new Error(getApiErrorMessage(data, locale === 'en' ? 'Pin change failed.' : '置顶操作失败，请稍后重试。'))
+        throw new Error(getApiErrorMessage(data, t('pinFailed')))
       }
       const nextPinned = !previousPinned
       setPinned(nextPinned)
@@ -716,7 +783,7 @@ function LuckReadSocialPostCard({
     } catch (cause) {
       setMessage(cause instanceof Error
         ? cause.message
-        : locale === 'en' ? 'Pin change failed.' : '置顶操作失败，请稍后重试。')
+        : t('pinFailed'))
     } finally {
       setPinBusy(false)
     }
@@ -758,13 +825,13 @@ function LuckReadSocialPostCard({
       }
       const shareId = data?.data?.shareId
       if (!response.ok || typeof shareId !== 'string' || !shareId) {
-        throw new Error(getApiErrorMessage(data, locale === 'en' ? 'Could not create a share link.' : '暂时无法生成分享链接。'))
+        throw new Error(getApiErrorMessage(data, t('shareLinkFailed')))
       }
       const shareUrl = window.location.origin + '/s/' + encodeURIComponent(shareId)
       if (typeof navigator.share === 'function') {
         try {
           await navigator.share({ title, url: shareUrl })
-          setMessage(locale === 'en' ? 'Share opened.' : locale === 'tw' ? '已開啟分享。' : '已打开分享。')
+          setMessage(t('shareOpened'))
           return
         } catch (shareError) {
           if (shareError instanceof DOMException && shareError.name === 'AbortError') return
@@ -773,15 +840,15 @@ function LuckReadSocialPostCard({
       }
       try {
         await navigator.clipboard.writeText(shareUrl)
-        setMessage(locale === 'en' ? 'Share link copied.' : locale === 'tw' ? '已複製分享連結。' : '已复制分享链接。')
+        setMessage(t('shareCopied'))
       } catch {
         setShareLink(shareUrl)
-        setMessage(locale === 'en' ? 'Clipboard unavailable. Select the link below to copy it.' : locale === 'tw' ? '無法使用剪貼簿，請選取下方連結並複製。' : '无法使用剪贴板，请选中下方链接并复制。')
+        setMessage(t('clipboardFallback'))
       }
     } catch (cause) {
       setMessage(cause instanceof Error
         ? cause.message
-        : locale === 'en' ? 'Could not create a share link.' : '暂时无法生成分享链接。')
+        : t('shareLinkFailed'))
     } finally {
       setShareBusy(false)
     }
@@ -792,7 +859,6 @@ function LuckReadSocialPostCard({
 
   if (presentation === 'x-timeline') {
     const authorHref = profileHref
-    const label = (en: string, zh: string, tw = zh) => locale === 'en' ? en : locale === 'tw' ? tw : zh
     const actionClass = 'group/action inline-flex min-w-0 items-center justify-center gap-1.5 rounded-full p-2 text-light-secondary transition-colors hover:bg-sky-500/10 hover:text-sky-500 disabled:cursor-wait disabled:opacity-50 dark:text-dark-secondary'
     const actionText = 'min-w-[14px] text-xs tabular-nums'
     return (
@@ -816,7 +882,7 @@ function LuckReadSocialPostCard({
             </div>
           )}
           <div className="min-w-0">
-            {pinned ? <div className="mb-1 flex items-center gap-2 pl-1 text-xs font-bold text-light-secondary dark:text-dark-secondary"><TimelineIcon name="pin" /><span>{label('Pinned', '已置顶', '已置頂')}</span></div> : null}
+            {pinned ? <div className="mb-1 flex items-center gap-2 pl-1 text-xs font-bold text-light-secondary dark:text-dark-secondary"><TimelineIcon name="pin" /><span>{t('pinned')}</span></div> : null}
             <div className="flex min-w-0 items-start justify-between gap-2">
               <div className="flex min-w-0 flex-wrap items-baseline gap-x-1 text-[15px] leading-5">
                 {authorHref ? <Link className="max-w-full truncate font-bold text-light-primary hover:underline dark:text-dark-primary" href={authorHref}>{profileName}</Link> : profileName ? <strong className="max-w-full truncate font-bold text-light-primary dark:text-dark-primary">{profileName}</strong> : null}
@@ -824,16 +890,16 @@ function LuckReadSocialPostCard({
                 {formattedDate ? <><span aria-hidden="true" className="text-light-secondary dark:text-dark-secondary">·</span><time className="whitespace-nowrap text-light-secondary dark:text-dark-secondary" dateTime={postTimestamp}>{formattedDate}</time></> : null}
               </div>
               <div className="relative -mr-2 -mt-2 shrink-0">
-                <button aria-controls={'post-more-actions-' + contentId} aria-expanded={moreOpen} aria-haspopup="true" aria-label={label('Post actions', '动态操作', '動態操作')} className="rounded-full p-2 text-light-secondary transition-colors hover:bg-main-accent/10 hover:text-main-accent focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-main-accent dark:text-dark-secondary" disabled={ownerActionBusy} onClick={() => setMoreOpen((open) => !open)} type="button">
+                <button aria-controls={'post-more-actions-' + contentId} aria-expanded={moreOpen} aria-haspopup="true" aria-label={t('postActions')} className="rounded-full p-2 text-light-secondary transition-colors hover:bg-main-accent/10 hover:text-main-accent focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-main-accent dark:text-dark-secondary" disabled={ownerActionBusy} onClick={() => setMoreOpen((open) => !open)} type="button">
                   <TimelineIcon name="more" />
                 </button>
                 {moreOpen ? (
-                  <div id={'post-more-actions-' + contentId} className="absolute right-0 top-full z-20 mt-1 w-56 overflow-hidden rounded-xl border border-light-border bg-main-background p-1 text-light-primary shadow-xl dark:border-dark-border dark:text-dark-primary" role="menu" aria-label={label('More post actions', '更多动态操作', '更多動態操作')}>
-                    {resolvedCreatorId && !isOwnPost && !followRestricted ? <button className="block w-full rounded-lg px-3 py-2 text-left text-sm hover:bg-black/5 dark:hover:bg-white/5" disabled={followBusy} onClick={() => void toggleFollow()} role="menuitem" type="button">{followBusy ? label('Working…', '处理中…', '處理中…') : following ? label('Unfollow', '取消关注', '取消追蹤') : label('Follow creator', '关注作者', '追蹤作者')}</button> : null}
+                  <div id={'post-more-actions-' + contentId} className="absolute right-0 top-full z-20 mt-1 w-56 overflow-hidden rounded-xl border border-light-border bg-main-background p-1 text-light-primary shadow-xl dark:border-dark-border dark:text-dark-primary" role="menu" aria-label={t('morePostActions')}>
+                    {resolvedCreatorId && !isOwnPost && !followRestricted ? <button className="block w-full rounded-lg px-3 py-2 text-left text-sm hover:bg-black/5 dark:hover:bg-white/5" disabled={followBusy} onClick={() => void toggleFollow()} role="menuitem" type="button">{followBusy ? t('working') : following ? t('unfollow') : t('followCreator')}</button> : null}
                     {canManagePost ? <>
-                      <button className="block w-full rounded-lg px-3 py-2 text-left text-sm hover:bg-black/5 dark:hover:bg-white/5" aria-pressed={pinned} disabled={pinBusy} onClick={() => void toggleProfilePin()} role="menuitem" type="button">{pinBusy ? label('Working…', '处理中…', '處理中…') : pinned ? label('Unpin from profile', '取消个人主页置顶', '取消個人頁置頂') : label('Pin to profile', '置顶到个人主页', '置頂到個人頁')}</button>
-                      <button className="block w-full rounded-lg px-3 py-2 text-left text-sm hover:bg-black/5 dark:hover:bg-white/5" disabled={ownerActionBusy} onClick={() => void editPost()} role="menuitem" type="button">{ownerActionBusy ? label('Working…', '处理中…', '處理中…') : label('Edit post', '编辑动态', '編輯動態')}</button>
-                      <button className="block w-full rounded-lg px-3 py-2 text-left text-sm text-red-600 hover:bg-red-500/10" disabled={ownerActionBusy} onClick={() => void deletePost()} role="menuitem" type="button">{ownerActionBusy ? label('Deleting…', '删除中…', '刪除中…') : label('Delete post', '删除动态', '刪除動態')}</button>
+                      <button className="block w-full rounded-lg px-3 py-2 text-left text-sm hover:bg-black/5 dark:hover:bg-white/5" aria-pressed={pinned} disabled={pinBusy} onClick={() => void toggleProfilePin()} role="menuitem" type="button">{pinBusy ? t('working') : pinned ? t('unpinFromProfile') : t('pinToProfile')}</button>
+                      <button className="block w-full rounded-lg px-3 py-2 text-left text-sm hover:bg-black/5 dark:hover:bg-white/5" disabled={ownerActionBusy} onClick={() => void editPost()} role="menuitem" type="button">{ownerActionBusy ? t('working') : t('editPost')}</button>
+                      <button className="block w-full rounded-lg px-3 py-2 text-left text-sm text-red-600 hover:bg-red-500/10" disabled={ownerActionBusy} onClick={() => void deletePost()} role="menuitem" type="button">{ownerActionBusy ? t('deleting') : t('deletePost')}</button>
                     </> : null}
                     <button
                       className="block w-full rounded-lg px-3 py-2 text-left text-sm hover:bg-black/5 dark:hover:bg-white/5"
@@ -846,10 +912,10 @@ function LuckReadSocialPostCard({
                       role="menuitem"
                       type="button"
                     >
-                      {label('Quote post', '引用动态', '引用動態')}
+                      {t('quotePost')}
                     </button>
-                    <button className="block w-full rounded-lg px-3 py-2 text-left text-sm hover:bg-black/5 dark:hover:bg-white/5" disabled={reportBusy} onClick={() => void reportContent()} role="menuitem" type="button">{reportBusy ? label('Reporting…', '举报中…', '檢舉中…') : label('Report post', '举报动态', '檢舉動態')}</button>
-                    <button className="block w-full rounded-lg px-3 py-2 text-left text-sm hover:bg-black/5 dark:hover:bg-white/5" onClick={() => setMoreOpen(false)} role="menuitem" type="button">{label('Close menu', '关闭菜单', '關閉選單')}</button>
+                    <button className="block w-full rounded-lg px-3 py-2 text-left text-sm hover:bg-black/5 dark:hover:bg-white/5" disabled={reportBusy} onClick={() => void reportContent()} role="menuitem" type="button">{reportBusy ? t('reporting') : t('reportPost')}</button>
+                    <button className="block w-full rounded-lg px-3 py-2 text-left text-sm hover:bg-black/5 dark:hover:bg-white/5" onClick={() => setMoreOpen(false)} role="menuitem" type="button">{t('closeMenu')}</button>
                   </div>
                 ) : null}
               </div>
@@ -864,31 +930,31 @@ function LuckReadSocialPostCard({
                 {singleMedia.kind === 'video' ? <video aria-label={title} className="block aspect-video max-h-[510px] w-full bg-black object-contain" controls muted playsInline preload="none" poster={singleMedia.poster} src={singleMedia.src} /> : <img alt={title} className="block aspect-video max-h-[510px] w-full bg-black object-contain" decoding="async" height={675} loading="lazy" src={singleMedia.src} width={1200} />}
               </div>
             ) : mediaItems.length > 1 ? (
-              <div className="mt-3 grid grid-cols-2 gap-0.5 overflow-hidden rounded-2xl border border-light-border dark:border-dark-border" role="group" aria-label={label('Post media', '动态媒体', '動態媒體')}>
+              <div className="mt-3 grid grid-cols-2 gap-0.5 overflow-hidden rounded-2xl border border-light-border dark:border-dark-border" role="group" aria-label={t('postMedia')}>
                 {mediaItems.map((media) => media.kind === 'video' ? (
                   <video key={media.src} aria-label={title} className="aspect-square max-h-[300px] w-full bg-black object-cover" controls muted playsInline preload="none" poster={media.poster} src={media.src} />
                 ) : <img key={media.src} alt="" className="aspect-square max-h-[300px] w-full object-cover" loading="lazy" src={media.src} />)}
               </div>
             ) : null}
             <footer className="mt-2 flex items-center justify-between gap-1 text-light-secondary dark:text-dark-secondary">
-              <Link aria-label={label('Reply or discuss', '回复或讨论', '回覆或討論')} className={actionClass} href={contentHref} onClick={() => { if (presentation === 'x-timeline' && typeof window !== 'undefined') { try { sessionStorage.setItem('luckread:home-feed:return-scroll', JSON.stringify({ href: window.location.pathname + window.location.search, y: window.scrollY })) } catch { /* Native history restoration remains available. */ } } }}>
+              <Link aria-label={t('replyOrDiscuss')} className={actionClass} href={contentHref} onClick={() => { if (presentation === 'x-timeline' && typeof window !== 'undefined') { try { sessionStorage.setItem('luckread:home-feed:return-scroll', JSON.stringify({ href: window.location.pathname + window.location.search, y: window.scrollY })) } catch { /* Native history restoration remains available. */ } } }}>
                 <TimelineIcon name="reply" /><span className={actionText}>{commentCount === null ? '' : commentCount.toLocaleString(dateLocale)}</span>
               </Link>
-              <button aria-label={reposted ? label('Undo repost', '取消转推', '取消轉推') : label('Repost', '转推', '轉推')} aria-pressed={reposted} className={actionClass} disabled={repostBusy || likeStateLoading} onClick={() => void toggleRepost()} title={reposted ? label('Undo repost', '取消转推', '取消轉推') : label('Repost', '转推', '轉推')} type="button">
+              <button aria-label={reposted ? t('undoRepost') : t('repost')} aria-pressed={reposted} className={actionClass} disabled={repostBusy || likeStateLoading} onClick={() => void toggleRepost()} title={reposted ? t('undoRepost') : t('repost')} type="button">
                 <TimelineIcon name="repost" /><span className={actionText}>{repostBusy ? '…' : repostCount === null ? '' : repostCount.toLocaleString(dateLocale)}</span>
               </button>
-              <button aria-label={liked ? label('Unlike', '取消点赞', '取消按赞') : label('Like', '点赞', '按赞')} aria-pressed={liked} className={actionClass + (liked ? ' text-pink-500 dark:text-pink-400' : '')} disabled={likeBusy || likeStateLoading} onClick={() => void toggleLike()} title={liked ? label('Unlike', '取消点赞', '取消按赞') : label('Like', '点赞', '按赞')} type="button">
+              <button aria-label={liked ? t('unlike') : t('like')} aria-pressed={liked} className={actionClass + (liked ? ' text-pink-500 dark:text-pink-400' : '')} disabled={likeBusy || likeStateLoading} onClick={() => void toggleLike()} title={liked ? t('unlike') : t('like')} type="button">
                 <TimelineIcon name="like" filled={liked} /><span className={actionText}>{likeStateLoading ? '…' : likeCount === null ? '' : likeCount.toLocaleString(dateLocale)}</span>
               </button>
-              <button aria-label={bookmarked ? label('Remove bookmark', '取消收藏', '取消收藏') : label('Bookmark', '收藏', '收藏')} aria-pressed={bookmarked} className={actionClass + (bookmarked ? ' text-sky-500 dark:text-sky-400' : '')} disabled={bookmarkBusy || likeStateLoading} onClick={() => void toggleBookmark()} title={bookmarked ? label('Remove bookmark', '取消收藏', '取消收藏') : label('Bookmark', '收藏', '收藏')} type="button">
+              <button aria-label={bookmarked ? t('removeBookmark') : t('bookmark')} aria-pressed={bookmarked} className={actionClass + (bookmarked ? ' text-sky-500 dark:text-sky-400' : '')} disabled={bookmarkBusy || likeStateLoading} onClick={() => void toggleBookmark()} title={bookmarked ? t('removeBookmark') : t('bookmark')} type="button">
                 <TimelineIcon name="bookmark" filled={bookmarked} /><span className={actionText}>{bookmarkBusy ? '…' : ''}</span>
               </button>
-              <button aria-label={label('Share post', '分享动态', '分享動態')} className={actionClass} disabled={shareBusy} onClick={() => void shareContent()} title={label('Share', '分享', '分享')} type="button">
+              <button aria-label={t('sharePost')} className={actionClass} disabled={shareBusy} onClick={() => void shareContent()} title={t('share')} type="button">
                 <TimelineIcon name="share" /><span className={actionText}>{shareBusy ? '…' : ''}</span>
               </button>
             </footer>
             {message ? <p className="mt-2 rounded-lg bg-main-sidebar-background px-3 py-2 text-xs text-light-secondary dark:text-dark-secondary" role="status">{message}</p> : null}
-            {shareLink ? <label className="mt-2 block text-xs text-light-secondary dark:text-dark-secondary">{locale === 'en' ? 'Share link' : locale === 'tw' ? '分享連結' : '分享链接'}<input aria-label={locale === 'en' ? 'Share link' : locale === 'tw' ? '分享連結' : '分享链接'} className="mt-1 w-full rounded-lg border border-light-border bg-main-background px-3 py-2 text-sm text-light-primary dark:border-dark-border dark:text-dark-primary" onFocus={(event) => event.currentTarget.select()} readOnly value={shareLink} /></label> : null}
+            {shareLink ? <label className="mt-2 block text-xs text-light-secondary dark:text-dark-secondary">{t('shareLink')}<input aria-label={t('shareLink')} className="mt-1 w-full rounded-lg border border-light-border bg-main-background px-3 py-2 text-sm text-light-primary dark:border-dark-border dark:text-dark-primary" onFocus={(event) => event.currentTarget.select()} readOnly value={shareLink} /></label> : null}
           </div>
         </div>
       </article>
@@ -908,7 +974,7 @@ function LuckReadSocialPostCard({
           ) : null}
           {username ? <span>{username}</span> : null}
           {formattedDate ? <time dateTime={postTimestamp}>{formattedDate}</time> : null}
-          {pinned ? <span className="content-detail-action-status">{locale === 'en' ? 'Pinned' : locale === 'tw' ? '已置頂' : '已置顶'}</span> : null}
+          {pinned ? <span className="content-detail-action-status">{t('pinned')}</span> : null}
         </div>
 
         <h3>{title}</h3>
@@ -933,7 +999,7 @@ function LuckReadSocialPostCard({
             )}
           </div>
         ) : mediaItems.length > 1 ? (
-          <div className="lr-preview-media" role="group" aria-label={locale === 'en' ? 'Post media' : '动态媒体'}>
+          <div className="lr-preview-media" role="group" aria-label={t('postMedia')}>
             {mediaItems.map((media) => (
               media.kind === 'video' ? (
                 <video
@@ -961,12 +1027,12 @@ function LuckReadSocialPostCard({
           data-umami-event="content-open"
           data-umami-event-content-type="post"
         >
-          {locale === 'en' ? 'Open discussion ↗' : locale === 'tw' ? '查看討論 ↗' : '查看讨论 ↗'}
+          {t('openDiscussion')}
         </Link>
 
         <footer className="content-detail-actions">
-          <Link className="content-comment-reply" href={contentHref} aria-label={locale === 'en' ? 'Open replies' : '打开评论'}>
-            {locale === 'en' ? 'Discuss' : locale === 'tw' ? '討論' : '讨论'}
+          <Link className="content-comment-reply" href={contentHref} aria-label={t('openReplies')}>
+            {t('discuss')}
           </Link>
           <button
             className="content-detail-like"
@@ -978,8 +1044,8 @@ function LuckReadSocialPostCard({
             {likeStateLoading
               ? '…'
               : likeCount === null
-                ? (liked ? (locale === 'en' ? 'Liked' : '已赞') : (locale === 'en' ? 'Like' : '点赞'))
-                : (locale === 'en' ? 'Likes ' : '点赞 ') + likeCount.toLocaleString(dateLocale)}
+                ? (liked ? (t('liked')) : (t('like')))
+                : (t('likesPrefix')) + likeCount.toLocaleString(dateLocale)}
           </button>
           <button
             className="content-detail-like"
@@ -989,7 +1055,7 @@ function LuckReadSocialPostCard({
             onClick={() => void toggleRepost()}
           >
             {repostBusy
-              ? (locale === 'en' ? 'Reposting…' : locale === 'tw' ? '轉推中…' : '转推中…')
+              ? (t('reposting'))
               : (locale === 'en' ? (reposted ? 'Undo repost' : 'Repost') : locale === 'tw' ? (reposted ? '取消轉推' : '轉推') : (reposted ? '取消转推' : '转推'))}
             {repostCount !== null ? ' ' + repostCount.toLocaleString(dateLocale) : ''}
           </button>
@@ -1001,10 +1067,10 @@ function LuckReadSocialPostCard({
             onClick={() => void toggleBookmark()}
           >
             {bookmarkBusy
-              ? (locale === 'en' ? 'Saving…' : locale === 'tw' ? '處理中…' : '处理中…')
+              ? (t('saving'))
               : bookmarked
-                ? (locale === 'en' ? 'Saved' : locale === 'tw' ? '已收藏' : '已收藏')
-                : (locale === 'en' ? 'Bookmark' : locale === 'tw' ? '收藏' : '收藏')}
+                ? (t('saved'))
+                : (t('bookmark'))}
           </button>
           <button
             className="content-detail-share"
@@ -1013,8 +1079,8 @@ function LuckReadSocialPostCard({
             onClick={() => void shareContent()}
           >
             {shareBusy
-              ? (locale === 'en' ? 'Sharing…' : locale === 'tw' ? '分享中…' : '分享中…')
-              : (locale === 'en' ? 'Share' : locale === 'tw' ? '分享' : '分享')}
+              ? (t('sharing'))
+              : (t('share'))}
           </button>
           <button
             aria-controls={'post-more-actions-' + contentId}
@@ -1024,10 +1090,10 @@ function LuckReadSocialPostCard({
             type="button"
             onClick={() => setMoreOpen((open) => !open)}
           >
-            {locale === 'en' ? 'More' : locale === 'tw' ? '更多' : '更多操作'} ⋯
+            {t('more')} ⋯
           </button>
           {moreOpen ? (
-            <div id={'post-more-actions-' + contentId} role="group" aria-label={locale === 'en' ? 'More post actions' : locale === 'tw' ? '更多動態操作' : '更多动态操作'}>
+            <div id={'post-more-actions-' + contentId} role="group" aria-label={t('morePostActions')}>
               {resolvedCreatorId && !isOwnPost && !followRestricted ? (
                 <button
                   className="content-detail-like"
@@ -1036,10 +1102,10 @@ function LuckReadSocialPostCard({
                   onClick={() => void toggleFollow()}
                 >
                   {followBusy
-                    ? (locale === 'en' ? 'Working…' : locale === 'tw' ? '處理中…' : '处理中…')
+                    ? (t('working'))
                     : following
-                      ? (locale === 'en' ? 'Unfollow' : locale === 'tw' ? '取消追蹤' : '取消关注')
-                      : (locale === 'en' ? 'Follow creator' : locale === 'tw' ? '追蹤作者' : '关注作者')}
+                      ? (t('unfollow'))
+                      : (t('followCreator'))}
                 </button>
               ) : null}
               {canManagePost ? (
@@ -1052,10 +1118,10 @@ function LuckReadSocialPostCard({
                     onClick={() => void toggleProfilePin()}
                   >
                     {pinBusy
-                      ? (locale === 'en' ? 'Working…' : locale === 'tw' ? '處理中…' : '处理中…')
+                      ? (t('working'))
                       : pinned
-                        ? (locale === 'en' ? 'Unpin from profile' : locale === 'tw' ? '取消個人頁置頂' : '取消个人主页置顶')
-                        : (locale === 'en' ? 'Pin to profile' : locale === 'tw' ? '置頂到個人頁' : '置顶到个人主页')}
+                        ? (t('unpinFromProfile'))
+                        : (t('pinToProfile'))}
                   </button>
                   <button
                     className="content-detail-like"
@@ -1064,8 +1130,8 @@ function LuckReadSocialPostCard({
                     onClick={() => void editPost()}
                   >
                     {ownerActionBusy
-                      ? (locale === 'en' ? 'Working…' : locale === 'tw' ? '處理中…' : '处理中…')
-                      : (locale === 'en' ? 'Edit post' : locale === 'tw' ? '編輯動態' : '编辑动态')}
+                      ? (t('working'))
+                      : (t('editPost'))}
                   </button>
                   <button
                     className="content-detail-like"
@@ -1074,8 +1140,8 @@ function LuckReadSocialPostCard({
                     onClick={() => void deletePost()}
                   >
                     {ownerActionBusy
-                      ? (locale === 'en' ? 'Deleting…' : locale === 'tw' ? '刪除中…' : '删除中…')
-                      : (locale === 'en' ? 'Delete post' : locale === 'tw' ? '刪除動態' : '删除动态')}
+                      ? (t('deleting'))
+                      : (t('deletePost'))}
                   </button>
                 </>
               ) : null}
@@ -1091,13 +1157,13 @@ function LuckReadSocialPostCard({
                 }}
               >
                 {reportBusy
-                  ? (locale === 'en' ? 'Reporting…' : locale === 'tw' ? '舉報中…' : '举报中…')
-                  : (locale === 'en' ? 'Report' : locale === 'tw' ? '舉報' : '举报')}
+                  ? (t('reporting'))
+                  : (t('report'))}
               </button>
             </div>
           ) : null}
           {message && !reportDialogOpen ? <span className="content-detail-action-status" role="status">{message}</span> : null}
-          {shareLink ? <label className="mt-2 block w-full text-xs text-light-secondary dark:text-dark-secondary">{locale === 'en' ? 'Share link' : locale === 'tw' ? '分享連結' : '分享链接'}<input aria-label={locale === 'en' ? 'Share link' : locale === 'tw' ? '分享連結' : '分享链接'} className="mt-1 w-full rounded-lg border border-light-border bg-main-background px-3 py-2 text-sm text-light-primary dark:border-dark-border dark:text-dark-primary" onFocus={(event) => event.currentTarget.select()} readOnly value={shareLink} /></label> : null}
+          {shareLink ? <label className="mt-2 block w-full text-xs text-light-secondary dark:text-dark-secondary">{t('shareLink')}<input aria-label={t('shareLink')} className="mt-1 w-full rounded-lg border border-light-border bg-main-background px-3 py-2 text-sm text-light-primary dark:border-dark-border dark:text-dark-primary" onFocus={(event) => event.currentTarget.select()} readOnly value={shareLink} /></label> : null}
         </footer>
       </div>
       {reportDialogOpen ? (
@@ -1119,21 +1185,21 @@ function LuckReadSocialPostCard({
             tabIndex={-1}
           >
             <h2 className="text-lg font-bold" id={'post-report-title-' + contentId}>
-              {locale === 'en' ? 'Report post' : locale === 'tw' ? '檢舉動態' : '举报动态'}
+              {t('reportPost')}
             </h2>
             <p className="mt-2 text-sm text-light-secondary dark:text-dark-secondary">
-              {locale === 'en' ? 'Choose the reason that best describes this post.' : locale === 'tw' ? '請選擇最符合此動態情況的檢舉原因。' : '请选择最符合这条动态情况的举报原因。'}
+              {t('reportDescription')}
             </p>
             <fieldset className="mt-4 flex flex-col gap-2">
               <legend className="sr-only">
-                {locale === 'en' ? 'Report reason' : locale === 'tw' ? '檢舉原因' : '举报原因'}
+                {t('reportReason')}
               </legend>
               {[
-                { value: 'ABUSE', label: locale === 'en' ? 'Abuse or harassment' : locale === 'tw' ? '騷擾或辱罵' : '骚扰或辱骂' },
-                { value: 'SPAM', label: locale === 'en' ? 'Spam or unwanted promotion' : locale === 'tw' ? '垃圾訊息或廣告' : '垃圾信息或广告' },
-                { value: 'IMPERSONATION', label: locale === 'en' ? 'Impersonation' : locale === 'tw' ? '冒充他人' : '冒充他人' },
-                { value: 'COPYRIGHT', label: locale === 'en' ? 'Copyright infringement' : locale === 'tw' ? '侵犯版權' : '侵犯版权' },
-                { value: 'OTHER', label: locale === 'en' ? 'Other' : locale === 'tw' ? '其他原因' : '其他原因' },
+                { value: 'ABUSE', label: t('reasonAbuse') },
+                { value: 'SPAM', label: t('reasonSpam') },
+                { value: 'IMPERSONATION', label: t('reasonImpersonation') },
+                { value: 'COPYRIGHT', label: t('reasonCopyright') },
+                { value: 'OTHER', label: t('reasonOther') },
               ].map((reason) => (
                 <label className="flex min-h-11 cursor-pointer items-center gap-3 rounded-xl px-3 hover:bg-light-primary/10 dark:hover:bg-dark-primary/10" key={reason.value}>
                   <input
@@ -1158,7 +1224,7 @@ function LuckReadSocialPostCard({
                 onClick={() => setReportDialogOpen(false)}
                 type="button"
               >
-                {locale === 'en' ? 'Cancel' : locale === 'tw' ? '取消' : '取消'}
+                {t('cancel')}
               </button>
               <button
                 className="rounded-full bg-main-accent px-4 py-2 text-sm font-bold text-white disabled:opacity-50"
@@ -1167,8 +1233,8 @@ function LuckReadSocialPostCard({
                 type="button"
               >
                 {reportBusy
-                  ? (locale === 'en' ? 'Reporting…' : locale === 'tw' ? '舉報中…' : '举报中…')
-                  : (locale === 'en' ? 'Submit report' : locale === 'tw' ? '提交檢舉' : '提交举报')}
+                  ? (t('reporting'))
+                  : (t('submitReport'))}
               </button>
             </div>
           </section>
