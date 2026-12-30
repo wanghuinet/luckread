@@ -3591,27 +3591,10 @@
       "permissions": [
         "user.mfa.manage"
       ],
-      "auditRequired": true,
+      "auditRequired": false,
       "optimisticLockRequired": false,
-      "idempotencyRequired": true,
-      "stateMachine": "none",
-      "path": "/auth/mfa/pending/authorize",
-      "security": [
-        "current_password_reauthentication",
-        "pending_factor_only",
-        "session_bound_grant",
-        "grant_token_hash_only",
-        "no_store"
-      ],
-      "retry": {
-        "maxAttempts": 1,
-        "clientRetrySafe": false,
-        "requiresIdempotency": false
-      },
-      "idempotency": {
-        "required": false,
-        "semantic": "A short-lived single-use grant authorizes one pending-factor replacement; a retry requires fresh authorization."
-      }
+      "idempotencyRequired": false,
+      "stateMachine": "none"
     },
     {
       "operationId": "authMfaPendingRestart",
@@ -3621,27 +3604,10 @@
       "permissions": [
         "user.mfa.manage"
       ],
-      "auditRequired": true,
+      "auditRequired": false,
       "optimisticLockRequired": false,
-      "idempotencyRequired": true,
-      "stateMachine": "none",
-      "path": "/auth/mfa/pending/restart",
-      "security": [
-        "single_use_grant_consumed_before_Better_Auth_mutation",
-        "pending_factor_only",
-        "verified_factor_never_replaced",
-        "password_reverified_by_Better_Auth",
-        "no_store"
-      ],
-      "retry": {
-        "maxAttempts": 1,
-        "clientRetrySafe": false,
-        "requiresIdempotency": false
-      },
-      "idempotency": {
-        "required": false,
-        "semantic": "A short-lived single-use grant authorizes one pending-factor replacement; a retry requires fresh authorization."
-      }
+      "idempotencyRequired": false,
+      "stateMachine": "none"
     }
   ]
 }
