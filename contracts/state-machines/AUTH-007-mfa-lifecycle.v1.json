@@ -79,7 +79,8 @@
       "Disable and recovery-code rotation require current-password reauthentication and valid TOTP step-up.",
       "No client-supplied subject, role, layer, assurance flag, factor status, or challenge status is trusted.",
       "MFA responses are no-store; factor secrets, plaintext recovery codes after issuance, replay state and lockout internals never appear in public DTOs.",
-      "Pending enrollment restart requires a five-minute, one-time grant bound to the current user, live session, factor ID and SHA-256 fingerprint of the encrypted factor secret."
+      "Pending enrollment restart requires a five-minute, one-time grant bound to the current user, live session, factor ID and SHA-256 fingerprint of the encrypted factor secret.",
+      "A consumed restart grant blocks another pending-factor restart for the remainder of its five-minute expiry window, preventing overlapping Better Auth factor rotations."
     ]
   },
   "x-transitions": [
