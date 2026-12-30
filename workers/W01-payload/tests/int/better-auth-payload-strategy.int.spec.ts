@@ -25,13 +25,12 @@ describe('Payload Better Auth strategy', () => {
     vi.clearAllMocks()
   })
 
-  it('authenticates an active L7 principal and maps only its matching W01 profile', async () => {
+  it('resolves a W02 principal and maps only its matching W01 profile', async () => {
     mocks.getBetterAuthPrincipal.mockResolvedValue({
       active: true,
-      accountState: 'ACTIVE',
       userId: 'identity-123',
       email: 'member@example.test',
-      layer: 'L7',
+      layer: 'L2',
     })
     const profile = { id: 'payload-user-1', identityId: 'identity-123', username: 'member' }
     const payload = { find: vi.fn().mockResolvedValue({ docs: [profile] }) }
@@ -100,26 +99,6 @@ describe('Payload Better Auth strategy', () => {
     expect(result).toEqual({ user: null })
     expect(payload.create).not.toHaveBeenCalled()
     expect(mocks.getW02SelfIdentityProfile).not.toHaveBeenCalled()
-  })
-
-  it('does not authenticate an ordinary L2 principal even if a legacy Payload projection exists', async () => {
-    mocks.getBetterAuthPrincipal.mockResolvedValue({
-      active: true,
-      accountState: 'ACTIVE',
-      userId: 'legacy-member-123',
-      email: 'member@example.test',
-      layer: 'L2',
-    })
-    const payload = {
-      find: vi.fn().mockResolvedValue({ docs: [{ id: 7, identityId: 'legacy-member-123' }] }),
-      create: vi.fn(),
-    }
-
-    const result = await authenticate({ payload, headers: new Headers() } as never)
-
-    expect(result).toEqual({ user: null })
-    expect(payload.find).not.toHaveBeenCalled()
-    expect(payload.create).not.toHaveBeenCalled()
   })
 
   it.each(['L7', 'L8'] as const)('repairs a missing numeric Payload projection only for a current %s principal', async (layer) => {
