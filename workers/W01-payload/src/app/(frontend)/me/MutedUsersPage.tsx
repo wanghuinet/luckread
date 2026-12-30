@@ -5,6 +5,7 @@ import { useCallback, useEffect, useRef, useState } from 'react'
 
 import { fetchJson, getApiErrorMessage } from '../../../lib/client-api.js'
 import { usePublicLocale } from '../i18n/PublicLanguageToggle'
+import { getPublicMessage } from '../i18n/public-locale'
 import TwitterCloneFollowRow from '../users/TwitterCloneFollowRow'
 import TwitterCloneSecondaryPageLayout from '../../(twitter-clone)/TwitterCloneSecondaryPageLayout'
 
@@ -28,62 +29,27 @@ type MutedUserResponse = {
 const PAGE_SIZE = 20
 
 export default function MutedUsersPage() {
-  const selectedLocale = usePublicLocale()
-  const locale = selectedLocale === 'zh' || selectedLocale === 'tw' ? selectedLocale : 'en'
-  const labels = locale === 'en' ? {
-    title: 'Muted accounts',
-    eyebrow: 'PRIVACY AND SAFETY',
-    description: 'Accounts you have muted. You can unmute an account here at any time.',
-    mutedSince: 'Blocked since',
-    loading: 'Loading muted accounts…',
-    loadingMore: 'Loading…',
-    more: 'Load more',
-    empty: 'You have not muted any accounts.',
-    emptyHelp: 'When you mute an account from its profile, it will appear here.',
-    error: 'Muted accounts could not be loaded. Please try again.',
-    unmute: 'Unmute',
-    unmuting: 'Unmuting…',
-    unmuteError: 'Could not unmute this account. Please try again.',
-    loginMessage: 'Sign in to manage muted accounts.',
-    login: 'Sign in',
-    discover: 'Explore LuckRead',
-    safety: 'Privacy and safety',
-  } : locale === 'tw' ? {
-    title: '已靜音的帳號',
-    eyebrow: '隱私與安全',
-    description: '你靜音的帳號會顯示在這裡，也可以隨時取消靜音。',
-    mutedSince: '靜音時間',
-    loading: '正在載入靜音帳號…',
-    loadingMore: '載入中…',
-    more: '載入更多',
-    empty: '你目前沒有靜音任何帳號。',
-    emptyHelp: '從帳號個人主頁靜音後，該帳號會出現在這裡。',
-    error: '無法載入靜音帳號，請重試。',
-    unmute: '取消靜音',
-    unmuting: '正在取消静音…',
-    unmuteError: '取消靜音失敗，請重試。',
-    loginMessage: '登入後即可管理靜音帳號。',
-    login: '登入',
-    discover: '探索 LuckRead',
-    safety: '隱私與安全',
-  } : {
-    title: '已静音的账号',
-    eyebrow: '隐私与安全',
-    description: '这里列出你已静音的账号，你也可以随时取消静音。',
-    mutedSince: '静音时间',
-    loading: '正在加载已静音账号…',
-    loadingMore: '加载中…',
-    more: '加载更多',
-    empty: '你目前没有静音任何账号。',
-    emptyHelp: '在其他账号的个人主页静音用户后，对方会显示在这里。',
-    error: '静音账号列表加载失败，请重试。',
-    unmute: '取消静音',
-    unmuting: '正在取消静音…',
-    unmuteError: '取消静音失败，请重试。',
-    loginMessage: '登录后即可管理已静音账号。',
-    login: '登录',
-    discover: '去发现内容',
-    safety: '隐私与安全',
+  const locale = usePublicLocale()
+  const message = (key: Parameters<typeof getPublicMessage>[1]) => getPublicMessage(locale, key)
+  const labels = {
+    title: message('social.muted.title'),
+    eyebrow: message('social.muted.eyebrow'),
+    description: message('social.muted.description'),
+    mutedSince: message('social.muted.since'),
+    loading: message('social.muted.loading'),
+    loadingMore: message('social.muted.loadingMore'),
+    more: message('social.muted.more'),
+    empty: message('social.muted.empty'),
+    emptyHelp: message('social.muted.emptyHelp'),
+    error: message('social.muted.error'),
+    unmute: message('social.muted.unmute'),
+    unmuting: message('social.muted.unmuting'),
+    unmuteError: message('social.muted.unmuteError'),
+    loginMessage: message('social.muted.loginMessage'),
+    login: message('social.muted.login'),
+    discover: message('social.muted.discover'),
+    safety: message('social.muted.safety'),
+    retry: message('social.muted.retry'),
   }
 
   const [page, setPage] = useState<MutedUserPage>({ items: [], nextCursor: null, hasMore: false })
@@ -220,7 +186,7 @@ export default function MutedUsersPage() {
               <Link className="rounded-full bg-main-accent px-5 py-2 font-bold text-white" href={'/login?returnTo=' + encodeURIComponent('/me/muted')}>{labels.login}</Link>
             ) : (
               <button className="main-tab rounded-full border border-light-border px-4 py-2 font-bold dark:border-dark-border" onClick={() => void load(null)} type="button">
-                {locale === 'en' ? 'Try again' : locale === 'tw' ? '重新載入' : '重新加载'}
+                {labels.retry}
               </button>
             )}
           </div>
