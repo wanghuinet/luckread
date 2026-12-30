@@ -15,7 +15,7 @@ const makeRequest = (path: string, body: unknown) => new Request('https://luckre
 })
 function makeStore() {
   return {
-    issue: vi.fn(async () => true),
+    issue: vi.fn(async () => 'ISSUED' as const),
     consume: vi.fn(async () => true),
   } satisfies MfaPendingRestartGrantStore
 }
@@ -61,6 +61,18 @@ describe('pending MFA enrollment restart', () => {
     expect(auth.verifyPassword).toHaveBeenCalledWith(expect.any(Headers), 'correct horse battery staple')
   })
 
+  it('does not issue overlapping restart grants during the five-minute consumed-grant window', async () => {
+    const store = makeStore()
+    store.issue.mockResolvedValueOnce('RESTART_IN_PROGRESS')
+    const auth = makeAuth()
+    const response = await handleMfaPendingRestartAuthorizeRequest(env, makeRequest(
+      '/internal/auth/mfa/pending/authorize',
+      { currentPassword: 'correct horse battery staple' },
+    ), { store, auth, resolvePrincipal, now: () => fixedNow })
+    expect(response.status).toBe(409)
+    await expect(response.json()).resolves.toMatchObject({ error: { code: 'MFA_RESTART_IN_PROGRESS' } })
+  })
+
   it('does not issue a grant when password verification fails', async () => {
     const store = makeStore()
     const auth = makeAuth()
@@ -75,7 +87,7 @@ describe('pending MFA enrollment restart', () => {
 
   it('fails closed when there is no unverified pending factor', async () => {
     const store = makeStore()
-    store.issue.mockResolvedValueOnce(false)
+    store.issue.mockResolvedValueOnce('NO_PENDING_FACTOR')
     const auth = makeAuth()
     const response = await handleMfaPendingRestartAuthorizeRequest(env, makeRequest(
       '/internal/auth/mfa/pending/authorize',
