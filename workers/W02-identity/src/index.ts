@@ -34,7 +34,7 @@ import { getW02RuntimeUrls } from './auth/runtime-origins.js'
 import { readBoundedJson } from './auth/public-route-utils.js'
 import { normalizePublicProfileUserIds, readAuthoritativeAccountState, readPublicIdentityProfile, readPublicIdentityProfileByUsername, readPublicIdentityProfiles } from './auth/public-profile.js'
 import { readSelfIdentityProfile, selfProfileEtag, updateSelfIdentityProfile } from './auth/self-profile.js'
-import { verifyTargetBoundSingleApproval, L8BootstrapApprovalError } from './authz/l8-genesis-bootstrap-approval.js'
+import { verifyTargetBoundDualApproval, L8BootstrapApprovalError } from './authz/l8-genesis-bootstrap-approval.js'
 import { L8BootstrapCommandError } from './authz/l8-genesis-bootstrap-command.js'
 import { L8BootstrapReadinessError } from './authz/l8-genesis-bootstrap-readiness.js'
 import { bootstrapSuperAdminPostgres, checkL8BootstrapReadinessPostgres } from './neon/l8-genesis-bootstrap-postgres.js'
@@ -692,7 +692,7 @@ export default {
       }
 
       try {
-        const approval = await verifyTargetBoundSingleApproval({
+        const approval = await verifyTargetBoundDualApproval({
           oidcToken: tokenMatch[1],
           githubToken: body.githubToken,
           requestPrNumber: body.requestPrNumber as number,
@@ -769,7 +769,7 @@ export default {
       }
 
       try {
-        const approval = await verifyTargetBoundSingleApproval({
+        const approval = await verifyTargetBoundDualApproval({
           oidcToken: tokenMatch[1],
           githubToken: body.githubToken,
           requestPrNumber: body.requestPrNumber as number,
