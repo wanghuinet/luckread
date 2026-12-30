@@ -6,6 +6,7 @@ import { useCallback, useEffect, useRef, useState } from 'react'
 import { fetchJson, getApiErrorMessage } from '../../../../lib/client-api.js'
 import TwitterCloneFollowRow from '../TwitterCloneFollowRow'
 import { usePublicLocale } from '../../i18n/PublicLanguageToggle'
+import { getPublicMessage } from '../../i18n/public-locale'
 import TwitterCloneSecondaryPageLayout from '../../../(twitter-clone)/TwitterCloneSecondaryPageLayout'
 
 type Direction = 'followers' | 'following'
@@ -47,55 +48,27 @@ export default function UserFollowList({
   direction: Direction
 }) {
   const isFollowers = direction === 'followers'
-  const selectedLocale = usePublicLocale()
-  const locale = selectedLocale === 'zh' || selectedLocale === 'tw' ? selectedLocale : 'en'
-  const labels = locale === 'en'
-    ? {
-        followers: 'Followers',
-        following: 'Following',
-        backProfile: 'Back to profile',
-        followersSuffix: "'s followers",
-        followingSuffix: ' follows',
-        people: 'people',
-        navigation: 'Profile relationships',
-        loading: 'Loading relationships…',
-        retry: 'Try again',
-        emptyFollowers: 'This creator has no followers yet.',
-        emptyFollowing: 'This creator is not following anyone yet.',
-        loadMore: 'Load more',
-        loadingMore: 'Loading…',
-      }
-    : locale === 'tw'
-      ? {
-          followers: '粉絲',
-          following: '追蹤中',
-          backProfile: '返回個人主頁',
-          followersSuffix: '的粉絲',
-          followingSuffix: '追蹤的用戶',
-          people: '人',
-          navigation: '個人關係導覽',
-          loading: '正在載入關係列表…',
-          retry: '重新載入',
-          emptyFollowers: '這位創作者目前還沒有粉絲。',
-          emptyFollowing: '這位創作者目前還沒有追蹤其他用戶。',
-          loadMore: '載入更多',
-          loadingMore: '載入中…',
-        }
-      : {
-          followers: '粉丝',
-          following: '关注',
-          backProfile: '返回作者主页',
-          followersSuffix: '的粉丝',
-          followingSuffix: '关注的用户',
-          people: '人',
-          navigation: '作者关系导航',
-          loading: '正在加载关系列表…',
-          retry: '重新加载',
-          emptyFollowers: '这位创作者还没有粉丝。',
-          emptyFollowing: '这位创作者还没有关注其他用户。',
-          loadMore: '加载更多',
-          loadingMore: '加载中…',
-        }
+  const locale = usePublicLocale()
+  const labels = {
+    followers: getPublicMessage(locale, 'relationships.followers'),
+    following: getPublicMessage(locale, 'relationships.following'),
+    backProfile: getPublicMessage(locale, 'social.relationships.backProfile'),
+    followersSuffix: getPublicMessage(locale, 'social.relationships.followersSuffix'),
+    followingSuffix: getPublicMessage(locale, 'social.relationships.followsSuffix'),
+    people: getPublicMessage(locale, 'social.relationships.people'),
+    navigation: getPublicMessage(locale, 'social.relationships.navigation'),
+    loading: getPublicMessage(locale, 'social.relationships.loading'),
+    retry: getPublicMessage(locale, 'social.relationships.retry'),
+    emptyFollowers: getPublicMessage(locale, 'social.relationships.publicEmptyFollowers'),
+    emptyFollowing: getPublicMessage(locale, 'social.relationships.publicEmptyFollowing'),
+    loadMore: getPublicMessage(locale, 'social.relationships.loadMore'),
+    loadingMore: getPublicMessage(locale, 'social.relationships.loadingMore'),
+    profileMissing: getPublicMessage(locale, 'social.relationships.profileMissing'),
+    profileLoadFailed: getPublicMessage(locale, 'social.relationships.profileLoadFailed'),
+    listLoadFailed: getPublicMessage(locale, 'social.relationships.listLoadFailed'),
+    pageLoadFailed: getPublicMessage(locale, 'social.relationships.pageLoadFailed'),
+    publicUser: getPublicMessage(locale, 'social.relationships.publicUser'),
+  }
   const [profile, setProfile] = useState<PublicProfile | null>(null)
   const [items, setItems] = useState<FollowListItem[]>([])
   const [totalCount, setTotalCount] = useState<number | null>(null)
@@ -144,7 +117,7 @@ export default function UserFollowList({
       )
 
       if (!response.ok || !data?.data || !Array.isArray(data.data.items)) {
-        throw new Error(getApiErrorMessage(data, '关系列表加载失败'))
+        throw new Error(getApiErrorMessage(data, labels.listLoadFailed))
       }
 
       if (!isCurrentRequest(controller, generation)) return
@@ -188,10 +161,10 @@ export default function UserFollowList({
         const { response: listResponse, data: listData } = listResult
 
         if (!profileResponse.ok || !profileData || !('id' in profileData)) {
-          throw new Error(profileResponse.status === 404 ? '用户不存在。' : '用户资料加载失败')
+          throw new Error(profileResponse.status === 404 ? labels.profileMissing : labels.profileLoadFailed)
         }
         if (!listResponse.ok || !listData?.data || !Array.isArray(listData.data.items)) {
-          throw new Error(listData?.error?.message || '关系列表加载失败')
+          throw new Error(listData?.error?.message || labels.listLoadFailed)
         }
         if (!isCurrentRequest(controller, generation)) return
 
@@ -203,7 +176,7 @@ export default function UserFollowList({
       } catch (cause) {
         if (cause instanceof DOMException && cause.name === 'AbortError') return
         if (!isCurrentRequest(controller, generation)) return
-        setError(cause instanceof Error ? cause.message : '页面加载失败')
+        setError(cause instanceof Error ? cause.message : labels.pageLoadFailed)
       } finally {
         if (isCurrentRequest(controller, generation)) setLoading(false)
       }
@@ -214,7 +187,7 @@ export default function UserFollowList({
     }
   }, [beginRequest, isCurrentRequest, direction, userId])
 
-  const displayName = profile?.displayName?.trim() || profile?.username || 'LuckRead 用户'
+  const displayName = profile?.displayName?.trim() || profile?.username || labels.publicUser
   const initial = displayName.slice(0, 1).toUpperCase()
 
   const pageTitle = isFollowers ? labels.followers : labels.following
