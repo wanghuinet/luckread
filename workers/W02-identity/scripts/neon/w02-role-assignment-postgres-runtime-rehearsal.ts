@@ -12,10 +12,12 @@ import {
 } from '../../src/authz/role-assignment-command.js'
 import { createPostgresCreatorRoleGrantStore } from '../../src/neon/creator-role-grant-store-postgres.js'
 import {
+  bootstrapInitialL7AdminPostgres,
   ensureBaseUserRolePostgres,
   ensureVerifiedUserRolePostgres,
   readRoleVersionPostgres,
   resolveGlobalLayerPostgres,
+  RoleAssignmentPostgresError,
 } from '../../src/neon/role-assignment-postgres.js'
 import { resolveLayerForSubject } from '../../src/authz/role-layer-store.js'
 import { createPostgresRoleLayerStore } from '../../src/neon/role-layer-postgres.js'
@@ -50,7 +52,8 @@ const userA = 'w02-ra-a-' + suffix
 const userB = 'w02-ra-b-' + suffix
 const userC = 'w02-ra-c-' + suffix
 const userD = 'w02-ra-d-' + suffix
-const subjectIds = [userA, userB, userC, userD]
+const userL7 = 'w02-ra-l7-' + suffix
+const subjectIds = [userA, userB, userC, userD, userL7]
 const approvalRefA = 'ra-pg-a-' + suffix
 const approvalRefB = 'ra-pg-b-' + suffix
 const approvalRefInvalid = 'short'
@@ -110,6 +113,17 @@ try {
   await insertUser(userC, 'PENDING_VERIFICATION', false)
   await insertUser(userD, 'ACTIVE', true)
 
+  const existingL7Target = await pool.query(
+    'SELECT id FROM "user" WHERE lower(email) = lower($1)',
+    ['wanghuinet@gmail.com'],
+  )
+  assert.equal(existingL7Target.rowCount, 0, 'disposable rehearsal database must not already contain the fixed L7 target')
+  await pool.query(
+    'INSERT INTO "user" (id, name, email, email_verified, account_state, account_state_version, two_factor_enabled, mfa_enrolled_at) ' +
+      'VALUES ($1, $2, $3, TRUE, \'ACTIVE\', 1, FALSE, NULL)',
+    [userL7, 'L7 Bootstrap Runtime Probe', 'wanghuinet@gmail.com'],
+  )
+
   // L1 base role is deterministic and idempotent. PostgreSQL's trigger, not
   // application SQL, advances role_authorization_versions exactly once.
   await ensureBaseUserRolePostgres(pool, userA, now)
@@ -120,6 +134,58 @@ try {
   await ensureBaseUserRolePostgres(pool, userB, now)
   await ensureBaseUserRolePostgres(pool, userC, now)
   await ensureBaseUserRolePostgres(pool, userD, now)
+  await ensureBaseUserRolePostgres(pool, userL7, now)
+  await ensureVerifiedUserRolePostgres(pool, userL7, now)
+  assert.equal(await readRoleVersionPostgres(pool, userL7), 2)
+
+  const expectL7Error = async (code: string): Promise<void> => {
+    let caught: unknown
+    try {
+      await bootstrapInitialL7AdminPostgres(pool, new Date().toISOString())
+    } catch (error) {
+      caught = error
+    }
+    assert.ok(caught instanceof RoleAssignmentPostgresError, 'expected RoleAssignmentPostgresError')
+    assert.equal(caught.code, code)
+  }
+  await expectL7Error('MFA_REQUIRED')
+  const noL7BeforeMfa = await pool.query(
+    "SELECT id FROM role_assignments WHERE subject_id = $1 AND role_id = 'admin'",
+    [userL7],
+  )
+  assert.equal(noL7BeforeMfa.rowCount, 0, 'L7 must not be granted before Better Auth MFA is verified')
+
+  await pool.query(
+    'INSERT INTO "twoFactor" ("id", "secret", "backupCodes", "userId", "verified", "failedVerificationCount", "lockedUntil") ' +
+      'VALUES ($1, $2, $3, $4, TRUE, 0, NULL)',
+    ['tf-l7-' + suffix, 'synthetic-encrypted-secret', 'synthetic-encrypted-backup-codes', userL7],
+  )
+  await pool.query(
+    'UPDATE "user" SET two_factor_enabled = TRUE, mfa_enrolled_at = $1 WHERE id = $2',
+    [now, userL7],
+  )
+
+  const l7Now = new Date().toISOString()
+  const l7Grant = await bootstrapInitialL7AdminPostgres(pool, l7Now)
+  assert.deepEqual(l7Grant, {
+    assignmentId: 'ra-l7-initial-admin-v1',
+    subjectId: userL7,
+    roleId: 'admin',
+    scopeType: 'global',
+    validUntil: null,
+    replayed: false,
+    roleVersion: 3,
+  })
+  const l7Replay = await bootstrapInitialL7AdminPostgres(pool, l7Now)
+  assert.equal(l7Replay.replayed, true)
+  assert.equal(l7Replay.assignmentId, l7Grant.assignmentId)
+  assert.equal(l7Replay.roleVersion, 3)
+  await pool.query(
+    "UPDATE role_assignments SET status = 'REVOKED', updated_at = $1 WHERE id = $2",
+    [now, l7Grant.assignmentId],
+  )
+  await expectL7Error('BOOTSTRAP_ALREADY_CONSUMED')
+  assert.equal(await readRoleVersionPostgres(pool, userL7), 4)
 
   await expectErrorMessage('verified-user role grant requires an ACTIVE email-verified account', async () => {
     await ensureVerifiedUserRolePostgres(pool, userC, now)
@@ -302,6 +368,10 @@ try {
     suspendedAccountDenied: true,
     internalResolveLayerStoreReadsAuthoritativeAccountState: true,
     internalResolveLayerStoreSupportsL1L2L8AndDeniesSuspended: true,
+    fixedTargetL7BootstrapRequiresExistingL2AndVerifiedMfa: true,
+    fixedTargetL7BootstrapGrantsPermanentGlobalAdminExactlyOnce: true,
+    fixedTargetL7BootstrapReplayIsIdempotent: true,
+    revokedL7BootstrapAssignmentCannotBeReissued: true,
     syntheticRowsCleaned: true,
   }
   report = {

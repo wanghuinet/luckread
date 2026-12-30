@@ -38,6 +38,8 @@ import { verifyTargetBoundSingleApproval, L8BootstrapApprovalError } from './aut
 import { L8BootstrapCommandError } from './authz/l8-genesis-bootstrap-command.js'
 import { L8BootstrapReadinessError } from './authz/l8-genesis-bootstrap-readiness.js'
 import { bootstrapSuperAdminPostgres, checkL8BootstrapReadinessPostgres } from './neon/l8-genesis-bootstrap-postgres.js'
+import { bootstrapInitialL7AdminPostgres, RoleAssignmentPostgresError } from './neon/role-assignment-postgres.js'
+import { verifyL7InitialAdminWorkflowIdentity, L7BootstrapWorkflowIdentityError } from './authz/l7-initial-admin-bootstrap-workflow.js'
 
 interface Env extends IdentityProviderEnv {
   AUTH_SESSION_READ_LIMITER: RateLimitBinding
@@ -658,6 +660,52 @@ export default {
         return json(result)
       } catch {
         return json({ decision: 'DENY' }, 503)
+      }
+    }
+
+    if (request.method === 'POST' && url.pathname === '/internal/authz/bootstrap-initial-l7-admin') {
+      // One fixed-target L7 initialization only. W01 is the private service
+      // boundary; W02 independently verifies the signed owner-dispatched
+      // workflow identity and performs the sole RoleAssignment write.
+      if (
+        request.headers.get('X-LuckRead-Caller') !== 'W01' ||
+        request.headers.get('X-LuckRead-Transport-Version') !== '1.0'
+      ) {
+        return json({ error: { code: 'FORBIDDEN', message: 'authorized W01 service boundary required' } }, 403)
+      }
+
+      const authorization = request.headers.get('authorization') ?? ''
+      const tokenMatch = authorization.match(/^Bearer\s+(\S+)$/i)
+      if (!tokenMatch || tokenMatch[1].length > 8192) {
+        return json({ error: { code: 'UNAUTHENTICATED', message: 'GitHub workflow identity token required' } }, 401)
+      }
+
+      try {
+        const workflow = await verifyL7InitialAdminWorkflowIdentity(tokenMatch[1])
+        const grant = await bootstrapInitialL7AdminPostgres(postgres.pool)
+        return json({
+          data: {
+            ...grant,
+            workflowRunId: workflow.runId,
+            workflowActor: workflow.actor,
+          },
+        })
+      } catch (error) {
+        if (error instanceof L7BootstrapWorkflowIdentityError) {
+          const status =
+            error.code === 'OIDC_FORBIDDEN' ? 403 :
+            error.code === 'OIDC_INVALID' ? 401 : 503
+          return json({ error: { code: error.code, message: 'L7 bootstrap workflow identity was not accepted' } }, status)
+        }
+        if (error instanceof RoleAssignmentPostgresError) {
+          const status =
+            error.code === 'TARGET_NOT_FOUND_OR_AMBIGUOUS' || error.code === 'BOOTSTRAP_ALREADY_CONSUMED' ||
+            error.code === 'ROLE_ASSIGNMENT_CONFLICT' ? 409 :
+            error.code === 'TARGET_NOT_ELIGIBLE' || error.code === 'MFA_REQUIRED' ||
+            error.code === 'VERIFIED_ROLE_REQUIRED' ? 403 : 503
+          return json({ error: { code: error.code, message: 'fixed-target L7 bootstrap was denied or unavailable' } }, status)
+        }
+        return json({ error: { code: 'SERVICE_UNAVAILABLE', message: 'L7 bootstrap transaction unavailable' } }, 503)
       }
     }
 

@@ -505,3 +505,175 @@ export async function readRoleVersionPostgres(pool: Pool, subjectId: string): Pr
   if (!Number.isSafeInteger(version) || version < 1) throw new Error('invalid persisted role_version')
   return version
 }
+
+
+/**
+ * One-time, fixed-target L7 bootstrap. This is deliberately not a general
+ * role-grant API: the target mailbox, role, scope and permanent lifetime are
+ * constants. W02 remains the only RoleAssignment writer.
+ *
+ * The deterministic assignment ID is the durable one-time consumption guard.
+ * A revoked/altered assignment is never silently reissued.
+ */
+export async function bootstrapInitialL7AdminPostgres(
+  pool: Pool,
+  now = new Date().toISOString(),
+): Promise<{
+  assignmentId: string
+  subjectId: string
+  roleId: 'admin'
+  scopeType: 'global'
+  validUntil: null
+  replayed: boolean
+  roleVersion: number
+}> {
+  const targetEmail = 'wanghuinet@gmail.com'
+  const assignmentId = 'ra-l7-initial-admin-v1'
+  const lockKey = '731070001'
+  if (!isTimestampValid(now)) {
+    throw new RoleAssignmentPostgresError('VALIDATION_FAILED', 'invalid L7 bootstrap timestamp')
+  }
+  if (
+    roleToLayer.get('admin') !== 'L7' ||
+    roleToLayer.get('verified_user') !== 'L2' ||
+    mfaRequiredByLayer.get('L7') !== true
+  ) {
+    throw new RoleAssignmentPostgresError(
+      'ROLE_MAPPING_INVALID',
+      'admin must remain MFA-protected L7 and verified_user must remain L2',
+    )
+  }
+
+  const client = await pool.connect()
+  let transactionOpen = false
+  try {
+    await client.query('BEGIN')
+    transactionOpen = true
+    await client.query('SELECT pg_advisory_xact_lock($1::bigint)', [lockKey])
+
+    const targetResult = await client.query<{
+      id: string
+      accountState: string | null
+      email: string
+      emailVerified: boolean | null
+      twoFactorEnabled: boolean | null
+      mfaEnrolledAt: Date | string | null
+      totpVerified: boolean | null
+    }>(
+      'SELECT u.id, u.account_state AS "accountState", u.email, ' +
+        'u.email_verified AS "emailVerified", u.two_factor_enabled AS "twoFactorEnabled", ' +
+        'u.mfa_enrolled_at AS "mfaEnrolledAt", ' +
+        'EXISTS (SELECT 1 FROM "twoFactor" tf WHERE tf."userId" = u.id AND tf.verified = TRUE) AS "totpVerified" ' +
+        'FROM "user" u WHERE lower(u.email) = lower($1) LIMIT 2 FOR UPDATE OF u',
+      [targetEmail],
+    )
+    if (targetResult.rows.length !== 1) {
+      throw new RoleAssignmentPostgresError('TARGET_NOT_FOUND_OR_AMBIGUOUS', 'the fixed Better Auth user must exist exactly once')
+    }
+    const target = targetResult.rows[0]
+    if (target.accountState !== 'ACTIVE' || target.emailVerified !== true) {
+      throw new RoleAssignmentPostgresError('TARGET_NOT_ELIGIBLE', 'the fixed target must be ACTIVE and email-verified')
+    }
+    const enrolledAt = target.mfaEnrolledAt ? Date.parse(toIso(target.mfaEnrolledAt) as string) : Number.NaN
+    if (
+      target.twoFactorEnabled !== true ||
+      target.totpVerified !== true ||
+      !Number.isFinite(enrolledAt) ||
+      enrolledAt > Date.parse(now)
+    ) {
+      throw new RoleAssignmentPostgresError('MFA_REQUIRED', 'the fixed target must already have enabled and verified Better Auth MFA')
+    }
+
+    const l2 = await client.query<{ id: string }>(
+      "SELECT id FROM role_assignments WHERE subject_id = $1 AND role_id = 'verified_user' " +
+        "AND scope_type = 'global' AND scope_id IS NULL AND status = 'ACTIVE' " +
+        'AND valid_from <= $2 AND (valid_until IS NULL OR $3 < valid_until) LIMIT 1',
+      [target.id, now, now],
+    )
+    if (!l2.rows[0]) {
+      throw new RoleAssignmentPostgresError('VERIFIED_ROLE_REQUIRED', 'the fixed target must hold an effective L2 verified_user assignment')
+    }
+
+    const existing = await readAssignmentById(client, assignmentId)
+    if (existing) {
+      const exact =
+        existing.subjectId === target.id &&
+        existing.roleId === 'admin' &&
+        existing.scopeType === 'global' &&
+        existing.scopeId === null &&
+        existing.status === 'ACTIVE' &&
+        existing.validUntil === null &&
+        Date.parse(existing.validFrom) <= Date.parse(now)
+      if (!exact) {
+        throw new RoleAssignmentPostgresError('BOOTSTRAP_ALREADY_CONSUMED', 'the one-time L7 bootstrap assignment was already consumed')
+      }
+      const versionResult = await client.query<{ roleVersion: number }>(
+        'SELECT role_version AS "roleVersion" FROM role_authorization_versions WHERE subject_id = $1',
+        [target.id],
+      )
+      const roleVersion = versionResult.rows[0]?.roleVersion ?? 0
+      if (!Number.isSafeInteger(roleVersion) || roleVersion < 1) {
+        throw new RoleAssignmentPostgresError('ROLE_ASSIGNMENT_WRITE_FAILED', 'L7 authorization version read-back failed')
+      }
+      await client.query('COMMIT')
+      transactionOpen = false
+      return { assignmentId, subjectId: target.id, roleId: 'admin', scopeType: 'global', validUntil: null, replayed: true, roleVersion }
+    }
+
+    const existingAdmin = await client.query<{ id: string }>(
+      "SELECT id FROM role_assignments WHERE subject_id = $1 AND role_id = 'admin' " +
+        "AND scope_type = 'global' AND scope_id IS NULL AND status = 'ACTIVE' " +
+        'AND valid_from <= $2 AND (valid_until IS NULL OR $3 < valid_until) LIMIT 1',
+      [target.id, now, now],
+    )
+    if (existingAdmin.rows[0]) {
+      throw new RoleAssignmentPostgresError('ROLE_ASSIGNMENT_CONFLICT', 'the fixed target already has a different effective L7 assignment')
+    }
+
+    await client.query(
+      "INSERT INTO role_assignments " +
+        "(id, subject_id, role_id, scope_type, scope_id, status, valid_from, valid_until, created_at, updated_at) " +
+        "VALUES ($1, $2, 'admin', 'global', NULL, 'ACTIVE', $3, NULL, $3, $3)",
+      [assignmentId, target.id, now],
+    )
+
+    const persisted = await readAssignmentById(client, assignmentId)
+    if (
+      !persisted ||
+      persisted.subjectId !== target.id ||
+      persisted.roleId !== 'admin' ||
+      persisted.scopeType !== 'global' ||
+      persisted.scopeId !== null ||
+      persisted.status !== 'ACTIVE' ||
+      persisted.validUntil !== null ||
+      Date.parse(persisted.validFrom) > Date.parse(now)
+    ) {
+      throw new RoleAssignmentPostgresError('ROLE_ASSIGNMENT_WRITE_FAILED', 'persisted L7 assignment failed read-back validation')
+    }
+
+    const versionResult = await client.query<{ roleVersion: number }>(
+      'SELECT role_version AS "roleVersion" FROM role_authorization_versions WHERE subject_id = $1',
+      [target.id],
+    )
+    const roleVersion = versionResult.rows[0]?.roleVersion ?? 0
+    if (!Number.isSafeInteger(roleVersion) || roleVersion < 1) {
+      throw new RoleAssignmentPostgresError('ROLE_ASSIGNMENT_WRITE_FAILED', 'L7 authorization version read-back failed')
+    }
+
+    await client.query('COMMIT')
+    transactionOpen = false
+    return { assignmentId, subjectId: target.id, roleId: 'admin', scopeType: 'global', validUntil: null, replayed: false, roleVersion }
+  } catch (error) {
+    if (transactionOpen) await client.query('ROLLBACK').catch(() => undefined)
+    if (error instanceof RoleAssignmentPostgresError) throw error
+    const pgCode = error && typeof error === 'object' && 'code' in error
+      ? String((error as { code?: unknown }).code)
+      : ''
+    if (pgCode === '23P01' || pgCode === '23505') {
+      throw new RoleAssignmentPostgresError('ROLE_ASSIGNMENT_CONFLICT', 'the one-time L7 assignment conflicts with persisted authorization state')
+    }
+    throw new RoleAssignmentPostgresError('ROLE_ASSIGNMENT_WRITE_FAILED', 'L7 bootstrap transaction failed and was rolled back')
+  } finally {
+    client.release()
+  }
+}
