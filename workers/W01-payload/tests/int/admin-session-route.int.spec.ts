@@ -51,7 +51,7 @@ describe('W01 Payload admin session endpoint', () => {
     const response = await GET(makeRequest())
 
     expect(response.status).toBe(403)
-    expect(await response.json()).toEqual({ error: { code: 'PERMISSION_DENIED' } })
+    expect(await response.json()).toMatchObject({ error: { code: 'PERMISSION_DENIED', message: expect.any(String), details: {} }, requestId: expect.stringMatching(/^req_/) })
   })
 
   it('denies inactive and unverified accounts', async () => {
@@ -66,7 +66,7 @@ describe('W01 Payload admin session endpoint', () => {
     const response = await GET(makeRequest())
 
     expect(response.status).toBe(401)
-    expect(await response.json()).toEqual({ error: { code: 'UNAUTHENTICATED' } })
+    expect(await response.json()).toMatchObject({ error: { code: 'UNAUTHENTICATED', message: expect.any(String), details: {} }, requestId: expect.stringMatching(/^req_/) })
   })
 
   it('fails closed when W02 is unavailable', async () => {
@@ -75,6 +75,6 @@ describe('W01 Payload admin session endpoint', () => {
     const response = await GET(makeRequest())
 
     expect(response.status).toBe(503)
-    expect(await response.json()).toEqual({ error: { code: 'ADMIN_SESSION_UNAVAILABLE' } })
+    expect(await response.json()).toMatchObject({ error: { code: 'SERVICE_UNAVAILABLE', message: expect.any(String), details: {} }, requestId: expect.stringMatching(/^req_/) })
   })
 })
