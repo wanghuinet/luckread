@@ -8,7 +8,7 @@ import { buildPublicContentHref } from '../../../lib/public-content-url.js'
 import LuckReadSocialPostCard from '../components/reuse/LuckReadSocialPostCard'
 import ArticleSummaryPreview from '../../../components/ArticleSummaryPreview.js'
 import { usePublicLocale } from '../i18n/PublicLanguageToggle'
-import { getPublicCopy, type PublicLocale } from '../i18n/public-locale'
+import { getPublicLocaleTag, getPublicMessage, type PublicLocale } from '../i18n/public-locale'
 import TwitterCloneSecondaryPageLayout from '../../(twitter-clone)/TwitterCloneSecondaryPageLayout'
 
 type ContentType = 'article' | 'post' | 'video'
@@ -44,11 +44,42 @@ type ContentApiResponse = {
   error?: { message?: string } | null
 }
 
-const dateLocale = (locale: PublicLocale) => locale === 'en' ? 'en-US' : locale === 'tw' ? 'zh-TW' : 'zh-CN'
+const dateLocale = (locale: PublicLocale) => getPublicLocaleTag(locale)
 
 export default function ContentBrowsePage() {
   const locale = usePublicLocale()
-  const copy = getPublicCopy(locale)
+  const copy = {
+    common: { startCreating: getPublicMessage(locale, 'content.browse.startCreating') },
+    content: {
+      eyebrow: getPublicMessage(locale, 'content.browse.eyebrow'),
+      title: getPublicMessage(locale, 'content.browse.title'),
+      description: getPublicMessage(locale, 'content.browse.description'),
+      typeAria: getPublicMessage(locale, 'content.browse.typeAria'),
+      tabs: {
+        all: getPublicMessage(locale, 'content.browse.tabAll'),
+        article: getPublicMessage(locale, 'content.browse.tabArticles'),
+        post: getPublicMessage(locale, 'content.browse.tabPosts'),
+        video: getPublicMessage(locale, 'content.browse.tabVideos'),
+      },
+      loading: getPublicMessage(locale, 'content.browse.loading'),
+      loadingAria: getPublicMessage(locale, 'content.browse.loadingAria'),
+      error: getPublicMessage(locale, 'content.browse.error'),
+      retry: getPublicMessage(locale, 'content.browse.retry'),
+      empty: {
+        all: getPublicMessage(locale, 'content.browse.emptyAll'),
+        article: getPublicMessage(locale, 'content.browse.emptyArticle'),
+        post: getPublicMessage(locale, 'content.browse.emptyPost'),
+        video: getPublicMessage(locale, 'content.browse.emptyVideo'),
+      },
+      firstPublish: getPublicMessage(locale, 'content.browse.firstPublish'),
+      published: getPublicMessage(locale, 'content.browse.published'),
+      open: getPublicMessage(locale, 'content.browse.open'),
+      more: getPublicMessage(locale, 'content.browse.more'),
+      cover: getPublicMessage(locale, 'content.browse.cover'),
+      listAria: getPublicMessage(locale, 'content.browse.listAria'),
+      summary: getPublicMessage(locale, 'content.browse.summary'),
+    },
+  }
   const contentLoadError = copy.content.error
   const labels: Record<ContentType | 'all', string> = {
     all: copy.content.tabs.all,
@@ -208,18 +239,14 @@ export default function ContentBrowsePage() {
         {!loading && !error && page.items.length === 0 ? (
           <div className="flex flex-col items-center gap-3 px-6 py-16 text-center">
             <p className="text-light-secondary dark:text-dark-secondary">
-              {locale === 'tw'
-                ? (contentType === 'all' ? '目前還沒有公開內容。' : '目前還沒有公開' + labels[contentType] + '。')
-                : locale === 'en'
-                  ? (contentType === 'all' ? 'No public content yet.' : 'No public ' + labels[contentType].toLowerCase() + ' yet.')
-                  : (contentType === 'all' ? '还没有公开内容。' : '还没有公开' + labels[contentType] + '。')}
+              {copy.content.empty[contentType]}
             </p>
             <Link className="rounded-full bg-main-accent px-5 py-2 text-sm font-bold text-white" href="/publish">{copy.content.firstPublish}</Link>
           </div>
         ) : null}
 
         {!loading && !error && page.items.length > 0 ? (
-          <section aria-label={locale === 'en' ? 'Public content list' : locale === 'tw' ? '公開內容列表' : '公开内容列表'} className="flex flex-col">
+          <section aria-label={copy.content.listAria} className="flex flex-col">
             {page.items.map((item) => {
               if (item.contentType === 'post') {
                 return (
@@ -261,7 +288,7 @@ export default function ContentBrowsePage() {
                     <ArticleSummaryPreview
                       key={item.bodyRef || item.id}
                       bodyRef={item.bodyRef}
-                      label={locale === 'en' ? 'Summary' : locale === 'tw' ? '文章摘要' : '文章摘要'}
+                      label={copy.content.summary}
                     />
                   ) : null}
                   {cover ? (
