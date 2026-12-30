@@ -189,7 +189,7 @@ export default function ContentComments({
       }
 
       if (!statusResponse.ok || typeof statusData?.data?.liked !== 'boolean') {
-        setMessage(statusData?.data ? (getPublicMessage(locale, 'content.comments.likeStatusFailed')) : getPublicMessage(locale, 'content.comments.like')Error)
+        setMessage(statusData?.data ? (getPublicMessage(locale, 'content.comments.likeStatusFailed')) : getPublicMessage(locale, 'content.comments.likeError'))
         return
       }
 
@@ -247,7 +247,7 @@ export default function ContentComments({
         setMessage(
           data?.error?.code === 'COMMENT_HAS_REPLIES'
             ? getPublicMessage(locale, 'content.comments.tooManyReplies')
-            : getApiErrorMessage(data, getPublicMessage(locale, 'content.comments.delete')Error),
+            : getApiErrorMessage(data, getPublicMessage(locale, 'content.comments.deleteError')),
         )
         return
       }
@@ -383,7 +383,7 @@ export default function ContentComments({
         return
       }
       if (!response.ok || !data?.data) {
-        setMessage(getApiErrorMessage(data, getPublicMessage(locale, 'content.comments.submit')Error))
+        setMessage(getApiErrorMessage(data, getPublicMessage(locale, 'content.comments.submitError')))
         return
       }
       const created = data.data as CommentItem
