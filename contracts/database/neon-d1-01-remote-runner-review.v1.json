@@ -454,7 +454,7 @@
         "gitBlobSha1": "771868ca1ef23333e14e118d14da7eab4b3bea4e"
       },
       {
-        "path": "workers/W02-identity/src/neon-postgres-migrations/0021_auth_login_spray_runtime_dml_grants.sql",
+        "path": "workers/W02-identity/src/neon-postgres-migrations/0021_auth_login_account_spray_runtime_dml_grants.sql",
         "gitBlobSha1": "89ac444faaa5de3ea6f5d4f1586573d25069dd1f"
       }
     ],
