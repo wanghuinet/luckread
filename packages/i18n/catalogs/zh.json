@@ -1714,6 +1714,6 @@
   "social.postCard.reasonCopyright": "侵犯版权",
   "social.postCard.reasonOther": "其他原因",
   "social.postCard.cancel": "取消",
-  "social.postCard.submittingReport": "举报中…",
-  "social.postCard.submitReport": "提交举报"
+  "social.postCard.submitReport": "提交举报",
+  "social.postCard.report": "举报"
 }
