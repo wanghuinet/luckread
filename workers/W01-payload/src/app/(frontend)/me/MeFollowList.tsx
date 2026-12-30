@@ -6,6 +6,7 @@ import { useCallback, useEffect, useRef, useState } from 'react'
 import { fetchJson, getApiErrorMessage } from '../../../lib/client-api.js'
 import TwitterCloneFollowRow from '../users/TwitterCloneFollowRow'
 import { usePublicLocale } from '../i18n/PublicLanguageToggle'
+import { getPublicMessage } from '../i18n/public-locale'
 import TwitterCloneSecondaryPageLayout from '../../(twitter-clone)/TwitterCloneSecondaryPageLayout'
 
 type Direction = 'followers' | 'following'
@@ -40,26 +41,28 @@ const PAGE_SIZE = 20
 
 export default function MeFollowList({ direction }: { direction: Direction }) {
   const isFollowers = direction === 'followers'
-  const selectedLocale = usePublicLocale()
-  const locale = selectedLocale === 'zh' || selectedLocale === 'tw' ? selectedLocale : 'en'
-  const labels = locale === 'en' ? {
-    followers: 'My followers', following: 'Following', account: 'My account', followersOf: "'s followers", follows: 'follows', relationships: 'relationships',
-    loading: 'Loading…', emptyFollowers: 'You do not have followers yet.', emptyFollowing: 'You are not following anyone yet.',
-    emptyFollowersHelp: 'People who follow you will appear here.', emptyFollowingHelp: 'Visit a profile and follow creators to build your list.',
-    discover: 'Discover content', unfollow: 'Unfollow', processing: 'Working…', more: 'Load more', loadingMore: 'Loading…', refresh: 'Refresh list',
-    social: 'LUCKREAD · SOCIAL',
-  } : locale === 'tw' ? {
-    followers: '我的粉絲', following: '追蹤中', account: '我的帳號', followersOf: '的粉絲', follows: '追蹤的用戶', relationships: '個關係',
-    loading: '載入中…', emptyFollowers: '目前還沒有粉絲。', emptyFollowing: '目前還沒有追蹤用戶。',
-    emptyFollowersHelp: '有人追蹤你後，就會顯示在這裡。', emptyFollowingHelp: '前往作者主頁並追蹤感興趣的創作者。',
-    discover: '探索內容', unfollow: '取消追蹤', processing: '處理中…', more: '載入更多', loadingMore: '載入中…', refresh: '重新整理列表',
-    social: 'LUCKREAD · 社交',
-  } : {
-    followers: '我的粉丝', following: '我的关注', account: '我的账号', followersOf: '的粉丝', follows: '关注的用户', relationships: '个关系',
-    loading: '正在加载…', emptyFollowers: '还没有粉丝。', emptyFollowing: '还没有关注用户。',
-    emptyFollowersHelp: '当其他用户关注你后，会在这里看到。', emptyFollowingHelp: '去作者主页关注感兴趣的创作者后，会在这里看到。',
-    discover: '去发现内容', unfollow: '取消关注', processing: '处理中…', more: '加载更多', loadingMore: '加载中…', refresh: '刷新列表',
-    social: 'LUCKREAD · 社交',
+  const locale = usePublicLocale()
+  const labels = {
+    followers: getPublicMessage(locale, 'social.relationships.myFollowers'),
+    following: getPublicMessage(locale, 'social.relationships.myFollowing'),
+    account: getPublicMessage(locale, 'social.relationships.account'),
+    followersOf: getPublicMessage(locale, 'social.relationships.followersSuffix'),
+    follows: getPublicMessage(locale, 'social.relationships.followsSuffix'),
+    relationships: getPublicMessage(locale, 'social.relationships.relationships'),
+    loading: getPublicMessage(locale, 'social.relationships.loading'),
+    emptyFollowers: getPublicMessage(locale, 'social.relationships.emptyFollowers'),
+    emptyFollowing: getPublicMessage(locale, 'social.relationships.emptyFollowing'),
+    emptyFollowersHelp: getPublicMessage(locale, 'social.relationships.emptyFollowersHelp'),
+    emptyFollowingHelp: getPublicMessage(locale, 'social.relationships.emptyFollowingHelp'),
+    discover: getPublicMessage(locale, 'social.relationships.discover'),
+    unfollow: getPublicMessage(locale, 'social.relationships.unfollow'),
+    processing: getPublicMessage(locale, 'social.relationships.processing'),
+    more: getPublicMessage(locale, 'social.relationships.loadMore'),
+    loadingMore: getPublicMessage(locale, 'social.relationships.loadingMore'),
+    refresh: getPublicMessage(locale, 'social.relationships.refresh'),
+    social: getPublicMessage(locale, 'social.relationships.social'),
+    profileLoadFailed: getPublicMessage(locale, 'social.relationships.profileLoadFailed'),
+    listLoadFailed: getPublicMessage(locale, 'social.relationships.listLoadFailed'),
   }
   const [userId, setUserId] = useState<string | null>(null)
   const [displayName, setDisplayName] = useState('')
@@ -87,7 +90,7 @@ export default function MeFollowList({ direction }: { direction: Direction }) {
       throw new Error('UNAUTHENTICATED')
     }
     if (!response.ok || typeof data?.id !== 'string' || !data.id.trim()) {
-      throw new Error(getApiErrorMessage(data, '个人资料加载失败'))
+      throw new Error(getApiErrorMessage(data, labels.profileLoadFailed))
     }
     setDisplayName(data.displayName?.trim() || data.username?.trim() || '我的账号')
     setUserId(data.id)
@@ -113,7 +116,7 @@ export default function MeFollowList({ direction }: { direction: Direction }) {
       },
     )
     if (!response.ok || !data?.data || !Array.isArray(data.data.items)) {
-      throw new Error(getApiErrorMessage(data, '关系列表加载失败'))
+      throw new Error(getApiErrorMessage(data, labels.listLoadFailed))
     }
 
     setItems((current) => append ? [...current, ...data.data!.items] : data.data!.items)
@@ -141,7 +144,7 @@ export default function MeFollowList({ direction }: { direction: Direction }) {
     } catch (cause) {
       if (controller.signal.aborted || requestId !== requestIdRef.current) return
       if (cause instanceof Error && cause.message === 'UNAUTHENTICATED') return
-      setError(cause instanceof Error ? cause.message : '关系列表加载失败')
+      setError(cause instanceof Error ? cause.message : labels.listLoadFailed)
     } finally {
       if (requestId === requestIdRef.current && !controller.signal.aborted) {
         setLoading(false)
@@ -200,12 +203,12 @@ export default function MeFollowList({ direction }: { direction: Direction }) {
         return
       }
       if (!response.ok && response.status !== 204) {
-        throw new Error(getApiErrorMessage(data, '取消关注失败'))
+        throw new Error(getApiErrorMessage(data, labels.listLoadFailed))
       }
       setItems((current) => current.filter((item) => item.userId !== targetUserId))
       setTotalCount((count) => count === null ? count : Math.max(0, count - 1))
     } catch (cause) {
-      setError(cause instanceof Error ? cause.message : '取消关注失败')
+      setError(cause instanceof Error ? cause.message : labels.listLoadFailed)
     } finally {
       setUnfollowingId(null)
     }
@@ -220,7 +223,7 @@ export default function MeFollowList({ direction }: { direction: Direction }) {
       await loadList(userId, nextCursor, true, controller.signal)
     } catch (cause) {
       if (controller.signal.aborted || requestId !== requestIdRef.current) return
-      setError(cause instanceof Error ? cause.message : '更多关系加载失败')
+      setError(cause instanceof Error ? cause.message : labels.listLoadFailed)
     } finally {
       if (requestId === requestIdRef.current && !controller.signal.aborted) {
         setLoadingMore(false)
