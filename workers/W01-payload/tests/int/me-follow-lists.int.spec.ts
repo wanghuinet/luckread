@@ -17,7 +17,8 @@ describe('personal social relationship pages', () => {
     expect(component).toContain("fetchJson<FollowListResponse>")
     expect(component).toContain("'/' + direction")
     expect(component).toContain('nextCursor')
-    expect(component).toContain('加载更多')
+    expect(component).toContain("getPublicMessage(locale, 'social.relationships.loadMore')")
+    expect(component).toContain('social.relationships.emptyFollowers')
     expect(component).toContain("window.location.assign('/login?returnTo='")
     expect(component).toContain("credentials: 'include'")
     expect(component).toContain('<TwitterCloneFollowRow')
@@ -28,7 +29,7 @@ describe('personal social relationship pages', () => {
     expect(component).toContain("method: 'DELETE'")
     expect(component).toContain("'Idempotency-Key': 'social-unfollow:' + crypto.randomUUID()")
     expect(component).toContain('if (isFollowers || unfollowingId) return')
-    expect(component).toContain("取消关注")
+    expect(component).toContain("getPublicMessage(locale, 'social.relationships.unfollow')")
   })
 
   it('cancels stale follow-list requests on refresh, pagination, and navigation', () => {
