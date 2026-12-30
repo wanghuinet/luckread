@@ -90,7 +90,7 @@
     "All profile responses are allowlisted and must not expose forbidden fields.",
     "W01 public API DTOs and cache behavior remain compatible while the underlying profile source is W02.",
     "The authenticatedSelfProfile endpoint is not a public profile endpoint: email and locale/timezone/updatedAt may be read only for the current session subject and must never be exposed through public profile DTOs.",
-    "W01 may use authenticatedSelfProfile only to materialize the read-only Payload numeric-ID compatibility projection for an effective L7/L8 admin; it must not create or mutate the W02 account/profile."
+    "W01 may use authenticatedSelfProfile only to materialize the read-only Payload numeric-ID compatibility projection for an effective L7/L8 admin; it must not create or mutate the W02 account/profile.",
     "W02 errors fail closed; W01 must not fall back to Payload profile fields."
   ],
   "dataAccess": {
