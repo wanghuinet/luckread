@@ -193,7 +193,7 @@ describe('W02 L8 target-bound dual approval verifier', () => {
       .rejects.toMatchObject({ code: 'DUAL_APPROVAL_ENVIRONMENT_NOT_CONFIGURED' })
   })
 
-  it('rejects a single-reviewer environment when self-review is permitted', async () => {
+  it('rejects a dual-reviewer environment when self-review is permitted', async () => {
     const now = new Date('2026-10-24T12:00:00.000Z')
     const signed = await issueTestOidcToken(now)
     const github = githubFetcher({
@@ -205,7 +205,10 @@ describe('W02 L8 target-bound dual approval verifier', () => {
         protection_rules: [{
           type: 'required_reviewers',
           prevent_self_review: false,
-          reviewers: [{ type: 'User', reviewer: { id: 190754094, login: 'wanghuinet' } }],
+          reviewers: [
+            { type: 'User', reviewer: { id: 190754094, login: 'wanghuinet' } },
+            { type: 'User', reviewer: { id: 987654321, login: 'another-maintainer' } },
+          ],
         }],
         deployment_branch_policy: { protected_branches: true, custom_branch_policies: false },
       },
