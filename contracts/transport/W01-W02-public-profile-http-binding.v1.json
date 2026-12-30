@@ -63,11 +63,34 @@
       "unavailable": 503
     }
   ],
+  "authenticatedSelfProfile": {
+    "endpoint": {
+      "method": "GET",
+      "path": "/internal/identity/profile/me"
+    },
+    "subjectBinding": "current authenticated Better Auth session only",
+    "callerSuppliedUserId": false,
+    "allowedFields": [
+      "id",
+      "username",
+      "email",
+      "displayName",
+      "bio",
+      "avatar",
+      "locale",
+      "timezone",
+      "updatedAt"
+    ],
+    "purpose": "Read the current W02 subject's profile only when repairing the read-only numeric-ID Payload compatibility projection for an effective L7/L8 admin.",
+    "publicApiExposure": false
+  },
   "authorityRules": [
     "Better Auth W02 is the sole source of public account profile fields.",
     "W01 may preserve legacy Payload numeric relationship IDs only as a lookup key to the immutable identityId; it must not read username, display name, bio, avatar, email or account state from Payload Users.",
     "All profile responses are allowlisted and must not expose forbidden fields.",
     "W01 public API DTOs and cache behavior remain compatible while the underlying profile source is W02.",
+    "The authenticatedSelfProfile endpoint is not a public profile endpoint: email and locale/timezone/updatedAt may be read only for the current session subject and must never be exposed through public profile DTOs.",
+    "W01 may use authenticatedSelfProfile only to materialize the read-only Payload numeric-ID compatibility projection for an effective L7/L8 admin; it must not create or mutate the W02 account/profile."
     "W02 errors fail closed; W01 must not fall back to Payload profile fields."
   ],
   "dataAccess": {
