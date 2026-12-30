@@ -4,6 +4,7 @@ import { resolve } from 'node:path'
 
 import { isVideoMediaRef, resolveSocialPostMedia } from '../../src/lib/social-post-media.js'
 import { createTtlPromiseCache } from '../../src/lib/social-post-profile-cache.js'
+import { getMessage } from '../../../../packages/i18n/src'
 
 describe('Twitter Clone UI reuse through LuckRead API adapters', () => {
   const read = (path: string) => readFileSync(resolve(process.cwd(), path), 'utf8')
@@ -45,6 +46,23 @@ describe('Twitter Clone UI reuse through LuckRead API adapters', () => {
     expect(component).toContain('className="content-comment-reply"')
     expect(component).toContain('className="content-detail-like"')
     expect(component).toContain('className="content-detail-follow"')
+  })
+
+  it('uses the shared locale catalogs for the reusable post card UI', () => {
+    const component = read('src/app/(frontend)/components/reuse/LuckReadSocialPostCard.tsx')
+
+    expect(component).toContain('getPublicLocaleTag(locale)')
+    expect(component).toContain('getPublicMessage(locale, POST_CARD_MESSAGES[key])')
+    expect(component).toContain("getPublicMessage(locale, 'social.postCard.sensitiveNudity')")
+    expect(component).toContain("locale = 'en'")
+    expect(component).toContain("t('reportTitle')")
+    expect(component).toContain("t('submitReport')")
+    expect(component).not.toMatch(/locale\s*===/)
+    expect(component).not.toMatch(/[\u4e00-\u9fff]/)
+
+    expect(getMessage('en', 'social.postCard.pinned')).toBe('Pinned')
+    expect(getMessage('zh', 'social.postCard.pinned')).toBe('已置顶')
+    expect(getMessage('tw', 'social.postCard.pinned')).toBe('已置頂')
   })
 
   it('uses an accessible reason dialog instead of a browser prompt for social post reports', () => {
@@ -206,7 +224,7 @@ describe('Twitter Clone UI reuse through LuckRead API adapters', () => {
     expect(component).toContain("'/api/v1/content/' + encodeURIComponent(contentId) + '/pin'")
     expect(component).toContain('const toggleProfilePin = async () =>')
     expect(component).toContain("onPinChanged?.(contentId, nextPinned)")
-    expect(component).toContain('Pin to profile')
+    expect(component).toContain("t('pinToProfile')")
     expect(component).not.toContain('LuckReadSocialPostCard.module.css')
     expect(sharedStyles).toContain('.content-detail-actions {')
     expect(sharedStyles).toContain('.content-detail-like')
