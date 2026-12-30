@@ -45,9 +45,9 @@ if (!Number.isSafeInteger(requestPrNumber) || requestPrNumber < 1) {
       return { response, result }
     }
 
-    // One GitHub Environment approval authorizes this run. W02 independently
-    // verifies the signed OIDC identity, the single-reviewer environment
-    // policy, and the immutable request. Readiness is always checked first;
+    // The GitHub Environment gate is only an additional control. W02 independently
+    // verifies two distinct current-HEAD PR approvals from configured privileged
+    // reviewers, the signed OIDC identity, and the immutable request. Readiness is always checked first;
     // no grant call is made if any read-only precondition fails.
     const preflight = await postToW01('/api/v1/admin/bootstrap/super-admin/readiness')
     const readiness = preflight.result?.data
@@ -60,7 +60,7 @@ if (!Number.isSafeInteger(requestPrNumber) || requestPrNumber < 1) {
       readiness?.scopeType !== 'global' ||
       readiness?.maxGrantSeconds !== 14400 ||
       !Array.isArray(readiness?.approvedReviewers) ||
-      readiness.approvedReviewers.length !== 1
+      readiness.approvedReviewers.length !== 2
     ) {
       console.error(JSON.stringify({
         phase: 'READ_ONLY_PREFLIGHT',
@@ -76,7 +76,7 @@ if (!Number.isSafeInteger(requestPrNumber) || requestPrNumber < 1) {
         targetUserId: readiness.targetUserId,
         requestPrNumber: readiness.requestPrNumber,
         requestMergeSha: readiness.requestMergeSha,
-        approvedReviewer: readiness.approvedReviewers[0],
+        approvedReviewers: readiness.approvedReviewers,
         maxGrantSeconds: readiness.maxGrantSeconds,
         productionMutationPerformed: false,
       }, null, 2))
