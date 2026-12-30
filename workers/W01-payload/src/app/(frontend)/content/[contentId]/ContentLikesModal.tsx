@@ -40,8 +40,7 @@ export default function ContentLikesModal({ contentId, likeCount, locale, onClos
       ? `${count.toLocaleString(dateLocale)} ${getPublicMessage(locale, count === 1 ? 'content.likes.countSingular' : 'content.likes.countPlural')}`
       : `${count.toLocaleString(dateLocale)} ${getPublicMessage(locale, 'content.likes.countSuffix')}`,
     likedAt: getPublicMessage(locale, 'content.likes.likedAt'),
-  }export default function ContentLikesModal({ contentId, likeCount, locale, onClose }: Props) {
-  const copy = copyFor(locale)
+  }
   const [items, setItems] = useState<Liker[]>([])
   const [nextCursor, setNextCursor] = useState<string | null>(null)
   const [hasMore, setHasMore] = useState(false)
