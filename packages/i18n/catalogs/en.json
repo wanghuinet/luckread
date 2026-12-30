@@ -1389,5 +1389,6 @@
   "social.blocked.loginMessage": "Sign in to manage blocked accounts.",
   "social.blocked.login": "Sign in",
   "social.blocked.discover": "Explore LuckRead",
-  "social.blocked.retry": "Try again"
+  "social.blocked.retry": "Try again",
+  "social.relationships.publicUser": "LuckRead user"
 }
