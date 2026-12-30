@@ -169,6 +169,10 @@ const mfaMigrationPath = 'workers/W02-identity/migrations/0006_better_auth_two_f
 const bootstrapMigrationPath = 'workers/W02-identity/migrations/0007_l8_genesis_bootstrap_audit.sql'
 const mfaAuditOutboxMigrationPath = 'workers/W02-identity/migrations/0008_auth_007_mfa_publication_journal.sql'
 const mfaAuditReceiptMigrationPath = 'workers/W02-identity/migrations/0009_auth_007_mfa_operation_receipts.sql'
+const mfaPendingRestartMigrationPath = 'workers/W02-identity/migrations/0014_auth_mfa_pending_restart_grants.sql'
+const mfaPendingRestartContractPath = 'contracts/migration/AUTH-007-mfa-pending-restart-grant.v1.json'
+const mfaPendingRestartStorePath = 'workers/W02-identity/src/neon/mfa-pending-restart-grant-postgres.ts'
+const mfaPendingRestartHandlerPath = 'workers/W02-identity/src/auth/mfa-pending-restart.ts'
 const mfaAuditReceiptContractPath = 'contracts/migration/AUTH-007-mfa-operation-receipt.v1.json'
 const mfaAuditBindingPath = 'contracts/events/AUTH-007-mfa-audit-binding.v1.json'
 const mfaAuditOutboxContractPath = 'contracts/migration/AUTH-007-mfa-publication-journal.v1.json'
@@ -189,6 +193,12 @@ for (const file of [
   bootstrapMigrationPath,
   mfaAuditOutboxMigrationPath,
   mfaAuditReceiptMigrationPath,
+  mfaPendingRestartMigrationPath,
+  mfaPendingRestartContractPath,
+  mfaPendingRestartStorePath,
+  mfaPendingRestartHandlerPath,
+  'workers/W02-identity/src/auth/mfa-pending-restart.test.ts',
+  'workers/W02-identity/src/neon/mfa-pending-restart-grant-postgres.test.ts',
   mfaAuditReceiptContractPath,
   mfaAuditBindingPath,
   mfaAuditOutboxContractPath,
@@ -225,6 +235,10 @@ if (blockers.length === 0) {
   const bootstrapMigration = read(bootstrapMigrationPath)
   const mfaAuditOutboxMigration = read(mfaAuditOutboxMigrationPath)
   const mfaAuditReceiptMigration = read(mfaAuditReceiptMigrationPath)
+  const mfaPendingRestartMigration = read(mfaPendingRestartMigrationPath)
+  const mfaPendingRestartContract = JSON.parse(read(mfaPendingRestartContractPath))
+  const mfaPendingRestartStore = read(mfaPendingRestartStorePath)
+  const mfaPendingRestartHandler = read(mfaPendingRestartHandlerPath)
   const mfaAuditReceiptMigrationNormalized = mfaAuditReceiptMigration.replace(/\s+/g, ' ')
   const mfaAuditReceiptContract = JSON.parse(read(mfaAuditReceiptContractPath))
   const mfaAuditBinding = JSON.parse(read(mfaAuditBindingPath))
@@ -345,6 +359,29 @@ if (blockers.length === 0) {
     reviewedBootstrapAuditShape: requiredBootstrapTokens.every((token) => bootstrapMigration.includes(token)),
     reviewedMfaAuditOutboxMigrationShape: requiredMfaAuditOutboxTokens.every((token) => mfaAuditOutboxMigration.includes(token)),
     reviewedMfaAuditReceiptMigrationShape: requiredMfaAuditReceiptTokens.every((token) => mfaAuditReceiptMigrationNormalized.includes(token)) && receiptStatusConstraintPresent,
+    mfaPendingRestartGrantContractMatchesMigration:
+      mfaPendingRestartContract.featureId === 'AUTH-007' &&
+      mfaPendingRestartContract.target?.physicalTable === 'auth_mfa_pending_restart_grants' &&
+      mfaPendingRestartContract.target?.sourceMigration === mfaPendingRestartMigrationPath &&
+      mfaPendingRestartContract.target?.manifestOrder === 890 &&
+      mfaPendingRestartContract.rules?.opaqueGrantTokenStoredAsHashOnly === true &&
+      mfaPendingRestartContract.rules?.singleUseAtomicConsumption === true &&
+      mfaPendingRestartContract.rules?.verifiedFactorCannotBeRestarted === true &&
+      mfaPendingRestartContract.rules?.firstEnrollmentReservationSqlUnchanged === true &&
+      mfaPendingRestartContract.remoteExecution?.mutation === 'NOT_EXECUTED',
+    mfaPendingRestartGrantPersistenceIsBounded:
+      mfaPendingRestartMigration.includes('CREATE TABLE IF NOT EXISTS auth_mfa_pending_restart_grants') &&
+      mfaPendingRestartMigration.includes('grant_hash TEXT NOT NULL UNIQUE') &&
+      mfaPendingRestartMigration.includes('factor_fingerprint TEXT NOT NULL') &&
+      !mfaPendingRestartMigration.toLowerCase().includes('password') &&
+      /FOR UPDATE/.test(mfaPendingRestartStore) &&
+      /consumed_at IS NULL AND expires_at > \$1/.test(mfaPendingRestartStore) &&
+      /factorFingerprint !== await fingerprint\(currentFactor.secret\)/.test(mfaPendingRestartStore),
+    mfaPendingRestartUsesBetterAuthAndSessionBoundPasswordProof:
+      /auth\.verifyPassword\(request\.headers/.test(mfaPendingRestartHandler) &&
+      /auth\.getSession\(headers, \{ fresh: true \}\)/.test(mfaPendingRestartHandler) &&
+      /sessionId: principal\.sessionId/.test(mfaPendingRestartHandler) &&
+      /two-factor\/enable/.test(mfaPendingRestartHandler),
     mfaAuditReceiptContractMatchesMigration:
       mfaAuditReceiptContract.featureId === 'AUTH-007' &&
       mfaAuditReceiptContract.target?.physicalTable === 'auth_007_mfa_operation_receipts' &&
@@ -365,7 +402,7 @@ if (blockers.length === 0) {
       mfaAuditBinding.delivery?.newWorkerD1QueueOrServiceBindingAllowed === false &&
       mfaAuditBinding.delivery?.sourceImplementationStatus === 'IMPLEMENTED_IN_SOURCE_NOT_PRODUCTION_VERIFIED',
     mfaOutboxTableIsW02OwnedAndCrossWorkerReadRestricted:
-      ['auth_013_publication_journal', 'auth_007_mfa_publication_journal', 'auth_007_mfa_operation_receipts'].every((tableName) =>
+      ['auth_013_publication_journal', 'auth_007_mfa_publication_journal', 'auth_007_mfa_operation_receipts', 'auth_mfa_pending_restart_grants'].every((tableName) =>
         (logicalDataAuthority.tables ?? []).some((table) =>
           table.name === tableName &&
           table.ownerWorker === 'W02' &&
@@ -447,6 +484,8 @@ if (blockers.length === 0) {
     w02ReplayAndEnrollmentTestsPresent: [
       'workers/W02-identity/src/auth/mfa-status.test.ts',
       'workers/W02-identity/src/auth/mfa-enrollment-start.test.ts',
+      'workers/W02-identity/src/auth/mfa-pending-restart.test.ts',
+      'workers/W02-identity/src/neon/mfa-pending-restart-grant-postgres.test.ts',
       'workers/W02-identity/src/auth/mfa-enrollment-confirm.test.ts',
       'workers/W02-identity/src/auth/totp-replay-guard.test.ts',
       'workers/W02-identity/src/auth/mfa-lifecycle-contract.test.ts',
