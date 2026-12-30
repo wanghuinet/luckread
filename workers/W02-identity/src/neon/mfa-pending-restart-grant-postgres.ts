@@ -2,6 +2,7 @@ import type { Pool } from 'pg'
 import type {
   MfaPendingRestartGrantConsume,
   MfaPendingRestartGrantIssue,
+  MfaPendingRestartGrantIssueResult,
   MfaPendingRestartGrantStore,
 } from '../auth/mfa-pending-restart-grant-store.js'
 
@@ -38,7 +39,7 @@ type LockedSession = { id: string }
 export async function issueMfaPendingRestartGrantPostgres(
   pool: Pool,
   input: MfaPendingRestartGrantIssue,
-): Promise<boolean> {
+): Promise<MfaPendingRestartGrantIssueResult> {
   assertCommon(input.userId, input.sessionId, input.grantHash, input.now)
   if (!(input.expiresAt instanceof Date) || !Number.isFinite(input.expiresAt.getTime()) ||
       input.expiresAt <= input.now || input.expiresAt.getTime() - input.now.getTime() > MAX_GRANT_TTL_MS) {
@@ -61,7 +62,19 @@ export async function issueMfaPendingRestartGrantPostgres(
         typeof subject.enrollmentKeyHash !== 'string' || subject.enrollmentKeyHash.length === 0) {
       await client.query('COMMIT')
       transactionOpen = false
-      return false
+      return 'NO_PENDING_FACTOR'
+    }
+
+    const inProgress = await client.query<{ grantId: string }>(
+      'SELECT grant_id AS "grantId" FROM public.auth_mfa_pending_restart_grants ' +
+        'WHERE user_id = $1 AND consumed_at IS NOT NULL AND expires_at > $2 ' +
+        'ORDER BY consumed_at DESC LIMIT 1 FOR UPDATE',
+      [input.userId, input.now],
+    )
+    if (inProgress.rowCount === 1) {
+      await client.query('COMMIT')
+      transactionOpen = false
+      return 'RESTART_IN_PROGRESS'
     }
 
     const factor = await client.query<LockedFactor>(
@@ -73,7 +86,7 @@ export async function issueMfaPendingRestartGrantPostgres(
         typeof currentFactor.secret !== 'string' || currentFactor.secret.length === 0) {
       await client.query('COMMIT')
       transactionOpen = false
-      return false
+      return 'NO_PENDING_FACTOR'
     }
 
     const session = await client.query<LockedSession>(
@@ -83,7 +96,7 @@ export async function issueMfaPendingRestartGrantPostgres(
     if (session.rowCount !== 1) {
       await client.query('COMMIT')
       transactionOpen = false
-      return false
+      return 'SESSION_INVALID'
     }
 
     const factorFingerprint = await fingerprint(currentFactor.secret)
@@ -102,7 +115,7 @@ export async function issueMfaPendingRestartGrantPostgres(
 
     await client.query('COMMIT')
     transactionOpen = false
-    return true
+    return 'ISSUED'
   } catch (error) {
     if (transactionOpen) {
       try { await client.query('ROLLBACK') } catch { /* preserve original error */ }
