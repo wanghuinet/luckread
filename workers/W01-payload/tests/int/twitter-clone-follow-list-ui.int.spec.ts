@@ -44,6 +44,8 @@ describe('Twitter Clone follow-list UI reuse with LuckRead social authority', ()
     expect(publicList).toContain("import TwitterCloneFollowRow from '../TwitterCloneFollowRow'")
     expect(personalList).toContain("import TwitterCloneFollowRow from '../users/TwitterCloneFollowRow'")
     expect(publicList).toContain('<TwitterCloneFollowRow')
+    expect(publicList).toContain('getPublicMessage')
+    expect(personalList).toContain('getPublicMessage')
     expect(personalList).toContain('<TwitterCloneFollowRow')
   })
 
