@@ -236,6 +236,44 @@ try {
     grantL2: true,
   })
   const approval = buildApproval(userId, now, suffix)
+  const expectAuditConstraintFailure = async (
+    approvedReviewers: string[],
+    reviewerPermissions: Record<string, string>,
+  ): Promise<void> => {
+    const error = await pool!.query(
+      'INSERT INTO l8_genesis_bootstrap_audit ' +
+        '(bootstrap_key, operation, request_pr_number, request_head_sha, request_merge_sha, target_user_id, ' +
+        'role_assignment_id, nonce_sha256, approved_reviewers_json, reviewer_permissions_json, workflow_run_id, ' +
+        'valid_from, valid_until, created_at) ' +
+        'VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9::jsonb, $10::jsonb, $11, $12, $13, $14)',
+      [
+        'first-l8',
+        'INITIAL_L8_BOOTSTRAP',
+        2_000_000_001,
+        'a'.repeat(40),
+        'b'.repeat(40),
+        userId,
+        'ra-l8-invalid-' + randomUUID(),
+        'd'.repeat(64),
+        JSON.stringify(approvedReviewers),
+        JSON.stringify(reviewerPermissions),
+        '12345678',
+        now,
+        new Date(Date.parse(now) + 4 * 60 * 60 * 1000).toISOString(),
+        now,
+      ],
+    ).then(() => null, (caught) => caught)
+    assert.equal(error?.code, '23514', 'invalid dual-approval evidence must be rejected by PostgreSQL CHECK constraints')
+    assert.equal(await readAuditCount(), 0, 'rejected reviewer evidence must not create an audit row')
+  }
+  await expectAuditConstraintFailure(
+    ['approved-maintainer'],
+    { 'approved-maintainer': 'admin' },
+  )
+  await expectAuditConstraintFailure(
+    ['approved-maintainer', 'second-approved-maintainer'],
+    { 'approved-maintainer': 'admin', 'unrelated-maintainer': 'maintain' },
+  )
   const singleReviewerApproval: VerifiedL8BootstrapApproval = {
     ...approval,
     approvedReviewers: ['approved-maintainer'],
