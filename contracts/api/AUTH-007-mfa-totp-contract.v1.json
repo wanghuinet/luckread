@@ -94,7 +94,8 @@
       "security": [
         "Only an explicitly unverified pending factor may receive a grant",
         "Grant is bound to current user, current session and encrypted-factor fingerprint",
-        "Grant token is opaque, short-lived and returned once; only its hash is persisted"
+        "Grant token is opaque, short-lived and returned once; only its hash is persisted",
+        "A consumed grant blocks new restart grants for its remaining five-minute lifetime to prevent overlapping factor replacement"
       ],
       "cache": "NO_STORE"
     },
@@ -398,7 +399,8 @@
     "L5-L8 grants and sensitive privileged operations require authoritative W02 factor state and step-up assurance; cached layer values do not establish assurance.",
     "MFA enable or disable revokes existing sessions, and disabling MFA cannot retain an old privileged session.",
     "Failure responses do not disclose whether a target account or factor exists.",
-    "Pending MFA restart grants are opaque, short-lived, single-use, session-bound and factor-fingerprint-bound; verified factors cannot be restarted."
+    "Pending MFA restart grants are opaque, short-lived, single-use, session-bound and factor-fingerprint-bound; verified factors cannot be restarted.",
+    "At most one restart may be in flight per user; a consumed grant blocks a second authorization until its five-minute expiry."
   ],
   "persistenceRequirements": {
     "writer": "W02",
