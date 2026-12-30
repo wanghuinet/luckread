@@ -350,22 +350,6 @@ export async function verifyTargetBoundSingleApproval(input: {
   const reviewerPermissions = Object.fromEntries(permissionEntries)
   const approvedReviewers = approvedLogins
 
-  const requestPath = '/repos/' + REPOSITORY + '/pulls/' + input.requestPrNumber
-  const pull = await githubRequest<GitHubPull>(requestPath, input.githubToken, fetcher)
-  const headSha = pull.head?.sha
-  const mergeSha = pull.merge_commit_sha
-  if (
-    pull.number !== input.requestPrNumber ||
-    pull.state !== 'closed' ||
-    !pull.merged_at ||
-    !mergeSha ||
-    !headSha ||
-    pull.base?.ref !== 'main' ||
-    pull.base?.repo?.full_name?.toLowerCase() !== REPOSITORY
-  ) {
-    throw new L8BootstrapApprovalError('PR_NOT_MERGED', 'bootstrap request PR must be merged into this repository main branch')
-  }
-
   const files = await githubRequest<Array<{ filename?: string }>>(
     requestPath + '/files?per_page=100',
     input.githubToken,
