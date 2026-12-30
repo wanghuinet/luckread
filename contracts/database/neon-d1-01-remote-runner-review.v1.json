@@ -23,7 +23,7 @@
     "reviewedFiles": [
       {
         "path": ".github/workflows/neon-d1-01-full-local-rehearsal.yml",
-        "gitBlobSha1": "eb6cc12966c50a95e27ca303d2618253155a589e"
+        "gitBlobSha1": "55d237fe662dab6de64e922af3f4ad442c29f1a6"
       },
       {
         "path": ".github/workflows/neon-d1-01-migration-ledger.yml",
@@ -147,7 +147,7 @@
       },
       {
         "path": "scripts/neon/d1-01/verify-combined-local-rehearsal.mjs",
-        "gitBlobSha1": "af9a2d4656da270db20da58cc2e5ae3b85133c5c"
+        "gitBlobSha1": "0272f954533a16a5e407c4617edf11011c77837c"
       },
       {
         "path": "scripts/neon/plan-d1-01-schema-migrations.mjs",
@@ -167,7 +167,7 @@
       },
       {
         "path": "scripts/neon/run-schema-migrations.mjs",
-        "gitBlobSha1": "d99b5159cd4cc123273f1cc5ac5f3dd486ae23c1"
+        "gitBlobSha1": "98a1dddd79124af1c8fd5e5339fd6edf326ae186"
       },
       {
         "path": "scripts/neon/run-schema-migrations.test.mjs",
@@ -793,6 +793,32 @@
         "formalGitHubReviewSubmissions": 0,
         "findings": [],
         "limitations": "Focused source-pin reconciliation only; no live production audit refresh, production DDL/DML, Worker deployment, or remote migration authorization.",
+        "productionMutation": false,
+        "workerDeployment": false,
+        "remoteApplyAuthorized": false
+      },
+      {
+        "reviewedAt": "2026-12-31",
+        "reviewer": "GPT-6",
+        "reviewedPullRequestNumber": 2933,
+        "reviewedPullRequestHeadSha": "ba12055bf301c9f20addb706aaca50af90c16cc7",
+        "scope": "Refresh exact source pins for the D1-01 order-880 local rehearsal path. The manifest is now 42 entries, while production ledger evidence remains 41 applied through order 870 and order 880 stays deferred. Updated runner and combined verifier accept the expanded manifest for local-only rehearsal; remote apply remains allowlisted only for [855, 860, 870].",
+        "previousBlobPins": {
+          ".github/workflows/neon-d1-01-full-local-rehearsal.yml": "eb6cc12966c50a95e27ca303d2618253155a589e",
+          "scripts/neon/run-schema-migrations.mjs": "d99b5159cd4cc123273f1cc5ac5f3dd486ae23c1",
+          "scripts/neon/d1-01/verify-combined-local-rehearsal.mjs": "af9a2d4656da270db20da58cc2e5ae3b85133c5c",
+          "workers/W02-identity/src/neon-postgres-migrations/0021_auth_login_spray_runtime_dml_grants.sql": "89ac444faaa5de3ea6f5d4f1586573d25069dd1f"
+        },
+        "currentBlobPins": {
+          ".github/workflows/neon-d1-01-full-local-rehearsal.yml": "55d237fe662dab6de64e922af3f4ad442c29f1a6",
+          "scripts/neon/run-schema-migrations.mjs": "98a1dddd79124af1c8fd5e5339fd6edf326ae186",
+          "scripts/neon/d1-01/verify-combined-local-rehearsal.mjs": "0272f954533a16a5e407c4617edf11011c77837c",
+          "workers/W02-identity/src/neon-postgres-migrations/0021_auth_login_spray_runtime_dml_grants.sql": "89ac444faaa5de3ea6f5d4f1586573d25069dd1f"
+        },
+        "result": "ORDER_880_LOCAL_REHEARSAL_SOURCE_PINS_REFRESHED",
+        "formalGitHubReviewSubmissions": 0,
+        "findings": [],
+        "limitations": "Focused source-pin refresh and local rehearsal guard correction only; not an independent third-party review or formal GitHub approval. Exact-head CI and PostgreSQL 18 rehearsal remain mandatory. No production DDL/DML, remote apply authorization, or Worker deployment.",
         "productionMutation": false,
         "workerDeployment": false,
         "remoteApplyAuthorized": false
