@@ -72,7 +72,7 @@ test('admits the applied registration prefix through 860 while deferring lifecyc
   const result = evaluateD101RuntimeReadiness({ manifest, audit: readyAudit(860), owners: ['W02'], throughOrder: 860 })
   assert.equal(result.ready, true, result.errors.join('; '))
   assert.equal(result.expectedMigrationRows, 40)
-  assert.deepEqual(result.deferredMigrationIds, [order870.migrationId])
+  assert.deepEqual(result.deferredMigrationIds, [order870.migrationId, order880.migrationId])
 })
 
 test('blocks runtime deployment until order 840, 850 and registration grants order 855 are applied', () => {
