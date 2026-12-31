@@ -97,9 +97,9 @@ describe('W02 scheduled publication isolation', () => {
         { name: 'mfa-audit', publish: async () => { throw failure } },
       ])
       expect(log).toHaveBeenCalledOnce()
-      const record = JSON.parse(String(log.mock.calls[0]?.[0])) as Record<string, unknown>
+      expect(log.mock.calls[0]?.[0]).toBe('W02 scheduled publication task failed')
+      const record = log.mock.calls[0]?.[1] as Record<string, unknown>
       expect(record).toMatchObject({
-        event: 'w02.scheduled_publication.task_failed',
         task: 'mfa-audit',
         errorType: 'Error',
         failureClass: 'CONNECTION_RESET',
