@@ -288,7 +288,11 @@ const run = async () => {
       status: initialStatus.facts.status,
       cacheControl: initialStatus.facts.cacheControl,
       projectionSafe: statusProjectionIsSafe(initialData),
-      alreadyEnabled: initialData?.enabled === true,
+      enabled: typeof initialData?.enabled === 'boolean' ? initialData.enabled : null,
+      verified: typeof initialData?.verified === 'boolean' ? initialData.verified : null,
+      pendingEnrollment: typeof initialData?.pendingEnrollment === 'boolean' ? initialData.pendingEnrollment : null,
+      enrolledAtNull: initialData ? initialData.enrolledAt === null : null,
+      enrolledAtType: initialData?.enrolledAt === null ? 'null' : typeof initialData?.enrolledAt,
     })
     if (!initialPass) {
       result.status = initialStatus.facts.status === 200 ? 'BLOCKED_QA_ACCOUNT_NOT_CLEAN' : 'BLOCKED_MFA_STATUS_ENDPOINT'
