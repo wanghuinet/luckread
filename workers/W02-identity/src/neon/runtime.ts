@@ -31,6 +31,21 @@ export type W02RuntimeEnv = {
   }
 }
 
+/**
+ * Give each Worker invocation its own Hyperdrive binding identity.
+ *
+ * The WeakMap caches below are intentionally limited to this cloned binding:
+ * callers within one invocation share a single Pool/Store/Better Auth graph,
+ * while later fetch/queue/scheduled invocations cannot inherit stale clients.
+ */
+export function createW02RequestScopedEnv<T extends W02RuntimeEnv>(env: T): T {
+  if (!env.HYPERDRIVE) return { ...env } as T
+  return {
+    ...env,
+    HYPERDRIVE: { connectionString: env.HYPERDRIVE.connectionString },
+  } as T
+}
+
 type InstrumentablePgClient = {
   query: (...args: unknown[]) => unknown
 }
@@ -150,6 +165,8 @@ function instrumentDevelopmentPgClient(client: object): void {
   }
 }
 
+// These caches are keyed by the invocation-scoped Hyperdrive binding created
+// by createW02RequestScopedEnv(), never by the isolate-wide binding object.
 const pools = new WeakMap<object, Pool>()
 const runtimes = new WeakMap<object, ReturnType<typeof buildW02PostgresRuntime>>()
 
