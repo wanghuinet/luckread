@@ -167,7 +167,7 @@
       },
       {
         "path": "scripts/neon/run-schema-migrations.mjs",
-        "gitBlobSha1": "2f0614185018ea8d15c79b61ff1a7376e2cd95b1"
+        "gitBlobSha1": "ecfb006d6079f8893da2a213e7ff43e6850e4bc6"
       },
       {
         "path": "scripts/neon/run-schema-migrations.test.mjs",
@@ -1620,7 +1620,7 @@
       "reviewer": "GPT-6",
       "scope": "Extended the existing protected D1-01 remote schema runner with individually confirmed prefix endpoints for manifest orders 880 (W02 login spray runtime DML grants) and 890 (W02 MFA pending-restart grants). The runner remains prefix-ordered and ledger-validated; selecting 890 necessarily includes 880. The workflow remains workflow_dispatch-only on protected main and retains auth-mfa-rollout dual-review admission, full TLS verification, read-only preflight/postflight and schema-only execution. Refreshed exact source pins for the runner, runner tests, workflow and admission assertion.",
       "currentBlobPins": {
-        "scripts/neon/run-schema-migrations.mjs": "2f0614185018ea8d15c79b61ff1a7376e2cd95b1",
+        "scripts/neon/run-schema-migrations.mjs": "ecfb006d6079f8893da2a213e7ff43e6850e4bc6",
         "scripts/neon/run-schema-migrations.test.mjs": "02ca2890476773eccbc11b77844648f3e2c6fdc7",
         ".github/workflows/neon-d1-01-reviewed-remote-schema-apply.yml": "01b051728f8be530d13ac91b236367d3e4642e56",
         "scripts/neon/assert-d1-01-schema-apply-admission.mjs": "67a53e6426180d4f7717602d65155d1c30683fb8"
@@ -1630,7 +1630,8 @@
       "findings": [],
       "limitations": "Source changes only; no production Neon DDL/DML, business data mutation, worker deployment, or Cloudflare configuration change. Exact-head CI and disposable PostgreSQL 18 rehearsal are required before any manual production dispatch. Production migration 880 and 890 remain subject to the protected environment approvals and exact confirmation inputs.",
       "previousBlobPins": {
-        "scripts/neon/assert-d1-01-schema-apply-admission.mjs": "9c530d843a3c91e29c3568b550e7c18cbb0d1313"
+        "scripts/neon/assert-d1-01-schema-apply-admission.mjs": "9c530d843a3c91e29c3568b550e7c18cbb0d1313",
+        "scripts/neon/run-schema-migrations.mjs": "2f0614185018ea8d15c79b61ff1a7376e2cd95b1"
       }
     }
   ]
