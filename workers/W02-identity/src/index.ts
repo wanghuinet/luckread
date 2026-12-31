@@ -1,6 +1,6 @@
 import { createIdentityProvider } from './auth/identity-provider.js'
 import type { IdentityProviderEnv, RateLimitBinding } from './auth/identity-provider-contract.js'
-import { getW02PostgresRuntime } from './neon/runtime.js'
+import { createW02RequestScopedEnv, getW02PostgresRuntime } from './neon/runtime.js'
 import { publishPendingAccountStateEventsPostgres } from './neon/account-state-publication-journal-publisher-postgres.js'
 import { publishPendingSessionRevocationEventsPostgres } from './neon/session-revocation-publisher-postgres.js'
 import { publishPendingMfaAuditEventsPostgres } from './neon/mfa-audit-publication-journal-publisher-postgres.js'
@@ -87,6 +87,11 @@ export default {
       return handleResendWebhookRequest(request, env.RESEND_WEBHOOK_SECRET)
     }
 
+    // A fresh binding identity gives this invocation its own pg.Pool.
+    // All route helpers receive this same env, so they share one runtime only
+    // for the lifetime of this request.
+    env = createW02RequestScopedEnv(env)
+
     let postgres: ReturnType<typeof getW02PostgresRuntime>
     try {
       postgres = getW02PostgresRuntime(env)
@@ -94,6 +99,7 @@ export default {
       return json({ error: { code: 'SERVICE_UNAVAILABLE', message: 'identity service unavailable' } }, 503)
     }
 
+    try {
     if (url.pathname === '/api/auth' || url.pathname.startsWith('/api/auth/')) {
       const forwardToBetterAuth = async (): Promise<Response> => {
         const developmentDiagnostics = env.CLOUDFLARE_ENV?.trim().toLowerCase() === 'development'
@@ -146,7 +152,7 @@ export default {
           return json({ error: { code: 'SERVICE_UNAVAILABLE', message: 'verification email service unavailable' } }, 503)
         }
       }
-      return forwardToBetterAuth()
+      return await forwardToBetterAuth()
     }
 
     if (request.method === 'POST' && url.pathname === '/internal/account/transition') {
@@ -417,22 +423,22 @@ export default {
 
 
     if (url.hostname === runtimeUrls.publicHost && url.pathname === '/v1/users/me') {
-      return handlePublicSelfProfileRequest(new Request(request), env)
+      return await handlePublicSelfProfileRequest(new Request(request), env)
     }
 
     if (url.hostname === runtimeUrls.publicHost && url.pathname.startsWith('/v1/auth/mfa/')) {
-      return handlePublicMfaRequest(new Request(request), env)
+      return await handlePublicMfaRequest(new Request(request), env)
     }
 
     if (url.hostname === runtimeUrls.publicHost && (
       url.pathname === '/v1/auth/password/reset/confirm' ||
       url.pathname === '/v1/auth/password/change'
     )) {
-      return handlePublicPasswordRequest(new Request(request), env)
+      return await handlePublicPasswordRequest(new Request(request), env)
     }
 
     if (url.hostname === runtimeUrls.publicHost && url.pathname === '/v1/auth/verification/complete') {
-      return handlePublicVerificationCompletion(new Request(request), env)
+      return await handlePublicVerificationCompletion(new Request(request), env)
     }
 
     if (url.hostname === runtimeUrls.publicHost && (
@@ -442,11 +448,11 @@ export default {
       url.pathname === '/v1/auth/sessions' ||
       url.pathname.startsWith('/v1/auth/sessions/')
     )) {
-      return handlePublicSessionRequest(new Request(request), env)
+      return await handlePublicSessionRequest(new Request(request), env)
     }
 
     if (url.hostname === runtimeUrls.publicHost && url.pathname === '/v1/auth/login') {
-      return handlePublicLoginRequest(new Request(request) as unknown as Request, createIdentityProvider(env))
+      return await handlePublicLoginRequest(new Request(request) as unknown as Request, createIdentityProvider(env))
     }
 
     if (url.hostname === runtimeUrls.publicHost && url.pathname === '/v1/auth/verification/send') {
@@ -585,7 +591,7 @@ export default {
         return json({ error: { code: 'METHOD_NOT_ALLOWED', message: 'method not allowed' } }, 405)
       }
       const provider = createIdentityProvider(env)
-      return handleRegistrationOperationRequest(
+      return await handleRegistrationOperationRequest(
         request,
         env,
         postgres,
@@ -628,15 +634,15 @@ export default {
     }
 
     if (url.pathname === '/internal/auth/username/state' && request.method === 'GET') {
-      return handleUsernameStateRequest(env, request, new Date(), postgres.usernameChangeStore)
+      return await handleUsernameStateRequest(env, request, new Date(), postgres.usernameChangeStore)
     }
 
     if (url.pathname === '/internal/auth/username/change' && request.method === 'POST') {
-      return handleUsernameChangeRequest(env, request, new Date(), postgres.usernameChangeStore)
+      return await handleUsernameChangeRequest(env, request, new Date(), postgres.usernameChangeStore)
     }
 
     if (request.method === 'POST' && url.pathname === '/internal/auth/session/logout') {
-      return handleCurrentUserSessionLogout(env, request, {
+      return await handleCurrentUserSessionLogout(env, request, {
         store: postgres.sessionLogoutStore,
         auth: createIdentityProvider(env),
       })
@@ -943,6 +949,15 @@ export default {
     }
 
     return new Response(null, { status: 404 })
+    } finally {
+      // Hyperdrive owns the remote pool. End this invocation's edge-side pg.Pool
+      // so no connected client survives into a later Worker request.
+      try {
+        await postgres.pool.end()
+      } catch {
+        console.error(JSON.stringify({ event: 'w02.postgres.request_pool_cleanup_failed' }))
+      }
+    }
   },
 
   async scheduled(controller: ScheduledController, env: Env): Promise<void> {
@@ -951,7 +966,9 @@ export default {
       cron: controller.cron,
       scheduledTime: controller.scheduledTime,
     })
+    env = createW02RequestScopedEnv(env)
     const postgres = getW02PostgresRuntime(env)
+    try {
     await runEmailVerificationSendBudgetRetentionCleanup(postgres.pool)
     // First lifecycle rollout slice is read-only and opt-in. Its failure is
     // isolated from existing account/session/MFA scheduled publishers.
@@ -1022,6 +1039,13 @@ export default {
         event: 'auth.registration.reminder.dispatch_failed',
         code: 'REGISTRATION_REMINDER_DISPATCH_FAILED',
       }))
+    }
+    } finally {
+      try {
+        await postgres.pool.end()
+      } catch {
+        console.error(JSON.stringify({ event: 'w02.postgres.scheduled_pool_cleanup_failed' }))
+      }
     }
   },
 }

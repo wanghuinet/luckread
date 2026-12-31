@@ -35,7 +35,7 @@
       },
       {
         "path": ".github/workflows/neon-d1-01-w02-better-auth-schema.yml",
-        "gitBlobSha1": "e2c87b377d76f945f5824c320473807389d05ad1"
+        "gitBlobSha1": "2ef90e1c5730b5cb80f0ede2ea723d81ca8ec14e"
       },
       {
         "path": ".github/workflows/neon-w01-payload-postgres-runtime-rehearsal.yml",
@@ -46,8 +46,20 @@
         "gitBlobSha1": "e54207964ebaf1b9e2c528cf06be5dc46daa1788"
       },
       {
+        "path": ".github/workflows/w01-payload-app-deploy.yml",
+        "gitBlobSha1": "9f109e7e9e66ebf38b4e377d44ca0339ca8000f6"
+      },
+      {
+        "path": ".github/workflows/w01-w02-binding-deploy.yml",
+        "gitBlobSha1": "93cbbfa75200f5025fffd7255a55031fbe022267"
+      },
+      {
         "path": ".github/workflows/w02-better-auth-validation.yml",
         "gitBlobSha1": "974f395687a2f17c4eb1a84c8684381f3573b1c1"
+      },
+      {
+        "path": ".github/workflows/w02-deploy.yml",
+        "gitBlobSha1": "b48bf095dbeb39078a08e355dfada8fa17835aa2"
       },
       {
         "path": ".github/workflows/w02-session-runtime-ci.yml",
@@ -68,6 +80,10 @@
       {
         "path": "contracts/database/neon-d1-01-w02-identity-schema.v1.json",
         "gitBlobSha1": "e98479cfcaa243724d1f3c52bae206f6cf67bb6c"
+      },
+      {
+        "path": "contracts/database/neon-five-database-current-target-audit.v1.json",
+        "gitBlobSha1": "f32129c20a3350eb568a7d372591e8779b80be94"
       },
       {
         "path": "contracts/database/neon-schema-migration-ledger.v1.json",
@@ -142,12 +158,20 @@
         "gitBlobSha1": "46b809b0317693cfd310e80a20464b6c365fe033"
       },
       {
+        "path": "scripts/neon/d1-01-migration-manifest.test.mjs",
+        "gitBlobSha1": "165ba2e972658e0588411950d9d4ffcd28397031"
+      },
+      {
         "path": "scripts/neon/d1-01/0001_schema_migration_ledger.sql",
         "gitBlobSha1": "b8cdec415ee4106d0b0618197b12b61d8656a2c9"
       },
       {
         "path": "scripts/neon/d1-01/verify-combined-local-rehearsal.mjs",
         "gitBlobSha1": "16dcd75ecd9c19253e8393ecb3a1c4b56c8d5d8f"
+      },
+      {
+        "path": "scripts/neon/d1-01/verify-combined-local-rehearsal.test.mjs",
+        "gitBlobSha1": "5b4089fd78649532470c7f3a0146039c46781ebd"
       },
       {
         "path": "scripts/neon/plan-d1-01-schema-migrations.mjs",
@@ -278,12 +302,40 @@
         "gitBlobSha1": "6f958804a0b1e77fcbf65a1d883637e04a87eece"
       },
       {
+        "path": "workers/W02-identity/scripts/neon/unverified-registration-lifecycle-postgres-runtime-rehearsal.ts",
+        "gitBlobSha1": "f5490db7b4d983fa11b6338709341af5ce8cbd22"
+      },
+      {
+        "path": "workers/W02-identity/scripts/neon/verify-better-auth-core-schema.mjs",
+        "gitBlobSha1": "6bcba74520d9640dbd2e7065b92d590612e79b79"
+      },
+      {
+        "path": "workers/W02-identity/scripts/neon/verify-registration-operation-postgres-schema.mjs",
+        "gitBlobSha1": "6b58ba85746c043ec14f57f31ffd9269fd53135f"
+      },
+      {
         "path": "workers/W02-identity/scripts/neon/verify-username-change-state-postgres-schema.mjs",
         "gitBlobSha1": "36b507326a65887ae832a84dd84b67e7041e0ab5"
       },
       {
+        "path": "workers/W02-identity/scripts/neon/w02-better-auth-postgres-runtime-rehearsal.ts",
+        "gitBlobSha1": "16b5432e571d054753215e30c7db0d0c56b07eca"
+      },
+      {
         "path": "workers/W02-identity/scripts/neon/w02-username-change-postgres-runtime-rehearsal.ts",
         "gitBlobSha1": "cca2825592fa431b547943fdaf22f4d9589e0caa"
+      },
+      {
+        "path": "workers/W02-identity/scripts/neon/w02-workerd-runtime-pool-smoke.mjs",
+        "gitBlobSha1": "15a59ea1d3103566c24f2e8aba80783729ad181c"
+      },
+      {
+        "path": "workers/W02-identity/src/auth/better-auth.ts",
+        "gitBlobSha1": "7f1bed7acb341994263fb3c1a417417b7a765f05"
+      },
+      {
+        "path": "workers/W02-identity/src/auth/email-verification-send-budget-retention.ts",
+        "gitBlobSha1": "7c2736f7c601e0df473581538f750004b1ac4743"
       },
       {
         "path": "workers/W02-identity/src/auth/public-profile.test.ts",
@@ -292,6 +344,14 @@
       {
         "path": "workers/W02-identity/src/auth/public-profile.ts",
         "gitBlobSha1": "fc665ea12c9266359d4c4a6ce71b552e807e759d"
+      },
+      {
+        "path": "workers/W02-identity/src/auth/public-route-utils.ts",
+        "gitBlobSha1": "771868ca1ef23333e14e118d14da7eab4b3bea4e"
+      },
+      {
+        "path": "workers/W02-identity/src/auth/public-verification-route.ts",
+        "gitBlobSha1": "63b1ffcda89dbad0f0430a61a7b76c55a7326d41"
       },
       {
         "path": "workers/W02-identity/src/auth/registration-prepare.test.ts",
@@ -308,6 +368,14 @@
       {
         "path": "workers/W02-identity/src/auth/registration-rollback-store.ts",
         "gitBlobSha1": "0609373f4a9ce54ef20142b7aa23de4a949dff97"
+      },
+      {
+        "path": "workers/W02-identity/src/auth/session-list.test.ts",
+        "gitBlobSha1": "7cdb9b30a615d942465c5d7693405f36b7cf35ec"
+      },
+      {
+        "path": "workers/W02-identity/src/auth/session-revoke.test.ts",
+        "gitBlobSha1": "fffab42575a14334aa53845cd2cdfbca514e5338"
       },
       {
         "path": "workers/W02-identity/src/auth/username-change-store.ts",
@@ -330,8 +398,16 @@
         "gitBlobSha1": "8a2e95d4e9a325b5dd85b87adf30626f2749c1b9"
       },
       {
+        "path": "workers/W02-identity/src/authz/l7-initial-admin-bootstrap-route.test.ts",
+        "gitBlobSha1": "4c53a3dbda86b1f208cd9921a68166c5ce786485"
+      },
+      {
+        "path": "workers/W02-identity/src/authz/l8-genesis-bootstrap-route.test.ts",
+        "gitBlobSha1": "af89c4148c54735e71fe3dbd40e0b81b08783452"
+      },
+      {
         "path": "workers/W02-identity/src/index.ts",
-        "gitBlobSha1": "caa7704fd8d0f92c3d5c3f678177ae0ef134b564"
+        "gitBlobSha1": "374560b835ecb825860e7985ba658a581fbb0ce1"
       },
       {
         "path": "workers/W02-identity/src/neon-postgres-migrations/0011_auth_username_redirect_eligibility.sql",
@@ -350,12 +426,28 @@
         "gitBlobSha1": "b700d7be10af5e6f75063021107dc57d352e52bf"
       },
       {
+        "path": "workers/W02-identity/src/neon-postgres-migrations/0019_auth_registration_runtime_dml_grants.sql",
+        "gitBlobSha1": "b3452153b780dbaab1cc3ef3a53afe3fde80cebd"
+      },
+      {
+        "path": "workers/W02-identity/src/neon-postgres-migrations/0020_auth_unverified_registration_lifecycle.sql",
+        "gitBlobSha1": "d77dbda4b308f60cfcb7dc18f6a86f874da0ed89"
+      },
+      {
+        "path": "workers/W02-identity/src/neon-postgres-migrations/0021_auth_login_account_spray_runtime_dml_grants.sql",
+        "gitBlobSha1": "89ac444faaa5de3ea6f5d4f1586573d25069dd1f"
+      },
+      {
         "path": "workers/W02-identity/src/neon/developer-app-registry-postgres.test.ts",
         "gitBlobSha1": "f5adf7f155b2c82d08db7bd9c84f0c3a47b8deb2"
       },
       {
         "path": "workers/W02-identity/src/neon/developer-app-registry-postgres.ts",
         "gitBlobSha1": "76d0b307fabdfdc74a9ae737457a7e9cfd00a3a9"
+      },
+      {
+        "path": "workers/W02-identity/src/neon/email-verification-send-budget-postgres.ts",
+        "gitBlobSha1": "6de6ea033335adf38e5efcd2c89a6039053271d3"
       },
       {
         "path": "workers/W02-identity/src/neon/registration-operation-postgres.ts",
@@ -366,12 +458,28 @@
         "gitBlobSha1": "f4bea2c03cd66541bbb5e3fa342b01f9b3262011"
       },
       {
+        "path": "workers/W02-identity/src/neon/runtime-workerd-probe.ts",
+        "gitBlobSha1": "f7246bd80c917362be777939761a8812ddabf98d"
+      },
+      {
+        "path": "workers/W02-identity/src/neon/runtime.test.ts",
+        "gitBlobSha1": "792504d5cea3d772ca7631c2f5396689236c89ed"
+      },
+      {
         "path": "workers/W02-identity/src/neon/runtime.ts",
-        "gitBlobSha1": "8a11a916b27676ab02946ddd382ce1c2980c1611"
+        "gitBlobSha1": "181bceed9bcaa1b26c95829aafa34eeaf426c475"
+      },
+      {
+        "path": "workers/W02-identity/src/neon/unverified-registration-lifecycle-postgres.ts",
+        "gitBlobSha1": "c1aa0bfef7250920b97b93c76a1a7f747a50597b"
       },
       {
         "path": "workers/W02-identity/src/neon/username-change-postgres.ts",
         "gitBlobSha1": "b69389826cbc02a4722f83a8c97e42dbe966e86b"
+      },
+      {
+        "path": "workers/W02-identity/wrangler.workerd-runtime-probe.jsonc",
+        "gitBlobSha1": "91d9c2be0009e16744f345ea630fa8c43634090e"
       },
       {
         "path": "workers/W07-subscription-commerce/scripts/neon/verify-d1-01-membership-postgres-schema.sql",
@@ -396,70 +504,6 @@
       {
         "path": "workers/W08-creator/src/neon-postgres-migrations/0001_w08_d1_01_creator_authorization.sql",
         "gitBlobSha1": "ef682b09266b70a6c4be6c53e03adbb888938581"
-      },
-      {
-        "path": "scripts/neon/d1-01-migration-manifest.test.mjs",
-        "gitBlobSha1": "165ba2e972658e0588411950d9d4ffcd28397031"
-      },
-      {
-        "path": "workers/W02-identity/scripts/neon/verify-better-auth-core-schema.mjs",
-        "gitBlobSha1": "6bcba74520d9640dbd2e7065b92d590612e79b79"
-      },
-      {
-        "path": ".github/workflows/w02-deploy.yml",
-        "gitBlobSha1": "b48bf095dbeb39078a08e355dfada8fa17835aa2"
-      },
-      {
-        "path": ".github/workflows/w01-payload-app-deploy.yml",
-        "gitBlobSha1": "9f109e7e9e66ebf38b4e377d44ca0339ca8000f6"
-      },
-      {
-        "path": ".github/workflows/w01-w02-binding-deploy.yml",
-        "gitBlobSha1": "93cbbfa75200f5025fffd7255a55031fbe022267"
-      },
-      {
-        "path": "contracts/database/neon-five-database-current-target-audit.v1.json",
-        "gitBlobSha1": "f32129c20a3350eb568a7d372591e8779b80be94"
-      },
-      {
-        "path": "workers/W02-identity/src/neon-postgres-migrations/0019_auth_registration_runtime_dml_grants.sql",
-        "gitBlobSha1": "b3452153b780dbaab1cc3ef3a53afe3fde80cebd"
-      },
-      {
-        "path": "workers/W02-identity/scripts/neon/verify-registration-operation-postgres-schema.mjs",
-        "gitBlobSha1": "6b58ba85746c043ec14f57f31ffd9269fd53135f"
-      },
-      {
-        "path": "workers/W02-identity/src/neon/email-verification-send-budget-postgres.ts",
-        "gitBlobSha1": "6de6ea033335adf38e5efcd2c89a6039053271d3"
-      },
-      {
-        "path": "workers/W02-identity/src/auth/email-verification-send-budget-retention.ts",
-        "gitBlobSha1": "7c2736f7c601e0df473581538f750004b1ac4743"
-      },
-      {
-        "path": "workers/W02-identity/src/neon-postgres-migrations/0020_auth_unverified_registration_lifecycle.sql",
-        "gitBlobSha1": "d77dbda4b308f60cfcb7dc18f6a86f874da0ed89"
-      },
-      {
-        "path": "workers/W02-identity/scripts/neon/unverified-registration-lifecycle-postgres-runtime-rehearsal.ts",
-        "gitBlobSha1": "f5490db7b4d983fa11b6338709341af5ce8cbd22"
-      },
-      {
-        "path": "workers/W02-identity/src/neon/unverified-registration-lifecycle-postgres.ts",
-        "gitBlobSha1": "c1aa0bfef7250920b97b93c76a1a7f747a50597b"
-      },
-      {
-        "path": "workers/W02-identity/src/auth/public-route-utils.ts",
-        "gitBlobSha1": "771868ca1ef23333e14e118d14da7eab4b3bea4e"
-      },
-      {
-        "path": "workers/W02-identity/src/neon-postgres-migrations/0021_auth_login_account_spray_runtime_dml_grants.sql",
-        "gitBlobSha1": "89ac444faaa5de3ea6f5d4f1586573d25069dd1f"
-      },
-      {
-        "path": "scripts/neon/d1-01/verify-combined-local-rehearsal.test.mjs",
-        "gitBlobSha1": "5b4089fd78649532470c7f3a0146039c46781ebd"
       }
     ],
     "controlsChecked": [
@@ -1716,6 +1760,186 @@
       "formalGitHubReviewSubmissions": 0,
       "findings": [],
       "limitations": "Review metadata and exact blob-pin reconciliation only. The run failed before Neon connection or DDL; no production database mutation, business-data change, MFA reset, Worker deployment, or Cloudflare configuration change."
+    },
+    {
+      "reviewedAt": "2026-12-31",
+      "reviewer": "GPT-6",
+      "reviewedPullRequestNumber": 2948,
+      "reviewedPullRequestHeadSha": "4782c2d4e51cc59f3c0b37c2deaf74d15861f689",
+      "scope": "Reviewed the W02 request-scoped PostgreSQL Pool lifecycle correction. Confirmed that the HTTP fetch and scheduled entrypoints clone the Hyperdrive binding per invocation, all helpers in an invocation share the same scoped runtime, and the invocation-owned pg.Pool is ended in finally. Added a Wrangler/workerd probe that sends two sequential requests through the same Worker isolate to the disposable PostgreSQL 18 service; both SELECT 1 queries succeed and neither invocation reuses the prior Pool. The probe uses Wrangler's local Hyperdrive connection-string override and does not connect to deployed Hyperdrive. Refreshed exact source pins for the W02 entrypoint/runtime, regression tests, workerd probe/config/script, and the local rehearsal workflow.",
+      "result": "W02_REQUEST_SCOPED_POSTGRES_RUNTIME_REVIEWED_AND_D1_01_SOURCE_PINS_REFRESHED",
+      "formalGitHubReviewSubmissions": 0,
+      "findings": [],
+      "limitations": "Focused source review and exact blob-pin refresh only; not an independent third-party review or formal GitHub APPROVE. The workerd test validates Worker runtime and pg client lifecycle against disposable local PostgreSQL, not the remote Hyperdrive service. Remote Hyperdrive validation and production AUTH-007 E2E remain blocked until the required gates are green. No remote Neon DDL/DML, production mutation, or deployment.",
+      "sourceFiles": [
+        {
+          "path": "workers/W02-identity/src/index.ts",
+          "gitBlobSha1": "f76b7f09abdab6f65243e6637af65daf6b36dd4e"
+        },
+        {
+          "path": "workers/W02-identity/src/neon/runtime.ts",
+          "gitBlobSha1": "fefcd4f7f0f751b1a06294614bc4b4e26b7b2317"
+        },
+        {
+          "path": "workers/W02-identity/src/neon/runtime.test.ts",
+          "gitBlobSha1": "792504d5cea3d772ca7631c2f5396689236c89ed"
+        },
+        {
+          "path": "workers/W02-identity/src/neon/runtime-workerd-probe.ts",
+          "gitBlobSha1": "f7246bd80c917362be777939761a8812ddabf98d"
+        },
+        {
+          "path": "workers/W02-identity/wrangler.workerd-runtime-probe.jsonc",
+          "gitBlobSha1": "91d9c2be0009e16744f345ea630fa8c43634090e"
+        },
+        {
+          "path": "workers/W02-identity/scripts/neon/w02-workerd-runtime-pool-smoke.mjs",
+          "gitBlobSha1": "15a59ea1d3103566c24f2e8aba80783729ad181c"
+        },
+        {
+          "path": ".github/workflows/neon-d1-01-w02-better-auth-schema.yml",
+          "gitBlobSha1": "2ef90e1c5730b5cb80f0ede2ea723d81ca8ec14e"
+        }
+      ]
+    },
+    {
+      "reviewedAt": "2026-12-31",
+      "reviewer": "GPT-6",
+      "reviewedPullRequestNumber": 2948,
+      "reviewedPullRequestHeadSha": "40fe1e967c85e2ad20461316960b9485c46c31d6",
+      "scope": "Added a secret-free diagnostic to the disposable W02 Better Auth PostgreSQL rehearsal so a failed verification completion reports only HTTP status and a bounded public error code. No response body, verification token, credential, cookie, or database value is logged. Refreshed the exact rehearsal source blob pin.",
+      "result": "W02_VERIFICATION_REHEARSAL_SAFE_STATUS_DIAGNOSTIC_ADDED",
+      "formalGitHubReviewSubmissions": 0,
+      "findings": [],
+      "limitations": "Test-only diagnostic and exact source-pin refresh. No production Worker, schema, remote Neon data, Hyperdrive binding or account state changed.",
+      "sourceFiles": [
+        {
+          "path": "workers/W02-identity/scripts/neon/w02-better-auth-postgres-runtime-rehearsal.ts",
+          "gitBlobSha1": "55a022b54a3316482fd0eb2ff60d3cb170680f9d"
+        }
+      ]
+    },
+    {
+      "reviewedAt": "2026-12-31",
+      "reviewer": "GPT-6",
+      "reviewedPullRequestNumber": 2948,
+      "reviewedPullRequestHeadSha": "23520d1bbcd222268a2088f39713a2b54bf11771",
+      "scope": "Aligned W02 source comments with the enforced request-scoped Pool and Better Auth cache lifecycle. The comments now state that each Worker invocation owns its edge-side Pool and the Better Auth instance is reused only within that invocation. No runtime behavior, SQL, migration manifest, remote runner behavior, database state or production configuration changed.",
+      "result": "W02_INVOCATION_SCOPED_RUNTIME_COMMENTS_ALIGNED",
+      "formalGitHubReviewSubmissions": 0,
+      "findings": [],
+      "limitations": "Documentation-only source clarification and exact blob-pin refresh. No remote Neon DDL/DML, production mutation, or deployment.",
+      "sourceFiles": [
+        {
+          "path": "workers/W02-identity/src/auth/better-auth.ts",
+          "gitBlobSha1": "7f1bed7acb341994263fb3c1a417417b7a765f05"
+        },
+        {
+          "path": "workers/W02-identity/src/neon/runtime.ts",
+          "gitBlobSha1": "ff35a0aca2d6021c3eeedf3d91c6fb05886f9f82"
+        }
+      ]
+    },
+    {
+      "reviewedAt": "2026-12-31",
+      "reviewer": "GPT-6",
+      "reviewedPullRequestNumber": 2948,
+      "reviewedPullRequestHeadSha": "0a2f63e7eb8a94cb2386b3fef06cb1b22d649a4f",
+      "scope": "Added sanitized diagnostics to the public W02 email-verification completion boundary. The route now logs only the upstream error class when Better Auth throws, or the upstream HTTP status when Better Auth returns a 5xx. It never logs verification URLs/tokens, request headers, cookies, response bodies, or account identifiers. This distinguishes handler exceptions from upstream error responses during the disposable PostgreSQL rehearsal.",
+      "result": "W02_VERIFICATION_UPSTREAM_FAILURES_DIAGNOSED_WITH_SAFE_METADATA",
+      "formalGitHubReviewSubmissions": 0,
+      "findings": [],
+      "limitations": "Sanitized observability change only; no response behavior, verification semantics, schema, database data, remote Hyperdrive configuration, or production deployment changed.",
+      "sourceFiles": [
+        {
+          "path": "workers/W02-identity/src/auth/public-verification-route.ts",
+          "gitBlobSha1": "48e116e645ef39fbb7d83df8198acb2541b13fcf"
+        }
+      ]
+    },
+    {
+      "reviewedAt": "2026-12-31",
+      "reviewer": "GPT-6",
+      "reviewedPullRequestNumber": 2948,
+      "reviewedPullRequestHeadSha": "2a37b9db985cd68f852a2184a33598a21e1c5087",
+      "scope": "Corrected the verification diagnostic redaction patterns and retained the strict output allowlist: error class, optional SQLSTATE/code, and a 160-character sanitized message with database URLs, credential-like values and long opaque tokens redacted. This is solely to identify why the disposable PostgreSQL verification-completion rehearsal returns SERVICE_UNAVAILABLE.",
+      "result": "W02_VERIFICATION_DIAGNOSTIC_REDACTION_PATTERNS_CORRECTED",
+      "formalGitHubReviewSubmissions": 0,
+      "findings": [],
+      "limitations": "Sanitized diagnostics only; no response semantics, auth behavior, database schema/data, remote Hyperdrive, or production deployment changed.",
+      "sourceFiles": [
+        {
+          "path": "workers/W02-identity/src/auth/public-verification-route.ts",
+          "gitBlobSha1": "63b1ffcda89dbad0f0430a61a7b76c55a7326d41"
+        }
+      ]
+    },
+    {
+      "reviewedAt": "2026-12-31",
+      "reviewer": "GPT-6",
+      "reviewedPullRequestNumber": 2948,
+      "reviewedPullRequestHeadSha": "b6a75ecda1f327adb28f7b68f95584c8b21caa57",
+      "scope": "Added opt-in, test-only W02 PostgreSQL binding and Pool identity diagnostics. When W02_POSTGRES_RUNTIME_DIAGNOSTICS=true, the runtime logs only numeric per-isolate binding/Pool IDs and whether the Pool/runtime cache was hit or created. The disposable PostgreSQL rehearsal enables this flag to determine whether verification completion reuses a Pool ended by an earlier invocation. The flag is absent from production configuration and defaults off.",
+      "result": "W02_REQUEST_POOL_IDENTITY_DIAGNOSTICS_ADDED_FOR_REHEARSAL",
+      "formalGitHubReviewSubmissions": 0,
+      "findings": [],
+      "limitations": "Opt-in non-secret diagnostic metadata only. No production logging enabled, schema/database/remote Hyperdrive/QA account/Worker deployment changed.",
+      "sourceFiles": [
+        {
+          "path": "workers/W02-identity/src/neon/runtime.ts",
+          "gitBlobSha1": "181bceed9bcaa1b26c95829aafa34eeaf426c475"
+        },
+        {
+          "path": "workers/W02-identity/scripts/neon/w02-better-auth-postgres-runtime-rehearsal.ts",
+          "gitBlobSha1": "16b5432e571d054753215e30c7db0d0c56b07eca"
+        }
+      ]
+    },
+    {
+      "reviewedAt": "2026-12-31",
+      "reviewer": "GPT-6",
+      "reviewedPullRequestNumber": 2948,
+      "reviewedPullRequestHeadSha": "07f9ce6e812c8d802f6a206791e562989eb90c09",
+      "scope": "Fixed the invocation cleanup ordering discovered by the disposable Better Auth PostgreSQL rehearsal. Every async route handler that uses the request-scoped W02 runtime is now awaited before fetch() reaches its finally block, including Better Auth forwarding, MFA/session/verification/login, registration operation, username state/change and logout handlers. The Resend webhook remains outside the PostgreSQL scope and is unchanged. This prevents pool.end() from racing an async route still using the same Pool.",
+      "result": "W02_ASYNC_ROUTE_HANDLERS_AWAITED_BEFORE_REQUEST_POOL_CLEANUP",
+      "formalGitHubReviewSubmissions": 0,
+      "findings": [],
+      "limitations": "Focused Worker invocation lifecycle correction and source-pin refresh only. No SQL, schema, migration execution, remote Neon data, production Hyperdrive configuration, QA-account mutation, or deployment changed.",
+      "sourceFiles": [
+        {
+          "path": "workers/W02-identity/src/index.ts",
+          "gitBlobSha1": "374560b835ecb825860e7985ba658a581fbb0ce1"
+        }
+      ]
+    },
+    {
+      "reviewedAt": "2026-12-31",
+      "reviewer": "GPT-6",
+      "reviewedPullRequestNumber": 2948,
+      "reviewedPullRequestHeadSha": "b21e3ab862c7b4db22a6f0ab29c97f715dc9f9fc",
+      "scope": "Updated the four W02 test mocks that replace ../neon/runtime.js to include the new createW02RequestScopedEnv export. In tests that call the production Worker entrypoint, the mock returns the supplied fixture env unchanged so the route-level tests continue to isolate their existing database/runtime stubs. Direct handler tests also expose the same mocked helper for consistency.",
+      "result": "W02_RUNTIME_SCOPE_HELPER_MOCKS_ALIGNED",
+      "formalGitHubReviewSubmissions": 0,
+      "findings": [],
+      "limitations": "Test fixture-only update. No production behavior, database schema/data, remote Hyperdrive configuration, QA account or deployment changed.",
+      "sourceFiles": [
+        {
+          "path": "workers/W02-identity/src/authz/l7-initial-admin-bootstrap-route.test.ts",
+          "gitBlobSha1": "4c53a3dbda86b1f208cd9921a68166c5ce786485"
+        },
+        {
+          "path": "workers/W02-identity/src/authz/l8-genesis-bootstrap-route.test.ts",
+          "gitBlobSha1": "af89c4148c54735e71fe3dbd40e0b81b08783452"
+        },
+        {
+          "path": "workers/W02-identity/src/auth/session-list.test.ts",
+          "gitBlobSha1": "7cdb9b30a615d942465c5d7693405f36b7cf35ec"
+        },
+        {
+          "path": "workers/W02-identity/src/auth/session-revoke.test.ts",
+          "gitBlobSha1": "fffab42575a14334aa53845cd2cdfbca514e5338"
+        }
+      ]
     }
   ]
 }

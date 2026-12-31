@@ -2,6 +2,7 @@ import { readFileSync } from 'node:fs'
 import { describe, expect, it } from 'vitest'
 
 import {
+  createW02RequestScopedEnv,
   getW02PostgresPool,
   isW02NeonRuntime,
   resolveW02DatabaseDriver,
@@ -39,6 +40,29 @@ describe('W02 database driver selection', () => {
     const second = getW02PostgresPool(env)
     expect(first).toBe(second)
     await first.end()
+  })
+
+  it('isolates PostgreSQL Pools between Worker invocation scopes', async () => {
+    const env = {
+      W02_DATABASE_DRIVER: 'neon',
+      HYPERDRIVE: { connectionString: 'postgresql://user:password@localhost:5432/luckread' },
+      AUTH013_QUEUE: { send: async () => undefined },
+    }
+    const firstInvocation = createW02RequestScopedEnv(env)
+    const secondInvocation = createW02RequestScopedEnv(env)
+
+    expect(firstInvocation).not.toBe(env)
+    expect(firstInvocation.HYPERDRIVE).not.toBe(env.HYPERDRIVE)
+    expect(secondInvocation.HYPERDRIVE).not.toBe(firstInvocation.HYPERDRIVE)
+    expect(firstInvocation.AUTH013_QUEUE).toBe(env.AUTH013_QUEUE)
+
+    const firstPool = getW02PostgresPool(firstInvocation)
+    const secondPool = getW02PostgresPool(secondInvocation)
+    expect(firstPool).toBe(getW02PostgresPool(firstInvocation))
+    expect(secondPool).toBe(getW02PostgresPool(secondInvocation))
+    expect(firstPool).not.toBe(secondPool)
+
+    await Promise.all([firstPool.end(), secondPool.end()])
   })
 })
 

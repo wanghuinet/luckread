@@ -107,6 +107,8 @@ on:
       - 'workers/W02-identity/src/neon/**'
       - 'workers/W02-identity/src/neon-postgres-migrations/**'
       - 'workers/W02-identity/scripts/neon/**'
+      - 'workers/W02-identity/src/neon/runtime-workerd-probe.ts'
+      - 'workers/W02-identity/wrangler.workerd-runtime-probe.jsonc'
       - '!.github/workflows/neon-d1-01-w02-better-auth-schema.yml'
       - '!docs/engineering/CI-GOVERNANCE-CONTRACT-v1.0.md'
   workflow_dispatch:
@@ -149,6 +151,12 @@ jobs:
       - name: Install pinned W02 toolchain
         working-directory: workers/W02-identity
         run: npm ci --ignore-scripts --no-audit --no-fund
+
+      - name: Verify request-scoped PostgreSQL clients across two workerd invocations
+        working-directory: workers/W02-identity
+        env:
+          CLOUDFLARE_HYPERDRIVE_LOCAL_CONNECTION_STRING_HYPERDRIVE: postgresql://schema_generator:schema_generator_local_only@127.0.0.1:5432/luckread_schema
+        run: node scripts/neon/w02-workerd-runtime-pool-smoke.mjs
 
       - name: Verify L8 PostgreSQL migration generator is deterministic and isolated from D1-01 baseline
         working-directory: workers/W02-identity

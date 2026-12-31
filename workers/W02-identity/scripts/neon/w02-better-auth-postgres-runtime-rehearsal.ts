@@ -1127,6 +1127,7 @@ try {
     // Match production Pool options: no development query wrapper or maxUses=1.
     CLOUDFLARE_ENV: 'production',
     W02_DATABASE_DRIVER: 'neon',
+    W02_POSTGRES_RUNTIME_DIAGNOSTICS: 'true',
     HYPERDRIVE: { connectionString: process.env.W02_RUNTIME_DATABASE_URL },
     D1_01: workerD1Sentinel,
     AUTH_SESSION_READ_LIMITER: allowAuthRateLimit,
@@ -1327,9 +1328,24 @@ try {
       workerEnv,
     ),
   )
+  let verificationErrorCode: string | undefined
+  if (verificationResponse.status < 200 || verificationResponse.status >= 400) {
+    try {
+      const payload = await verificationResponse.clone().json() as { error?: { code?: unknown } }
+      if (typeof payload.error?.code === 'string') verificationErrorCode = payload.error.code
+    } catch {
+      // Preserve only the HTTP status when the upstream response is not JSON.
+    }
+    console.error(JSON.stringify({
+      event: 'w02.pg.runtime.verification_response_failed',
+      status: verificationResponse.status,
+      ...(verificationErrorCode ? { errorCode: verificationErrorCode } : {}),
+    }))
+  }
   assert.ok(
     verificationResponse.status >= 200 && verificationResponse.status < 400,
-    'the W02 Better Auth verification URL must complete or redirect after Neon persistence',
+    'the W02 Better Auth verification URL must complete or redirect after Neon persistence; status=' +
+      verificationResponse.status + (verificationErrorCode ? ' errorCode=' + verificationErrorCode : ''),
   )
 
   const verifiedWorkerEntryUser = await workerRuntimePool.query<{

@@ -772,8 +772,8 @@ export const buildLuckReadAuth = (
 
 const authInstances = new WeakMap<object, ReturnType<typeof buildLuckReadAuth>>()
 
-// Each production isolate uses the existing Neon Hyperdrive pool. Both runtime and
-// rehearsal configurations use the same PostgreSQL-only Better Auth builder.
+// Each Worker invocation supplies its own edge-side Pool for the existing
+// Neon Hyperdrive binding. The auth instance is reused only within that invocation.
 export const createLuckReadAuth = (env: BetterAuthEnv) => {
   const runtime = getW02PostgresRuntime(env)
   const cached = authInstances.get(runtime.pool)

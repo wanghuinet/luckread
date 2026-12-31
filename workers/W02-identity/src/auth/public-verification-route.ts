@@ -42,7 +42,22 @@ export async function handlePublicVerificationCompletion(
   let upstream: Response
   try {
     upstream = await auth.handleRequest(new Request(upstreamUrl, { method: 'GET', headers, redirect: 'manual' }))
-  } catch {
+  } catch (cause) {
+    const rawMessage = cause instanceof Error ? cause.message : ''
+    const safeMessage = rawMessage
+      .replace(/postgres(?:ql)?:\/\/[^\s"'<>]+/gi, '[redacted-postgres-url]')
+      .replace(/(password|secret|token|cookie|authorization)\s*[:=]\s*[^,\s]+/gi, '$1=[redacted]')
+      .replace(/[A-Za-z0-9._~-]{48,}/g, '[redacted-value]')
+      .replace(/[\r\n\t]+/g, ' ')
+      .slice(0, 160)
+    const errorCode = cause && typeof cause === 'object' && 'code' in cause &&
+      typeof cause.code === 'string' ? cause.code : undefined
+    console.error(JSON.stringify({
+      event: 'auth.verification.upstream_failed',
+      errorType: cause instanceof Error ? cause.name : 'UNKNOWN',
+      ...(errorCode ? { errorCode } : {}),
+      ...(safeMessage ? { safeMessage } : {}),
+    }))
     return error(503, 'SERVICE_UNAVAILABLE', 'verification service unavailable')
   }
 
@@ -65,6 +80,12 @@ export async function handlePublicVerificationCompletion(
     return new Response(null, { status: 302, headers: { location: PUBLIC_ORIGIN + '/login?verified=1', 'cache-control': 'no-store' } })
   }
   if (upstream.status === 429) return new Response(null, { status: 302, headers: { location: PUBLIC_ORIGIN + '/login?verification=retry', 'cache-control': 'no-store' } })
-  if (upstream.status >= 500) return error(503, 'SERVICE_UNAVAILABLE', 'verification service unavailable')
+  if (upstream.status >= 500) {
+    console.error(JSON.stringify({
+      event: 'auth.verification.upstream_unavailable',
+      status: upstream.status,
+    }))
+    return error(503, 'SERVICE_UNAVAILABLE', 'verification service unavailable')
+  }
   return new Response(null, { status: 302, headers: { location: PUBLIC_ORIGIN + '/login?verification=invalid', 'cache-control': 'no-store' } })
 }

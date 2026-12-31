@@ -29,6 +29,22 @@ export type W02RuntimeEnv = {
   HYPERDRIVE?: {
     connectionString?: string
   }
+  W02_POSTGRES_RUNTIME_DIAGNOSTICS?: string
+}
+
+/**
+ * Give each Worker invocation its own Hyperdrive binding identity.
+ *
+ * The WeakMap caches below are intentionally limited to this cloned binding:
+ * callers within one invocation share a single Pool/Store/Better Auth graph,
+ * while later fetch/queue/scheduled invocations cannot inherit stale clients.
+ */
+export function createW02RequestScopedEnv<T extends W02RuntimeEnv>(env: T): T {
+  if (!env.HYPERDRIVE) return { ...env } as T
+  return {
+    ...env,
+    HYPERDRIVE: { connectionString: env.HYPERDRIVE.connectionString },
+  } as T
 }
 
 type InstrumentablePgClient = {
@@ -150,8 +166,27 @@ function instrumentDevelopmentPgClient(client: object): void {
   }
 }
 
+// These caches are keyed by the invocation-scoped Hyperdrive binding created
+// by createW02RequestScopedEnv(), never by the isolate-wide binding object.
 const pools = new WeakMap<object, Pool>()
 const runtimes = new WeakMap<object, ReturnType<typeof buildW02PostgresRuntime>>()
+const bindingIds = new WeakMap<object, number>()
+const poolIds = new WeakMap<object, number>()
+let nextBindingId = 1
+let nextPoolId = 1
+
+function getDiagnosticId(map: WeakMap<object, number>, value: object, next: () => number): number {
+  const existing = map.get(value)
+  if (existing !== undefined) return existing
+  const created = next()
+  map.set(value, created)
+  return created
+}
+
+function logRuntimeDiagnostic(env: W02RuntimeEnv, payload: Record<string, unknown>): void {
+  if (env.W02_POSTGRES_RUNTIME_DIAGNOSTICS?.trim().toLowerCase() !== 'true') return
+  console.info(JSON.stringify(payload))
+}
 
 /** W02 runtime is Neon-only. Missing and legacy D1 selections fail closed. */
 export function resolveW02DatabaseDriver(env: W02RuntimeEnv): W02DatabaseDriver {
@@ -193,8 +228,17 @@ export function getW02PostgresPool(env: W02RuntimeEnv): Pool {
     throw new Error('W02_HYPERDRIVE_BINDING_REQUIRED')
   }
 
+  const bindingId = getDiagnosticId(bindingIds, binding, () => nextBindingId++)
   const cached = pools.get(binding)
-  if (cached) return cached
+  if (cached) {
+    const poolId = getDiagnosticId(poolIds, cached, () => nextPoolId++)
+    logRuntimeDiagnostic(env, {
+      event: 'w02.postgres.pool_cache_hit',
+      bindingId,
+      poolId,
+    })
+    return cached
+  }
 
   const connectionString = validateHyperdriveConnectionString(binding.connectionString)
   const developmentDiagnostics = env.CLOUDFLARE_ENV?.trim().toLowerCase() === 'development'
@@ -245,6 +289,12 @@ export function getW02PostgresPool(env: W02RuntimeEnv): Pool {
     }))
   })
   pools.set(binding, pool)
+  const poolId = getDiagnosticId(poolIds, pool, () => nextPoolId++)
+  logRuntimeDiagnostic(env, {
+    event: 'w02.postgres.pool_created',
+    bindingId,
+    poolId,
+  })
   return pool
 }
 
@@ -273,18 +323,33 @@ function buildW02PostgresRuntime(pool: Pool) {
 }
 
 /**
- * One adapter composition per Hyperdrive binding/isolate. Every store returned
- * here targets the same D1-01 Neon database as Better Auth; no route silently
- * falls back to a different D1 authority in Neon mode.
+ * One adapter composition per invocation-scoped Hyperdrive binding. Every
+ * store returned here targets the same D1-01 Neon database as Better Auth; no
+ * route silently falls back to a different D1 authority in Neon mode.
  */
 export function getW02PostgresRuntime(env: W02RuntimeEnv) {
   const binding = env.HYPERDRIVE
   if (!binding || typeof binding !== 'object') {
     throw new Error('W02_HYPERDRIVE_BINDING_REQUIRED')
   }
+  const bindingId = getDiagnosticId(bindingIds, binding, () => nextBindingId++)
   const cached = runtimes.get(binding)
-  if (cached) return cached
+  if (cached) {
+    const poolId = getDiagnosticId(poolIds, cached.pool, () => nextPoolId++)
+    logRuntimeDiagnostic(env, {
+      event: 'w02.postgres.runtime_cache_hit',
+      bindingId,
+      poolId,
+    })
+    return cached
+  }
   const runtime = buildW02PostgresRuntime(getW02PostgresPool(env))
   runtimes.set(binding, runtime)
+  const poolId = getDiagnosticId(poolIds, runtime.pool, () => nextPoolId++)
+  logRuntimeDiagnostic(env, {
+    event: 'w02.postgres.runtime_created',
+    bindingId,
+    poolId,
+  })
   return runtime
 }
