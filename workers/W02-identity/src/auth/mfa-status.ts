@@ -42,18 +42,32 @@ export async function handleMfaStatusRequest(
     return response({ error: { code: 'FORBIDDEN', message: 'authorized W01 service boundary required' } }, 403)
   }
 
+  let diagnosticStage = 'principal_resolution'
+  const diagnostic = (stage: string, extra: Record<string, unknown> = {}) => console.info(JSON.stringify({
+    event: 'auth.mfa.status.diagnostic', stage, ...extra,
+  }))
   try {
     const resolvePrincipal = dependencies.resolvePrincipal ?? resolveBetterAuthPrincipal
+    diagnostic('principal_resolution_started')
     const principal = await resolvePrincipal(env, request)
+    diagnostic('principal_resolution_completed', { authenticated: Boolean(principal), active: principal?.accountState === 'ACTIVE' })
     if (!principal || principal.accountState !== 'ACTIVE') {
       return response({ error: { code: 'UNAUTHENTICATED', message: 'Authentication required' } }, 401)
     }
     const store = dependencies.store
     if (!store) throw new Error('W02_MFA_STATUS_POSTGRES_STORE_REQUIRED')
+    diagnosticStage = 'status_store_read'
+    diagnostic('status_store_read_started')
     const status = await store.read(principal.userId, new Date())
+    diagnostic('status_store_read_completed', { found: Boolean(status) })
     if (!status) return response({ error: { code: 'UNAUTHENTICATED', message: 'Authentication required' } }, 401)
     return response({ data: status })
-  } catch {
+  } catch (error) {
+    console.error(JSON.stringify({
+      event: 'auth.mfa.status.diagnostic_failed',
+      stage: diagnosticStage,
+      errorType: error instanceof Error ? error.name : 'UNKNOWN',
+    }))
     // AUTH-007 schema is still gated; a missing table or failed read is a
     // closed service failure, never an inferred "MFA disabled" response.
     return response({ error: { code: 'SERVICE_UNAVAILABLE', message: 'MFA status unavailable' } }, 503)
