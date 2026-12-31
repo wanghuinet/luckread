@@ -1127,6 +1127,7 @@ try {
     // Match production Pool options: no development query wrapper or maxUses=1.
     CLOUDFLARE_ENV: 'production',
     W02_DATABASE_DRIVER: 'neon',
+    W02_POSTGRES_RUNTIME_DIAGNOSTICS: 'true',
     HYPERDRIVE: { connectionString: process.env.W02_RUNTIME_DATABASE_URL },
     D1_01: workerD1Sentinel,
     AUTH_SESSION_READ_LIMITER: allowAuthRateLimit,
