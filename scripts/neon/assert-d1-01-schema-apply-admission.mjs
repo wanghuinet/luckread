@@ -12,7 +12,6 @@ for (const invariant of [
   'SOURCE_SHA: ${{ github.sha }}',
   'run: node scripts/verify-auth-007-rollout-admission.mjs',
   'node scripts/neon/assert-d1-01-migration-ledger-ready.mjs --assert-runner-ready',
-  'node scripts/neon/run-schema-migrations.mjs --remote-neon --stop-after-order=860',
   'node scripts/neon/run-schema-migrations.mjs --remote-neon --stop-after-order="$STOP_AFTER_ORDER"',
   'APPLY_REVIEWED_SCHEMA_D1_01_ORDER_880_LOGIN_SPRAY_GRANTS_LUCKREAD',
   'APPLY_REVIEWED_SCHEMA_D1_01_ORDER_890_MFA_PENDING_RESTART_LUCKREAD',
