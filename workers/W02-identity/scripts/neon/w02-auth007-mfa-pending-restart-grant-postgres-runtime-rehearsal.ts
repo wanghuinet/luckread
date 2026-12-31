@@ -126,6 +126,21 @@ try {
       throw new Error('MFA_PENDING_RESTART_RUNTIME_REPLACEMENT_NOT_ATOMIC')
     }
   }
+  const replacementFactorId = pending.factorId + '-replacement'
+  const replacementInsert = await adminPool.query(
+    'INSERT INTO public."twoFactor" (id, "userId", secret, "backupCodes", verified) VALUES ($1, $2, $3, $4, FALSE)',
+    [replacementFactorId, pending.userId, 'encrypted-fixture-secret-restarted', 'encrypted-recovery-fixture-restarted'],
+  )
+  const replacementReadback = await storePool.query<{ id: string; verified: boolean }>(
+    'SELECT id, verified FROM public."twoFactor" WHERE "userId" = $1',
+    [pending.userId],
+  )
+  if (replacementInsert.rowCount !== 1 || replacementReadback.rowCount !== 1 ||
+      replacementReadback.rows[0]?.id !== replacementFactorId ||
+      replacementReadback.rows[0]?.verified !== false) {
+    throw new Error('MFA_PENDING_RESTART_RUNTIME_NEW_PENDING_FACTOR_NOT_CREATED')
+  }
+
   const overlappingIssue = await store.issue({
     userId: pending.userId,
     sessionId: pending.sessionId,
