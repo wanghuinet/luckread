@@ -76,8 +76,10 @@ jobs:
           SOURCE_SHA: ${{ inputs.source_sha }}
         run: node scripts/verify-auth-007-rollout-admission.mjs
 
-      - name: Check MFA E2E harness syntax
-        run: node --check scripts/auth-007-mfa-live-security-e2e.mjs
+      - name: Check MFA E2E harness syntax and canonical route contract
+        run: |
+          node --check scripts/auth-007-mfa-live-security-e2e.mjs
+          node --test scripts/auth-007-mfa-live-security-e2e.test.mjs
       - name: Check and unit test MFA audit evidence reconciliation
         run: |
           node --check scripts/auth-007-mfa-audit-delivery-e2e.mjs
