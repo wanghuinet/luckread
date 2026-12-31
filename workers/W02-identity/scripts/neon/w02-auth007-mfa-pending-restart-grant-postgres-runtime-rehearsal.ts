@@ -74,7 +74,7 @@ try {
   await adminPool.query('GRANT SELECT, UPDATE ON TABLE public."user" TO luckread_runtime')
   await adminPool.query('GRANT SELECT, UPDATE ON TABLE public."session" TO luckread_runtime')
   await adminPool.query('GRANT SELECT, INSERT, UPDATE, DELETE ON TABLE public."twoFactor" TO luckread_runtime')
-  await adminPool.query('GRANT INSERT ON TABLE public.auth_007_mfa_publication_journal TO luckread_runtime')
+  await adminPool.query('GRANT SELECT, INSERT ON TABLE public.auth_007_mfa_publication_journal TO luckread_runtime')
 
   const privileges = await adminPool.query<{ canSelect: boolean; canInsert: boolean; canUpdate: boolean; canDelete: boolean }>(
     'SELECT has_table_privilege(\'luckread_runtime\', \'public.auth_mfa_pending_restart_grants\', \'SELECT\') AS "canSelect", ' +
@@ -92,6 +92,7 @@ try {
     canInsertFactor: boolean
     canUpdateFactor: boolean
     canDeleteFactor: boolean
+    canSelectAudit: boolean
     canInsertAudit: boolean
   }>(
     "SELECT has_table_privilege('luckread_runtime', 'public.\"user\"', 'SELECT') AS \"canSelectUser\", " +
@@ -102,6 +103,7 @@ try {
       "has_table_privilege('luckread_runtime', 'public.\"twoFactor\"', 'INSERT') AS \"canInsertFactor\", " +
       "has_table_privilege('luckread_runtime', 'public.\"twoFactor\"', 'UPDATE') AS \"canUpdateFactor\", " +
       "has_table_privilege('luckread_runtime', 'public.\"twoFactor\"', 'DELETE') AS \"canDeleteFactor\", " +
+      "has_table_privilege('luckread_runtime', 'public.auth_007_mfa_publication_journal', 'SELECT') AS \"canSelectAudit\", " +
       "has_table_privilege('luckread_runtime', 'public.auth_007_mfa_publication_journal', 'INSERT') AS \"canInsertAudit\"",
   )
   const mfaPrivilege = mfaPrivileges.rows[0]
@@ -109,7 +111,7 @@ try {
       !mfaPrivilege?.canSelectUser || !mfaPrivilege.canUpdateEnrollmentReservation ||
       !mfaPrivilege.canSelectSession || !mfaPrivilege.canUpdateSession ||
       !mfaPrivilege.canSelectFactor || !mfaPrivilege.canInsertFactor || !mfaPrivilege.canUpdateFactor ||
-      !mfaPrivilege.canDeleteFactor || !mfaPrivilege.canInsertAudit) {
+      !mfaPrivilege.canDeleteFactor || !mfaPrivilege.canSelectAudit || !mfaPrivilege.canInsertAudit) {
     throw new Error('MFA_PENDING_RESTART_RUNTIME_ROLE_PRIVILEGES_INCOMPLETE')
   }
 
