@@ -72,7 +72,7 @@ test('allows local prefix rehearsal and only the reviewed remote migration scope
   )
   assert.throws(
     () => resolveLocalStopAfterOrder(['--remote-neon', '--stop-after-order=850'], false, registrationEntries, true),
-    /reviewed registration prefix at 855, separately approved legacy retirement at 860, or separately approved lifecycle persistence at 870/,
+    /individually confirmed reviewed prefixes at orders 855, 860, 870, 880 and 890/,
   )
   assert.deepEqual(
     resolveLocalStopAfterOrder(['--remote-neon', '--stop-after-order=860'], false, registrationEntries, true),
@@ -96,7 +96,7 @@ test('remote apply runtime scope accepts only individually reviewed orders 855, 
     assert.equal(assertRemoteApplyScope({ order }), true)
   }
   for (const order of [850, 865, 875, 885, 895, undefined]) {
-    assert.throws(() => assertRemoteApplyScope({ order }), /exact reviewed prefix through order 855/)
+    assert.throws(() => assertRemoteApplyScope({ order }), /exact separately confirmed reviewed prefix through order 855, 860, 870, 880 or 890/)
   }
 })
 
