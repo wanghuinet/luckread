@@ -144,13 +144,13 @@ jobs:
           capture_dir="$RUNNER_TEMP/auth007-w02-tail"
           artifact_dir="artifacts/mapping-0/auth-007-mfa-audit-delivery-e2e"
           mkdir -p "$capture_dir" "$artifact_dir"
-          output_file="$GITHUB_WORKSPACE/$artifact_dir/w02-runtime-sanitized-${GITHUB_RUN_ID}-${GITHUB_RUN_ATTEMPT}.jsonl"
           stderr_file="$capture_dir/wrangler.stderr"
           status_file="$capture_dir/pipeline-status"
           stats_file="$capture_dir/w02-tail-live-stats-${GITHUB_RUN_ID}-${GITHUB_RUN_ATTEMPT}.json"
           pid_file="$capture_dir/tail.pid"
           rm -f "$stats_file" "$capture_dir/intentional-stop"
           export AUTH007_TAIL_STATS_FILE="$stats_file"
+          # shellcheck disable=SC2016 # The child shell must expand these variables after it starts.
           setsid bash -c '
             set -uo pipefail
             cd "$GITHUB_WORKSPACE/workers/W02-identity"
@@ -166,6 +166,7 @@ jobs:
           ' </dev/null >/dev/null 2>&1 &
           echo "$!" > "$pid_file"
           for attempt in $(seq 1 90); do
+            : "$attempt"
             pid="$(cat "$pid_file")"
             if ! kill -0 "$pid" 2>/dev/null; then
               echo "::warning::W02 runtime tail process exited before a scheduled publication marker was observed"
@@ -218,6 +219,7 @@ jobs:
               printf 'INTENTIONAL_STOP\n' > "$intentional_stop"
               kill -TERM -- "-$pid" 2>/dev/null || kill -TERM "$pid" 2>/dev/null || true
               for attempt in $(seq 1 5); do
+                : "$attempt"
                 kill -0 "$pid" 2>/dev/null || break
                 sleep 1
               done
