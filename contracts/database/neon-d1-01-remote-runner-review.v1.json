@@ -841,6 +841,29 @@
             "gitBlobSha1": "2a18a8b1bc76b15bac6f0bff69768ac8cddd44fc"
           }
         ]
+      },
+      {
+        "reviewedAt": "2026-12-31",
+        "reviewer": "GPT-6",
+        "scope": "Corrected the reviewed D1-01 shared runner's existing-business classification after production preflight identified eight existing W02 unverified-registration lifecycle schedule rows. Added auth_unverified_registration_lifecycle_actions to the explicit preservation set, with fail-closed row-count and table-presence regression coverage. No lifecycle rows are modified or dispatched.",
+        "currentBlobPins": {
+          "scripts/neon/run-schema-migrations.mjs": "f30d07bd9ec252317e607b1fa4bead0840f5229c",
+          "scripts/neon/run-schema-migrations.test.mjs": "06db4c5169c9c5b6c6bf05bb49b78f8c7d39a4b3"
+        },
+        "result": "D1_01_W02_LIFECYCLE_ACTION_ROWS_PRESERVED_IN_SHARED_RUNNER",
+        "formalGitHubReviewSubmissions": 0,
+        "findings": [],
+        "limitations": "Focused runner classification and test change only; exact-head CI and disposable PostgreSQL 18 rehearsal remain required. No production Neon DDL/DML, business data mutation, worker deployment or Cloudflare configuration change.",
+        "sourceFiles": [
+          {
+            "path": "scripts/neon/run-schema-migrations.mjs",
+            "gitBlobSha1": "f30d07bd9ec252317e607b1fa4bead0840f5229c"
+          },
+          {
+            "path": "scripts/neon/run-schema-migrations.test.mjs",
+            "gitBlobSha1": "06db4c5169c9c5b6c6bf05bb49b78f8c7d39a4b3"
+          }
+        ]
       }
     ],
     "reviewedPullRequestNumber": 2933,
@@ -1203,16 +1226,21 @@
     }
   },
   "latestPreservationGuardFollowUp": {
-    "reviewedAt": "2026-12-24",
-    "workflowRunId": 51573353339,
-    "finding": "D1-01 shared schema runner: business table is not empty: consents",
+    "reviewedAt": "2026-12-31",
+    "workflowRunId": 52913966280,
+    "finding": "D1-01 shared schema runner: business table is not empty: auth_unverified_registration_lifecycle_actions",
+    "productionReadOnlyEvidence": {
+      "rowCount": 8,
+      "scheduledRows": 4,
+      "cancelledRows": 4
+    },
     "decision": "PRESERVE_ALL_EXISTING_ROWS",
-    "implementation": "Add public.consents to the explicit preserved-existing business table set; require the table to remain present and its postflight row count to be no lower than preflight; add classification and row-loss regression tests.",
-    "runnerVersion": "d1-01-shared-runner/1.1.6",
+    "implementation": "Add public.auth_unverified_registration_lifecycle_actions to the explicit preserved-existing business table set; require table presence and postflight row count >= preflight; add classification and row-loss regression tests.",
+    "runnerVersion": "d1-01-shared-runner/1.1.8",
     "productionMutation": false,
     "workerDeployment": false,
-    "approvedOrder860ScopeUnchanged": true,
-    "note": "The runner rejected the non-empty consents table during read-only owner-schema preflight, before executing the order-860 migration transaction."
+    "approvedOrder880And890ScopeUnchanged": true,
+    "note": "The reviewed remote apply stopped during read-only owner-schema preflight before applying order 880 or 890. Existing lifecycle schedule rows are preserved; no action was dispatched, deleted or replayed."
   },
   "sourcePinRefreshes": [
     {
@@ -1639,6 +1667,19 @@
         "scripts/neon/assert-d1-01-schema-apply-admission.mjs": "9c530d843a3c91e29c3568b550e7c18cbb0d1313",
         "scripts/neon/run-schema-migrations.mjs": "2f0614185018ea8d15c79b61ff1a7376e2cd95b1"
       }
+    },
+    {
+      "reviewedAt": "2026-12-31",
+      "reviewer": "GPT-6",
+      "scope": "Corrected the reviewed D1-01 shared runner's existing-business classification after production preflight identified eight existing W02 unverified-registration lifecycle schedule rows. Added auth_unverified_registration_lifecycle_actions to the explicit preservation set, with fail-closed row-count and table-presence regression coverage. No lifecycle rows are modified or dispatched.",
+      "currentBlobPins": {
+        "scripts/neon/run-schema-migrations.mjs": "f30d07bd9ec252317e607b1fa4bead0840f5229c",
+        "scripts/neon/run-schema-migrations.test.mjs": "06db4c5169c9c5b6c6bf05bb49b78f8c7d39a4b3"
+      },
+      "result": "D1_01_W02_LIFECYCLE_ACTION_ROWS_PRESERVED_IN_SHARED_RUNNER",
+      "formalGitHubReviewSubmissions": 0,
+      "findings": [],
+      "limitations": "Focused runner classification and test change only; exact-head CI and disposable PostgreSQL 18 rehearsal remain required. No production Neon DDL/DML, business data mutation, worker deployment or Cloudflare configuration change."
     }
   ]
 }
