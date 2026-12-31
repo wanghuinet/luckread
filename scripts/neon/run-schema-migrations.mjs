@@ -14,7 +14,7 @@ const readJson = (path) => JSON.parse(readFileSync(resolve(repositoryRoot, path)
 const manifest = readJson('contracts/database/neon-d1-01-migration-manifest.v1.json')
 const ledgerContract = readJson('contracts/database/neon-schema-migration-ledger.v1.json')
 const ledgerSqlPath = 'scripts/neon/d1-01/0001_schema_migration_ledger.sql'
-export const runnerVersion = 'd1-01-shared-runner/1.1.7'
+export const runnerVersion = 'd1-01-shared-runner/1.1.8'
 
 export function validateLocalTarget(connectionString) {
   if (typeof connectionString !== 'string' || connectionString.length === 0) {
@@ -36,7 +36,11 @@ export function validateLocalTarget(connectionString) {
 }
 
 export function assertRemoteApplyConfirmation(stopAfter, confirmation) {
-  const expected = stopAfter?.order === 870
+  const expected = stopAfter?.order === 890
+    ? 'APPLY_REVIEWED_SCHEMA_D1_01_ORDER_890_MFA_PENDING_RESTART_LUCKREAD'
+    : stopAfter?.order === 880
+      ? 'APPLY_REVIEWED_SCHEMA_D1_01_ORDER_880_LOGIN_SPRAY_GRANTS_LUCKREAD'
+      : stopAfter?.order === 870
     ? 'APPLY_REVIEWED_SCHEMA_D1_01_ORDER_870_REGISTRATION_LIFECYCLE_LUCKREAD'
     : stopAfter?.order === 860
       ? 'APPLY_REVIEWED_SCHEMA_D1_01_ORDER_860_RETIREMENT_LUCKREAD'
@@ -50,8 +54,8 @@ export function assertRemoteApplyConfirmation(stopAfter, confirmation) {
 }
 
 export function assertRemoteApplyScope(stopAfter) {
-  if (![855, 860, 870].includes(stopAfter?.order)) {
-    fail('remote D1-01 apply requires the exact reviewed prefix through order 855, separately approved retirement prefix through order 860, or separately approved lifecycle persistence prefix through order 870')
+  if (![855, 860, 870, 880, 890].includes(stopAfter?.order)) {
+    fail('remote D1-01 apply requires an exact separately confirmed reviewed prefix through order 855, 860, 870, 880 or 890')
   }
   return true
 }
@@ -70,8 +74,8 @@ export function resolveLocalStopAfterOrder(args, localOnly, entries, remoteNeon 
   if (!Number.isSafeInteger(order) || order <= 0) {
     fail('--stop-after-order requires an exact positive manifest order')
   }
-  if (remoteNeon && ![855, 860, 870].includes(order)) {
-    fail('remote D1-01 apply is restricted to the reviewed registration prefix at 855, separately approved legacy retirement at 860, or separately approved lifecycle persistence at 870')
+  if (remoteNeon && ![855, 860, 870, 880, 890].includes(order)) {
+    fail('remote D1-01 apply is restricted to individually confirmed reviewed prefixes at orders 855, 860, 870, 880 and 890')
   }
   const index = entries.findIndex((entry) => entry.order === order)
   if (index < 0) fail('--stop-after-order must match an exact D1-01 manifest order')
