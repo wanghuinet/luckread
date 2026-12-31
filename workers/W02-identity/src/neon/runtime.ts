@@ -49,7 +49,8 @@ export function classifyW02PostgresError(error: unknown): {
     /client was closed and is not queryable/.test(message) ? 'CLIENT_ALREADY_CLOSED' :
     /connection terminated unexpectedly/.test(message) ? 'CONNECTION_TERMINATED_UNEXPECTEDLY' :
     /connection terminated/.test(message) ? 'CONNECTION_TERMINATED' :
-    /timeout|timed out/.test(message) || errorCode === 'ETIMEDOUT' ? 'CONNECTION_TIMEOUT' :
+    /connection timeout|timeout expired|timed out while connecting/.test(message) || errorCode === 'ETIMEDOUT' ? 'CONNECTION_TIMEOUT' :
+    /timeout|timed out/.test(message) ? 'DATABASE_OPERATION_TIMEOUT' :
     errorCode === 'ECONNRESET' || errorCode === 'EPIPE' ? 'CONNECTION_RESET' :
     errorCode === 'ECONNREFUSED' ? 'CONNECTION_REFUSED' :
     errorCode === '57P01' ? 'DATABASE_ADMIN_SHUTDOWN' :
