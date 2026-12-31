@@ -83,7 +83,10 @@
     "verifiedFactorCannotBeRestarted": true,
     "firstEnrollmentReservationSqlUnchanged": true,
     "historicalMigrationsImmutable": true,
-    "noConcurrentRestartWithinGrantLifetime": true
+    "noConcurrentRestartWithinGrantLifetime": true,
+    "unverifiedPendingFactorReplacementIsAtomic": true,
+    "newEnrollmentReservationCreatedAtomically": true,
+    "restartIsRecordedInExistingMfaPublicationJournal": true
   },
   "remoteExecution": {
     "mode": "CONTROLLED_REMOTE_D1",
