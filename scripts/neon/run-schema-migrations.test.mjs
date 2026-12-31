@@ -297,14 +297,14 @@ test('rejects ledger rows that are missing, reordered, unknown or checksum-drift
 test('separates identity, empty business and explicitly preserved existing business tables', () => {
   assert.deepEqual(
     classifyOwnerTables([
-      'account', 'consents', 'auth_007_mfa_publication_journal', 'auth_013_publication_journal', 'auth_email_verification_send_budgets', 'auth_registration_global_budgets', 'auth_registration_operations', 'auth_registration_risk_decisions', 'auth_registration_envelopes', 'payload_migrations',
+      'account', 'consents', 'auth_007_mfa_publication_journal', 'auth_013_publication_journal', 'auth_email_verification_send_budgets', 'auth_registration_global_budgets', 'auth_registration_operations', 'auth_registration_risk_decisions', 'auth_registration_envelopes', 'auth_unverified_registration_lifecycle_actions', 'payload_migrations',
       'redirects', 'role_assignments', 'role_authorization_versions',
       'session', 'user', 'users', 'verification',
     ]),
     {
       identityTables: ['account', 'session', 'user', 'verification'],
       preservedExistingBusinessTables: [
-        'consents', 'auth_007_mfa_publication_journal', 'auth_013_publication_journal', 'auth_email_verification_send_budgets', 'auth_registration_global_budgets', 'auth_registration_operations', 'auth_registration_risk_decisions', 'auth_registration_envelopes', 'role_assignments', 'role_authorization_versions',
+        'consents', 'auth_007_mfa_publication_journal', 'auth_013_publication_journal', 'auth_email_verification_send_budgets', 'auth_registration_global_budgets', 'auth_registration_operations', 'auth_registration_risk_decisions', 'auth_registration_envelopes', 'auth_unverified_registration_lifecycle_actions', 'role_assignments', 'role_authorization_versions',
       ],
       businessTables: ['redirects', 'users'],
     },
@@ -488,5 +488,26 @@ test('preserves W02 email verification send-budget rows and fails closed on loss
       {},
     ),
     /missing from postflight: auth_email_verification_send_budgets/,
+  )
+})
+
+test('preserves W02 unverified-registration lifecycle action rows and fails closed on loss', () => {
+  assert.equal(assertPreservedExistingBusinessTableCounts(
+    { auth_unverified_registration_lifecycle_actions: 8 },
+    { auth_unverified_registration_lifecycle_actions: 8 },
+  ), true)
+  assert.throws(
+    () => assertPreservedExistingBusinessTableCounts(
+      { auth_unverified_registration_lifecycle_actions: 8 },
+      { auth_unverified_registration_lifecycle_actions: 7 },
+    ),
+    /row count decreased: auth_unverified_registration_lifecycle_actions/,
+  )
+  assert.throws(
+    () => assertPreservedExistingBusinessTableCounts(
+      { auth_unverified_registration_lifecycle_actions: 8 },
+      {},
+    ),
+    /missing from postflight: auth_unverified_registration_lifecycle_actions/,
   )
 })
