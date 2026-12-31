@@ -1,3 +1,5 @@
+import { classifyW02Failure } from './postgres-failure-diagnostic.js'
+
 export type ScheduledPublicationName = 'account-state' | 'mfa-audit' | 'session-audit'
 
 export type ScheduledPublicationTask = {
@@ -46,12 +48,16 @@ function isMfaPublicationSummary(value: unknown): value is MfaPublicationSummary
  *
  * A failure reading or draining the account-state journal must not prevent
  * the MFA audit outbox from being attempted during the same cron tick.
- * Log only a fixed task label; never log queue payloads or thrown values.
+ * Log a fixed task label plus a sanitized failure class; never log queue payloads or raw thrown values.
  */
 export async function runScheduledPublicationTicks(
   tasks: readonly ScheduledPublicationTask[],
-  logFailure: (name: ScheduledPublicationName) => void = (name) => {
-    console.error('W02 scheduled publication task failed', { task: name })
+  logFailure: (name: ScheduledPublicationName, failure: unknown) => void = (name, failure) => {
+    console.error(JSON.stringify({
+      event: 'w02.scheduled_publication.task_failed',
+      task: name,
+      ...classifyW02Failure(failure),
+    }))
   },
   logMfaAuditSummary: (summary: MfaPublicationSummary) => void = (summary) => {
     console.info('W02 scheduled publication result', { task: 'mfa-audit', ...summary })
@@ -64,7 +70,7 @@ export async function runScheduledPublicationTicks(
   outcomes.forEach((outcome, index) => {
     const task = tasks[index]!
     if (outcome.status === 'rejected') {
-      logFailure(task.name)
+      logFailure(task.name, outcome.reason)
       return
     }
     if (task.name === 'mfa-audit' && isMfaPublicationSummary(outcome.value)) {
