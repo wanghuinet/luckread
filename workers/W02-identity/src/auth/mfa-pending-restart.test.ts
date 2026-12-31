@@ -29,6 +29,13 @@ function makeAuth() {
     })),
   } as unknown as IdentityProvider
 }
+function makeEnrollmentStartStore() {
+  return {
+    reserve: vi.fn(async () => true),
+    recordFailure: vi.fn(async () => undefined),
+    releaseReservationIfNoFactor: vi.fn(async () => undefined),
+  }
+}
 const env = {
   AUTH_SESSION_WRITE_LIMITER: { limit: vi.fn(async () => ({ success: true })) },
 } as unknown as IdentityProviderEnv
@@ -102,7 +109,7 @@ describe('pending MFA enrollment restart', () => {
     const response = await handleMfaPendingRestartRequest(env, makeRequest(
       '/internal/auth/mfa/pending/restart',
       { grantToken: 'a'.repeat(64), currentPassword: 'correct horse battery staple' },
-    ), { store, auth, resolvePrincipal, now: () => fixedNow })
+    ), { store, auth, enrollmentStartStore: makeEnrollmentStartStore(), resolvePrincipal, now: () => fixedNow })
     expect(response.status).toBe(200)
     await expect(response.json()).resolves.toEqual({
       data: {
@@ -114,8 +121,14 @@ describe('pending MFA enrollment restart', () => {
       userId: principal.userId,
       sessionId: principal.sessionId,
       grantHash: expect.stringMatching(/^[a-f0-9]{64}$/),
+      reservationKeyHash: expect.stringMatching(/^[a-f0-9]{64}$/),
+      event: expect.objectContaining({
+        eventType: 'auth.mfa.enrollment_started',
+        payload: expect.objectContaining({ reasonCode: 'PENDING_ENROLLMENT_RESTARTED' }),
+      }),
       now: fixedNow,
     }))
+    expect(auth.verifyPassword).toHaveBeenCalledWith(expect.any(Headers), 'correct horse battery staple')
     const upstream = vi.mocked(auth.handleRequest).mock.calls[0]?.[0] as Request
     expect(new URL(upstream.url).pathname).toBe('/api/auth/two-factor/enable')
     await expect(upstream.json()).resolves.toEqual({
@@ -132,7 +145,7 @@ describe('pending MFA enrollment restart', () => {
     const response = await handleMfaPendingRestartRequest(env, makeRequest(
       '/internal/auth/mfa/pending/restart',
       { grantToken: 'b'.repeat(64), currentPassword: 'correct horse battery staple' },
-    ), { store, auth, resolvePrincipal, now: () => fixedNow })
+    ), { store, auth, enrollmentStartStore: makeEnrollmentStartStore(), resolvePrincipal, now: () => fixedNow })
     expect(response.status).toBe(409)
     expect(auth.handleRequest).not.toHaveBeenCalled()
   })
@@ -148,4 +161,33 @@ describe('pending MFA enrollment restart', () => {
     expect(response.status).toBe(403)
     expect(store.issue).not.toHaveBeenCalled()
   })
+  it('does not consume the grant or delete the pending factor when the restart password is wrong', async () => {
+    const store = makeStore()
+    const auth = makeAuth()
+    vi.mocked(auth.verifyPassword).mockRejectedValueOnce(new Error('bad password'))
+    const response = await handleMfaPendingRestartRequest(env, makeRequest(
+      '/internal/auth/mfa/pending/restart',
+      { grantToken: 'c'.repeat(64), currentPassword: 'wrong password' },
+    ), { store, auth, enrollmentStartStore: makeEnrollmentStartStore(), resolvePrincipal, now: () => fixedNow })
+    expect(response.status).toBe(401)
+    expect(store.consume).not.toHaveBeenCalled()
+    expect(auth.handleRequest).not.toHaveBeenCalled()
+  })
+
+  it('releases only the new reservation if Better Auth fails before creating a replacement factor', async () => {
+    const store = makeStore()
+    const auth = makeAuth()
+    vi.mocked(auth.handleRequest).mockResolvedValueOnce(new Response('rejected', { status: 400 }))
+    const enrollmentStartStore = makeEnrollmentStartStore()
+    const response = await handleMfaPendingRestartRequest(env, makeRequest(
+      '/internal/auth/mfa/pending/restart',
+      { grantToken: 'd'.repeat(64), currentPassword: 'correct horse battery staple' },
+    ), { store, auth, enrollmentStartStore, resolvePrincipal, now: () => fixedNow })
+    expect(response.status).toBe(409)
+    expect(enrollmentStartStore.releaseReservationIfNoFactor).toHaveBeenCalledWith(
+      principal.userId,
+      expect.stringMatching(/^[a-f0-9]{64}$/),
+    )
+  })
+
 })
