@@ -109,7 +109,7 @@ try {
   if (changedIssue !== 'ISSUED') throw new Error('MFA_PENDING_RESTART_RUNTIME_CHANGED_FACTOR_ISSUE_FAILED')
   const changedFactorUpdate = await adminPool.query<{ id: string; secret: string }>(
     'UPDATE public."twoFactor" SET secret = $1 WHERE "userId" = $2 RETURNING id, secret',
-    ['encrypted-fixture-secret-changed', changed.userId],
+    ['encrypted-fixture-secret-rotated', changed.userId],
   )
   if (changedFactorUpdate.rowCount !== 1 ||
       changedFactorUpdate.rows[0]?.secret !== 'encrypted-fixture-secret-changed') {
@@ -121,7 +121,7 @@ try {
   )
   if (changedFactorObserved.rowCount !== 1 ||
       changedFactorObserved.rows[0]?.id !== changed.factorId ||
-      changedFactorObserved.rows[0]?.secret !== 'encrypted-fixture-secret-changed') {
+      changedFactorObserved.rows[0]?.secret !== 'encrypted-fixture-secret-rotated') {
     throw new Error('MFA_PENDING_RESTART_RUNTIME_FACTOR_MUTATION_NOT_VISIBLE_TO_STORE')
   }
   const wrongSessionConsume = await store.consume({
