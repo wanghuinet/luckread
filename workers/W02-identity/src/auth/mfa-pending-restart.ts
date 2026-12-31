@@ -8,7 +8,7 @@ type Principal = Pick<AuthenticatedPrincipal, 'userId' | 'sessionId' | 'accountS
 type Dependencies = {
   auth: IdentityProvider
   store: MfaPendingRestartGrantStore
-  enrollmentStartStore: MfaEnrollmentStartStore
+  enrollmentStartStore?: MfaEnrollmentStartStore
   resolvePrincipal?: (env: IdentityProviderEnv, request: Request) => Promise<Principal | null>
   now?: () => Date
 }
@@ -144,6 +144,9 @@ export async function handleMfaPendingRestartRequest(
     return fail(401, 'PASSWORD_VERIFICATION_FAILED', 'current password could not be verified')
   }
 
+  const enrollmentStartStore = dependencies.enrollmentStartStore
+  if (!enrollmentStartStore) return fail(503, 'SERVICE_UNAVAILABLE', 'MFA restart unavailable')
+
   const now = (dependencies.now ?? (() => new Date()))()
   const grantHash = await sha256((body as { grantToken: string }).grantToken)
   const reservationKeyHash = await sha256('mfa-pending-restart-reservation:' + grantHash)
@@ -176,7 +179,7 @@ export async function handleMfaPendingRestartRequest(
 
   const releaseReservation = async (): Promise<void> => {
     try {
-      await dependencies.enrollmentStartStore.releaseReservationIfNoFactor(principal.userId, reservationKeyHash)
+      await enrollmentStartStore.releaseReservationIfNoFactor(principal.userId, reservationKeyHash)
     } catch {
       // Retain the reservation if release cannot be proven safe.
     }
