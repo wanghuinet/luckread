@@ -26,6 +26,7 @@ import { runUnverifiedRegistrationLifecycleDryRun } from './auth/unverified-regi
 import { runUnverifiedRegistrationReminderDispatch } from './auth/unverified-registration-lifecycle-reminders.js'
 import { handleResendWebhookRequest } from './auth/resend-webhook.js'
 import { resolveBetterAuthPrincipal } from './auth/principal.js'
+import { classifyW02Failure } from './auth/postgres-failure-diagnostic.js'
 import { handleCurrentUserSessionLogout } from './auth/session-logout.js'
 import { handleUsernameChangeRequest, handleUsernameStateRequest } from './auth/username-change.js'
 import { normalizeMentionHandles, resolveCanonicalMentionTargets } from './auth/mention-identity.js'
@@ -259,7 +260,12 @@ export default {
           layer: principal.layer,
           roleAssignments: principal.roleAssignments,
         })
-      } catch {
+      } catch (error) {
+        const failure = classifyW02Failure(error)
+        console.error(JSON.stringify({
+          event: 'w02.internal_principal_resolution_failed',
+          ...failure,
+        }))
         return json({ active: false }, 503)
       }
     }
