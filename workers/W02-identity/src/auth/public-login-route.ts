@@ -30,6 +30,40 @@ const publicUser = (value: unknown): PublicUser | null => {
 const error = (status: number, code: string, message: string, origin: string | null) =>
   withCors(json({ error: { code, message, details: {} }, requestId: 'req_' + crypto.randomUUID().replaceAll('-', '') }, status), origin)
 
+function classifyPublicLoginFailure(error: unknown): {
+  errorType: string
+  failureClass: string
+  errorCode?: string
+} {
+  const value = error && typeof error === 'object'
+    ? error as { name?: unknown; code?: unknown; message?: unknown }
+    : {}
+  const errorType = typeof value.name === 'string' && /^[A-Za-z][A-Za-z0-9]{0,39}$/.test(value.name)
+    ? value.name
+    : 'UNKNOWN'
+  const errorCode = typeof value.code === 'string' &&
+    /^(ECONNRESET|ETIMEDOUT|EPIPE|ECONNREFUSED|57P01|08000|08001|08003|08006|53300|57014)$/.test(value.code)
+    ? value.code
+    : undefined
+  const message = typeof value.message === 'string' ? value.message.toLowerCase() : ''
+  const failureClass =
+    /cannot use a pool after calling end on the pool/.test(message) ? 'POOL_ALREADY_ENDED' :
+    /client was closed and is not queryable/.test(message) ? 'CLIENT_ALREADY_CLOSED' :
+    /connection terminated unexpectedly/.test(message) ? 'CONNECTION_TERMINATED_UNEXPECTEDLY' :
+    /connection terminated/.test(message) ? 'CONNECTION_TERMINATED' :
+    /connection timeout|timeout expired|timed out while connecting/.test(message) || errorCode === 'ETIMEDOUT'
+      ? 'CONNECTION_TIMEOUT'
+      : /timeout|timed out/.test(message) ? 'DATABASE_OPERATION_TIMEOUT'
+      : errorCode === 'ECONNRESET' || errorCode === 'EPIPE' ? 'CONNECTION_RESET'
+      : errorCode === 'ECONNREFUSED' ? 'CONNECTION_REFUSED'
+      : errorCode === '57P01' ? 'DATABASE_ADMIN_SHUTDOWN'
+      : errorCode === '53300' ? 'DATABASE_CONNECTION_LIMIT'
+      : errorCode === '08000' || errorCode === '08001' || errorCode === '08003' || errorCode === '08006'
+        ? 'DATABASE_CONNECTION_EXCEPTION'
+        : 'UNCLASSIFIED'
+  return { errorType, failureClass, ...(errorCode ? { errorCode } : {}) }
+}
+
 function upstreamCode(value: unknown): string | null {
   if (!isRecord(value)) return null
   if (typeof value.code === 'string') return value.code.toUpperCase()
@@ -88,7 +122,13 @@ export async function handlePublicLoginRequest(request: Request, provider: Ident
       headers,
       body: JSON.stringify({ email: identity, password: body.credential, rememberMe: true }),
     }))
-  } catch {
+  } catch (cause) {
+    console.error(JSON.stringify({
+      event: 'w02.public_login.upstream_failed',
+      method: 'POST',
+      path: '/v1/auth/login',
+      ...classifyPublicLoginFailure(cause),
+    }))
     return error(503, 'SERVICE_UNAVAILABLE', 'authentication service unavailable', origin)
   }
 
@@ -104,7 +144,17 @@ export async function handlePublicLoginRequest(request: Request, provider: Ident
     if (upstream.status === 403 && code === 'EMAIL_NOT_VERIFIED') {
       return error(403, 'EMAIL_NOT_VERIFIED', 'email verification is required', origin)
     }
-    if (upstream.status >= 500) return error(503, 'SERVICE_UNAVAILABLE', 'authentication service unavailable', origin)
+    if (upstream.status >= 500) {
+      const safeCode = code && /^[A-Z0-9_.-]{1,80}$/.test(code) ? code : undefined
+      console.error(JSON.stringify({
+        event: 'w02.public_login.upstream_unavailable',
+        method: 'POST',
+        path: '/v1/auth/login',
+        upstreamStatus: upstream.status,
+        ...(safeCode ? { upstreamErrorCode: safeCode } : {}),
+      }))
+      return error(503, 'SERVICE_UNAVAILABLE', 'authentication service unavailable', origin)
+    }
     if (upstream.status >= 400) return error(upstream.status === 422 ? 422 : 400, 'VALIDATION_FAILED', 'invalid login request', origin)
     return error(502, 'AUTH_UPSTREAM_RESPONSE_INVALID', 'invalid authentication response', origin)
   }
