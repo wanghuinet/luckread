@@ -64,7 +64,7 @@ test('allows local prefix rehearsal and only the reviewed remote migration scope
   )
   const registrationEntries = [
     { order: 770 }, { order: 790 }, { order: 800 }, { order: 810 }, { order: 820 }, { order: 830 },
-    { order: 840 }, { order: 850 }, { order: 855 }, { order: 860 }, { order: 870 },
+    { order: 840 }, { order: 850 }, { order: 855 }, { order: 860 }, { order: 870 }, { order: 880 }, { order: 890 },
   ]
   assert.deepEqual(
     resolveLocalStopAfterOrder(['--remote-neon', '--stop-after-order=855'], false, registrationEntries, true),
@@ -82,23 +82,35 @@ test('allows local prefix rehearsal and only the reviewed remote migration scope
     resolveLocalStopAfterOrder(['--remote-neon', '--stop-after-order=870'], false, registrationEntries, true),
     { order: 870, count: 11 },
   )
+  assert.deepEqual(
+    resolveLocalStopAfterOrder(['--remote-neon', '--stop-after-order=880'], false, registrationEntries, true),
+    { order: 880, count: 12 },
+  )
+  assert.deepEqual(
+    resolveLocalStopAfterOrder(['--remote-neon', '--stop-after-order=890'], false, registrationEntries, true),
+    { order: 890, count: 13 },
+  )
 })
-test('remote apply runtime scope accepts only reviewed orders 855, 860 and 870', () => {
-  for (const order of [855, 860, 870]) {
+test('remote apply runtime scope accepts only individually reviewed orders 855, 860, 870, 880 and 890', () => {
+  for (const order of [855, 860, 870, 880, 890]) {
     assert.equal(assertRemoteApplyScope({ order }), true)
   }
-  for (const order of [850, 865, 875, undefined]) {
+  for (const order of [850, 865, 875, 885, 895, undefined]) {
     assert.throws(() => assertRemoteApplyScope({ order }), /exact reviewed prefix through order 855/)
   }
 })
 
-test('requires distinct exact confirmations for order 855, order 860 and lifecycle order 870', () => {
+test('requires distinct exact confirmations for each reviewed D1-01 prefix', () => {
   assert.equal(assertRemoteApplyConfirmation({ order: 855 }, 'APPLY_REVIEWED_SCHEMA_D1_01_REGISTRATION_LUCKREAD'), true)
   assert.equal(assertRemoteApplyConfirmation({ order: 860 }, 'APPLY_REVIEWED_SCHEMA_D1_01_ORDER_860_RETIREMENT_LUCKREAD'), true)
   assert.equal(assertRemoteApplyConfirmation({ order: 870 }, 'APPLY_REVIEWED_SCHEMA_D1_01_ORDER_870_REGISTRATION_LIFECYCLE_LUCKREAD'), true)
+  assert.equal(assertRemoteApplyConfirmation({ order: 880 }, 'APPLY_REVIEWED_SCHEMA_D1_01_ORDER_880_LOGIN_SPRAY_GRANTS_LUCKREAD'), true)
+  assert.equal(assertRemoteApplyConfirmation({ order: 890 }, 'APPLY_REVIEWED_SCHEMA_D1_01_ORDER_890_MFA_PENDING_RESTART_LUCKREAD'), true)
   assert.throws(() => assertRemoteApplyConfirmation({ order: 860 }, 'APPLY_REVIEWED_SCHEMA_D1_01_REGISTRATION_LUCKREAD'), /does not match/)
   assert.throws(() => assertRemoteApplyConfirmation({ order: 855 }, 'APPLY_REVIEWED_SCHEMA_D1_01_ORDER_860_RETIREMENT_LUCKREAD'), /does not match/)
   assert.throws(() => assertRemoteApplyConfirmation({ order: 870 }, 'APPLY_REVIEWED_SCHEMA_D1_01_ORDER_860_RETIREMENT_LUCKREAD'), /does not match/)
+  assert.throws(() => assertRemoteApplyConfirmation({ order: 880 }, 'APPLY_REVIEWED_SCHEMA_D1_01_ORDER_890_MFA_PENDING_RESTART_LUCKREAD'), /does not match/)
+  assert.throws(() => assertRemoteApplyConfirmation({ order: 890 }, 'APPLY_REVIEWED_SCHEMA_D1_01_ORDER_880_LOGIN_SPRAY_GRANTS_LUCKREAD'), /does not match/)
   assert.throws(() => assertRemoteApplyConfirmation({ order: 850 }, 'anything'), /does not match/)
 })
 
