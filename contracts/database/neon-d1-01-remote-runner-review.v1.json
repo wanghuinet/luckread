@@ -370,6 +370,14 @@
         "gitBlobSha1": "0609373f4a9ce54ef20142b7aa23de4a949dff97"
       },
       {
+        "path": "workers/W02-identity/src/auth/session-list.test.ts",
+        "gitBlobSha1": "7cdb9b30a615d942465c5d7693405f36b7cf35ec"
+      },
+      {
+        "path": "workers/W02-identity/src/auth/session-revoke.test.ts",
+        "gitBlobSha1": "fffab42575a14334aa53845cd2cdfbca514e5338"
+      },
+      {
         "path": "workers/W02-identity/src/auth/username-change-store.ts",
         "gitBlobSha1": "6b3b5181dfe282b5a71cf816993bd7465d46f7d0"
       },
@@ -388,6 +396,14 @@
       {
         "path": "workers/W02-identity/src/auth/username-redirects.ts",
         "gitBlobSha1": "8a2e95d4e9a325b5dd85b87adf30626f2749c1b9"
+      },
+      {
+        "path": "workers/W02-identity/src/authz/l7-initial-admin-bootstrap-route.test.ts",
+        "gitBlobSha1": "4c53a3dbda86b1f208cd9921a68166c5ce786485"
+      },
+      {
+        "path": "workers/W02-identity/src/authz/l8-genesis-bootstrap-route.test.ts",
+        "gitBlobSha1": "af89c4148c54735e71fe3dbd40e0b81b08783452"
       },
       {
         "path": "workers/W02-identity/src/index.ts",
@@ -1893,6 +1909,35 @@
         {
           "path": "workers/W02-identity/src/index.ts",
           "gitBlobSha1": "374560b835ecb825860e7985ba658a581fbb0ce1"
+        }
+      ]
+    },
+    {
+      "reviewedAt": "2026-12-31",
+      "reviewer": "GPT-6",
+      "reviewedPullRequestNumber": 2948,
+      "reviewedPullRequestHeadSha": "b21e3ab862c7b4db22a6f0ab29c97f715dc9f9fc",
+      "scope": "Updated the four W02 test mocks that replace ../neon/runtime.js to include the new createW02RequestScopedEnv export. In tests that call the production Worker entrypoint, the mock returns the supplied fixture env unchanged so the route-level tests continue to isolate their existing database/runtime stubs. Direct handler tests also expose the same mocked helper for consistency.",
+      "result": "W02_RUNTIME_SCOPE_HELPER_MOCKS_ALIGNED",
+      "formalGitHubReviewSubmissions": 0,
+      "findings": [],
+      "limitations": "Test fixture-only update. No production behavior, database schema/data, remote Hyperdrive configuration, QA account or deployment changed.",
+      "sourceFiles": [
+        {
+          "path": "workers/W02-identity/src/authz/l7-initial-admin-bootstrap-route.test.ts",
+          "gitBlobSha1": "4c53a3dbda86b1f208cd9921a68166c5ce786485"
+        },
+        {
+          "path": "workers/W02-identity/src/authz/l8-genesis-bootstrap-route.test.ts",
+          "gitBlobSha1": "af89c4148c54735e71fe3dbd40e0b81b08783452"
+        },
+        {
+          "path": "workers/W02-identity/src/auth/session-list.test.ts",
+          "gitBlobSha1": "7cdb9b30a615d942465c5d7693405f36b7cf35ec"
+        },
+        {
+          "path": "workers/W02-identity/src/auth/session-revoke.test.ts",
+          "gitBlobSha1": "fffab42575a14334aa53845cd2cdfbca514e5338"
         }
       ]
     }
