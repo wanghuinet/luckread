@@ -68,6 +68,14 @@ async function createPendingSubject(suffix: string, verified = false) {
 }
 
 try {
+  // The disposable rehearsal creates luckread_runtime as a blank role.
+  // Mirror the pre-existing production Better Auth core-table DML baseline;
+  // the D1-01 migration itself adds only the new restart-grant table privileges.
+  await adminPool.query('GRANT SELECT, UPDATE ON TABLE public."user" TO luckread_runtime')
+  await adminPool.query('GRANT SELECT, UPDATE ON TABLE public."session" TO luckread_runtime')
+  await adminPool.query('GRANT SELECT, INSERT, UPDATE, DELETE ON TABLE public."twoFactor" TO luckread_runtime')
+  await adminPool.query('GRANT INSERT ON TABLE public.auth_007_mfa_publication_journal TO luckread_runtime')
+
   const privileges = await adminPool.query<{ canSelect: boolean; canInsert: boolean; canUpdate: boolean; canDelete: boolean }>(
     'SELECT has_table_privilege(\'luckread_runtime\', \'public.auth_mfa_pending_restart_grants\', \'SELECT\') AS "canSelect", ' +
       'has_table_privilege(\'luckread_runtime\', \'public.auth_mfa_pending_restart_grants\', \'INSERT\') AS "canInsert", ' +
