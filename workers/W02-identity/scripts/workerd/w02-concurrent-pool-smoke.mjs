@@ -57,7 +57,8 @@ try {
     Array.from({ length: concurrentInvocations }, () => runProbe()),
   )
   const unique = [...new Set(invocations)].sort((a, b) => a - b)
-  if (unique.length !== concurrentInvocations) {
+  const expected = Array.from({ length: concurrentInvocations }, (_, index) => index + 1)
+  if (JSON.stringify(unique) !== JSON.stringify(expected)) {
     throw new Error('W02_WORKERD_CONCURRENT_INVOCATION_IDENTITY_COLLISION')
   }
   process.stdout.write(
