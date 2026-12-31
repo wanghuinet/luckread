@@ -1594,5 +1594,26 @@
         }
       ]
     }
+  ],
+  "followUpSourcePinRefreshes": [
+    {
+      "reviewedAt": "2026-12-31",
+      "reviewer": "GPT-6",
+      "reviewedPullRequestNumber": 2936,
+      "reviewedPullRequestHeadSha": "6c7bb783fd2024348e9736c356279d6c396effef",
+      "scope": "Registered the new W02-owned auth_mfa_pending_restart_grants table in the integrated D1-01 known-table allowlists used by the W07 and W08 PostgreSQL 18 schema verifiers. The change only updates the global verifier allowlists; W07's eleven-table owner slice, W08's creator slice, migration ordering, protected remote-runner allowlist, and production state remain unchanged.",
+      "previousBlobPins": {
+        "workers/W07-subscription-commerce/scripts/neon/verify-d1-01-membership-postgres-schema.sql": "1fe524a0279148709c51945303442313b44b3c94",
+        "workers/W08-creator/scripts/neon/verify-d1-01-creator-postgres-schema.sql": "22df39a6d2150efdad4392dbf028ff8803e8f521"
+      },
+      "currentBlobPins": {
+        "workers/W07-subscription-commerce/scripts/neon/verify-d1-01-membership-postgres-schema.sql": "def79af38e0ae520803999e589d05074df819d40",
+        "workers/W08-creator/scripts/neon/verify-d1-01-creator-postgres-schema.sql": "fcce9f87417bf5dc489876110ae3c36823906d37"
+      },
+      "result": "D1_01_GLOBAL_SCHEMA_ALLOWLIST_SOURCE_PINS_REFRESHED",
+      "formalGitHubReviewSubmissions": 0,
+      "findings": [],
+      "limitations": "Focused allowlist update and source-pin refresh only; not an independent third-party review or formal GitHub APPROVE. Exact-head PostgreSQL 18 rehearsal and all required CI remain mandatory. No remote Neon DDL/DML, production mutation, or Worker deployment."
+    }
   ]
 }
