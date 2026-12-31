@@ -1,11 +1,14 @@
 import type { IdentityProvider, IdentityProviderEnv } from './identity-provider-contract.js'
 import type { MfaPendingRestartGrantStore } from './mfa-pending-restart-grant-store.js'
+import type { MfaEnrollmentStartStore } from './mfa-enrollment-start-store.js'
+import { buildMfaAuditEvent } from './mfa-audit-events.js'
 import { resolveBetterAuthPrincipal, type AuthenticatedPrincipal } from './principal.js'
 
 type Principal = Pick<AuthenticatedPrincipal, 'userId' | 'sessionId' | 'accountState'>
 type Dependencies = {
   auth: IdentityProvider
   store: MfaPendingRestartGrantStore
+  enrollmentStartStore: MfaEnrollmentStartStore
   resolvePrincipal?: (env: IdentityProviderEnv, request: Request) => Promise<Principal | null>
   now?: () => Date
 }
@@ -135,19 +138,49 @@ export async function handleMfaPendingRestartRequest(
   if (budget === 'limited') return fail(429, 'RATE_LIMITED', 'too many requests')
   if (budget !== 'ok') return fail(503, 'SERVICE_UNAVAILABLE', 'MFA restart unavailable')
 
+  try {
+    await dependencies.auth.verifyPassword(request.headers, (body as { currentPassword: string }).currentPassword)
+  } catch {
+    return fail(401, 'PASSWORD_VERIFICATION_FAILED', 'current password could not be verified')
+  }
+
   const now = (dependencies.now ?? (() => new Date()))()
+  const grantHash = await sha256((body as { grantToken: string }).grantToken)
+  const reservationKeyHash = await sha256('mfa-pending-restart-reservation:' + grantHash)
+  const event = buildMfaAuditEvent({
+    eventType: 'auth.mfa.enrollment_started',
+    operationId: 'authMfaEnrollmentStart',
+    userId: principal.userId,
+    occurredAt: now.toISOString(),
+    correlationId: request.headers.get('X-LuckRead-Correlation-Id'),
+    causationId: request.headers.get('X-LuckRead-Request-Id'),
+    result: 'started',
+    reasonCode: 'PENDING_ENROLLMENT_RESTARTED',
+    factorState: 'PENDING_VERIFICATION',
+    idempotencyKey: 'mfa-pending-restart:' + grantHash,
+  })
   let consumed = false
   try {
     consumed = await dependencies.store.consume({
       userId: principal.userId,
       sessionId: principal.sessionId,
-      grantHash: await sha256((body as { grantToken: string }).grantToken),
+      grantHash,
+      reservationKeyHash,
+      event,
       now,
     })
   } catch {
     return fail(503, 'SERVICE_UNAVAILABLE', 'MFA restart unavailable')
   }
   if (!consumed) return fail(409, 'MFA_RESTART_AUTHORIZATION_INVALID', 'restart authorization expired or is no longer valid')
+
+  const releaseReservation = async (): Promise<void> => {
+    try {
+      await dependencies.enrollmentStartStore.releaseReservationIfNoFactor(principal.userId, reservationKeyHash)
+    } catch {
+      // Retain the reservation if release cannot be proven safe.
+    }
+  }
 
   const headers = new Headers(request.headers)
   headers.delete('host')
@@ -164,9 +197,11 @@ export async function handleMfaPendingRestartRequest(
       }),
     }))
   } catch {
+    await releaseReservation()
     return fail(503, 'SERVICE_UNAVAILABLE', 'MFA restart unavailable; authorize again before retrying')
   }
   if (!upstream.ok) {
+    await releaseReservation()
     const status = upstream.status === 429 ? 429 : upstream.status === 401 ? 401 :
       upstream.status >= 500 ? 503 : 409
     return fail(status, status === 401 ? 'PASSWORD_VERIFICATION_FAILED' :
@@ -179,6 +214,7 @@ export async function handleMfaPendingRestartRequest(
 
   let payload: unknown
   try { payload = await upstream.json() } catch {
+    await releaseReservation()
     return fail(503, 'AUTH_UPSTREAM_RESPONSE_INVALID', 'MFA restart response is invalid; check MFA status before retrying')
   }
   const value = payload && typeof payload === 'object'
@@ -189,6 +225,7 @@ export async function handleMfaPendingRestartRequest(
       !Array.isArray(value.backupCodes) || value.backupCodes.length < 1 ||
       value.backupCodes.length > 32 ||
       !value.backupCodes.every(code => typeof code === 'string' && code.length >= 1 && code.length <= 128)) {
+    await releaseReservation()
     return fail(503, 'AUTH_UPSTREAM_RESPONSE_INVALID', 'MFA restart response is invalid; check MFA status before retrying')
   }
   return json({ data: { totpUri: value.totpURI, recoveryCodes: value.backupCodes } })
