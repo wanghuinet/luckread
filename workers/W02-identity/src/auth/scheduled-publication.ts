@@ -53,11 +53,11 @@ function isMfaPublicationSummary(value: unknown): value is MfaPublicationSummary
 export async function runScheduledPublicationTicks(
   tasks: readonly ScheduledPublicationTask[],
   logFailure: (name: ScheduledPublicationName, failure: unknown) => void = (name, failure) => {
-    console.error(JSON.stringify({
-      event: 'w02.scheduled_publication.task_failed',
+    // Preserve the established marker consumed by W02 tail/telemetry probes.
+    console.error('W02 scheduled publication task failed', {
       task: name,
       ...classifyW02Failure(failure),
-    }))
+    })
   },
   logMfaAuditSummary: (summary: MfaPublicationSummary) => void = (summary) => {
     console.info('W02 scheduled publication result', { task: 'mfa-audit', ...summary })
