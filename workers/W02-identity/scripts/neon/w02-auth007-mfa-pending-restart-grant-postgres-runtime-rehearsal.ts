@@ -89,6 +89,7 @@ try {
     canSelectSession: boolean
     canUpdateSession: boolean
     canSelectFactor: boolean
+    canInsertFactor: boolean
     canUpdateFactor: boolean
     canDeleteFactor: boolean
     canInsertAudit: boolean
@@ -98,6 +99,7 @@ try {
       "has_table_privilege('luckread_runtime', 'public.\"session\"', 'SELECT') AS \"canSelectSession\", " +
       "has_table_privilege('luckread_runtime', 'public.\"session\"', 'UPDATE') AS \"canUpdateSession\", " +
       "has_table_privilege('luckread_runtime', 'public.\"twoFactor\"', 'SELECT') AS \"canSelectFactor\", " +
+      "has_table_privilege('luckread_runtime', 'public.\"twoFactor\"', 'INSERT') AS \"canInsertFactor\", " +
       "has_table_privilege('luckread_runtime', 'public.\"twoFactor\"', 'UPDATE') AS \"canUpdateFactor\", " +
       "has_table_privilege('luckread_runtime', 'public.\"twoFactor\"', 'DELETE') AS \"canDeleteFactor\", " +
       "has_table_privilege('luckread_runtime', 'public.auth_007_mfa_publication_journal', 'INSERT') AS \"canInsertAudit\"",
@@ -106,7 +108,7 @@ try {
   if (!grant?.canSelect || !grant.canInsert || !grant.canUpdate || !grant.canDelete ||
       !mfaPrivilege?.canSelectUser || !mfaPrivilege.canUpdateEnrollmentReservation ||
       !mfaPrivilege.canSelectSession || !mfaPrivilege.canUpdateSession ||
-      !mfaPrivilege.canSelectFactor || !mfaPrivilege.canUpdateFactor ||
+      !mfaPrivilege.canSelectFactor || !mfaPrivilege.canInsertFactor || !mfaPrivilege.canUpdateFactor ||
       !mfaPrivilege.canDeleteFactor || !mfaPrivilege.canInsertAudit) {
     throw new Error('MFA_PENDING_RESTART_RUNTIME_ROLE_PRIVILEGES_INCOMPLETE')
   }
@@ -166,15 +168,22 @@ try {
     }
   }
   const replacementFactorId = pending.factorId + '-replacement'
-  const replacementInsert = await adminPool.query(
-    'INSERT INTO public."twoFactor" (id, "userId", secret, "backupCodes", verified) VALUES ($1, $2, $3, $4, FALSE)',
-    [replacementFactorId, pending.userId, 'encrypted-fixture-secret-restarted', 'encrypted-recovery-fixture-restarted'],
-  )
+  const replacementClient = await runtimeStorePool.connect()
+  let replacementInsertRowCount = 0
+  try {
+    const replacementInsert = await replacementClient.query(
+      'INSERT INTO public."twoFactor" (id, "userId", secret, "backupCodes", verified) VALUES ($1, $2, $3, $4, FALSE)',
+      [replacementFactorId, pending.userId, 'encrypted-fixture-secret-restarted', 'encrypted-recovery-fixture-restarted'],
+    )
+    replacementInsertRowCount = replacementInsert.rowCount ?? 0
+  } finally {
+    replacementClient.release()
+  }
   const replacementReadback = await storePool.query<{ id: string; verified: boolean }>(
     'SELECT id, verified FROM public."twoFactor" WHERE "userId" = $1',
     [pending.userId],
   )
-  if (replacementInsert.rowCount !== 1 || replacementReadback.rowCount !== 1 ||
+  if (replacementInsertRowCount !== 1 || replacementReadback.rowCount !== 1 ||
       replacementReadback.rows[0]?.id !== replacementFactorId ||
       replacementReadback.rows[0]?.verified !== false) {
     throw new Error('MFA_PENDING_RESTART_RUNTIME_NEW_PENDING_FACTOR_NOT_CREATED')
