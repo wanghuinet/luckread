@@ -31,7 +31,7 @@
       },
       {
         "path": ".github/workflows/neon-d1-01-reviewed-remote-schema-apply.yml",
-        "gitBlobSha1": "db817abaa731f2cd1667909136b16cadcdb09be1"
+        "gitBlobSha1": "01b051728f8be530d13ac91b236367d3e4642e56"
       },
       {
         "path": ".github/workflows/neon-d1-01-w02-better-auth-schema.yml",
@@ -135,7 +135,7 @@
       },
       {
         "path": "scripts/neon/assert-d1-01-schema-apply-admission.mjs",
-        "gitBlobSha1": "f69b6f3c21f0e1fa37d6b01f573bd50e2f341e26"
+        "gitBlobSha1": "9c530d843a3c91e29c3568b550e7c18cbb0d1313"
       },
       {
         "path": "scripts/neon/d1-01-migration-manifest.mjs",
@@ -167,11 +167,11 @@
       },
       {
         "path": "scripts/neon/run-schema-migrations.mjs",
-        "gitBlobSha1": "51058016a6c045b618be061df8db5e02c019580f"
+        "gitBlobSha1": "2f0614185018ea8d15c79b61ff1a7376e2cd95b1"
       },
       {
         "path": "scripts/neon/run-schema-migrations.test.mjs",
-        "gitBlobSha1": "42378dede2301b43a6b1ecd256d4c4d2f97b5023"
+        "gitBlobSha1": "02ca2890476773eccbc11b77844648f3e2c6fdc7"
       },
       {
         "path": "scripts/neon/verify-d1-01-schema-sources.mjs",
@@ -1614,6 +1614,21 @@
       "formalGitHubReviewSubmissions": 0,
       "findings": [],
       "limitations": "Focused allowlist update and source-pin refresh only; not an independent third-party review or formal GitHub APPROVE. Exact-head PostgreSQL 18 rehearsal and all required CI remain mandatory. No remote Neon DDL/DML, production mutation, or Worker deployment."
+    },
+    {
+      "reviewedAt": "2026-12-31",
+      "reviewer": "GPT-6",
+      "scope": "Extended the existing protected D1-01 remote schema runner with individually confirmed prefix endpoints for manifest orders 880 (W02 login spray runtime DML grants) and 890 (W02 MFA pending-restart grants). The runner remains prefix-ordered and ledger-validated; selecting 890 necessarily includes 880. The workflow remains workflow_dispatch-only on protected main and retains auth-mfa-rollout dual-review admission, full TLS verification, read-only preflight/postflight and schema-only execution. Refreshed exact source pins for the runner, runner tests, workflow and admission assertion.",
+      "currentBlobPins": {
+        "scripts/neon/run-schema-migrations.mjs": "2f0614185018ea8d15c79b61ff1a7376e2cd95b1",
+        "scripts/neon/run-schema-migrations.test.mjs": "02ca2890476773eccbc11b77844648f3e2c6fdc7",
+        ".github/workflows/neon-d1-01-reviewed-remote-schema-apply.yml": "01b051728f8be530d13ac91b236367d3e4642e56",
+        "scripts/neon/assert-d1-01-schema-apply-admission.mjs": "9c530d843a3c91e29c3568b550e7c18cbb0d1313"
+      },
+      "result": "D1_01_ORDER_880_890_REVIEWED_REMOTE_PREFIX_GUARDS_ADDED",
+      "formalGitHubReviewSubmissions": 0,
+      "findings": [],
+      "limitations": "Source changes only; no production Neon DDL/DML, business data mutation, worker deployment, or Cloudflare configuration change. Exact-head CI and disposable PostgreSQL 18 rehearsal are required before any manual production dispatch. Production migration 880 and 890 remain subject to the protected environment approvals and exact confirmation inputs."
     }
   ]
 }
