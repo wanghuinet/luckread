@@ -17,11 +17,17 @@ export default {
     observedPools.add(runtime.pool)
 
     try {
-      const result = await runtime.pool.query('SELECT 1 AS value')
+      // Pool.max is five in the production runtime. Six simultaneous queries
+      // exercise the Pool queue while remaining inside one invocation.
+      const results = await Promise.all(
+        Array.from({ length: 6 }, () => runtime.pool.query('SELECT 1 AS value')),
+      )
+      const querySucceeded = results.every((result) => result.rows[0]?.value === 1)
       return Response.json({
         invocation,
         reusedPool,
-        querySucceeded: result.rows[0]?.value === 1,
+        querySucceeded,
+        queryCount: results.length,
       })
     } catch {
       return Response.json({ error: 'WORKER_DATABASE_QUERY_FAILED' }, { status: 500 })
