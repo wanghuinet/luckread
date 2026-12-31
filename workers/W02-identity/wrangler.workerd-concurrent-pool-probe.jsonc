@@ -1,0 +1,16 @@
+{
+  "name": "luckread-w02-workerd-concurrent-pool-probe",
+  "main": "src/workerd-probes/concurrent-pool-probe.ts",
+  "compatibility_date": "2025-08-15",
+  "compatibility_flags": ["nodejs_compat"],
+  "vars": {
+    "W02_DATABASE_DRIVER": "neon",
+    "CLOUDFLARE_ENV": "production"
+  },
+  "hyperdrive": [
+    {
+      "binding": "HYPERDRIVE",
+      "id": "f30f4ca1127042208ae7108722c1f531"
+    }
+  ]
+}
