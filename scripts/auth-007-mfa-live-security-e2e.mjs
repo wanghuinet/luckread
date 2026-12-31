@@ -225,8 +225,17 @@ const run = async () => {
       login.response?.headers.get('cache-control') === 'no-store' &&
       login.response?.headers.has('x-luckread-session-token') &&
       cookieNames().some((name) => /session_token/i.test(name))
+    const responseTopLevelKeys = login.payload && typeof login.payload === 'object' &&
+      !Array.isArray(login.payload)
+      ? Object.keys(login.payload).filter((key) => /^[A-Za-z][A-Za-z0-9_-]{0,39}$/.test(key)).sort().slice(0, 20)
+      : []
     check('dedicated_qa_login_establishes_verified_session', Boolean(loginPass), {
       status: login.facts.status,
+      errorCode: login.facts.errorCode,
+      cfRay: login.facts.cfRay,
+      contentType: login.facts.contentType,
+      durationMs: login.facts.durationMs,
+      responseTopLevelKeys,
       cacheControl: login.facts.cacheControl,
       nativeSessionHeaderPresent: Boolean(login.response?.headers.has('x-luckread-session-token')),
       cookieNames: cookieNames(),
