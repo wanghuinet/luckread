@@ -45,10 +45,10 @@ export async function handlePublicVerificationCompletion(
   } catch (cause) {
     const rawMessage = cause instanceof Error ? cause.message : ''
     const safeMessage = rawMessage
-      .replace(/postgres(?:ql)?:\\/\\/[^\\s"'<>]+/gi, '[redacted-postgres-url]')
-      .replace(/(password|secret|token|cookie|authorization)\\s*[:=]\\s*[^,\\s]+/gi, '$1=[redacted]')
+      .replace(/postgres(?:ql)?:\/\/[^\s"'<>]+/gi, '[redacted-postgres-url]')
+      .replace(/(password|secret|token|cookie|authorization)\s*[:=]\s*[^,\s]+/gi, '$1=[redacted]')
       .replace(/[A-Za-z0-9._~-]{48,}/g, '[redacted-value]')
-      .replace(/[\\r\\n\\t]+/g, ' ')
+      .replace(/[\r\n\t]+/g, ' ')
       .slice(0, 160)
     const errorCode = cause && typeof cause === 'object' && 'code' in cause &&
       typeof cause.code === 'string' ? cause.code : undefined
