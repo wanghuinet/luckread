@@ -78,7 +78,9 @@
       "Recovery codes are encrypted at rest, consumed once, and replaced atomically on rotation.",
       "Disable and recovery-code rotation require current-password reauthentication and valid TOTP step-up.",
       "No client-supplied subject, role, layer, assurance flag, factor status, or challenge status is trusted.",
-      "MFA responses are no-store; factor secrets, plaintext recovery codes after issuance, replay state and lockout internals never appear in public DTOs."
+      "MFA responses are no-store; factor secrets, plaintext recovery codes after issuance, replay state and lockout internals never appear in public DTOs.",
+      "Pending enrollment restart requires a five-minute, one-time grant bound to the current user, live session, factor ID and SHA-256 fingerprint of the encrypted factor secret.",
+      "A consumed restart grant blocks another pending-factor restart for the remainder of its five-minute expiry window, preventing overlapping Better Auth factor rotations."
     ]
   },
   "x-transitions": [
@@ -97,6 +99,27 @@
         "create exactly one pending TOTP factor",
         "return provisioning URI and recovery codes once",
         "keep privileged MFA assurance false"
+      ]
+    },
+    {
+      "domain": "factor",
+      "from": "PENDING_VERIFICATION",
+      "to": "PENDING_VERIFICATION",
+      "transition": "restart_pending_enrollment",
+      "actor": "authenticated_active_user",
+      "guards": [
+        "current_password_valid_through_Better_Auth_server_API",
+        "grant_issued_for_same_user_and_live_session",
+        "grant_five_minute_expiry_not_reached",
+        "grant_atomically_consumed_once",
+        "encrypted_factor_fingerprint_and_factor_id_still_match",
+        "factor_verified_remains_false"
+      ],
+      "effects": [
+        "replace only the unverified pending factor through Better Auth native two-factor enable",
+        "invalidate the prior TOTP secret and prior recovery codes",
+        "return the new TOTP URI and recovery codes once",
+        "keep privileged MFA assurance false until the new factor is confirmed"
       ]
     },
     {
@@ -222,6 +245,13 @@
       "from": "REJECTED",
       "to": "CONSUMED",
       "reason": "a rejected challenge cannot later be reused."
+    },
+    {
+      "domain": "factor",
+      "from": "ENABLED",
+      "to": "PENDING_VERIFICATION",
+      "transition": "restart_pending_enrollment",
+      "reason": "A verified MFA factor cannot enter the pending restart flow; account recovery and factor replacement are separate security procedures."
     }
   ],
   "x-guarded-forbidden": [
@@ -254,7 +284,8 @@
       "contracts/entity/AUTH-007-mfa-factor-field-contract.v1.json",
       "contracts/api/auth-operation-policy.v1.json",
       "workers/W02-identity/migrations/0006_better_auth_two_factor.sql",
-      "workers/W02-identity/src/auth/totp-replay-guard.ts"
+      "workers/W02-identity/src/auth/totp-replay-guard.ts",
+      "contracts/migration/AUTH-007-mfa-pending-restart-grant.v1.json"
     ],
     "statusRule": "This state machine is contracted but not verified until production D1 migration/read-back, live W01/W02 integration, positive/negative/replay/concurrency security E2E, audit-event admission and final Mapping 0 evidence are accepted.",
     "note": "This contract describes the intended factor/challenge transitions; it does not assert that production schema or runtime acceptance has already occurred."

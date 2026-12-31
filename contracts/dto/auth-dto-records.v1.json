@@ -217,6 +217,33 @@
       "schemaRef": "#/paths/~1wallets/get/responses/200/content/application~1json/schema",
       "fieldAuthority": "OPENAPI_RESPONSE_SCHEMA",
       "runtimeStatus": "IMPLEMENTED_PENDING_EVIDENCE"
+    },
+    {
+      "dtoId": "DTO-AUTH-007-MFA-PENDING-RESTART-AUTHORIZE-REQUEST",
+      "kind": "request",
+      "featureId": "AUTH-007",
+      "operationId": "authMfaPendingRestartAuthorize",
+      "schemaRef": "#/paths/~1auth~1mfa~1pending~1authorize/post/requestBody/content/application~1json/schema",
+      "fieldAuthority": "OPENAPI_REQUEST_SCHEMA",
+      "runtimeStatus": "IMPLEMENTED_PENDING_EVIDENCE"
+    },
+    {
+      "dtoId": "DTO-AUTH-007-MFA-PENDING-RESTART-AUTHORIZE-RESPONSE",
+      "kind": "response",
+      "featureId": "AUTH-007",
+      "operationId": "authMfaPendingRestartAuthorize",
+      "schemaRef": "#/paths/~1auth~1mfa~1pending~1authorize/post/responses/200/content/application~1json/schema",
+      "fieldAuthority": "OPENAPI_RESPONSE_SCHEMA",
+      "runtimeStatus": "IMPLEMENTED_PENDING_EVIDENCE"
+    },
+    {
+      "dtoId": "DTO-AUTH-007-MFA-PENDING-RESTART-REQUEST",
+      "kind": "request",
+      "featureId": "AUTH-007",
+      "operationId": "authMfaPendingRestart",
+      "schemaRef": "#/paths/~1auth~1mfa~1pending~1restart/post/requestBody/content/application~1json/schema",
+      "fieldAuthority": "OPENAPI_REQUEST_SCHEMA",
+      "runtimeStatus": "IMPLEMENTED_PENDING_EVIDENCE"
     }
   ],
   "noBodyOperations": [

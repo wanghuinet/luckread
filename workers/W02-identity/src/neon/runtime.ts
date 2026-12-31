@@ -5,6 +5,7 @@ import { createPostgresCreatorRoleGrantStore } from './creator-role-grant-store-
 import { createPostgresMfaAuditOperationReceiptStore } from './mfa-audit-operation-receipts-postgres.js'
 import { createPostgresMfaEnrollmentConfirmStore } from './mfa-enrollment-confirm-postgres.js'
 import { createPostgresMfaEnrollmentStartStore } from './mfa-enrollment-start-postgres.js'
+import { createPostgresMfaPendingRestartGrantStore } from './mfa-pending-restart-grant-postgres.js'
 import {
   createPostgresMfaFactorStateStore,
   createPostgresMfaStatusStore,
@@ -255,6 +256,7 @@ function buildW02PostgresRuntime(pool: Pool) {
     mfaAuditOperationReceiptStore: createPostgresMfaAuditOperationReceiptStore(pool),
     mfaEnrollmentConfirmStore: createPostgresMfaEnrollmentConfirmStore(pool),
     mfaEnrollmentStartStore: createPostgresMfaEnrollmentStartStore(pool),
+    mfaPendingRestartGrantStore: createPostgresMfaPendingRestartGrantStore(pool),
     mfaFactorStateStore: createPostgresMfaFactorStateStore(pool),
     mfaStatusStore: createPostgresMfaStatusStore(pool),
     principalAuthorityStore: createPostgresPrincipalAuthorityStore(pool),

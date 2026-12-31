@@ -17,6 +17,7 @@ DECLARE
     'auth_username_change_state',
     'auth_007_mfa_publication_journal',
     'auth_007_mfa_operation_receipts',
+    'auth_mfa_pending_restart_grants',
     'auth_registration_operations',
     'auth_registration_projection_outbox',
     'auth_registration_risk_decisions',
@@ -52,8 +53,8 @@ BEGIN
    WHERE table_schema = current_schema()
      AND table_type = 'BASE TABLE'
      AND table_name = ANY(expected_tables);
-  IF found_tables <> 19 THEN
-    RAISE EXCEPTION 'EXPECTED_19_W02_TABLES_GOT_%', found_tables;
+  IF found_tables <> 20 THEN
+    RAISE EXCEPTION 'EXPECTED_20_W02_TABLES_GOT_%', found_tables;
   END IF;
 
   IF to_regclass(format('%I.%I', current_schema(), 'users')) IS NOT NULL
@@ -134,6 +135,7 @@ BEGIN
     (SELECT count(*) FROM auth_username_change_state) +
     (SELECT count(*) FROM auth_007_mfa_publication_journal) +
     (SELECT count(*) FROM auth_007_mfa_operation_receipts) +
+    (SELECT count(*) FROM auth_mfa_pending_restart_grants) +
     (SELECT count(*) FROM auth_registration_operations) +
     (SELECT count(*) FROM auth_registration_projection_outbox) +
     (SELECT count(*) FROM auth_registration_risk_decisions) +
@@ -151,8 +153,8 @@ SELECT jsonb_build_object(
   'postgresMajor', 18,
   'betterAuthVersion', '1.7.30',
   'betterAuthCoreTables', 5,
-  'customW02Tables', 14,
-  'totalTables', 19,
+  'customW02Tables', 15,
+  'totalTables', 20,
   'domainTriggers', 7,
   'triggerFunctions', 5,
   'l8GenesisBootstrapTableIncluded', false,

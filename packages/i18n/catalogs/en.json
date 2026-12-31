@@ -1736,5 +1736,13 @@
   "search.discovery.loadMore": "Load more results",
   "search.discovery.loadingMore": "Loading more…",
   "search.discovery.loadMoreError": "Could not load more results. Please try again.",
-  "search.discovery.retry": "Retry"
+  "search.discovery.retry": "Retry",
+  "auth.recovery.mfaPendingResetTitle": "Restart unfinished two-factor setup",
+  "auth.recovery.mfaPendingResetIntro": "Your previous authenticator setup was not verified. Confirm your password to replace the unfinished setup and generate a new QR code and recovery codes.",
+  "auth.recovery.mfaPendingResetLoading": "Checking your MFA setup…",
+  "auth.recovery.mfaPendingResetNone": "There is no unfinished MFA setup to restart. Start a new setup from your account security settings.",
+  "auth.recovery.mfaPendingResetButton": "Restart unfinished setup",
+  "auth.recovery.mfaPendingResetAuthorizing": "Verifying password…",
+  "auth.recovery.mfaPendingResetFailed": "The unfinished MFA setup could not be restarted. Check your account security status and try again.",
+  "auth.recovery.mfaPendingResetInProgress": "A restart was just attempted. Wait up to five minutes before trying again."
 }

@@ -1736,5 +1736,13 @@
   "search.discovery.loadMore": "加载更多结果",
   "search.discovery.loadingMore": "正在加载更多…",
   "search.discovery.loadMoreError": "无法加载更多结果，请重试。",
-  "search.discovery.retry": "重试"
+  "search.discovery.retry": "重试",
+  "auth.recovery.mfaPendingResetTitle": "重新开始未完成的双重验证设置",
+  "auth.recovery.mfaPendingResetIntro": "上一次验证器设置尚未完成验证。请确认当前密码，以替换未完成的设置并生成新的二维码和恢复码。",
+  "auth.recovery.mfaPendingResetLoading": "正在检查双重验证状态…",
+  "auth.recovery.mfaPendingResetNone": "没有可重新开始的未完成双重验证设置。请在账号安全设置中开始新的设置。",
+  "auth.recovery.mfaPendingResetButton": "重新开始未完成的设置",
+  "auth.recovery.mfaPendingResetAuthorizing": "正在验证密码…",
+  "auth.recovery.mfaPendingResetFailed": "无法重新开始未完成的双重验证设置。请检查账号安全状态后重试。",
+  "auth.recovery.mfaPendingResetInProgress": "刚刚已经尝试重新开始设置。请等待最多五分钟后再试。"
 }

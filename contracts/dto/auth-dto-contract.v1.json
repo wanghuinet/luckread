@@ -354,6 +354,32 @@
         "plaintextRecoveryCodesReturnedOnce": true,
         "oldCodesInvalidatedAtomically": true
       }
+    },
+    {
+      "featureId": "AUTH-007",
+      "operationId": "authMfaPendingRestartAuthorize",
+      "requestDtoId": "DTO-AUTH-007-MFA-PENDING-RESTART-AUTHORIZE-REQUEST",
+      "responseDtoId": "DTO-AUTH-007-MFA-PENDING-RESTART-AUTHORIZE-RESPONSE",
+      "requestSchemaRef": "#/paths/~1auth~1mfa~1pending~1authorize/post/requestBody/content/application~1json/schema",
+      "responseSchemaRef": "#/paths/~1auth~1mfa~1pending~1authorize/post/responses/200/content/application~1json/schema",
+      "entityIds": [
+        "ENT-USER",
+        "ENT-MFA-FACTOR"
+      ],
+      "status": "CONTRACT_BOUND"
+    },
+    {
+      "featureId": "AUTH-007",
+      "operationId": "authMfaPendingRestart",
+      "requestDtoId": "DTO-AUTH-007-MFA-PENDING-RESTART-REQUEST",
+      "responseDtoId": "DTO-AUTH-007-MFA-ENROLLMENT-START-RESPONSE",
+      "requestSchemaRef": "#/paths/~1auth~1mfa~1pending~1restart/post/requestBody/content/application~1json/schema",
+      "responseSchemaRef": "#/paths/~1auth~1mfa~1pending~1restart/post/responses/200/content/application~1json/schema",
+      "entityIds": [
+        "ENT-USER",
+        "ENT-MFA-FACTOR"
+      ],
+      "status": "CONTRACT_BOUND"
     }
   ],
   "bindingRules": {

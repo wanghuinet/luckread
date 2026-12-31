@@ -23,11 +23,11 @@
     "reviewedFiles": [
       {
         "path": ".github/workflows/neon-d1-01-full-local-rehearsal.yml",
-        "gitBlobSha1": "55d237fe662dab6de64e922af3f4ad442c29f1a6"
+        "gitBlobSha1": "88c7fce69c6767920df3ad6904147d5508804338"
       },
       {
         "path": ".github/workflows/neon-d1-01-migration-ledger.yml",
-        "gitBlobSha1": "2a18a8b1bc76b15bac6f0bff69768ac8cddd44fc"
+        "gitBlobSha1": "4bb43ec3656725dfe469af02b0c557556512e82a"
       },
       {
         "path": ".github/workflows/neon-d1-01-reviewed-remote-schema-apply.yml",
@@ -35,7 +35,7 @@
       },
       {
         "path": ".github/workflows/neon-d1-01-w02-better-auth-schema.yml",
-        "gitBlobSha1": "b939c85cc060614351666286b866c616e3c1e6a4"
+        "gitBlobSha1": "e2c87b377d76f945f5824c320473807389d05ad1"
       },
       {
         "path": ".github/workflows/neon-w01-payload-postgres-runtime-rehearsal.yml",
@@ -47,7 +47,7 @@
       },
       {
         "path": ".github/workflows/w02-better-auth-validation.yml",
-        "gitBlobSha1": "06270033031feb3709e8ddbadf2e31cefade4cab"
+        "gitBlobSha1": "974f395687a2f17c4eb1a84c8684381f3573b1c1"
       },
       {
         "path": ".github/workflows/w02-session-runtime-ci.yml",
@@ -59,15 +59,15 @@
       },
       {
         "path": "contracts/database/neon-d1-01-migration-manifest.v1.json",
-        "gitBlobSha1": "eee2f657411e31638a3f1b45edbb54aa0dd74354"
+        "gitBlobSha1": "239f1b6cba39a3e9aef0652b0f34fb9d33228573"
       },
       {
         "path": "contracts/database/neon-d1-01-schema-sources.v1.json",
-        "gitBlobSha1": "107ee16e8fbbd943850d19d131503a7c2ad44f22"
+        "gitBlobSha1": "6868806dea84189370b69e2c8bbf8438db27b1e0"
       },
       {
         "path": "contracts/database/neon-d1-01-w02-identity-schema.v1.json",
-        "gitBlobSha1": "bc4c8e93b8e26dbfdefe468cb9f76b0a3d346afa"
+        "gitBlobSha1": "e98479cfcaa243724d1f3c52bae206f6cf67bb6c"
       },
       {
         "path": "contracts/database/neon-schema-migration-ledger.v1.json",
@@ -131,7 +131,7 @@
       },
       {
         "path": "scripts/neon/assert-d1-01-runtime-schema-ready.test.mjs",
-        "gitBlobSha1": "56b3cdc6be6ebd785ff8ea0a4c4010dd33531d42"
+        "gitBlobSha1": "3c11b21eb1cb0551329df238258eb765a8e4c12f"
       },
       {
         "path": "scripts/neon/assert-d1-01-schema-apply-admission.mjs",
@@ -139,7 +139,7 @@
       },
       {
         "path": "scripts/neon/d1-01-migration-manifest.mjs",
-        "gitBlobSha1": "9fdca6e9338de2405a807a7a0c6db820eb80c9b9"
+        "gitBlobSha1": "32c7d827ba8c867035cc6768c354d336e77dd766"
       },
       {
         "path": "scripts/neon/d1-01/0001_schema_migration_ledger.sql",
@@ -147,7 +147,7 @@
       },
       {
         "path": "scripts/neon/d1-01/verify-combined-local-rehearsal.mjs",
-        "gitBlobSha1": "0272f954533a16a5e407c4617edf11011c77837c"
+        "gitBlobSha1": "16dcd75ecd9c19253e8393ecb3a1c4b56c8d5d8f"
       },
       {
         "path": "scripts/neon/plan-d1-01-schema-migrations.mjs",
@@ -167,7 +167,7 @@
       },
       {
         "path": "scripts/neon/run-schema-migrations.mjs",
-        "gitBlobSha1": "98a1dddd79124af1c8fd5e5339fd6edf326ae186"
+        "gitBlobSha1": "51058016a6c045b618be061df8db5e02c019580f"
       },
       {
         "path": "scripts/neon/run-schema-migrations.test.mjs",
@@ -263,7 +263,7 @@
       },
       {
         "path": "workers/W02-identity/package.json",
-        "gitBlobSha1": "738a03e0373770f532646b2b1d5959777302483d"
+        "gitBlobSha1": "267ae0ec9c5477e9608da0a24d75b71d5175ac82"
       },
       {
         "path": "workers/W02-identity/scripts/neon/developer-app-registry-postgres-runtime-rehearsal.ts",
@@ -367,7 +367,7 @@
       },
       {
         "path": "workers/W02-identity/src/neon/runtime.ts",
-        "gitBlobSha1": "d617b647d9a4d03a09ed99c8cb75aa50d8068e74"
+        "gitBlobSha1": "8a11a916b27676ab02946ddd382ce1c2980c1611"
       },
       {
         "path": "workers/W02-identity/src/neon/username-change-postgres.ts",
@@ -375,7 +375,7 @@
       },
       {
         "path": "workers/W07-subscription-commerce/scripts/neon/verify-d1-01-membership-postgres-schema.sql",
-        "gitBlobSha1": "1fe524a0279148709c51945303442313b44b3c94"
+        "gitBlobSha1": "def79af38e0ae520803999e589d05074df819d40"
       },
       {
         "path": "workers/W08-creator/README-neon-postgres-schema.md",
@@ -391,7 +391,7 @@
       },
       {
         "path": "workers/W08-creator/scripts/neon/verify-d1-01-creator-postgres-schema.sql",
-        "gitBlobSha1": "22df39a6d2150efdad4392dbf028ff8803e8f521"
+        "gitBlobSha1": "fcce9f87417bf5dc489876110ae3c36823906d37"
       },
       {
         "path": "workers/W08-creator/src/neon-postgres-migrations/0001_w08_d1_01_creator_authorization.sql",
@@ -419,7 +419,7 @@
       },
       {
         "path": "contracts/database/neon-five-database-current-target-audit.v1.json",
-        "gitBlobSha1": "383bc4af0f9a24d8d24d983202dcd0623d20595c"
+        "gitBlobSha1": "f32129c20a3350eb568a7d372591e8779b80be94"
       },
       {
         "path": "workers/W02-identity/src/neon-postgres-migrations/0019_auth_registration_runtime_dml_grants.sql",
@@ -502,11 +502,8 @@
     ],
     "findings": [],
     "limitations": [
-      "GPT-6 focused source review under repository-owner authorization; not an independent third-party review.",
-      "No submitted GitHub review records; this is not a formal GitHub APPROVE.",
-      "Remote Neon DDL has not been executed; the order-880 migration remains deferred and is not authorized for remote application.",
-      "Exact-head PostgreSQL 18 rehearsal and all required CI evidence remain mandatory before merge or any production change.",
-      "No production DDL/DML, Worker deployment, Cloudflare configuration change, or L7 authorization was performed."
+      "No submitted GitHub review records; this source-pin refresh is an AI code-path review of the appended order-890 W02 pending-MFA grant migration and its manifest/schema inventory delta. Exact-head CI and the disposable PostgreSQL 18 full local rehearsal are required before merge.",
+      "Remote Neon DDL has not been executed; no production D1 mutation, Worker deployment, business-data import or production cutover is authorized."
     ],
     "formalGitHubReviewSubmissions": 0,
     "followUpReview": {
@@ -1596,6 +1593,27 @@
           "gitBlobSha1": "809cd2b3ba7419e80a754d3c6e1c043358fc7cda"
         }
       ]
+    }
+  ],
+  "followUpSourcePinRefreshes": [
+    {
+      "reviewedAt": "2026-12-31",
+      "reviewer": "GPT-6",
+      "reviewedPullRequestNumber": 2936,
+      "reviewedPullRequestHeadSha": "6c7bb783fd2024348e9736c356279d6c396effef",
+      "scope": "Registered the new W02-owned auth_mfa_pending_restart_grants table in the integrated D1-01 known-table allowlists used by the W07 and W08 PostgreSQL 18 schema verifiers. The change only updates the global verifier allowlists; W07's eleven-table owner slice, W08's creator slice, migration ordering, protected remote-runner allowlist, and production state remain unchanged.",
+      "previousBlobPins": {
+        "workers/W07-subscription-commerce/scripts/neon/verify-d1-01-membership-postgres-schema.sql": "1fe524a0279148709c51945303442313b44b3c94",
+        "workers/W08-creator/scripts/neon/verify-d1-01-creator-postgres-schema.sql": "22df39a6d2150efdad4392dbf028ff8803e8f521"
+      },
+      "currentBlobPins": {
+        "workers/W07-subscription-commerce/scripts/neon/verify-d1-01-membership-postgres-schema.sql": "def79af38e0ae520803999e589d05074df819d40",
+        "workers/W08-creator/scripts/neon/verify-d1-01-creator-postgres-schema.sql": "fcce9f87417bf5dc489876110ae3c36823906d37"
+      },
+      "result": "D1_01_GLOBAL_SCHEMA_ALLOWLIST_SOURCE_PINS_REFRESHED",
+      "formalGitHubReviewSubmissions": 0,
+      "findings": [],
+      "limitations": "Focused allowlist update and source-pin refresh only; not an independent third-party review or formal GitHub APPROVE. Exact-head PostgreSQL 18 rehearsal and all required CI remain mandatory. No remote Neon DDL/DML, production mutation, or Worker deployment."
     }
   ]
 }

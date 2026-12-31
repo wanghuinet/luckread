@@ -64,7 +64,9 @@
         "POST /v1/auth/refresh",
         "POST /v1/auth/register",
         "POST /v1/auth/revoke",
-        "PUT /v1/auth/credentials/{credentialId}"
+        "PUT /v1/auth/credentials/{credentialId}",
+        "POST /v1/auth/mfa/pending/authorize",
+        "POST /v1/auth/mfa/pending/restart"
       ]
     },
     "users_accounts": {

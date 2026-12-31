@@ -122,6 +122,11 @@ export default function MfaSetupPage() {
         <p className="mt-2 text-sm text-light-secondary dark:text-dark-secondary">
           {t('auth.recovery.mfaIntro')}
         </p>
+        <p className="mt-2 text-sm">
+          <Link className="text-main-accent hover:underline" href="/login/mfa/reset">
+            {t('auth.recovery.mfaPendingResetTitle')}
+          </Link>
+        </p>
         {enabled ? (
           <div className="mt-6 grid gap-4">
             <p className="rounded-xl bg-main-sidebar-background p-3 text-sm text-light-primary dark:text-dark-primary" role="status">

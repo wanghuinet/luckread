@@ -1,0 +1,95 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://luckread.com/contracts/migration/AUTH-007-mfa-pending-restart-grant.v1.json",
+  "title": "AUTH-007 Pending MFA Enrollment Restart Grant Migration Contract",
+  "version": "1.0.0",
+  "status": "CONTRACTED_NOT_VERIFIED",
+  "featureId": "AUTH-007",
+  "migrationId": "D1-01-W02-0022_AUTH_MFA_PENDING_RESTART_GRANTS",
+  "authority": {
+    "worker": "W02",
+    "domain": "D1-01",
+    "businessAuthority": "W02"
+  },
+  "target": {
+    "physicalTable": "auth_mfa_pending_restart_grants",
+    "sourceMigration": "workers/W02-identity/migrations/0014_auth_mfa_pending_restart_grants.sql",
+    "postgresMigration": "workers/W02-identity/src/neon-postgres-migrations/0022_auth_mfa_pending_restart_grants.sql",
+    "databaseBinding": "workers/W02-identity/wrangler.jsonc:D1_01",
+    "manifestOrder": 890
+  },
+  "columns": [
+    {
+      "column": "grant_id",
+      "type": "TEXT",
+      "nullable": false,
+      "primaryKey": true
+    },
+    {
+      "column": "user_id",
+      "type": "TEXT",
+      "nullable": false,
+      "references": "user.id"
+    },
+    {
+      "column": "session_id",
+      "type": "TEXT",
+      "nullable": false
+    },
+    {
+      "column": "factor_id",
+      "type": "TEXT",
+      "nullable": false
+    },
+    {
+      "column": "factor_fingerprint",
+      "type": "TEXT",
+      "nullable": false,
+      "format": "sha256-hex"
+    },
+    {
+      "column": "grant_hash",
+      "type": "TEXT",
+      "nullable": false,
+      "unique": true,
+      "format": "sha256-hex"
+    },
+    {
+      "column": "expires_at",
+      "type": "TIMESTAMPTZ",
+      "nullable": false
+    },
+    {
+      "column": "consumed_at",
+      "type": "TIMESTAMPTZ",
+      "nullable": true
+    },
+    {
+      "column": "created_at",
+      "type": "TIMESTAMPTZ",
+      "nullable": false
+    }
+  ],
+  "rules": {
+    "opaqueGrantTokenStoredAsHashOnly": true,
+    "grantBoundToUserSessionFactorAndEncryptedFactorFingerprint": true,
+    "singleUseAtomicConsumption": true,
+    "shortLivedExpiry": true,
+    "passwordNeverPersisted": true,
+    "totpSecretNeverPersisted": true,
+    "recoveryCodesNeverPersisted": true,
+    "sessionTokenNeverPersisted": true,
+    "notAnAuditReceipt": true,
+    "verifiedFactorCannotBeRestarted": true,
+    "firstEnrollmentReservationSqlUnchanged": true,
+    "historicalMigrationsImmutable": true,
+    "noConcurrentRestartWithinGrantLifetime": true,
+    "unverifiedPendingFactorReplacementIsAtomic": true,
+    "newEnrollmentReservationCreatedAtomically": true,
+    "restartIsRecordedInExistingMfaPublicationJournal": true
+  },
+  "remoteExecution": {
+    "mode": "CONTROLLED_REMOTE_D1",
+    "mutation": "NOT_EXECUTED"
+  }
+}

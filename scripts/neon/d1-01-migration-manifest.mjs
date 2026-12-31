@@ -147,8 +147,8 @@ if (w02Package.dependencies?.['better-auth'] !== betterAuthVersionContract.targe
     w02Package.devDependencies?.pg !== betterAuthVersionContract.postgresDriver) {
   fail('W02 Better Auth runtime/CLI, independently-versioned utils, or PostgreSQL driver pins drifted')
 }
-if (manifest.entries.length !== 42) {
-  fail('D1-01 must contain exactly 42 ordered migration entries including W02 login spray runtime grants')
+if (manifest.entries.length !== 43) {
+  fail('D1-01 must contain exactly 43 ordered migration entries including W02 pending MFA restart grants')
 }
 const historicalAppliedPrefix = [
   [100, 'D1-01-W01-PAYLOAD-BASELINE-20261107'],
@@ -223,6 +223,7 @@ const requiredEntries = [
   [860, 'W02', 'D1-01-W02-0018_RETIRE_LEGACY_W01_REGISTRATION_ENVELOPES', 'POSTGRESQL_SQL'],
   [870, 'W02', 'D1-01-W02-0020_AUTH_UNVERIFIED_REGISTRATION_LIFECYCLE', 'POSTGRESQL_SQL'],
   [880, 'W02', 'D1-01-W02-0021_AUTH_LOGIN_SPRAY_RUNTIME_DML_GRANTS', 'POSTGRESQL_SQL'],
+  [890, 'W02', 'D1-01-W02-0022_AUTH_MFA_PENDING_RESTART_GRANTS', 'POSTGRESQL_SQL'],
   [855, 'W02', 'D1-01-W02-0019_AUTH_REGISTRATION_RUNTIME_DML_GRANTS', 'POSTGRESQL_SQL'],
   [610, 'W08', 'D1-01-W08-GROUP-WORKSPACE-0002', 'POSTGRESQL_SQL'],
   [620, 'W08', 'D1-01-W08-GROUP-WORKSPACE-INVITATIONS-0003', 'POSTGRESQL_SQL'],
@@ -263,6 +264,7 @@ const expectedW02Files = [
   '0018_retire_legacy_w01_registration_envelopes.sql',
   '0020_auth_unverified_registration_lifecycle.sql',
   '0021_auth_login_account_spray_runtime_dml_grants.sql',
+  '0022_auth_mfa_pending_restart_grants.sql',
 ]
 const actualW02Files = manifest.entries
   .filter((entry) => entry.ownerWorker === 'W02' && entry.migrationId !== 'D1-01-W02-BETTER-AUTH-CORE-1.7.8')

@@ -48,14 +48,15 @@ const order855 = manifest.entries.find((entry) => entry.order === 855)
 const order860 = manifest.entries.find((entry) => entry.order === 860)
 const order870 = manifest.entries.find((entry) => entry.order === 870)
 const order880 = manifest.entries.find((entry) => entry.order === 880)
-assert.ok(order840 && order850 && order855 && order860 && order870 && order880, 'the applied prefix and deferred order-880 migration must remain in the manifest')
+const order890 = manifest.entries.find((entry) => entry.order === 890)
+assert.ok(order840 && order850 && order855 && order860 && order870 && order880 && order890, 'the applied prefix and deferred order-880/890 migrations must remain in the manifest')
 
 test('current production evidence admits the fully applied prefix through order 870', () => {
   const result = evaluateD101RuntimeReadiness({ manifest, audit: currentAudit, owners: ['W02'], throughOrder: 870 })
   assert.equal(result.ready, true, result.errors.join('; '))
   assert.equal(result.expectedMigrationRows, 41)
   assert.deepEqual(result.expectedOwnerRows, { W01: 2, W02: 21, W07: 14, W08: 4 })
-  assert.deepEqual(result.deferredMigrationIds, [order880.migrationId])
+  assert.deepEqual(result.deferredMigrationIds, [order880.migrationId, order890.migrationId])
 })
 
 test('rejects an unapplied migration ordered before the applied ledger maximum', () => {
@@ -72,7 +73,7 @@ test('admits the applied registration prefix through 860 while deferring lifecyc
   const result = evaluateD101RuntimeReadiness({ manifest, audit: readyAudit(860), owners: ['W02'], throughOrder: 860 })
   assert.equal(result.ready, true, result.errors.join('; '))
   assert.equal(result.expectedMigrationRows, 40)
-  assert.deepEqual(result.deferredMigrationIds, [order870.migrationId, order880.migrationId])
+  assert.deepEqual(result.deferredMigrationIds, [order870.migrationId, order880.migrationId, order890.migrationId])
 })
 
 test('blocks runtime deployment until order 840, 850 and registration grants order 855 are applied', () => {
@@ -92,10 +93,10 @@ test('rejects a deployment audit if deferred lifecycle order 870 has already bee
   assert.ok(result.errors.some((error) => error.includes('deferred manifest suffix')))
 })
 
-test('default full-manifest mode requires all 42 migrations including deferred order 880', () => {
+test('default full-manifest mode requires all 43 migrations including deferred orders 880 and 890', () => {
   const result = evaluateD101RuntimeReadiness({ manifest, audit: readyAudit(850), owners: ['W02'] })
   assert.equal(result.ready, false)
-  assert.ok(result.errors.some((error) => error.includes('expected 42, observed 38')))
+  assert.ok(result.errors.some((error) => error.includes('expected 43, observed 38')))
 })
 
 test('admits coordinated W01/W02 deployment from the applied registration prefix after order 860 retirement', () => {
@@ -198,12 +199,12 @@ test('current production audit records read-only order-870 lifecycle evidence an
   assert.equal(d1.neonProjectId, evidence.projectId)
   assert.equal(d1.branchId, evidence.branchId)
   assert.equal(d1.databaseName, evidence.databaseName)
-  assert.equal(d1.migrationManifestEntries, 42)
+  assert.equal(d1.migrationManifestEntries, 43)
   assert.equal(d1.migrationLedgerRows, 41)
   assert.equal(d1.maximumAppliedMigrationOrder, 870)
   assert.deepEqual(d1.ownerMigrationRows, { W01: 2, W02: 21, W07: 14, W08: 4 })
-  assert.deepEqual(d1.missingManifestMigrations, [order880.migrationId])
-  assert.deepEqual(d1.missingManifestMigrationOrders, { [order880.migrationId]: 880 })
+  assert.deepEqual(d1.missingManifestMigrations, [order880.migrationId, order890.migrationId])
+  assert.deepEqual(d1.missingManifestMigrationOrders, { [order880.migrationId]: 880, [order890.migrationId]: 890 })
   assert.equal(d1.registrationRuntimeSchema.lifecycleActionsTablePresent, true)
   assert.equal(d1.registrationRuntimeSchema.lifecycleActionsDeleteDenied, true)
   assert.equal(evidence.exactLifecycleMigrationId, order870.migrationId)
@@ -211,7 +212,7 @@ test('current production audit records read-only order-870 lifecycle evidence an
   assert.deepEqual(evidence.lifecycleActionsRuntimePrivileges, {
     select: true, insert: true, update: true, delete: false,
   })
-  assert.deepEqual(evidence.deferredManifestSuffix, [order880.migrationId])
+  assert.deepEqual(evidence.deferredManifestSuffix, [order880.migrationId, order890.migrationId])
   assert.equal(evidence.ddlExecuted, false)
   assert.equal(evidence.businessDataRead, false)
   assert.equal(evidence.businessDataWritten, false)

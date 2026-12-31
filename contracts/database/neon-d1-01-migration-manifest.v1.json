@@ -1011,6 +1011,30 @@
         "packageDirectory": "workers/W02-identity",
         "transactionPolicy": "RUNNER_OWNED_DDL_AND_LEDGER_TRANSACTION"
       }
+    },
+    {
+      "order": 890,
+      "ownerWorker": "W02",
+      "migrationId": "D1-01-W02-0022_AUTH_MFA_PENDING_RESTART_GRANTS",
+      "kind": "POSTGRESQL_SQL",
+      "artifactState": "COMMITTED",
+      "artifactPaths": [
+        "workers/W02-identity/src/neon-postgres-migrations/0022_auth_mfa_pending_restart_grants.sql"
+      ],
+      "sourcePaths": [
+        "workers/W02-identity/migrations/0014_auth_mfa_pending_restart_grants.sql",
+        "workers/W02-identity/scripts/neon/generate-auth007-mfa-pending-restart-grant-postgres-migration.mjs",
+        "workers/W02-identity/package.json"
+      ],
+      "dependsOn": [
+        "D1-01-W02-0021_AUTH_LOGIN_SPRAY_RUNTIME_DML_GRANTS"
+      ],
+      "execution": {
+        "executor": "POSTGRESQL_SQL_EXECUTOR",
+        "packageDirectory": "workers/W02-identity",
+        "generatorFamily": "w02-auth007-mfa-pending-restart-grant",
+        "transactionPolicy": "RUNNER_OWNED_DDL_AND_LEDGER_TRANSACTION"
+      }
     }
   ],
   "ownerBoundaries": {

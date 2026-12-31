@@ -625,6 +625,65 @@ paths:
         '429': { $ref: '#/components/responses/RateLimited' }
         '503': { $ref: '#/components/responses/ServiceUnavailable' }
 
+  /auth/mfa/pending/authorize:
+    post:
+      tags: [Auth]
+      summary: Authorize restarting the current user's unverified pending MFA enrollment
+      description: >-
+        Requires the current password through Better Auth's server-only API.
+        Issues a five-minute opaque grant bound to the current user, session and
+        encrypted pending-factor fingerprint. Only the token hash is persisted.
+      operationId: authMfaPendingRestartAuthorize
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/AuthMfaPendingRestartAuthorizeRequest' }
+      responses:
+        '200':
+          description: One-time restart authorization; never cache or log the grant token.
+          headers:
+            Cache-Control: { schema: { type: string, const: no-store } }
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/AuthMfaPendingRestartAuthorizeResponse' }
+        '401': { $ref: '#/components/responses/Unauthenticated' }
+        '403': { $ref: '#/components/responses/PermissionDenied' }
+        '409': { $ref: '#/components/responses/ClientError' }
+        '429': { $ref: '#/components/responses/RateLimited' }
+        '503': { $ref: '#/components/responses/ServiceUnavailable' }
+
+  /auth/mfa/pending/restart:
+    post:
+      tags: [Auth]
+      summary: Replace an unverified pending MFA factor
+      description: >-
+        Consumes the grant atomically, removes only the same unverified factor,
+        rotates the pending enrollment reservation, and records the restart in
+        the existing MFA publication journal before calling Better Auth's native
+        two-factor enable operation. Verified factors are never eligible.
+        The new TOTP URI and recovery codes are disclosed only in this no-store response.
+      operationId: authMfaPendingRestart
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/AuthMfaPendingRestartRequest' }
+      responses:
+        '200':
+          description: New pending TOTP factor; confirm it through the existing enrollment confirmation operation.
+          headers:
+            Cache-Control: { schema: { type: string, const: no-store } }
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/AuthMfaEnrollmentStartResponse' }
+        '401': { $ref: '#/components/responses/Unauthenticated' }
+        '403': { $ref: '#/components/responses/PermissionDenied' }
+        '409': { $ref: '#/components/responses/ClientError' }
+        '422': { $ref: '#/components/responses/ValidationFailed' }
+        '429': { $ref: '#/components/responses/RateLimited' }
+        '503': { $ref: '#/components/responses/ServiceUnavailable' }
+
   /auth/mfa/enrollment/confirm:
     post:
       tags: [Auth]
@@ -7501,12 +7560,38 @@ components:
         requestId: { type: string, minLength: 1 }
     AuthMfaStatus:
       type: object
-      required: [enabled, verified, enrolledAt]
+      required: [enabled, verified, enrolledAt, pendingEnrollment]
       additionalProperties: false
       properties:
         enabled: { type: boolean }
         verified: { type: boolean }
         enrolledAt: { type: [string, 'null'], format: date-time }
+        pendingEnrollment: { type: boolean }
+    AuthMfaPendingRestartAuthorizeRequest:
+      type: object
+      required: [currentPassword]
+      additionalProperties: false
+      properties:
+        currentPassword: { type: string, minLength: 1, writeOnly: true }
+    AuthMfaPendingRestartAuthorizeResponse:
+      type: object
+      required: [data]
+      additionalProperties: false
+      properties:
+        data:
+          type: object
+          required: [grantToken, expiresAt]
+          additionalProperties: false
+          properties:
+            grantToken: { type: string, pattern: '^[a-f0-9]{64}$', writeOnly: true }
+            expiresAt: { type: string, format: date-time }
+    AuthMfaPendingRestartRequest:
+      type: object
+      required: [grantToken, currentPassword]
+      additionalProperties: false
+      properties:
+        grantToken: { type: string, pattern: '^[a-f0-9]{64}$', writeOnly: true }
+        currentPassword: { type: string, minLength: 1, writeOnly: true }
     AuthMfaChallengeRequired:
       type: object
       required: [data, requestId]
