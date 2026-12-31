@@ -658,7 +658,9 @@ paths:
       tags: [Auth]
       summary: Replace an unverified pending MFA factor
       description: >-
-        Consumes the grant atomically before calling Better Auth's native
+        Consumes the grant atomically, removes only the same unverified factor,
+        rotates the pending enrollment reservation, and records the restart in
+        the existing MFA publication journal before calling Better Auth's native
         two-factor enable operation. Verified factors are never eligible.
         The new TOTP URI and recovery codes are disclosed only in this no-store response.
       operationId: authMfaPendingRestart
