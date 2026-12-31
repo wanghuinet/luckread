@@ -16,8 +16,8 @@ describe('W02 scheduled publication isolation', () => {
     expect(accountStatePublish).toHaveBeenCalledTimes(1)
     expect(mfaAuditPublish).toHaveBeenCalledTimes(1)
     expect(logFailure).toHaveBeenCalledTimes(1)
-    expect(logFailure).toHaveBeenCalledWith('account-state')
-    expect(logFailure).not.toHaveBeenCalledWith('mfa-audit')
+    expect(logFailure).toHaveBeenCalledWith('account-state', expect.any(Error))
+    expect(logFailure).not.toHaveBeenCalledWith('mfa-audit', expect.anything())
     expect(logMfaAuditSummary).toHaveBeenCalledTimes(1)
     expect(logMfaAuditSummary).toHaveBeenCalledWith({ selected: 1, published: 1, failed: 0 })
   })
@@ -36,7 +36,7 @@ describe('W02 scheduled publication isolation', () => {
     expect(accountStatePublish).toHaveBeenCalledTimes(1)
     expect(mfaAuditPublish).toHaveBeenCalledTimes(1)
     expect(logFailure).toHaveBeenCalledTimes(1)
-    expect(logFailure).toHaveBeenCalledWith('mfa-audit')
+    expect(logFailure).toHaveBeenCalledWith('mfa-audit', expect.any(Error))
     expect(logMfaAuditSummary).not.toHaveBeenCalled()
   })
 
@@ -81,8 +81,35 @@ describe('W02 scheduled publication isolation', () => {
     ], logFailure, vi.fn(), logSessionAuditSummary)
 
     expect(logFailure).toHaveBeenCalledOnce()
-    expect(logFailure).toHaveBeenCalledWith('session-audit')
+    expect(logFailure).toHaveBeenCalledWith('session-audit', expect.any(Error))
     expect(logSessionAuditSummary).not.toHaveBeenCalled()
+  })
+
+  it('logs safe failure classes for rejected scheduled database tasks without exposing raw details', async () => {
+    const log = vi.spyOn(console, 'error').mockImplementation(() => undefined)
+    const failure = Object.assign(
+      new Error('postgres://private-user:secret@private-host/database failed'),
+      { code: 'ECONNRESET' },
+    )
+
+    try {
+      await runScheduledPublicationTicks([
+        { name: 'mfa-audit', publish: async () => { throw failure } },
+      ])
+      expect(log).toHaveBeenCalledOnce()
+      const record = JSON.parse(String(log.mock.calls[0]?.[0])) as Record<string, unknown>
+      expect(record).toMatchObject({
+        event: 'w02.scheduled_publication.task_failed',
+        task: 'mfa-audit',
+        errorType: 'Error',
+        failureClass: 'CONNECTION_RESET',
+        errorCode: 'ECONNRESET',
+      })
+      expect(JSON.stringify(record)).not.toContain('private-host')
+      expect(JSON.stringify(record)).not.toContain('secret')
+    } finally {
+      log.mockRestore()
+    }
   })
 
   it('does not emit an empty MFA summary or accept untrusted count shapes', async () => {
