@@ -152,9 +152,10 @@ const totpStatus = (payload) => payload && typeof payload === 'object' &&
   payload.data && typeof payload.data === 'object' ? payload.data : null
 
 const statusProjectionIsSafe = (data) => !!data &&
-  Object.keys(data).sort().join(',') === 'enabled,enrolledAt,verified' &&
+  Object.keys(data).sort().join(',') === 'enabled,enrolledAt,pendingEnrollment,verified' &&
   typeof data.enabled === 'boolean' &&
   typeof data.verified === 'boolean' &&
+  typeof data.pendingEnrollment === 'boolean' &&
   (data.enrolledAt === null || typeof data.enrolledAt === 'string')
 
 const finish = async () => {
@@ -282,7 +283,7 @@ const run = async () => {
     const initialPass = initialStatus.facts.status === 200 &&
       initialStatus.facts.cacheControl === 'no-store' &&
       statusProjectionIsSafe(initialData) &&
-      initialData.enabled === false && initialData.verified === false && initialData.enrolledAt === null
+      initialData.enabled === false && initialData.verified === false && initialData.enrolledAt === null && initialData.pendingEnrollment === false
     check('qa_account_starts_with_mfa_disabled_and_safe_projection', initialPass, {
       status: initialStatus.facts.status,
       cacheControl: initialStatus.facts.cacheControl,
