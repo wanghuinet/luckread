@@ -180,6 +180,14 @@ describe('PostgreSQL pending MFA restart grants', () => {
       expiresAt: new Date(now.getTime() + 60_000),
       consumedAt: now,
     } })
+
+    const verifiedFactor = makePool({
+      factor: { id: 'factor-12345678', secret: encryptedSecret, verified: true },
+    })
+    expect(await consumeMfaPendingRestartGrantPostgres(verifiedFactor.pool, {
+      userId, sessionId, grantHash: 'f'.repeat(64), reservationKeyHash: '9'.repeat(64), event: makeEvent('f'.repeat(64)), now,
+    })).toBe(false)
+    expect(verifiedFactor.calls.some(call => call.sql.startsWith('DELETE FROM public."twoFactor"'))).toBe(false)
     expect(await consumeMfaPendingRestartGrantPostgres(alreadyConsumed.pool, {
       userId, sessionId, grantHash: 'f'.repeat(64), reservationKeyHash: '9'.repeat(64), event: makeEvent('f'.repeat(64)), now,
     })).toBe(false)
