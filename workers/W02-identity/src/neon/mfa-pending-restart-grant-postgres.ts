@@ -1,4 +1,5 @@
 import type { Pool } from 'pg'
+import type { MfaAuditEvent } from '../auth/mfa-audit-events.js'
 import type {
   MfaPendingRestartGrantConsume,
   MfaPendingRestartGrantIssue,
@@ -27,6 +28,8 @@ type LockedUser = {
   accountState: string | null
   twoFactorEnabled: boolean
   enrollmentKeyHash: string | null
+  confirmationKeyHash: string | null
+  confirmationRequestHash: string | null
 }
 type LockedFactor = { id: string; secret: string; verified: boolean }
 type LockedSession = { id: string }
@@ -54,12 +57,16 @@ export async function issueMfaPendingRestartGrantPostgres(
 
     const user = await client.query<LockedUser>(
       'SELECT account_state AS "accountState", two_factor_enabled AS "twoFactorEnabled", ' +
-        'mfa_enrollment_key_hash AS "enrollmentKeyHash" FROM public."user" WHERE id = $1 FOR UPDATE',
+        'mfa_enrollment_key_hash AS "enrollmentKeyHash", ' +
+        'mfa_enrollment_confirm_key_hash AS "confirmationKeyHash", ' +
+        'mfa_enrollment_confirm_request_hash AS "confirmationRequestHash" ' +
+        'FROM public."user" WHERE id = $1 FOR UPDATE',
       [input.userId],
     )
     const subject = user.rows[0]
     if (!subject || subject.accountState !== 'ACTIVE' || subject.twoFactorEnabled ||
-        typeof subject.enrollmentKeyHash !== 'string' || subject.enrollmentKeyHash.length === 0) {
+        typeof subject.enrollmentKeyHash !== 'string' || subject.enrollmentKeyHash.length === 0 ||
+        subject.confirmationKeyHash !== null || subject.confirmationRequestHash !== null) {
       await client.query('COMMIT')
       transactionOpen = false
       return 'NO_PENDING_FACTOR'
@@ -126,12 +133,31 @@ export async function issueMfaPendingRestartGrantPostgres(
   }
 }
 
+function assertRestartAuditEvent(event: MfaAuditEvent, userId: string, grantHash: string): void {
+  if (!event || !EVENT_ID_PATTERN.test(event.eventId) ||
+      event.eventType !== 'auth.mfa.enrollment_started' ||
+      event.resourceType !== 'User' || event.resourceId !== userId ||
+      event.payload?.operationId !== 'authMfaEnrollmentStart' ||
+      event.payload?.result !== 'started' ||
+      event.payload?.reasonCode !== 'PENDING_ENROLLMENT_RESTARTED' ||
+      event.payload?.factorState !== 'PENDING_VERIFICATION' ||
+      event.idempotencyKey !== 'mfa-pending-restart:' + grantHash ||
+      !Number.isFinite(Date.parse(event.occurredAt)) ||
+      !Number.isFinite(Date.parse(event.publishedAt))) {
+    throw new TypeError('invalid pending MFA restart audit event')
+  }
+}
+
+const EVENT_ID_PATTERN = /^evt_[a-f0-9]{32}$/
+
 /** Atomically consume a grant after rechecking the same live session and factor. */
 export async function consumeMfaPendingRestartGrantPostgres(
   pool: Pool,
   input: MfaPendingRestartGrantConsume,
 ): Promise<boolean> {
   assertCommon(input.userId, input.sessionId, input.grantHash, input.now)
+  if (!HASH_PATTERN.test(input.reservationKeyHash)) throw new TypeError('invalid pending MFA restart reservation hash')
+  assertRestartAuditEvent(input.event, input.userId, input.grantHash)
   const client = await pool.connect()
   let transactionOpen = false
   try {
@@ -140,7 +166,10 @@ export async function consumeMfaPendingRestartGrantPostgres(
 
     const user = await client.query<LockedUser>(
       'SELECT account_state AS "accountState", two_factor_enabled AS "twoFactorEnabled", ' +
-        'mfa_enrollment_key_hash AS "enrollmentKeyHash" FROM public."user" WHERE id = $1 FOR UPDATE',
+        'mfa_enrollment_key_hash AS "enrollmentKeyHash", ' +
+        'mfa_enrollment_confirm_key_hash AS "confirmationKeyHash", ' +
+        'mfa_enrollment_confirm_request_hash AS "confirmationRequestHash" ' +
+        'FROM public."user" WHERE id = $1 FOR UPDATE',
       [input.userId],
     )
     const subject = user.rows[0]
@@ -205,6 +234,48 @@ export async function consumeMfaPendingRestartGrantPostgres(
       await client.query('COMMIT')
       transactionOpen = false
       return false
+    }
+
+    const deletedFactor = await client.query<{ id: string }>(
+      'DELETE FROM public."twoFactor" WHERE id = $1 AND "userId" = $2 AND verified = FALSE RETURNING id',
+      [currentFactor.id, input.userId],
+    )
+    if (deletedFactor.rowCount !== 1 || deletedFactor.rows[0]?.id !== currentFactor.id) {
+      throw new Error('MFA_PENDING_RESTART_FACTOR_REPLACEMENT_INCOMPLETE')
+    }
+
+    const reservation = await client.query<{ id: string }>(
+      'UPDATE public."user" SET mfa_enrollment_key_hash = $1 ' +
+        'WHERE id = $2 AND account_state = $3 AND two_factor_enabled = FALSE ' +
+        'AND mfa_enrollment_key_hash IS NOT NULL ' +
+        'AND mfa_enrollment_confirm_key_hash IS NULL ' +
+        'AND mfa_enrollment_confirm_request_hash IS NULL RETURNING id',
+      [input.reservationKeyHash, input.userId, 'ACTIVE'],
+    )
+    if (reservation.rowCount !== 1 || reservation.rows[0]?.id !== input.userId) {
+      throw new Error('MFA_PENDING_RESTART_RESERVATION_REPLACE_INCOMPLETE')
+    }
+
+    const journal = await client.query<{ eventId: string }>(
+      'INSERT INTO public.auth_007_mfa_publication_journal ' +
+        '(journal_id, event_id, event_type, schema_version, resource_id, source_version, ' +
+        'idempotency_key, payload, status, attempt, next_attempt_at, created_at, published_at, last_error_code) ' +
+        "VALUES ($1, $2, $3, $4, $5, $6, $7, $8, 'PENDING', 1, NULL, $9, NULL, NULL) " +
+        'RETURNING event_id AS "eventId"',
+      [
+        crypto.randomUUID(),
+        input.event.eventId,
+        input.event.eventType,
+        input.event.schemaVersion,
+        input.event.resourceId,
+        input.event.sourceVersion,
+        input.event.idempotencyKey,
+        JSON.stringify(input.event),
+        new Date(input.event.publishedAt),
+      ],
+    )
+    if (journal.rowCount !== 1 || journal.rows[0]?.eventId !== input.event.eventId) {
+      throw new Error('MFA_PENDING_RESTART_AUDIT_WRITE_INCOMPLETE')
     }
 
     await client.query('COMMIT')
