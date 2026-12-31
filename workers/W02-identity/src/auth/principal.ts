@@ -57,7 +57,9 @@ export async function resolveBetterAuthPrincipal(
     if (!isMfaStatusRequest) return
     console.info(JSON.stringify({ event: 'auth.mfa.status.diagnostic', stage, ...extra }))
   }
+  diagnostic('principal_store_initialization_started')
   const store = dependencies.store ?? getW02PostgresRuntime(env).principalAuthorityStore
+  diagnostic('principal_store_initialized')
   diagnostic('session_lookup_started')
   let result: AuthSession | null
   try {
