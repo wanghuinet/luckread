@@ -125,7 +125,9 @@
         "recoveryCodes": "new recovery codes, one-time plaintext disclosure"
       },
       "security": [
-        "Grant is consumed atomically before Better Auth factor replacement",
+        "Current password is reverified before the one-time grant is consumed",
+        "Grant is consumed atomically with deletion of only the exact unverified factor whose id and encrypted-secret fingerprint were authorized",
+        "A fresh enrollment reservation and secret-free restart audit event are persisted in the same transaction",
         "Verified factors are never eligible for this operation",
         "A consumed grant is never automatically retried; user must reauthorize after an indeterminate result"
       ],
