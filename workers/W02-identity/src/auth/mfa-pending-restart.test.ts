@@ -15,7 +15,7 @@ const makeRequest = (path: string, body: unknown) => new Request('https://luckre
 })
 function makeStore() {
   return {
-    issue: vi.fn(async () => 'ISSUED' as const),
+    issue: vi.fn<() => Promise<import('./mfa-pending-restart-grant-store.js').MfaPendingRestartGrantIssueResult>>(async () => 'ISSUED'),
     consume: vi.fn(async () => true),
   } satisfies MfaPendingRestartGrantStore
 }
