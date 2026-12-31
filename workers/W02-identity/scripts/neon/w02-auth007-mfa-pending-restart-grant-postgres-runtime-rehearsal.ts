@@ -112,7 +112,7 @@ try {
     ['encrypted-fixture-secret-rotated', changed.userId],
   )
   if (changedFactorUpdate.rowCount !== 1 ||
-      changedFactorUpdate.rows[0]?.secret !== 'encrypted-fixture-secret-changed') {
+      changedFactorUpdate.rows[0]?.secret !== 'encrypted-fixture-secret-rotated') {
     throw new Error('MFA_PENDING_RESTART_RUNTIME_FACTOR_MUTATION_FIXTURE_FAILED')
   }
   const changedFactorObserved = await storePool.query<{ id: string; secret: string }>(
