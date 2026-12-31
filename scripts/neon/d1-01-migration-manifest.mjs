@@ -26,6 +26,7 @@ export const hashManifestEntry = (entry) =>
 const retiredHistoricalSourcePaths = new Map([
   ['D1-01-W01-AUTH-001-REGISTRATION-BATCH-0001', new Set([
     'workers/W01-payload/src/auth/registration-persistence.ts',
+    'workers/W01-payload/src/app/auth/register/route.ts',
   ])],
 ])
 
