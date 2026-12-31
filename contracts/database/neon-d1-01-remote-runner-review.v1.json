@@ -319,7 +319,7 @@
       },
       {
         "path": "workers/W02-identity/scripts/neon/w02-better-auth-postgres-runtime-rehearsal.ts",
-        "gitBlobSha1": "55a022b54a3316482fd0eb2ff60d3cb170680f9d"
+        "gitBlobSha1": "16b5432e571d054753215e30c7db0d0c56b07eca"
       },
       {
         "path": "workers/W02-identity/scripts/neon/w02-username-change-postgres-runtime-rehearsal.ts",
@@ -451,7 +451,7 @@
       },
       {
         "path": "workers/W02-identity/src/neon/runtime.ts",
-        "gitBlobSha1": "ff35a0aca2d6021c3eeedf3d91c6fb05886f9f82"
+        "gitBlobSha1": "181bceed9bcaa1b26c95829aafa34eeaf426c475"
       },
       {
         "path": "workers/W02-identity/src/neon/unverified-registration-lifecycle-postgres.ts",
@@ -1855,6 +1855,27 @@
         {
           "path": "workers/W02-identity/src/auth/public-verification-route.ts",
           "gitBlobSha1": "63b1ffcda89dbad0f0430a61a7b76c55a7326d41"
+        }
+      ]
+    },
+    {
+      "reviewedAt": "2026-12-31",
+      "reviewer": "GPT-6",
+      "reviewedPullRequestNumber": 2948,
+      "reviewedPullRequestHeadSha": "b6a75ecda1f327adb28f7b68f95584c8b21caa57",
+      "scope": "Added opt-in, test-only W02 PostgreSQL binding and Pool identity diagnostics. When W02_POSTGRES_RUNTIME_DIAGNOSTICS=true, the runtime logs only numeric per-isolate binding/Pool IDs and whether the Pool/runtime cache was hit or created. The disposable PostgreSQL rehearsal enables this flag to determine whether verification completion reuses a Pool ended by an earlier invocation. The flag is absent from production configuration and defaults off.",
+      "result": "W02_REQUEST_POOL_IDENTITY_DIAGNOSTICS_ADDED_FOR_REHEARSAL",
+      "formalGitHubReviewSubmissions": 0,
+      "findings": [],
+      "limitations": "Opt-in non-secret diagnostic metadata only. No production logging enabled, schema/database/remote Hyperdrive/QA account/Worker deployment changed.",
+      "sourceFiles": [
+        {
+          "path": "workers/W02-identity/src/neon/runtime.ts",
+          "gitBlobSha1": "181bceed9bcaa1b26c95829aafa34eeaf426c475"
+        },
+        {
+          "path": "workers/W02-identity/scripts/neon/w02-better-auth-postgres-runtime-rehearsal.ts",
+          "gitBlobSha1": "16b5432e571d054753215e30c7db0d0c56b07eca"
         }
       ]
     }
