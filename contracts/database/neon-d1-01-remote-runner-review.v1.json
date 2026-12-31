@@ -59,7 +59,7 @@
       },
       {
         "path": "contracts/database/neon-d1-01-migration-manifest.v1.json",
-        "gitBlobSha1": "239f1b6cba39a3e9aef0652b0f34fb9d33228573"
+        "gitBlobSha1": "4c9ddbc319290baae0693dfc26f4af37b95e653d"
       },
       {
         "path": "contracts/database/neon-d1-01-schema-sources.v1.json",
@@ -139,7 +139,7 @@
       },
       {
         "path": "scripts/neon/d1-01-migration-manifest.mjs",
-        "gitBlobSha1": "32c7d827ba8c867035cc6768c354d336e77dd766"
+        "gitBlobSha1": "46b809b0317693cfd310e80a20464b6c365fe033"
       },
       {
         "path": "scripts/neon/d1-01/0001_schema_migration_ledger.sql",
@@ -399,7 +399,7 @@
       },
       {
         "path": "scripts/neon/d1-01-migration-manifest.test.mjs",
-        "gitBlobSha1": "b7d2bf486f7124d03bf9159f4ae8634a528ce7fd"
+        "gitBlobSha1": "165ba2e972658e0588411950d9d4ffcd28397031"
       },
       {
         "path": "workers/W02-identity/scripts/neon/verify-better-auth-core-schema.mjs",
@@ -507,7 +507,8 @@
     "findings": [],
     "limitations": [
       "No submitted GitHub review records; this source-pin refresh is an AI code-path review of the appended order-890 W02 pending-MFA grant migration and its manifest/schema inventory delta. Exact-head CI and the disposable PostgreSQL 18 full local rehearsal are required before merge.",
-      "Remote Neon DDL has not been executed; no production D1 mutation, Worker deployment, business-data import or production cutover is authorized."
+      "Remote Neon DDL has not been executed; no production D1 mutation, Worker deployment, business-data import or production cutover is authorized.",
+      "Order-760 historical source provenance was restored to the applied manifest entry; its retired source path remains an explicit, migration-scoped provenance exception. Exact-head CI and the full local PostgreSQL 18 rehearsal remain required before merge."
     ],
     "formalGitHubReviewSubmissions": 0,
     "followUpReview": {
