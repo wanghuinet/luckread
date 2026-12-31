@@ -456,6 +456,10 @@
       {
         "path": "workers/W02-identity/src/neon-postgres-migrations/0021_auth_login_account_spray_runtime_dml_grants.sql",
         "gitBlobSha1": "89ac444faaa5de3ea6f5d4f1586573d25069dd1f"
+      },
+      {
+        "path": "scripts/neon/d1-01/verify-combined-local-rehearsal.test.mjs",
+        "gitBlobSha1": "5b4089fd78649532470c7f3a0146039c46781ebd"
       }
     ],
     "controlsChecked": [
@@ -1623,7 +1627,8 @@
         "scripts/neon/run-schema-migrations.mjs": "ecfb006d6079f8893da2a213e7ff43e6850e4bc6",
         "scripts/neon/run-schema-migrations.test.mjs": "02ca2890476773eccbc11b77844648f3e2c6fdc7",
         ".github/workflows/neon-d1-01-reviewed-remote-schema-apply.yml": "01b051728f8be530d13ac91b236367d3e4642e56",
-        "scripts/neon/assert-d1-01-schema-apply-admission.mjs": "67a53e6426180d4f7717602d65155d1c30683fb8"
+        "scripts/neon/assert-d1-01-schema-apply-admission.mjs": "67a53e6426180d4f7717602d65155d1c30683fb8",
+        "scripts/neon/d1-01/verify-combined-local-rehearsal.test.mjs": "5b4089fd78649532470c7f3a0146039c46781ebd"
       },
       "result": "D1_01_ORDER_880_890_REVIEWED_REMOTE_PREFIX_GUARDS_ADDED",
       "formalGitHubReviewSubmissions": 0,
