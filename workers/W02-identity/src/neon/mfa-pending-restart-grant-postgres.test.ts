@@ -1,5 +1,6 @@
 import { describe, expect, it, vi } from 'vitest'
 import type { Pool } from 'pg'
+import type { MfaAuditEvent } from '../auth/mfa-audit-events.js'
 import {
   consumeMfaPendingRestartGrantPostgres,
   issueMfaPendingRestartGrantPostgres,
@@ -14,6 +15,31 @@ const factorFingerprint = async (value: string) => {
   return Array.from(new Uint8Array(digest), byte => byte.toString(16).padStart(2, '0')).join('')
 }
 
+function makeEvent(grantHash: string): MfaAuditEvent {
+  return {
+    eventId: 'evt_' + 'a'.repeat(32),
+    eventType: 'auth.mfa.enrollment_started',
+    schemaVersion: '1.0',
+    producer: 'W02',
+    resourceType: 'User',
+    resourceId: userId,
+    occurredAt: now.toISOString(),
+    publishedAt: now.toISOString(),
+    correlationId: 'mfa-restart-test-correlation',
+    causationId: 'mfa-restart-test-causation',
+    idempotencyKey: 'mfa-pending-restart:' + grantHash,
+    attempt: 1,
+    sourceVersion: 1,
+    actor: { actorId: userId, actorType: 'user' },
+    payload: {
+      operationId: 'authMfaEnrollmentStart',
+      result: 'started',
+      reasonCode: 'PENDING_ENROLLMENT_RESTARTED',
+      factorState: 'PENDING_VERIFICATION',
+    },
+  }
+}
+
 function makePool(options: {
   user?: Record<string, unknown> | null
   factor?: Record<string, unknown> | null
@@ -21,6 +47,9 @@ function makePool(options: {
   grant?: Record<string, unknown> | null
   consumedRowCount?: number
   consumedGrant?: boolean
+  factorDeleteRowCount?: number
+  reservationRowCount?: number
+  auditRowCount?: number
 } = {}) {
   const calls: Array<{ sql: string; params: unknown[] }> = []
   const client = {
@@ -30,6 +59,7 @@ function makePool(options: {
       if (sql.includes('SELECT account_state AS "accountState"')) {
         return { rows: options.user === undefined ? [{
           accountState: 'ACTIVE', twoFactorEnabled: false, enrollmentKeyHash: 'a'.repeat(64),
+          confirmationKeyHash: null, confirmationRequestHash: null,
         }] : options.user ? [options.user] : [], rowCount: options.user === null ? 0 : 1 }
       }
       if (sql.includes('SELECT grant_id AS "grantId" FROM public.auth_mfa_pending_restart_grants') &&
@@ -58,6 +88,15 @@ function makePool(options: {
       }
       if (sql.startsWith('UPDATE public.auth_mfa_pending_restart_grants SET consumed_at')) {
         return { rows: [{ grantId: 'grant-12345678' }], rowCount: options.consumedRowCount ?? 1 }
+      }
+      if (sql.startsWith('DELETE FROM public."twoFactor"')) {
+        return { rows: [{ id: 'factor-12345678' }], rowCount: options.factorDeleteRowCount ?? 1 }
+      }
+      if (sql.startsWith('UPDATE public."user" SET mfa_enrollment_key_hash')) {
+        return { rows: [{ id: userId }], rowCount: options.reservationRowCount ?? 1 }
+      }
+      if (sql.startsWith('INSERT INTO public.auth_007_mfa_publication_journal')) {
+        return { rows: [{ eventId: params[1] as string }], rowCount: options.auditRowCount ?? 1 }
       }
       return { rows: [], rowCount: 0 }
     }),
@@ -115,9 +154,12 @@ describe('PostgreSQL pending MFA restart grants', () => {
   it('consumes once only when user, session, pending factor and encrypted fingerprint still match', async () => {
     const { pool, calls } = makePool()
     expect(await consumeMfaPendingRestartGrantPostgres(pool, {
-      userId, sessionId, grantHash: 'f'.repeat(64), now,
+      userId, sessionId, grantHash: 'f'.repeat(64), reservationKeyHash: '9'.repeat(64), event: makeEvent('f'.repeat(64)), now,
     })).toBe(true)
     expect(calls.some(call => call.sql.startsWith('UPDATE public.auth_mfa_pending_restart_grants SET consumed_at'))).toBe(true)
+    expect(calls.some(call => call.sql.startsWith('DELETE FROM public."twoFactor"'))).toBe(true)
+    expect(calls.some(call => call.sql.startsWith('UPDATE public."user" SET mfa_enrollment_key_hash'))).toBe(true)
+    expect(calls.some(call => call.sql.startsWith('INSERT INTO public.auth_007_mfa_publication_journal'))).toBe(true)
     expect(calls.find(call => call.sql.includes('SELECT id FROM public."session"'))?.sql).toContain('user_id = $2 AND expires_at > $3')
 
     const changedFactor = makePool({ grant: {
@@ -128,7 +170,7 @@ describe('PostgreSQL pending MFA restart grants', () => {
       consumedAt: null,
     } })
     expect(await consumeMfaPendingRestartGrantPostgres(changedFactor.pool, {
-      userId, sessionId, grantHash: 'f'.repeat(64), now,
+      userId, sessionId, grantHash: 'f'.repeat(64), reservationKeyHash: '9'.repeat(64), event: makeEvent('f'.repeat(64)), now,
     })).toBe(false)
 
     const alreadyConsumed = makePool({ grant: {
@@ -139,7 +181,7 @@ describe('PostgreSQL pending MFA restart grants', () => {
       consumedAt: now,
     } })
     expect(await consumeMfaPendingRestartGrantPostgres(alreadyConsumed.pool, {
-      userId, sessionId, grantHash: 'f'.repeat(64), now,
+      userId, sessionId, grantHash: 'f'.repeat(64), reservationKeyHash: '9'.repeat(64), event: makeEvent('f'.repeat(64)), now,
     })).toBe(false)
   })
 
@@ -152,7 +194,7 @@ describe('PostgreSQL pending MFA restart grants', () => {
       consumedAt: null,
     } })
     expect(await consumeMfaPendingRestartGrantPostgres(expired.pool, {
-      userId, sessionId, grantHash: 'f'.repeat(64), now,
+      userId, sessionId, grantHash: 'f'.repeat(64), reservationKeyHash: '9'.repeat(64), event: makeEvent('f'.repeat(64)), now,
     })).toBe(false)
   })
 })
