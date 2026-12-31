@@ -1,6 +1,6 @@
 import { createIdentityProvider } from './auth/identity-provider.js'
 import type { IdentityProviderEnv, RateLimitBinding } from './auth/identity-provider-contract.js'
-import { createW02RequestScopedEnv, getW02PostgresRuntime } from './neon/runtime.js'
+import { classifyW02PostgresError, createW02RequestScopedEnv, getW02PostgresRuntime } from './neon/runtime.js'
 import { publishPendingAccountStateEventsPostgres } from './neon/account-state-publication-journal-publisher-postgres.js'
 import { publishPendingSessionRevocationEventsPostgres } from './neon/session-revocation-publisher-postgres.js'
 import { publishPendingMfaAuditEventsPostgres } from './neon/mfa-audit-publication-journal-publisher-postgres.js'
@@ -122,19 +122,19 @@ export default {
           }
           return response
         } catch (error) {
-          const value = error && typeof error === 'object' ? error as { code?: unknown; name?: unknown } : {}
+          const value = error && typeof error === 'object' ? error as { code?: unknown } : {}
           const code = typeof value.code === 'string' && /^[A-Z0-9_.-]{1,80}$/.test(value.code)
             ? value.code
             : undefined
-          if (developmentDiagnostics) {
-            console.error(JSON.stringify({
-              event: 'w02.better_auth.request_failed',
-              method: request.method,
-              path: url.pathname,
-              errorName: typeof value.name === 'string' ? value.name : 'UNKNOWN',
-              ...(code ? { code } : {}),
-            }))
-          }
+          // This event is intentionally safe for production: fixed error classes
+          // only; no driver message, SQL, credentials, or request body.
+          console.error(JSON.stringify({
+            event: 'w02.better_auth.request_failed',
+            method: request.method,
+            path: url.pathname,
+            ...classifyW02PostgresError(error),
+            ...(code ? { applicationCode: code } : {}),
+          }))
           return json({ error: { code: 'AUTHENTICATION_SERVICE_UNAVAILABLE', message: 'authentication service unavailable' } }, 503)
         }
       }
