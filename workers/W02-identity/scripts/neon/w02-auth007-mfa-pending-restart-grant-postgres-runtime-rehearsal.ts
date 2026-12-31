@@ -115,6 +115,15 @@ try {
       changedFactorUpdate.rows[0]?.secret !== 'encrypted-fixture-secret-changed') {
     throw new Error('MFA_PENDING_RESTART_RUNTIME_FACTOR_MUTATION_FIXTURE_FAILED')
   }
+  const changedFactorObserved = await storePool.query<{ id: string; secret: string }>(
+    'SELECT id, secret FROM public."twoFactor" WHERE "userId" = $1',
+    [changed.userId],
+  )
+  if (changedFactorObserved.rowCount !== 1 ||
+      changedFactorObserved.rows[0]?.id !== changed.factorId ||
+      changedFactorObserved.rows[0]?.secret !== 'encrypted-fixture-secret-changed') {
+    throw new Error('MFA_PENDING_RESTART_RUNTIME_FACTOR_MUTATION_NOT_VISIBLE_TO_STORE')
+  }
   const wrongSessionConsume = await store.consume({
     userId: changed.userId,
     sessionId: 'mfa-restart-session-not-owned',
