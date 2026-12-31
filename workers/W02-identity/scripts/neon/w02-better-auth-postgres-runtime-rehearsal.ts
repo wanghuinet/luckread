@@ -1124,7 +1124,8 @@ try {
 
   const workerHmacKey = 'w02-local-postgres-rehearsal-key-k1-' + 'r'.repeat(32)
   const workerEnv = {
-    CLOUDFLARE_ENV: 'development',
+    // Match production Pool options: no development query wrapper or maxUses=1.
+    CLOUDFLARE_ENV: 'production',
     W02_DATABASE_DRIVER: 'neon',
     HYPERDRIVE: { connectionString: process.env.W02_RUNTIME_DATABASE_URL },
     D1_01: workerD1Sentinel,
@@ -1520,6 +1521,38 @@ try {
   assert.equal(workerPrincipal?.active, true)
   assert.equal(workerPrincipal?.userId, workerEntryUserId)
   assert.equal(workerPrincipal?.accountState, 'ACTIVE')
+
+  // Exercise the exact MFA status route that failed in production, using the
+  // production-mode pg.Pool options against the disposable local PostgreSQL.
+  const workerMfaStatusResponse = await withTimeout('worker-entry-mfa-status-production-pool', () =>
+    w02Worker.fetch(
+      new Request('https://sso.luckread.com/v1/auth/mfa/status', {
+        method: 'GET',
+        headers: {
+          origin: 'https://luckread.com',
+          cookie: workerCookieHeader,
+          'X-LuckRead-Correlation-Id': 'w02-worker-mfa-status-' + nonce,
+        },
+      }),
+      workerEnv,
+    ),
+  )
+  assert.equal(workerMfaStatusResponse.status, 200)
+  const workerMfaStatusPayload = await workerMfaStatusResponse.json() as {
+    data?: {
+      enabled?: boolean
+      verified?: boolean
+      enrolledAt?: string | null
+      pendingEnrollment?: boolean
+    }
+  }
+  assert.deepEqual(workerMfaStatusPayload.data, {
+    enabled: false,
+    verified: false,
+    enrolledAt: null,
+    pendingEnrollment: false,
+  })
+  assert.equal(workerMfaStatusResponse.headers.get('cache-control'), 'no-store')
 
   const workerSessionRows = await workerRuntimePool.query(
     'SELECT COUNT(*)::integer AS count FROM "session" WHERE user_id = $1',
