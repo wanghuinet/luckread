@@ -349,6 +349,7 @@ const PRESERVED_EXISTING_BUSINESS_TABLES = new Set([
   'auth_registration_operations',
   'auth_registration_risk_decisions',
   'auth_unverified_registration_lifecycle_actions',
+  'twoFactor',
 ])
 
 export function assertLegacyEnvelopeRetirementPreflight(summary) {
