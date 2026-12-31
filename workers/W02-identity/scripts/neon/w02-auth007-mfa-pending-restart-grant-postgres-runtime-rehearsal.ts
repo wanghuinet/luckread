@@ -6,7 +6,14 @@ const databaseUrl = process.env.W02_RUNTIME_DATABASE_URL
 if (!databaseUrl) throw new Error('W02_RUNTIME_DATABASE_URL is required')
 const adminPool = new Pool({ connectionString: databaseUrl, max: 3 })
 const storePool = new Pool({ connectionString: databaseUrl, max: 3 })
-const store = createPostgresMfaPendingRestartGrantStore(storePool)
+const runtimeStorePool = {
+  async connect() {
+    const client = await storePool.connect()
+    await client.query('SET ROLE luckread_runtime')
+    return client
+  },
+} as unknown as Pool
+const store = createPostgresMfaPendingRestartGrantStore(runtimeStorePool)
 const now = new Date()
 const createdUserIds: string[] = []
 
@@ -68,7 +75,19 @@ try {
       'has_table_privilege(\'luckread_runtime\', \'public.auth_mfa_pending_restart_grants\', \'DELETE\') AS "canDelete"',
   )
   const grant = privileges.rows[0]
-  if (!grant?.canSelect || !grant.canInsert || !grant.canUpdate || !grant.canDelete) {
+  const mfaPrivileges = await adminPool.query<{
+    canDeleteFactor: boolean
+    canUpdateEnrollmentReservation: boolean
+    canInsertAudit: boolean
+  }>(
+    "SELECT has_table_privilege('luckread_runtime', 'public.\"twoFactor\"', 'DELETE') AS \"canDeleteFactor\", " +
+      "has_column_privilege('luckread_runtime', 'public.\"user\"', 'mfa_enrollment_key_hash', 'UPDATE') AS \"canUpdateEnrollmentReservation\", " +
+      "has_table_privilege('luckread_runtime', 'public.auth_007_mfa_publication_journal', 'INSERT') AS \"canInsertAudit\"",
+  )
+  const mfaPrivilege = mfaPrivileges.rows[0]
+  if (!grant?.canSelect || !grant.canInsert || !grant.canUpdate || !grant.canDelete ||
+      !mfaPrivilege?.canDeleteFactor || !mfaPrivilege.canUpdateEnrollmentReservation ||
+      !mfaPrivilege.canInsertAudit) {
     throw new Error('MFA_PENDING_RESTART_RUNTIME_ROLE_PRIVILEGES_INCOMPLETE')
   }
 
