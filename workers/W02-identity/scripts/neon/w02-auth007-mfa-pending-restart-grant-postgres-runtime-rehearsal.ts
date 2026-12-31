@@ -1,5 +1,6 @@
 import { Pool } from 'pg'
 import { createPostgresMfaPendingRestartGrantStore } from '../../src/neon/mfa-pending-restart-grant-postgres.js'
+import { buildMfaAuditEvent } from '../../src/auth/mfa-audit-events.js'
 
 const databaseUrl = process.env.W02_RUNTIME_DATABASE_URL
 if (!databaseUrl) throw new Error('W02_RUNTIME_DATABASE_URL is required')
@@ -12,6 +13,26 @@ const createdUserIds: string[] = []
 async function sha256(value: string): Promise<string> {
   const digest = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(value))
   return Array.from(new Uint8Array(digest), byte => byte.toString(16).padStart(2, '0')).join('')
+}
+
+async function consumeInput(userId: string, sessionId: string, grantHash: string, now: Date) {
+  return {
+    userId,
+    sessionId,
+    grantHash,
+    reservationKeyHash: await sha256('mfa-pending-restart-reservation:' + grantHash),
+    event: buildMfaAuditEvent({
+      eventType: 'auth.mfa.enrollment_started',
+      operationId: 'authMfaEnrollmentStart',
+      userId,
+      occurredAt: now.toISOString(),
+      result: 'started',
+      reasonCode: 'PENDING_ENROLLMENT_RESTARTED',
+      factorState: 'PENDING_VERIFICATION',
+      idempotencyKey: 'mfa-pending-restart:' + grantHash,
+    }),
+    now,
+  }
 }
 function token(): string {
   return Array.from(crypto.getRandomValues(new Uint8Array(32)), byte => byte.toString(16).padStart(2, '0')).join('')
@@ -83,8 +104,28 @@ try {
     throw new Error('MFA_PENDING_RESTART_RUNTIME_SECRET_PERSISTENCE_DETECTED')
   }
 
-  const consumed = await store.consume({ userId: pending.userId, sessionId: pending.sessionId, grantHash, now })
-  const replay = await store.consume({ userId: pending.userId, sessionId: pending.sessionId, grantHash, now })
+  const pendingConsumeInput = await consumeInput(pending.userId, pending.sessionId, grantHash, now)
+  const consumed = await store.consume(pendingConsumeInput)
+  const replay = await store.consume(pendingConsumeInput)
+  if (consumed) {
+    const remainingFactor = await adminPool.query(
+      'SELECT id FROM public."twoFactor" WHERE "userId" = $1',
+      [pending.userId],
+    )
+    const reservation = await adminPool.query<{ keyHash: string }>(
+      'SELECT mfa_enrollment_key_hash AS "keyHash" FROM public."user" WHERE id = $1',
+      [pending.userId],
+    )
+    const audit = await adminPool.query<{ eventId: string }>(
+      "SELECT event_id AS \"eventId\" FROM public.auth_007_mfa_publication_journal WHERE resource_id = $1 AND idempotency_key = $2",
+      [pending.userId, pendingConsumeInput.event.idempotencyKey],
+    )
+    if (remainingFactor.rowCount !== 0 ||
+        reservation.rows[0]?.keyHash !== pendingConsumeInput.reservationKeyHash ||
+        audit.rowCount !== 1 || audit.rows[0]?.eventId !== pendingConsumeInput.event.eventId) {
+      throw new Error('MFA_PENDING_RESTART_RUNTIME_REPLACEMENT_NOT_ATOMIC')
+    }
+  }
   const overlappingIssue = await store.issue({
     userId: pending.userId,
     sessionId: pending.sessionId,
@@ -124,19 +165,13 @@ try {
       changedFactorObserved.rows[0]?.secret !== 'encrypted-fixture-secret-rotated') {
     throw new Error('MFA_PENDING_RESTART_RUNTIME_FACTOR_MUTATION_NOT_VISIBLE_TO_STORE')
   }
-  const wrongSessionConsume = await store.consume({
-    userId: changed.userId,
-    sessionId: 'mfa-restart-session-not-owned',
-    grantHash: changedHash,
-    now,
-  })
+  const wrongSessionConsume = await store.consume(await consumeInput(
+    changed.userId, 'mfa-restart-session-not-owned', changedHash, now,
+  ))
   if (wrongSessionConsume) throw new Error('MFA_PENDING_RESTART_RUNTIME_CONSUME_SESSION_BINDING_FAILED')
-  const changedConsume = await store.consume({
-    userId: changed.userId,
-    sessionId: changed.sessionId,
-    grantHash: changedHash,
-    now,
-  })
+  const changedConsume = await store.consume(await consumeInput(
+    changed.userId, changed.sessionId, changedHash, now,
+  ))
   if (changedConsume) throw new Error('MFA_PENDING_RESTART_RUNTIME_FACTOR_FINGERPRINT_NOT_ENFORCED')
 
   const factorIdSubject = await createPendingSubject('factor-id')
@@ -153,12 +188,9 @@ try {
     factorIdSubject.factorId + '-rotated',
     factorIdSubject.userId,
   ])
-  const factorIdConsume = await store.consume({
-    userId: factorIdSubject.userId,
-    sessionId: factorIdSubject.sessionId,
-    grantHash: factorIdHash,
-    now,
-  })
+  const factorIdConsume = await store.consume(await consumeInput(
+    factorIdSubject.userId, factorIdSubject.sessionId, factorIdHash, now,
+  ))
   if (factorIdConsume) throw new Error('MFA_PENDING_RESTART_RUNTIME_FACTOR_ID_NOT_ENFORCED')
 
   const verified = await createPendingSubject('verified', true)
@@ -193,17 +225,19 @@ try {
     expiresAt,
   })
   if (expiredIssue !== 'ISSUED') throw new Error('MFA_PENDING_RESTART_RUNTIME_EXPIRY_ISSUE_FAILED')
-  const expired = await store.consume({
-    userId: expiredSubject.userId,
-    sessionId: expiredSubject.sessionId,
-    grantHash: expiredHash,
-    now: new Date(now.getTime() + 6 * 60 * 1000),
-  })
+  const expired = await store.consume(await consumeInput(
+    expiredSubject.userId, expiredSubject.sessionId, expiredHash,
+    new Date(now.getTime() + 6 * 60 * 1000),
+  ))
   if (expired) throw new Error('MFA_PENDING_RESTART_RUNTIME_EXPIRY_NOT_ENFORCED')
 
   console.log('W02_AUTH007_PENDING_MFA_RESTART_POSTGRES18_RUNTIME_REHEARSAL_PASS')
 } finally {
   for (const userId of createdUserIds) {
+    await adminPool.query(
+      'DELETE FROM public.auth_007_mfa_publication_journal WHERE resource_id = $1 AND idempotency_key LIKE $2',
+      [userId, 'mfa-pending-restart:%'],
+    )
     await adminPool.query('DELETE FROM public."user" WHERE id = $1', [userId])
   }
   await storePool.end()
