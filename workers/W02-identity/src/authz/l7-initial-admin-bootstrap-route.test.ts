@@ -3,6 +3,7 @@ import { readFileSync } from 'node:fs'
 import { fileURLToPath } from 'node:url'
 
 vi.mock('../neon/runtime.js', () => ({
+  createW02RequestScopedEnv: vi.fn((env) => env),
   getW02PostgresRuntime: vi.fn(() => ({
     pool: {},
     roleLayerStore: {
