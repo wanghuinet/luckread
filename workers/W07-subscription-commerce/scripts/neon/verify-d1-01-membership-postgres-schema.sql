@@ -44,6 +44,7 @@ DECLARE
     'auth_unverified_registration_lifecycle_actions',
     'auth_007_mfa_publication_journal',
     'auth_007_mfa_operation_receipts',
+    'auth_mfa_pending_restart_grants',
     'membership_plan_versions',
     'membership_plans',
     'membership_founding_reservations',
