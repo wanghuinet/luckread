@@ -185,6 +185,27 @@ describe('PostgreSQL pending MFA restart grants', () => {
     })).toBe(false)
   })
 
+  it('rolls back grant consumption if factor replacement, reservation rotation or audit insertion is incomplete', async () => {
+    const input = {
+      userId,
+      sessionId,
+      grantHash: 'f'.repeat(64),
+      reservationKeyHash: '9'.repeat(64),
+      event: makeEvent('f'.repeat(64)),
+      now,
+    }
+    for (const options of [
+      { factorDeleteRowCount: 0 },
+      { reservationRowCount: 0 },
+      { auditRowCount: 0 },
+    ]) {
+      const { pool, calls } = makePool(options)
+      await expect(consumeMfaPendingRestartGrantPostgres(pool, input)).rejects.toThrow()
+      expect(calls.some(call => call.sql === 'ROLLBACK')).toBe(true)
+      expect(calls.some(call => call.sql === 'COMMIT')).toBe(false)
+    }
+  })
+
   it('fails closed when the grant expiry or account state is invalid', async () => {
     const expired = makePool({ grant: {
       grantId: 'grant-12345678',
