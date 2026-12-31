@@ -135,7 +135,7 @@
       },
       {
         "path": "scripts/neon/assert-d1-01-schema-apply-admission.mjs",
-        "gitBlobSha1": "9c530d843a3c91e29c3568b550e7c18cbb0d1313"
+        "gitBlobSha1": "67a53e6426180d4f7717602d65155d1c30683fb8"
       },
       {
         "path": "scripts/neon/d1-01-migration-manifest.mjs",
@@ -1623,12 +1623,15 @@
         "scripts/neon/run-schema-migrations.mjs": "2f0614185018ea8d15c79b61ff1a7376e2cd95b1",
         "scripts/neon/run-schema-migrations.test.mjs": "02ca2890476773eccbc11b77844648f3e2c6fdc7",
         ".github/workflows/neon-d1-01-reviewed-remote-schema-apply.yml": "01b051728f8be530d13ac91b236367d3e4642e56",
-        "scripts/neon/assert-d1-01-schema-apply-admission.mjs": "9c530d843a3c91e29c3568b550e7c18cbb0d1313"
+        "scripts/neon/assert-d1-01-schema-apply-admission.mjs": "67a53e6426180d4f7717602d65155d1c30683fb8"
       },
       "result": "D1_01_ORDER_880_890_REVIEWED_REMOTE_PREFIX_GUARDS_ADDED",
       "formalGitHubReviewSubmissions": 0,
       "findings": [],
-      "limitations": "Source changes only; no production Neon DDL/DML, business data mutation, worker deployment, or Cloudflare configuration change. Exact-head CI and disposable PostgreSQL 18 rehearsal are required before any manual production dispatch. Production migration 880 and 890 remain subject to the protected environment approvals and exact confirmation inputs."
+      "limitations": "Source changes only; no production Neon DDL/DML, business data mutation, worker deployment, or Cloudflare configuration change. Exact-head CI and disposable PostgreSQL 18 rehearsal are required before any manual production dispatch. Production migration 880 and 890 remain subject to the protected environment approvals and exact confirmation inputs.",
+      "previousBlobPins": {
+        "scripts/neon/assert-d1-01-schema-apply-admission.mjs": "9c530d843a3c91e29c3568b550e7c18cbb0d1313"
+      }
     }
   ]
 }
