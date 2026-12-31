@@ -2,7 +2,7 @@ import { codeForStep, currentStep, parseTotpUri } from './auth-007-totp.mjs'
 import { mkdir, writeFile } from 'node:fs/promises'
 import { resolve } from 'node:path'
 
-const baseUrl = (process.env.LUCKREAD_API_BASE_URL || 'https://api.luckread.com').replace(/\/$/, '')
+const baseUrl = (process.env.LUCKREAD_AUTH_BASE_URL || 'https://sso.luckread.com').replace(/\/$/, '')
 const browserOrigin = (process.env.LUCKREAD_BROWSER_ORIGIN || 'https://luckread.com').replace(/\/$/, '')
 const email = process.env.LUCKREAD_AUTH007_MFA_E2E_EMAIL || ''
 const password = process.env.LUCKREAD_AUTH007_MFA_E2E_PASSWORD || ''
