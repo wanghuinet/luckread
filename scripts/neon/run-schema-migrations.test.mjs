@@ -299,12 +299,12 @@ test('separates identity, empty business and explicitly preserved existing busin
     classifyOwnerTables([
       'account', 'consents', 'auth_007_mfa_publication_journal', 'auth_013_publication_journal', 'auth_email_verification_send_budgets', 'auth_registration_global_budgets', 'auth_registration_operations', 'auth_registration_risk_decisions', 'auth_registration_envelopes', 'auth_unverified_registration_lifecycle_actions', 'payload_migrations',
       'redirects', 'role_assignments', 'role_authorization_versions',
-      'session', 'user', 'users', 'verification',
+      'session', 'twoFactor', 'user', 'users', 'verification',
     ]),
     {
       identityTables: ['account', 'session', 'user', 'verification'],
       preservedExistingBusinessTables: [
-        'consents', 'auth_007_mfa_publication_journal', 'auth_013_publication_journal', 'auth_email_verification_send_budgets', 'auth_registration_global_budgets', 'auth_registration_operations', 'auth_registration_risk_decisions', 'auth_registration_envelopes', 'auth_unverified_registration_lifecycle_actions', 'role_assignments', 'role_authorization_versions',
+        'consents', 'auth_007_mfa_publication_journal', 'auth_013_publication_journal', 'auth_email_verification_send_budgets', 'auth_registration_global_budgets', 'auth_registration_operations', 'auth_registration_risk_decisions', 'auth_registration_envelopes', 'auth_unverified_registration_lifecycle_actions', 'role_assignments', 'role_authorization_versions', 'twoFactor',
       ],
       businessTables: ['redirects', 'users'],
     },
@@ -509,5 +509,27 @@ test('preserves W02 unverified-registration lifecycle action rows and fails clos
       {},
     ),
     /missing from postflight: auth_unverified_registration_lifecycle_actions/,
+  )
+})
+
+
+test('preserves existing Better Auth two-factor enrollment rows and fails closed on loss', () => {
+  assert.equal(assertPreservedExistingBusinessTableCounts(
+    { twoFactor: 1 },
+    { twoFactor: 1 },
+  ), true)
+  assert.throws(
+    () => assertPreservedExistingBusinessTableCounts(
+      { twoFactor: 1 },
+      { twoFactor: 0 },
+    ),
+    /row count decreased: twoFactor/,
+  )
+  assert.throws(
+    () => assertPreservedExistingBusinessTableCounts(
+      { twoFactor: 1 },
+      {},
+    ),
+    /missing from postflight: twoFactor/,
   )
 })
