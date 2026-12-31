@@ -290,9 +290,9 @@ function buildW02PostgresRuntime(pool: Pool) {
 }
 
 /**
- * One adapter composition per Hyperdrive binding/isolate. Every store returned
- * here targets the same D1-01 Neon database as Better Auth; no route silently
- * falls back to a different D1 authority in Neon mode.
+ * One adapter composition per invocation-scoped Hyperdrive binding. Every
+ * store returned here targets the same D1-01 Neon database as Better Auth; no
+ * route silently falls back to a different D1 authority in Neon mode.
  */
 export function getW02PostgresRuntime(env: W02RuntimeEnv) {
   const binding = env.HYPERDRIVE
