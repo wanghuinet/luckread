@@ -330,6 +330,10 @@
         "gitBlobSha1": "15a59ea1d3103566c24f2e8aba80783729ad181c"
       },
       {
+        "path": "workers/W02-identity/src/auth/better-auth.ts",
+        "gitBlobSha1": "7f1bed7acb341994263fb3c1a417417b7a765f05"
+      },
+      {
         "path": "workers/W02-identity/src/auth/email-verification-send-budget-retention.ts",
         "gitBlobSha1": "7c2736f7c601e0df473581538f750004b1ac4743"
       },
@@ -443,7 +447,7 @@
       },
       {
         "path": "workers/W02-identity/src/neon/runtime.ts",
-        "gitBlobSha1": "fefcd4f7f0f751b1a06294614bc4b4e26b7b2317"
+        "gitBlobSha1": "ff35a0aca2d6021c3eeedf3d91c6fb05886f9f82"
       },
       {
         "path": "workers/W02-identity/src/neon/unverified-registration-lifecycle-postgres.ts",
@@ -1792,6 +1796,27 @@
         {
           "path": "workers/W02-identity/scripts/neon/w02-better-auth-postgres-runtime-rehearsal.ts",
           "gitBlobSha1": "55a022b54a3316482fd0eb2ff60d3cb170680f9d"
+        }
+      ]
+    },
+    {
+      "reviewedAt": "2026-12-31",
+      "reviewer": "GPT-6",
+      "reviewedPullRequestNumber": 2948,
+      "reviewedPullRequestHeadSha": "23520d1bbcd222268a2088f39713a2b54bf11771",
+      "scope": "Aligned W02 source comments with the enforced request-scoped Pool and Better Auth cache lifecycle. The comments now state that each Worker invocation owns its edge-side Pool and the Better Auth instance is reused only within that invocation. No runtime behavior, SQL, migration manifest, remote runner behavior, database state or production configuration changed.",
+      "result": "W02_INVOCATION_SCOPED_RUNTIME_COMMENTS_ALIGNED",
+      "formalGitHubReviewSubmissions": 0,
+      "findings": [],
+      "limitations": "Documentation-only source clarification and exact blob-pin refresh. No remote Neon DDL/DML, production mutation, or deployment.",
+      "sourceFiles": [
+        {
+          "path": "workers/W02-identity/src/auth/better-auth.ts",
+          "gitBlobSha1": "7f1bed7acb341994263fb3c1a417417b7a765f05"
+        },
+        {
+          "path": "workers/W02-identity/src/neon/runtime.ts",
+          "gitBlobSha1": "ff35a0aca2d6021c3eeedf3d91c6fb05886f9f82"
         }
       ]
     }
