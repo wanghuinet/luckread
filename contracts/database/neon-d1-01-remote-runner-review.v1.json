@@ -391,7 +391,7 @@
       },
       {
         "path": "workers/W02-identity/src/index.ts",
-        "gitBlobSha1": "f76b7f09abdab6f65243e6637af65daf6b36dd4e"
+        "gitBlobSha1": "374560b835ecb825860e7985ba658a581fbb0ce1"
       },
       {
         "path": "workers/W02-identity/src/neon-postgres-migrations/0011_auth_username_redirect_eligibility.sql",
@@ -1876,6 +1876,23 @@
         {
           "path": "workers/W02-identity/scripts/neon/w02-better-auth-postgres-runtime-rehearsal.ts",
           "gitBlobSha1": "16b5432e571d054753215e30c7db0d0c56b07eca"
+        }
+      ]
+    },
+    {
+      "reviewedAt": "2026-12-31",
+      "reviewer": "GPT-6",
+      "reviewedPullRequestNumber": 2948,
+      "reviewedPullRequestHeadSha": "07f9ce6e812c8d802f6a206791e562989eb90c09",
+      "scope": "Fixed the invocation cleanup ordering discovered by the disposable Better Auth PostgreSQL rehearsal. Every async route handler that uses the request-scoped W02 runtime is now awaited before fetch() reaches its finally block, including Better Auth forwarding, MFA/session/verification/login, registration operation, username state/change and logout handlers. The Resend webhook remains outside the PostgreSQL scope and is unchanged. This prevents pool.end() from racing an async route still using the same Pool.",
+      "result": "W02_ASYNC_ROUTE_HANDLERS_AWAITED_BEFORE_REQUEST_POOL_CLEANUP",
+      "formalGitHubReviewSubmissions": 0,
+      "findings": [],
+      "limitations": "Focused Worker invocation lifecycle correction and source-pin refresh only. No SQL, schema, migration execution, remote Neon data, production Hyperdrive configuration, QA-account mutation, or deployment changed.",
+      "sourceFiles": [
+        {
+          "path": "workers/W02-identity/src/index.ts",
+          "gitBlobSha1": "374560b835ecb825860e7985ba658a581fbb0ce1"
         }
       ]
     }
