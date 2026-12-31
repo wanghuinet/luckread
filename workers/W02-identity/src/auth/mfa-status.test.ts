@@ -81,6 +81,26 @@ describe('W02 private MFA status service-binding boundary', () => {
     }
   })
 
+  it('emits privacy-safe stage diagnostics for an MFA status read', async () => {
+    const info = vi.spyOn(console, 'info').mockImplementation(() => undefined)
+    const env = {} as IdentityProviderEnv
+    const store: MfaStatusStore = { read: vi.fn().mockResolvedValue(publicStatus) }
+    const resolvePrincipal = vi.fn().mockResolvedValue(activePrincipal)
+    try {
+      const response = await handleMfaStatusRequest(env, internalRequest(), { store, resolvePrincipal })
+      expect(response.status).toBe(200)
+      const messages = info.mock.calls.map(([value]) => String(value))
+      expect(messages.some(value => value.includes('principal_resolution_started'))).toBe(true)
+      expect(messages.some(value => value.includes('status_store_read_started'))).toBe(true)
+      expect(messages.some(value => value.includes('status_store_read_completed'))).toBe(true)
+      const combined = messages.join(' ')
+      expect(combined).not.toContain('postgres-user-1')
+      expect(combined).not.toContain('opaque-session')
+    } finally {
+      info.mockRestore()
+    }
+  })
+
   it('fails closed when the Neon store is missing or unavailable', async () => {
     const env = {} as IdentityProviderEnv
     mocks.resolvePrincipal.mockResolvedValue(activePrincipal)

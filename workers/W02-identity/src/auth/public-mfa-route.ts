@@ -62,7 +62,13 @@ export async function handlePublicMfaRequest(
 ): Promise<Response> {
   const url = new URL(request.url)
   const origin = request.headers.get('origin')
+  const isStatusGet = url.pathname === '/v1/auth/mfa/status' && request.method === 'GET'
+  const diagnostic = (stage: string) => {
+    if (isStatusGet) console.info(JSON.stringify({ event: 'auth.mfa.status.diagnostic', stage }))
+  }
+  diagnostic('public_ingress_started')
   const auth = dependencies.auth ?? createIdentityProvider(env)
+  diagnostic('identity_provider_ready')
   const routes = new Set([
     '/v1/auth/mfa/status',
     '/v1/auth/mfa/enrollment',
@@ -95,13 +101,20 @@ export async function handlePublicMfaRequest(
     return error(415, 'UNSUPPORTED_MEDIA_TYPE', 'application/json is required', origin)
   }
   let postgres: ReturnType<typeof getW02PostgresRuntime>
-  try { postgres = getW02PostgresRuntime(env) } catch {
+  diagnostic('postgres_runtime_initialization_started')
+  try {
+    postgres = getW02PostgresRuntime(env)
+    diagnostic('postgres_runtime_initialized')
+  } catch {
     return error(503, 'SERVICE_UNAVAILABLE', 'MFA service unavailable', origin)
   }
 
   if (url.pathname === '/v1/auth/mfa/status' && request.method === 'GET') {
     const internal = internalRequest(request, '/internal/auth/mfa/status', {})
-    return withCors(await handleMfaStatusRequest(env, internal, { store: postgres.mfaStatusStore }), origin)
+    diagnostic('private_status_handler_started')
+    const response = await handleMfaStatusRequest(env, internal, { store: postgres.mfaStatusStore })
+    diagnostic('private_status_handler_completed')
+    return withCors(response, origin)
   }
 
   if (url.pathname === '/v1/auth/mfa/pending/authorize' && request.method === 'POST') {

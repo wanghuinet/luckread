@@ -52,10 +52,25 @@ export async function resolveBetterAuthPrincipal(
   now = new Date().toISOString(),
   dependencies: PrincipalResolverDependencies = {},
 ): Promise<AuthenticatedPrincipal | null> {
+  const isMfaStatusRequest = new URL(request.url).pathname === '/internal/auth/mfa/status'
+  const diagnostic = (stage: string, extra: Record<string, unknown> = {}) => {
+    if (!isMfaStatusRequest) return
+    console.info(JSON.stringify({ event: 'auth.mfa.status.diagnostic', stage, ...extra }))
+  }
+  diagnostic('principal_store_initialization_started')
   const store = dependencies.store ?? getW02PostgresRuntime(env).principalAuthorityStore
-  const result = (dependencies.getSession
-    ? await dependencies.getSession(request.headers)
-    : await createIdentityProvider(env).getSession(request.headers)) as AuthSession | null
+  diagnostic('principal_store_initialized')
+  diagnostic('session_lookup_started')
+  let result: AuthSession | null
+  try {
+    result = (dependencies.getSession
+      ? await dependencies.getSession(request.headers)
+      : await createIdentityProvider(env).getSession(request.headers)) as AuthSession | null
+    diagnostic('session_lookup_completed', { authenticated: Boolean(result?.user?.id && result.session?.id) })
+  } catch (error) {
+    diagnostic('session_lookup_failed', { errorType: error instanceof Error ? error.name : 'UNKNOWN' })
+    throw error
+  }
 
   if (!result?.user?.id || !result.session?.id) return null
 
@@ -76,7 +91,9 @@ export async function resolveBetterAuthPrincipal(
   // idempotent recovery path. It repairs a callback interrupted after token
   // verification without allowing unverified sessions to obtain L2.
   if (result.user.emailVerified === true) {
+    diagnostic('account_activation_reconciliation_started')
     const activation = await store.activateEmailVerifiedAccount(String(result.user.id), now)
+    diagnostic('account_activation_reconciliation_completed', { accountState: activation.accountState })
     accountState = activation.accountState
     accountStateVersion = activation.accountStateVersion
     if (accountState === 'ACTIVE') {
@@ -84,6 +101,7 @@ export async function resolveBetterAuthPrincipal(
     }
   }
 
+  diagnostic('role_resolution_started')
   const layerResolution = await store.resolveGlobalLayer(
     String(result.user.id),
     accountState,
@@ -91,6 +109,7 @@ export async function resolveBetterAuthPrincipal(
     true,
   )
 
+  diagnostic('role_resolution_completed', { decision: layerResolution.decision, layerPresent: Boolean(layerResolution.layer) })
   if (layerResolution.decision !== 'ALLOW' || !layerResolution.layer) return null
 
   return {
