@@ -1327,9 +1327,24 @@ try {
       workerEnv,
     ),
   )
+  let verificationErrorCode: string | undefined
+  if (verificationResponse.status < 200 || verificationResponse.status >= 400) {
+    try {
+      const payload = await verificationResponse.clone().json() as { error?: { code?: unknown } }
+      if (typeof payload.error?.code === 'string') verificationErrorCode = payload.error.code
+    } catch {
+      // Preserve only the HTTP status when the upstream response is not JSON.
+    }
+    console.error(JSON.stringify({
+      event: 'w02.pg.runtime.verification_response_failed',
+      status: verificationResponse.status,
+      ...(verificationErrorCode ? { errorCode: verificationErrorCode } : {}),
+    }))
+  }
   assert.ok(
     verificationResponse.status >= 200 && verificationResponse.status < 400,
-    'the W02 Better Auth verification URL must complete or redirect after Neon persistence',
+    'the W02 Better Auth verification URL must complete or redirect after Neon persistence; status=' +
+      verificationResponse.status + (verificationErrorCode ? ' errorCode=' + verificationErrorCode : ''),
   )
 
   const verifiedWorkerEntryUser = await workerRuntimePool.query<{
