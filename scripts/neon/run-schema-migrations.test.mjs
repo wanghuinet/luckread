@@ -297,14 +297,14 @@ test('rejects ledger rows that are missing, reordered, unknown or checksum-drift
 test('separates identity, empty business and explicitly preserved existing business tables', () => {
   assert.deepEqual(
     classifyOwnerTables([
-      'account', 'consents', 'auth_013_publication_journal', 'auth_email_verification_send_budgets', 'auth_registration_global_budgets', 'auth_registration_operations', 'auth_registration_risk_decisions', 'auth_registration_envelopes', 'payload_migrations',
+      'account', 'consents', 'auth_007_mfa_publication_journal', 'auth_013_publication_journal', 'auth_email_verification_send_budgets', 'auth_registration_global_budgets', 'auth_registration_operations', 'auth_registration_risk_decisions', 'auth_registration_envelopes', 'payload_migrations',
       'redirects', 'role_assignments', 'role_authorization_versions',
       'session', 'user', 'users', 'verification',
     ]),
     {
       identityTables: ['account', 'session', 'user', 'verification'],
       preservedExistingBusinessTables: [
-        'consents', 'auth_013_publication_journal', 'auth_email_verification_send_budgets', 'auth_registration_global_budgets', 'auth_registration_operations', 'auth_registration_risk_decisions', 'auth_registration_envelopes', 'role_assignments', 'role_authorization_versions',
+        'consents', 'auth_007_mfa_publication_journal', 'auth_013_publication_journal', 'auth_email_verification_send_budgets', 'auth_registration_global_budgets', 'auth_registration_operations', 'auth_registration_risk_decisions', 'auth_registration_envelopes', 'role_assignments', 'role_authorization_versions',
       ],
       businessTables: ['redirects', 'users'],
     },
@@ -313,8 +313,8 @@ test('separates identity, empty business and explicitly preserved existing busin
 
 test('preserves existing business table row counts without importing or deleting rows', () => {
   assert.equal(assertPreservedExistingBusinessTableCounts(
-    { consents: 2, auth_013_publication_journal: 1, auth_email_verification_send_budgets: 1, auth_registration_global_budgets: 3, auth_registration_operations: 3, auth_registration_risk_decisions: 3, auth_registration_envelopes: 2, role_assignments: 10, role_authorization_versions: 10 },
-    { consents: 2, auth_013_publication_journal: 1, auth_email_verification_send_budgets: 1, auth_registration_global_budgets: 3, auth_registration_operations: 3, auth_registration_risk_decisions: 3, auth_registration_envelopes: 2, role_assignments: 10, role_authorization_versions: 10 },
+    { consents: 2, auth_007_mfa_publication_journal: 1, auth_013_publication_journal: 1, auth_email_verification_send_budgets: 1, auth_registration_global_budgets: 3, auth_registration_operations: 3, auth_registration_risk_decisions: 3, auth_registration_envelopes: 2, role_assignments: 10, role_authorization_versions: 10 },
+    { consents: 2, auth_007_mfa_publication_journal: 1, auth_013_publication_journal: 1, auth_email_verification_send_budgets: 1, auth_registration_global_budgets: 3, auth_registration_operations: 3, auth_registration_risk_decisions: 3, auth_registration_envelopes: 2, role_assignments: 10, role_authorization_versions: 10 },
   ), true)
   assert.throws(
     () => assertPreservedExistingBusinessTableCounts(
@@ -383,6 +383,27 @@ test('preserves W02 registration operation rows and fails closed on loss', () =>
       {},
     ),
     /missing from postflight: auth_registration_operations/,
+  )
+})
+
+test('preserves existing AUTH-007 MFA publication journal rows and fails closed on loss', () => {
+  assert.equal(assertPreservedExistingBusinessTableCounts(
+    { auth_007_mfa_publication_journal: 1 },
+    { auth_007_mfa_publication_journal: 1 },
+  ), true)
+  assert.throws(
+    () => assertPreservedExistingBusinessTableCounts(
+      { auth_007_mfa_publication_journal: 1 },
+      { auth_007_mfa_publication_journal: 0 },
+    ),
+    /row count decreased: auth_007_mfa_publication_journal/,
+  )
+  assert.throws(
+    () => assertPreservedExistingBusinessTableCounts(
+      { auth_007_mfa_publication_journal: 1 },
+      {},
+    ),
+    /missing from postflight: auth_007_mfa_publication_journal/,
   )
 })
 

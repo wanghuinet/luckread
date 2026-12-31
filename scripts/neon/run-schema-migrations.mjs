@@ -343,6 +343,7 @@ const PRESERVED_EXISTING_BUSINESS_TABLES = new Set([
   'role_assignments',
   'role_authorization_versions',
   'auth_013_publication_journal',
+  'auth_007_mfa_publication_journal',
   'auth_email_verification_send_budgets',
   'auth_registration_global_budgets',
   'auth_registration_operations',
