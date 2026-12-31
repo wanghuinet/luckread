@@ -152,7 +152,7 @@ export default {
           return json({ error: { code: 'SERVICE_UNAVAILABLE', message: 'verification email service unavailable' } }, 503)
         }
       }
-      return forwardToBetterAuth()
+      return await forwardToBetterAuth()
     }
 
     if (request.method === 'POST' && url.pathname === '/internal/account/transition') {
@@ -423,22 +423,22 @@ export default {
 
 
     if (url.hostname === runtimeUrls.publicHost && url.pathname === '/v1/users/me') {
-      return handlePublicSelfProfileRequest(new Request(request), env)
+      return await handlePublicSelfProfileRequest(new Request(request), env)
     }
 
     if (url.hostname === runtimeUrls.publicHost && url.pathname.startsWith('/v1/auth/mfa/')) {
-      return handlePublicMfaRequest(new Request(request), env)
+      return await handlePublicMfaRequest(new Request(request), env)
     }
 
     if (url.hostname === runtimeUrls.publicHost && (
       url.pathname === '/v1/auth/password/reset/confirm' ||
       url.pathname === '/v1/auth/password/change'
     )) {
-      return handlePublicPasswordRequest(new Request(request), env)
+      return await handlePublicPasswordRequest(new Request(request), env)
     }
 
     if (url.hostname === runtimeUrls.publicHost && url.pathname === '/v1/auth/verification/complete') {
-      return handlePublicVerificationCompletion(new Request(request), env)
+      return await handlePublicVerificationCompletion(new Request(request), env)
     }
 
     if (url.hostname === runtimeUrls.publicHost && (
@@ -448,11 +448,11 @@ export default {
       url.pathname === '/v1/auth/sessions' ||
       url.pathname.startsWith('/v1/auth/sessions/')
     )) {
-      return handlePublicSessionRequest(new Request(request), env)
+      return await handlePublicSessionRequest(new Request(request), env)
     }
 
     if (url.hostname === runtimeUrls.publicHost && url.pathname === '/v1/auth/login') {
-      return handlePublicLoginRequest(new Request(request) as unknown as Request, createIdentityProvider(env))
+      return await handlePublicLoginRequest(new Request(request) as unknown as Request, createIdentityProvider(env))
     }
 
     if (url.hostname === runtimeUrls.publicHost && url.pathname === '/v1/auth/verification/send') {
@@ -591,7 +591,7 @@ export default {
         return json({ error: { code: 'METHOD_NOT_ALLOWED', message: 'method not allowed' } }, 405)
       }
       const provider = createIdentityProvider(env)
-      return handleRegistrationOperationRequest(
+      return await handleRegistrationOperationRequest(
         request,
         env,
         postgres,
@@ -634,15 +634,15 @@ export default {
     }
 
     if (url.pathname === '/internal/auth/username/state' && request.method === 'GET') {
-      return handleUsernameStateRequest(env, request, new Date(), postgres.usernameChangeStore)
+      return await handleUsernameStateRequest(env, request, new Date(), postgres.usernameChangeStore)
     }
 
     if (url.pathname === '/internal/auth/username/change' && request.method === 'POST') {
-      return handleUsernameChangeRequest(env, request, new Date(), postgres.usernameChangeStore)
+      return await handleUsernameChangeRequest(env, request, new Date(), postgres.usernameChangeStore)
     }
 
     if (request.method === 'POST' && url.pathname === '/internal/auth/session/logout') {
-      return handleCurrentUserSessionLogout(env, request, {
+      return await handleCurrentUserSessionLogout(env, request, {
         store: postgres.sessionLogoutStore,
         auth: createIdentityProvider(env),
       })
