@@ -1680,6 +1680,24 @@
       "formalGitHubReviewSubmissions": 0,
       "findings": [],
       "limitations": "Focused runner classification and test change only; exact-head CI and disposable PostgreSQL 18 rehearsal remain required. No production Neon DDL/DML, business data mutation, worker deployment or Cloudflare configuration change."
+    },
+    {
+      "reviewedAt": "2026-12-31",
+      "reviewer": "GPT-6",
+      "workflowRunId": 52918331821,
+      "scope": "Corrected the D1-01 shared runner's existing Better Auth table classification after production read-only preflight found one existing row in public.twoFactor (verified=false). Added twoFactor to the explicit preserved-row set and regression coverage proving the row count cannot decrease or the table disappear. The pending enrollment row is retained unchanged; no secret, backup code or user identifier is read or modified.",
+      "previousBlobPins": {
+        "scripts/neon/run-schema-migrations.mjs": "f30d07bd9ec252317e607b1fa4bead0840f5229c",
+        "scripts/neon/run-schema-migrations.test.mjs": "06db4c5169c9c5b6c6bf05bb49b78f8c7d39a4b3"
+      },
+      "currentBlobPins": {
+        "scripts/neon/run-schema-migrations.mjs": "1c4e3e18b7b8655102b9dd606a9267c0f45466ab",
+        "scripts/neon/run-schema-migrations.test.mjs": "6dca7936be46a917f988021fb63495938f07dc08"
+      },
+      "result": "D1_01_BETTER_AUTH_TWO_FACTOR_ENROLLMENT_ROWS_PRESERVED",
+      "formalGitHubReviewSubmissions": 0,
+      "findings": [],
+      "limitations": "Runner classification and regression tests only; exact-head CI and disposable PostgreSQL 18 rehearsal remain required. No production Neon DDL/DML, business data mutation, MFA enrollment reset, worker deployment or Cloudflare configuration change."
     }
   ]
 }
