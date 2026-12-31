@@ -2,6 +2,7 @@ import { spawn } from 'node:child_process'
 
 const port = 8799
 const origin = `http://127.0.0.1:${port}`
+const concurrentInvocations = 8
 const child = spawn('npx', [
   '--yes',
   'wrangler@4.116.0',
@@ -42,7 +43,8 @@ async function runProbe(expectedInvocation) {
   if (
     result.invocation !== expectedInvocation ||
     result.reusedPool !== false ||
-    result.querySucceeded !== true
+    result.querySucceeded !== true ||
+    result.queryCount !== 6
   ) {
     throw new Error('W02_WORKERD_POSTGRES_INVOCATION_ISOLATION_FAILED')
   }
@@ -52,7 +54,16 @@ try {
   await waitForWorker()
   await runProbe(1)
   await runProbe(2)
-  process.stdout.write('W02_WORKERD_POSTGRES_INVOCATION_ISOLATION_PASS\n')
+
+  // Each simultaneous invocation must receive an independent Pool. Each
+  // invocation also queues six queries against the production max=5 Pool.
+  await Promise.all(
+    Array.from({ length: concurrentInvocations }, (_, index) => runProbe(index + 3)),
+  )
+
+  process.stdout.write(
+    `W02_WORKERD_POSTGRES_INVOCATION_ISOLATION_PASS sequential=2 concurrent=${concurrentInvocations} queriesPerInvocation=6\n`,
+  )
 } finally {
   child.kill('SIGTERM')
   await Promise.race([
