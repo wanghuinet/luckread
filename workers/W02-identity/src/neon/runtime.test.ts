@@ -1,5 +1,5 @@
 import { readFileSync } from 'node:fs'
-import { describe, expect, it } from 'vitest'
+import { describe, expect, it, vi } from 'vitest'
 
 import {
   createW02RequestScopedEnv,
@@ -40,6 +40,29 @@ describe('W02 database driver selection', () => {
     const second = getW02PostgresPool(env)
     expect(first).toBe(second)
     await first.end()
+  })
+
+  it('logs only allowlisted PostgreSQL pool error classifications', async () => {
+    const pool = getW02PostgresPool({
+      W02_DATABASE_DRIVER: 'neon',
+      HYPERDRIVE: { connectionString: 'postgresql://user:password@localhost:5432/luckread' },
+    })
+    const errorLog = vi.spyOn(console, 'error').mockImplementation(() => undefined)
+    try {
+      pool.emit('error', Object.assign(new Error('connection reset with secret details'), {
+        code: 'ECONNRESET',
+      }))
+      expect(JSON.parse(String(errorLog.mock.calls[0]?.[0]))).toMatchObject({
+        event: 'w02.postgres.pool_error',
+        errorType: 'Error',
+        failureClass: 'CONNECTION_RESET',
+        errorCode: 'ECONNRESET',
+      })
+      expect(String(errorLog.mock.calls[0]?.[0])).not.toContain('secret details')
+    } finally {
+      errorLog.mockRestore()
+      await pool.end()
+    }
   })
 
   it('isolates PostgreSQL Pools between Worker invocation scopes', async () => {
