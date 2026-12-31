@@ -107,10 +107,14 @@ try {
     expiresAt,
   })
   if (changedIssue !== 'ISSUED') throw new Error('MFA_PENDING_RESTART_RUNTIME_CHANGED_FACTOR_ISSUE_FAILED')
-  await adminPool.query('UPDATE public."twoFactor" SET secret = $1 WHERE "userId" = $2', [
-    'encrypted-fixture-secret-changed',
-    changed.userId,
-  ])
+  const changedFactorUpdate = await adminPool.query<{ id: string; secret: string }>(
+    'UPDATE public."twoFactor" SET secret = $1 WHERE "userId" = $2 RETURNING id, secret',
+    ['encrypted-fixture-secret-changed', changed.userId],
+  )
+  if (changedFactorUpdate.rowCount !== 1 ||
+      changedFactorUpdate.rows[0]?.secret !== 'encrypted-fixture-secret-changed') {
+    throw new Error('MFA_PENDING_RESTART_RUNTIME_FACTOR_MUTATION_FIXTURE_FAILED')
+  }
   const wrongSessionConsume = await store.consume({
     userId: changed.userId,
     sessionId: 'mfa-restart-session-not-owned',
