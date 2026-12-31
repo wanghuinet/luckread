@@ -351,7 +351,7 @@
       },
       {
         "path": "workers/W02-identity/src/auth/public-verification-route.ts",
-        "gitBlobSha1": "48e116e645ef39fbb7d83df8198acb2541b13fcf"
+        "gitBlobSha1": "63b1ffcda89dbad0f0430a61a7b76c55a7326d41"
       },
       {
         "path": "workers/W02-identity/src/auth/registration-prepare.test.ts",
@@ -1838,6 +1838,23 @@
         {
           "path": "workers/W02-identity/src/auth/public-verification-route.ts",
           "gitBlobSha1": "48e116e645ef39fbb7d83df8198acb2541b13fcf"
+        }
+      ]
+    },
+    {
+      "reviewedAt": "2026-12-31",
+      "reviewer": "GPT-6",
+      "reviewedPullRequestNumber": 2948,
+      "reviewedPullRequestHeadSha": "2a37b9db985cd68f852a2184a33598a21e1c5087",
+      "scope": "Corrected the verification diagnostic redaction patterns and retained the strict output allowlist: error class, optional SQLSTATE/code, and a 160-character sanitized message with database URLs, credential-like values and long opaque tokens redacted. This is solely to identify why the disposable PostgreSQL verification-completion rehearsal returns SERVICE_UNAVAILABLE.",
+      "result": "W02_VERIFICATION_DIAGNOSTIC_REDACTION_PATTERNS_CORRECTED",
+      "formalGitHubReviewSubmissions": 0,
+      "findings": [],
+      "limitations": "Sanitized diagnostics only; no response semantics, auth behavior, database schema/data, remote Hyperdrive, or production deployment changed.",
+      "sourceFiles": [
+        {
+          "path": "workers/W02-identity/src/auth/public-verification-route.ts",
+          "gitBlobSha1": "63b1ffcda89dbad0f0430a61a7b76c55a7326d41"
         }
       ]
     }
