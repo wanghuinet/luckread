@@ -1502,16 +1502,18 @@ try {
   assert.equal(typeof workerSession?.id, 'string')
   const workerSessionId = String(workerSession?.id)
 
-  const workerPrincipalResponse = await w02Worker.fetch(
-    new Request('https://sso.luckread.com/v1/auth/principal', {
-      method: 'GET',
-      headers: {
-        origin: 'https://luckread.com',
-        cookie: workerCookieHeader,
-        'X-LuckRead-Correlation-Id': 'w02-worker-principal-' + nonce,
-      },
-    }),
-    workerEnv,
+  const workerPrincipalResponse = await withTimeout('worker-entry-principal-production-pool', () =>
+    w02Worker.fetch(
+      new Request('https://sso.luckread.com/v1/auth/principal', {
+        method: 'GET',
+        headers: {
+          origin: 'https://luckread.com',
+          cookie: workerCookieHeader,
+          'X-LuckRead-Correlation-Id': 'w02-worker-principal-' + nonce,
+        },
+      }),
+      workerEnv,
+    ),
   )
   assert.equal(workerPrincipalResponse.status, 200)
   const workerPrincipalPayload = await workerPrincipalResponse.json() as {
