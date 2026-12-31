@@ -148,7 +148,7 @@ export async function publishPendingSessionRevocationEventsPostgres(
       await client.query('COMMIT')
       transactionOpen = false
       summary.published += 1
-    } catch {
+    } catch (error) {
       if (transactionOpen) {
         try {
           await client.query('ROLLBACK')
@@ -156,7 +156,7 @@ export async function publishPendingSessionRevocationEventsPostgres(
           // Preserve fail-closed behavior without leaking driver details.
         }
       }
-      throw new Error('AUTH010_POSTGRES_PUBLICATION_STAGE_FAILED')
+      throw new Error('AUTH010_POSTGRES_PUBLICATION_STAGE_FAILED', { cause: error })
     } finally {
       client.release()
     }
