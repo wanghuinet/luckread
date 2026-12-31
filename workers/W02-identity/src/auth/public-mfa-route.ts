@@ -119,6 +119,7 @@ export async function handlePublicMfaRequest(
     if (body === null) return error(422, 'VALIDATION_FAILED', 'invalid MFA restart request', origin)
     const response = await handleMfaPendingRestartRequest(env, internalRequest(request, '/internal/auth/mfa/pending/restart', body), {
       store: postgres.mfaPendingRestartGrantStore,
+      enrollmentStartStore: postgres.mfaEnrollmentStartStore,
       auth,
     })
     return withCors(response, origin)
