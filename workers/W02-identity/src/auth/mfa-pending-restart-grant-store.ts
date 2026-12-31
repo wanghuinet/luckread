@@ -1,3 +1,5 @@
+import type { MfaAuditEvent } from './mfa-audit-events.js'
+
 export type MfaPendingRestartGrantIssue = {
   userId: string
   sessionId: string
@@ -10,6 +12,8 @@ export type MfaPendingRestartGrantConsume = {
   userId: string
   sessionId: string
   grantHash: string
+  reservationKeyHash: string
+  event: MfaAuditEvent
   now: Date
 }
 
