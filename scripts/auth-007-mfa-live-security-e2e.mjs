@@ -277,7 +277,7 @@ const run = async () => {
       return
     }
 
-    const initialStatus = await request('mfa_preflight_status', 'GET', '/v1/auth/mfa')
+    const initialStatus = await request('mfa_preflight_status', 'GET', '/v1/auth/mfa/status')
     const initialData = totpStatus(initialStatus.payload)
     const initialPass = initialStatus.facts.status === 200 &&
       initialStatus.facts.cacheControl === 'no-store' &&
@@ -329,7 +329,7 @@ const run = async () => {
       return
     }
 
-    const afterRejectedEnrollment = await request('mfa_disabled_after_failed_enrollment', 'GET', '/v1/auth/mfa')
+    const afterRejectedEnrollment = await request('mfa_disabled_after_failed_enrollment', 'GET', '/v1/auth/mfa/status')
     const afterRejectedEnrollmentData = totpStatus(afterRejectedEnrollment.payload)
     const failedEnrollmentKeptDisabled =
       afterRejectedEnrollment.facts.status === 200 &&
@@ -413,7 +413,7 @@ const run = async () => {
       return
     }
 
-    const verifiedStatus = await request('mfa_enabled_status_readback', 'GET', '/v1/auth/mfa')
+    const verifiedStatus = await request('mfa_enabled_status_readback', 'GET', '/v1/auth/mfa/status')
     const verifiedData = totpStatus(verifiedStatus.payload)
     check('mfa_enabled_status_readback_is_authoritative_and_redacted',
       verifiedStatus.facts.status === 200 &&
@@ -452,7 +452,7 @@ const run = async () => {
       })
     }
 
-    const afterRejections = await request('mfa_remains_enabled_after_invalid_code', 'GET', '/v1/auth/mfa')
+    const afterRejections = await request('mfa_remains_enabled_after_invalid_code', 'GET', '/v1/auth/mfa/status')
     const afterRejectionData = totpStatus(afterRejections.payload)
     check('invalid_mfa_attempt_does_not_disable_factor',
       afterRejections.facts.status === 200 && afterRejectionData?.enabled === true &&
@@ -635,7 +635,7 @@ const run = async () => {
         totpValueLogged: false,
       })
 
-      const enabledAfterTotpReplay = await request('mfa_stays_enabled_after_signin_replay', 'GET', '/v1/auth/mfa')
+      const enabledAfterTotpReplay = await request('mfa_stays_enabled_after_signin_replay', 'GET', '/v1/auth/mfa/status')
       const enabledAfterTotpReplayData = totpStatus(enabledAfterTotpReplay.payload)
       check('replayed_signin_totp_does_not_disable_factor',
         enabledAfterTotpReplay.facts.status === 200 &&
@@ -755,7 +755,7 @@ const run = async () => {
       }
 
       restoreCookieHeader(lastAuthenticatedCookie)
-      const recoveredStatus = await request('mfa_stays_enabled_after_recovery_flow', 'GET', '/v1/auth/mfa')
+      const recoveredStatus = await request('mfa_stays_enabled_after_recovery_flow', 'GET', '/v1/auth/mfa/status')
       const recoveredData = totpStatus(recoveredStatus.payload)
       check('recovery_code_flow_keeps_authoritative_factor_enabled',
         recoveredStatus.facts.status === 200 && recoveredData?.enabled === true && recoveredData?.verified === true, {
@@ -917,7 +917,7 @@ const run = async () => {
       }
       lastAuthenticatedCookie = cookieHeader()
       restoreCookieHeader(lastAuthenticatedCookie)
-      const afterRotationStatus = await request('mfa_status_after_recovery_rotation', 'GET', '/v1/auth/mfa')
+      const afterRotationStatus = await request('mfa_status_after_recovery_rotation', 'GET', '/v1/auth/mfa/status')
       const afterRotationData = totpStatus(afterRotationStatus.payload)
       check('recovery_rotation_keeps_factor_enabled',
         afterRotationStatus.facts.status === 200 && afterRotationData?.enabled === true &&
@@ -983,7 +983,7 @@ const run = async () => {
       sameUserComparedInMemory: Boolean(reloginPass),
     })
     if (reloginPass) {
-      const finalStatus = await request('mfa_disabled_final_readback', 'GET', '/v1/auth/mfa')
+      const finalStatus = await request('mfa_disabled_final_readback', 'GET', '/v1/auth/mfa/status')
       const finalData = totpStatus(finalStatus.payload)
       check('mfa_disable_final_readback_clears_factor_state',
         finalStatus.facts.status === 200 && finalStatus.facts.cacheControl === 'no-store' &&
