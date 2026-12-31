@@ -189,7 +189,7 @@ jobs:
 
       - name: Run production MFA enrollment, challenge rejection, recovery rotation, replay and disable acceptance
         env:
-          LUCKREAD_API_BASE_URL: https://api.luckread.com
+          LUCKREAD_AUTH_BASE_URL: https://sso.luckread.com
           LUCKREAD_BROWSER_ORIGIN: https://luckread.com
           LUCKREAD_SOURCE_SHA: ${{ inputs.source_sha }}
           LUCKREAD_AUTH007_MFA_E2E_EMAIL: ${{ secrets.LUCKREAD_AUTH007_MFA_E2E_EMAIL }}
