@@ -3591,7 +3591,7 @@
       "permissions": [
         "user.mfa.manage"
       ],
-      "auditRequired": false,
+      "auditRequired": true,
       "optimisticLockRequired": false,
       "idempotencyRequired": false,
       "stateMachine": "none"
@@ -3604,7 +3604,7 @@
       "permissions": [
         "user.mfa.manage"
       ],
-      "auditRequired": false,
+      "auditRequired": true,
       "optimisticLockRequired": false,
       "idempotencyRequired": false,
       "stateMachine": "none"
