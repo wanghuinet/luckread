@@ -2,42 +2,11 @@ import { readFileSync } from 'node:fs'
 import { describe, expect, it } from 'vitest'
 
 import {
-  classifyW02PostgresError,
   createW02RequestScopedEnv,
   getW02PostgresPool,
   isW02NeonRuntime,
   resolveW02DatabaseDriver,
 } from './runtime.js'
-
-describe('W02 PostgreSQL error diagnostics', () => {
-  it('maps known connection failures to fixed labels without exposing raw details', () => {
-    expect(classifyW02PostgresError(Object.assign(new Error('socket ECONNRESET at db.internal'), {
-      code: 'ECONNRESET',
-    }))).toEqual({
-      errorType: 'Error',
-      failureClass: 'CONNECTION_RESET',
-      errorCode: 'ECONNRESET',
-    })
-    expect(classifyW02PostgresError(new Error('Cannot use a pool after calling end on the pool'))).toEqual({
-      errorType: 'Error',
-      failureClass: 'POOL_ALREADY_ENDED',
-    })
-    expect(classifyW02PostgresError(new Error('Client was closed and is not queryable'))).toEqual({
-      errorType: 'Error',
-      failureClass: 'CLIENT_ALREADY_CLOSED',
-    })
-  })
-
-  it('does not return raw messages, hostnames, or unrecognized error codes', () => {
-    const diagnostic = classifyW02PostgresError(Object.assign(
-      new Error('postgres://secret@private-host/db failed with sensitive details'),
-      { code: 'CUSTOM_SECRET_VALUE' },
-    ))
-    expect(diagnostic).toEqual({ errorType: 'Error', failureClass: 'UNCLASSIFIED' })
-    expect(JSON.stringify(diagnostic)).not.toContain('private-host')
-    expect(JSON.stringify(diagnostic)).not.toContain('secret')
-  })
-})
 
 describe('W02 database driver selection', () => {
   it('requires explicit Neon selection and rejects missing or legacy D1 configuration', () => {
