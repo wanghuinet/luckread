@@ -1,5 +1,7 @@
 import { Pool } from 'pg'
 
+import { classifyW02Failure } from '../auth/postgres-failure-diagnostic.js'
+
 import { createPostgresAccountStateTransitionStore } from './account-state-transition-store-postgres.js'
 import { createPostgresCreatorRoleGrantStore } from './creator-role-grant-store-postgres.js'
 import { createPostgresMfaAuditOperationReceiptStore } from './mfa-audit-operation-receipts-postgres.js'
@@ -285,7 +287,7 @@ export function getW02PostgresPool(env: W02RuntimeEnv): Pool {
   pool.on('error', (error) => {
     console.error(JSON.stringify({
       event: 'w02.postgres.pool_error',
-      errorType: error instanceof Error ? error.name : 'UNKNOWN',
+      ...classifyW02Failure(error),
     }))
   })
   pools.set(binding, pool)
