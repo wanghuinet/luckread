@@ -24,7 +24,7 @@ import { createPostgresDeveloperAppRegistry } from './developer-app-registry-pos
 export type W02DatabaseDriver = 'neon'
 
 /**
- * Reduce PostgreSQL/transport errors to fixed, non-sensitive diagnostic labels.
+ * Reduce PostgreSQL, socket, and pool-lifecycle errors to fixed safe labels.
  * Never emit driver messages, hostnames, SQL, parameters, or connection strings.
  */
 export function classifyW02PostgresError(error: unknown): {
