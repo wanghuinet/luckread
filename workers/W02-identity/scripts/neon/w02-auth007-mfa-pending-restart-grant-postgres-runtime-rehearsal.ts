@@ -84,18 +84,30 @@ try {
   )
   const grant = privileges.rows[0]
   const mfaPrivileges = await adminPool.query<{
-    canDeleteFactor: boolean
+    canSelectUser: boolean
     canUpdateEnrollmentReservation: boolean
+    canSelectSession: boolean
+    canUpdateSession: boolean
+    canSelectFactor: boolean
+    canUpdateFactor: boolean
+    canDeleteFactor: boolean
     canInsertAudit: boolean
   }>(
-    "SELECT has_table_privilege('luckread_runtime', 'public.\"twoFactor\"', 'DELETE') AS \"canDeleteFactor\", " +
+    "SELECT has_table_privilege('luckread_runtime', 'public.\"user\"', 'SELECT') AS \"canSelectUser\", " +
       "has_column_privilege('luckread_runtime', 'public.\"user\"', 'mfa_enrollment_key_hash', 'UPDATE') AS \"canUpdateEnrollmentReservation\", " +
+      "has_table_privilege('luckread_runtime', 'public.\"session\"', 'SELECT') AS \"canSelectSession\", " +
+      "has_table_privilege('luckread_runtime', 'public.\"session\"', 'UPDATE') AS \"canUpdateSession\", " +
+      "has_table_privilege('luckread_runtime', 'public.\"twoFactor\"', 'SELECT') AS \"canSelectFactor\", " +
+      "has_table_privilege('luckread_runtime', 'public.\"twoFactor\"', 'UPDATE') AS \"canUpdateFactor\", " +
+      "has_table_privilege('luckread_runtime', 'public.\"twoFactor\"', 'DELETE') AS \"canDeleteFactor\", " +
       "has_table_privilege('luckread_runtime', 'public.auth_007_mfa_publication_journal', 'INSERT') AS \"canInsertAudit\"",
   )
   const mfaPrivilege = mfaPrivileges.rows[0]
   if (!grant?.canSelect || !grant.canInsert || !grant.canUpdate || !grant.canDelete ||
-      !mfaPrivilege?.canDeleteFactor || !mfaPrivilege.canUpdateEnrollmentReservation ||
-      !mfaPrivilege.canInsertAudit) {
+      !mfaPrivilege?.canSelectUser || !mfaPrivilege.canUpdateEnrollmentReservation ||
+      !mfaPrivilege.canSelectSession || !mfaPrivilege.canUpdateSession ||
+      !mfaPrivilege.canSelectFactor || !mfaPrivilege.canUpdateFactor ||
+      !mfaPrivilege.canDeleteFactor || !mfaPrivilege.canInsertAudit) {
     throw new Error('MFA_PENDING_RESTART_RUNTIME_ROLE_PRIVILEGES_INCOMPLETE')
   }
 
