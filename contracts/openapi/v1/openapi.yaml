@@ -7630,7 +7630,11 @@ components:
             receiptId: { type: string, minLength: 1, maxLength: 255 }
             state:
               type: string
-              enum: [RECEIVED, APPLIED, RECONCILIATION_REQUIRED, REJECTED]
+              enum:
+                - RECEIVED
+                - APPLIED
+                - RECONCILIATION_REQUIRED
+                - REJECTED
             payloadSha256: { type: string, pattern: '^[0-9a-f]{64}$' }
             conflictId: { type: string, minLength: 1, maxLength: 255 }
         requestId: { type: string, minLength: 1, maxLength: 256 }
