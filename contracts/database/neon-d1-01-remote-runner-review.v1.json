@@ -375,7 +375,7 @@
       },
       {
         "path": "workers/W07-subscription-commerce/scripts/neon/verify-d1-01-membership-postgres-schema.sql",
-        "gitBlobSha1": "1fe524a0279148709c51945303442313b44b3c94"
+        "gitBlobSha1": "def79af38e0ae520803999e589d05074df819d40"
       },
       {
         "path": "workers/W08-creator/README-neon-postgres-schema.md",
@@ -391,7 +391,7 @@
       },
       {
         "path": "workers/W08-creator/scripts/neon/verify-d1-01-creator-postgres-schema.sql",
-        "gitBlobSha1": "22df39a6d2150efdad4392dbf028ff8803e8f521"
+        "gitBlobSha1": "fcce9f87417bf5dc489876110ae3c36823906d37"
       },
       {
         "path": "workers/W08-creator/src/neon-postgres-migrations/0001_w08_d1_01_creator_authorization.sql",
