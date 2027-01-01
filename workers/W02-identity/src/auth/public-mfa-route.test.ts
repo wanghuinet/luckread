@@ -1,12 +1,14 @@
 import { describe, expect, it, vi } from 'vitest'
 import type { IdentityProvider, IdentityProviderEnv } from './identity-provider-contract.js'
 import { copyAuthHeaders, handlePublicMfaRequest } from './public-mfa-route.js'
+import { inspectMfaChallengeSession } from './mfa-challenge-session.js'
 
 const env = {} as IdentityProviderEnv
 const origin = 'https://luckread.com'
 const auth = (trusted = true) => ({
   isTrustedOrigin: vi.fn(async () => trusted),
   handleRequest: vi.fn(async () => new Response('{}')),
+  getSession: vi.fn(async () => null),
 }) as unknown as IdentityProvider
 
 describe('W02 public MFA ingress', () => {
@@ -30,6 +32,18 @@ describe('W02 public MFA ingress', () => {
     })
     expect(request.headers.get('cookie')).toBe('session=opaque, two_factor=challenge')
     expect(copyAuthHeaders(request).get('cookie')).toBe('session=opaque; two_factor=challenge')
+  })
+
+  it('recognizes the challenge cookie when Cloudflare joins repeated Cookie fields', async () => {
+    const headers = new Headers()
+    headers.append('cookie', 'session=stale')
+    headers.append('cookie', 'two_factor=challenge')
+    const request = new Request('https://sso.luckread.com/v1/auth/mfa/challenge/verify', {
+      method: 'POST',
+      headers,
+      body: JSON.stringify({ code: '000000', method: 'totp' }),
+    })
+    await expect(inspectMfaChallengeSession(request, auth() as IdentityProvider)).resolves.toEqual({ ok: true })
   })
 
   it('allows only trusted origins through credentialed CORS preflight', async () => {
