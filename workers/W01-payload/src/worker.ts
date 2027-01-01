@@ -20,7 +20,7 @@ const worker = {
   fetch: openNextWorker.fetch,
 
   async scheduled(controller: ScheduledController, env: ScheduledEnv): Promise<void> {
-    if (controller.cron !== '* * * * *') return
+    if (controller.cron !== '*/5 * * * *') return
 
     const scheduledAt = new Date(controller.scheduledTime).toISOString()
     try {
