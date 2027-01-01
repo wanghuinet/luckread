@@ -393,6 +393,21 @@ export const buildLuckReadAuth = (
         const factor = await effectiveMfaFactorStateStore.readVerificationMaterial(subjectId)
         // Let the pinned plugin produce its canonical not-enabled/challenge error.
         if (!factor) return
+        // The before-hook runs before Better Auth's own attempt/lockout check.
+        // Never reserve a valid TOTP time-step while the factor is locked; the
+        // plugin remains responsible for the canonical public lockout response.
+        if (factor.lockedUntil !== null) {
+          const lockedUntilMs = factor.lockedUntil instanceof Date
+            ? factor.lockedUntil.getTime()
+            : Date.parse(String(factor.lockedUntil))
+          if (!Number.isFinite(lockedUntilMs)) {
+            throw APIError.from('INTERNAL_SERVER_ERROR', {
+              code: 'MFA_FACTOR_STATE_UNAVAILABLE',
+              message: 'MFA verification is temporarily unavailable',
+            })
+          }
+          if (lockedUntilMs > Date.now()) return
+        }
 
         const secret = await symmetricDecrypt({
           key: ctx.context.secretConfig,
