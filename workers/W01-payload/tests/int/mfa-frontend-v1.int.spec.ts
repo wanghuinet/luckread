@@ -41,6 +41,8 @@ describe('W02 canonical MFA frontend integration', () => {
     expect(page).toContain("'https://sso.luckread.com/v1/auth/mfa/enrollment'")
     expect(page).toContain("t('auth.recovery.mfaTitle')")
     expect(page).toContain('getPublicMessage(locale, key)')
+    expect(page).toContain("import { QRCodeSVG } from 'qrcode.react'")
+    expect(page).toContain('<QRCodeSVG value={totpUri} size={220} level="M" />')
     expect(page).toContain("'https://sso.luckread.com/v1/auth/mfa/enrollment/confirm'")
     expect(page).toContain("'Idempotency-Key'")
     expect(page).toContain("credentials: 'include'")
