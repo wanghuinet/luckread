@@ -13,6 +13,9 @@ export const Users: CollectionConfig = {
   slug: 'users',
   admin: { useAsTitle: 'email' },
   auth: {
+    // W02 owns password recovery. Disable Payload's reset-request timestamp field;
+    // the Neon adapter supplies the legacy text column exactly once.
+    forgotPassword: { minRequestInterval: 0 },
     disableLocalStrategy: {
       enableFields: true,
       optionalPassword: true,
