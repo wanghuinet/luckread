@@ -43,7 +43,9 @@ describe('W02 public MFA ingress', () => {
       headers,
       body: JSON.stringify({ code: '000000', method: 'totp' }),
     })
-    await expect(inspectMfaChallengeSession(request, auth() as IdentityProvider)).resolves.toEqual({ ok: true })
+    const provider = auth() as IdentityProvider & { getSession: ReturnType<typeof vi.fn> }
+    await expect(inspectMfaChallengeSession(request, provider)).resolves.toEqual({ ok: true })
+    expect(provider.getSession.mock.calls[0][0].get('cookie')).toBe('session=stale; two_factor=challenge')
   })
 
   it('allows only trusted origins through credentialed CORS preflight', async () => {
