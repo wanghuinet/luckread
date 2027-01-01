@@ -136,7 +136,7 @@ describe('scheduled publication cache window', () => {
     expect(w01Wrangler).toContain('"main": "src/worker.ts"')
     expect(w01Wrangler).toContain('"crons": [')
     expect(w01Worker).toContain('openNextWorker.fetch')
-    expect(w01Worker).toContain("controller.cron !== '* * * * *'")
+    expect(w01Worker).toContain("controller.cron !== '*/5 * * * *'")
     expect(w01Worker).toContain('runAuthorizedScheduledPublish')
     expect(orchestrator).toContain('/internal/authz/check-scheduled-publish')
     expect(orchestrator).toContain('/internal/content/scheduled-due')
