@@ -27,7 +27,7 @@ const validPassword = (value: unknown): value is string =>
 // split across HTTP/2 field lines. Cookie-octet excludes commas, so normalize
 // only comma + optional whitespace immediately preceding another cookie-pair.
 export const normalizeCookieHeader = (value: string): string =>
-  value.replace(/,\s*(?=[!#$%&'*+.^_|~0-9A-Za-z]+=)/g, '; ')
+  value.replace(/,\s*(?=[!#$%&'*+.^_0-9A-Za-z~-]+=)/g, '; ')
 
 export const copyAuthHeaders = (request: Request): Headers => {
   const headers = new Headers()
