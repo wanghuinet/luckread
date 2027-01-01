@@ -1,6 +1,6 @@
 import { describe, expect, it, vi } from 'vitest'
 import type { IdentityProvider, IdentityProviderEnv } from './identity-provider-contract.js'
-import { handlePublicMfaRequest } from './public-mfa-route.js'
+import { copyAuthHeaders, handlePublicMfaRequest } from './public-mfa-route.js'
 
 const env = {} as IdentityProviderEnv
 const origin = 'https://luckread.com'
@@ -10,6 +10,15 @@ const auth = (trusted = true) => ({
 }) as unknown as IdentityProvider
 
 describe('W02 public MFA ingress', () => {
+  it('preserves application/json when forwarding requests to Better Auth', () => {
+    const request = new Request('https://sso.luckread.com/v1/auth/mfa/challenge/verify', {
+      method: 'POST',
+      headers: { 'content-type': 'application/json' },
+      body: JSON.stringify({ code: '000000', method: 'totp' }),
+    })
+    expect(copyAuthHeaders(request).get('content-type')).toBe('application/json')
+  })
+
   it('allows only trusted origins through credentialed CORS preflight', async () => {
     const provider = auth()
     const request = new Request('https://sso.luckread.com/v1/auth/mfa/enrollment', {
