@@ -31,8 +31,11 @@ export async function inspectMfaChallengeSession(
   )
   if (!hasChallengeCookie) return { ok: false, reason: 'challenge_cookie_missing' }
 
+  const normalizedHeaders = new Headers(request.headers)
+  if (cookieHeader) normalizedHeaders.set('cookie', cookieHeader)
+
   try {
-    const session = await auth.getSession(request.headers, { fresh: true })
+    const session = await auth.getSession(normalizedHeaders, { fresh: true })
     if (session?.user?.id && session.session?.id) {
       return { ok: false, reason: 'authenticated_session_present' }
     }
