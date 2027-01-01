@@ -18,7 +18,7 @@ export default function AdminLoginPage() {
   async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault(); setBusy(true); setError('')
     try {
-      const { response, data } = await fetchJson<AdminLoginResponse>('/api/v1/auth/login', {
+      const { response, data } = await fetchJson<AdminLoginResponse>('https://sso.luckread.com/v1/auth/login', {
         method: 'POST',
         headers: jsonHeaders(),
         credentials: 'include',
