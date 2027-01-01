@@ -260,13 +260,20 @@ describe('Payload Better Auth strategy', () => {
       email: 'member@example.test',
       layer: 'L7',
     })
-    const payload = { find: vi.fn().mockRejectedValue(new Error('database failure')) }
+    const databaseError = Object.assign(new Error('private query and connection details'), { code: '42P01' })
+    const payload = { find: vi.fn().mockRejectedValue(databaseError) }
     const log = vi.spyOn(console, 'error').mockImplementation(() => {})
 
     const result = await authenticate({ payload, headers: new Headers() } as never)
 
     expect(result).toEqual({ user: null })
-    expect(log).toHaveBeenCalledWith(expect.stringContaining('W01_PROFILE_LOOKUP_FAILED'))
+    expect(log).toHaveBeenCalledTimes(1)
+    const diagnostic = String(log.mock.calls[0][0])
+    expect(diagnostic).toContain('W01_PROFILE_LOOKUP_FAILED')
+    expect(diagnostic).toContain('"stage":"payload.find.initial"')
+    expect(diagnostic).toContain('"errorName":"Error"')
+    expect(diagnostic).toContain('"databaseCode":"42P01"')
+    expect(diagnostic).not.toContain('private query and connection details')
     log.mockRestore()
   })
 })
