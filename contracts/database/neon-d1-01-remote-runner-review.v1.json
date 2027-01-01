@@ -227,7 +227,7 @@
       },
       {
         "path": "workers/W01-payload/src/collections/Users.ts",
-        "gitBlobSha1": "3f3cc6fbb1ccb41b1b5d444a4249bd510de6dd86"
+        "gitBlobSha1": "784ab4e2384eee776e3be8c89c504010a8d16787"
       },
       {
         "path": "workers/W01-payload/src/lib/enrich-public-authors.ts",
@@ -908,6 +908,26 @@
             "gitBlobSha1": "06db4c5169c9c5b6c6bf05bb49b78f8c7d39a4b3"
           }
         ]
+      },
+      {
+        "reviewedAt": "2027-01-02",
+        "reviewer": "GPT-6",
+        "reviewedPullRequestNumber": 2965,
+        "reviewedPullRequestHeadSha": "044242a709a245f399cc739299e3716ac94b9321",
+        "scope": "Focused review and exact source-pin reconciliation for the W01 Payload Auth reset-request field fix. Payload 3.90.2 source confirms forgotPassword.minRequestInterval=0 prevents generation of resetPasswordRequestedAt; W01's Neon adapter continues to provide the legacy reset_password_requested_at column exactly once. No migration SQL, manifest entry, ledger DDL, W02 auth state, production database, or remote runner execution behavior is changed.",
+        "previousBlobPins": {
+          "workers/W01-payload/src/collections/Users.ts": "3f3cc6fbb1ccb41b1b5d444a4249bd510de6dd86"
+        },
+        "currentBlobPins": {
+          "workers/W01-payload/src/collections/Users.ts": "784ab4e2384eee776e3be8c89c504010a8d16787"
+        },
+        "result": "W01_PAYLOAD_RESET_FIELD_SOURCE_PIN_REFRESHED",
+        "formalGitHubReviewSubmissions": 0,
+        "findings": [],
+        "limitations": "Focused Payload 3.90.2 code-path review and exact source-pin refresh only; not an independent third-party review or formal GitHub APPROVE. Exact-head CI, Payload PostgreSQL integration validation, and production login acceptance remain required. No production Neon DDL/DML, remote apply authorization, account/MFA/L7 mutation, or Worker deployment.",
+        "productionMutation": false,
+        "workerDeployment": false,
+        "remoteApplyAuthorized": false
       }
     ],
     "reviewedPullRequestNumber": 2933,
