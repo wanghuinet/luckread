@@ -158,7 +158,7 @@ async function queryW02Postgres(sql, params) {
     error.code = 'W02_NEON_READONLY_CONNECTION_MISSING'
     throw error
   }
-  if (!/^\\s*SELECT\\b/i.test(sql) || /;|\\b(?:INSERT|UPDATE|DELETE|REPLACE|CREATE|ALTER|DROP|TRUNCATE|GRANT|REVOKE|CALL|DO)\\b/i.test(sql)) {
+  if (!/^\s*SELECT\b/i.test(sql) || /;|\b(?:INSERT|UPDATE|DELETE|REPLACE|CREATE|ALTER|DROP|TRUNCATE|GRANT|REVOKE|CALL|DO)\b/i.test(sql)) {
     const error = new Error('read-only Neon query guard rejected SQL')
     error.code = 'W02_NEON_READONLY_QUERY_GUARD_REJECTED'
     throw error
