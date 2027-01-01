@@ -313,6 +313,8 @@ try {
     assertions: {
       readOnlyReadiness: true,
       verifiedEmailAndVerifiedTotpRequired: true,
+      mfaLockoutBlocksL8ReadinessAndCommand: true,
+      expiredMfaLockoutAllowsL8ReadinessAndGrant: true,
       effectiveL2RoleRequired: true,
       oneTimeAuditAndL8AssignmentCommittedAtomically: true,
       transactionAdvisoryLockSerializesConcurrentRequests: true,
