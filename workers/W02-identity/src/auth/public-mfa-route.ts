@@ -24,7 +24,7 @@ const validPassword = (value: unknown): value is string =>
 
 const copyAuthHeaders = (request: Request): Headers => {
   const headers = new Headers()
-  for (const name of ['cookie', 'authorization', 'origin', 'referer', 'sec-fetch-site', 'user-agent', 'cf-connecting-ip', 'cf-ray', 'accept-language']) {
+  for (const name of ['cookie', 'authorization', 'origin', 'referer', 'sec-fetch-site', 'user-agent', 'cf-connecting-ip', 'cf-ray', 'accept-language', 'content-type']) {
     const value = request.headers.get(name)
     if (value) headers.set(name, value)
   }
