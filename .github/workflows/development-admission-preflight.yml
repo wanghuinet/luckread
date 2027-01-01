@@ -36,7 +36,10 @@ jobs:
               implementationRoots.test(p) &&
               !(p.startsWith('contracts/') && /\.md$/i.test(p))
             );
-            const body = current.body || '';
+            // Pull-request event payloads can carry an empty/stale body on edited events.
+            // Read the canonical current PR record so admission validation matches the visible PR.
+            const freshPullRequest = await github.rest.pulls.get({ owner, repo, pull_number: prNumber });
+            const body = freshPullRequest.data.body || '';
 
             core.info(`PR #${prNumber}: base=${current.base.sha} head=${current.head.sha}`);
             core.info(`Changed paths (${paths.length}):\n${paths.map(p => '- ' + p).join('\n') || '(none)'}`);

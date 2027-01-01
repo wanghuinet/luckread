@@ -289,9 +289,9 @@
   ],
   "execution": {
     "scheduledWorker": "W01 custom OpenNext Worker entrypoint",
-    "cronExpression": "* * * * *",
+    "cronExpression": "*/5 * * * *",
     "orchestration": "W01 reads due candidates from W03, obtains a fresh W08 ALLOW decision for each canonical creator identity, and submits only matching ALLOW decisions to the W03 final CAS endpoint.",
-    "triggerOwnership": "The existing one-minute scheduled trigger is moved from W03 to W01; W03 has no scheduled trigger after this change. No additional Worker or trigger is created.",
+    "triggerOwnership": "The existing scheduled trigger is moved from W03 to W01; W01 runs the bounded recovery scan every five minutes and W03 has no scheduled trigger. No additional Worker or trigger is created.",
     "boundedWork": "At most 50 due candidates per tick; W01 limits W08 authorization concurrency to 8.",
     "legacyIdentityCompatibility": "For legacy scheduled records with creator_id NULL or creator_id=owner_user_id, W08 may resolve the W03-provided identity hint via an ACTIVE creators.user_id row. W01 verifies that W08 ownerUserId equals the W03 ownerUserId. W03 only replaces the exact expectedCreatorId in the final CAS; a different or transferred Creator identity is rejected."
   },
