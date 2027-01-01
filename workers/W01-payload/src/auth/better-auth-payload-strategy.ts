@@ -109,12 +109,17 @@ export const betterAuthPayloadStrategy: AuthStrategy = {
             depth: 0,
             overrideAccess: true,
           })
-        } catch {
+        } catch (createError) {
           // Two simultaneous first logins may race on identityId/username.
           // Re-read the unique identity mapping; never fall back to a different
           // user or accept a projection for another W02 principal.
           projection = await findProjection('payload.find.after_create_conflict')
-          if (!projection) throw new Error('W01_ADMIN_PROJECTION_CREATE_FAILED')
+          if (!projection) {
+            // Preserve the original create failure for the outer safe
+            // diagnostic; replacing it with a generic Error hides SQLSTATE.
+            projectionStage = 'payload.create'
+            throw createError
+          }
         }
       }
 
