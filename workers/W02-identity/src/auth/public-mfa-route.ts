@@ -7,7 +7,7 @@ import { handleMfaEnrollmentConfirmRequest } from './mfa-enrollment-confirm.js'
 import { handleMfaStatusRequest } from './mfa-status.js'
 import { resolveBetterAuthPrincipal } from './principal.js'
 import { inspectMfaChallengeSession } from './mfa-challenge-session.js'
-import { isRecord, readBoundedJson, readSetCookies } from './public-route-utils.js'
+import { isRecord, normalizeCookieHeader, readBoundedJson, readSetCookies } from './public-route-utils.js'
 import { withCredentialedCors } from './public-cors.js'
 
 type Dependencies = { auth?: IdentityProvider }
@@ -22,11 +22,6 @@ const error = (status: number, code: string, message: string, origin: string | n
 const validPassword = (value: unknown): value is string =>
   typeof value === 'string' && value.length >= 1 && value.length <= 128 && value.trim().length > 0
 
-// Cloudflare Workers Headers.get() comma-joins repeated header fields. Cookie
-// is not a comma-list header: RFC 9113 requires "; " when Cookie fields are
-// split across HTTP/2 field lines. Cookie-octet excludes commas, so normalize
-// only comma + optional whitespace immediately preceding another cookie-pair.
-export const normalizeCookieHeader = (value: string): string =>
   value.replace(/,\s*(?=[!#$%&'*+.^_0-9A-Za-z~-]+=)/g, '; ')
 
 export const copyAuthHeaders = (request: Request): Headers => {
