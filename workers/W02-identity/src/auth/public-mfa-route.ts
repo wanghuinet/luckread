@@ -22,7 +22,6 @@ const error = (status: number, code: string, message: string, origin: string | n
 const validPassword = (value: unknown): value is string =>
   typeof value === 'string' && value.length >= 1 && value.length <= 128 && value.trim().length > 0
 
-  value.replace(/,\s*(?=[!#$%&'*+.^_0-9A-Za-z~-]+=)/g, '; ')
 
 export const copyAuthHeaders = (request: Request): Headers => {
   const headers = new Headers()
