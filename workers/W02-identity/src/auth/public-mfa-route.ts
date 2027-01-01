@@ -180,11 +180,17 @@ export async function handlePublicMfaRequest(
     if (!/^[A-Za-z0-9._:-]{16,255}$/.test(key)) return error(400, 'IDEMPOTENCY_KEY_REQUIRED', 'A valid Idempotency-Key is required', origin)
     const challengeSession = await inspectMfaChallengeSession(request, auth)
     if (!challengeSession.ok) {
+      // Safe reason enum only: never log cookie values, session identifiers, or tokens.
+      console.warn(JSON.stringify({
+        event: 'auth.mfa.challenge_session_rejected',
+        reason: challengeSession.reason,
+      }))
       if (challengeSession.reason === 'session_lookup_unavailable') {
         return error(503, 'SERVICE_UNAVAILABLE', 'MFA service unavailable', origin)
       }
       return error(401, 'MFA_CHALLENGE_REQUIRED', 'a valid MFA sign-in challenge is required', origin)
     }
+    console.info(JSON.stringify({ event: 'auth.mfa.challenge_session_accepted' }))
     const cookieHeader = normalizeCookieHeader(request.headers.get('cookie') ?? '')
     const body = await readBoundedJson(request, 4096)
     if (body === null) return error(422, 'VALIDATION_FAILED', 'invalid MFA challenge request', origin)
@@ -218,6 +224,12 @@ export async function handlePublicMfaRequest(
       return error(503, 'SERVICE_UNAVAILABLE', 'MFA service unavailable', origin)
     }
     if (!upstream.ok) {
+      // Status-only telemetry separates challenge/session rejection from the
+      // Better Auth verifier without exposing credentials or upstream payloads.
+      console.warn(JSON.stringify({
+        event: 'auth.mfa.challenge_verification_rejected',
+        upstreamStatus: upstream.status,
+      }))
       if (upstream.status === 429) return error(429, 'RATE_LIMITED', 'Too many requests', origin)
       if (upstream.status === 401) return error(401, 'MFA_VERIFICATION_FAILED', 'MFA verification failed', origin)
       return error(upstream.status >= 500 ? 503 : 400, 'MFA_OPERATION_REJECTED', 'MFA verification failed', origin)
