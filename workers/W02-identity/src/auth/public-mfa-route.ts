@@ -185,7 +185,7 @@ export async function handlePublicMfaRequest(
       }
       return error(401, 'MFA_CHALLENGE_REQUIRED', 'a valid MFA sign-in challenge is required', origin)
     }
-    const cookieHeader = request.headers.get('cookie') ?? ''
+    const cookieHeader = normalizeCookieHeader(request.headers.get('cookie') ?? '')
     const body = await readBoundedJson(request, 4096)
     if (body === null) return error(422, 'VALIDATION_FAILED', 'invalid MFA challenge request', origin)
     if (!isRecord(body) || Object.keys(body).some(k => k !== 'code' && k !== 'method') ||
