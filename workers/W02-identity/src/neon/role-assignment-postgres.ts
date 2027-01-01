@@ -279,20 +279,27 @@ export async function resolveGlobalLayerPostgres(
       twoFactorEnabled: boolean | null
       mfaEnrolledAt: Date | string | null
       totpVerified: boolean | null
+      lockedUntil: Date | string | null
     }>(
       'SELECT u.two_factor_enabled AS "twoFactorEnabled", u.mfa_enrolled_at AS "mfaEnrolledAt", ' +
-        'tf.verified AS "totpVerified" ' +
+        'tf.verified AS "totpVerified", tf."lockedUntil" AS "lockedUntil" ' +
         'FROM "user" u LEFT JOIN "twoFactor" tf ON tf."userId" = u.id ' +
         'WHERE u.id = $1 LIMIT 1',
       [subjectId],
     )
     const mfa = mfaResult.rows[0]
     const enrollmentTimestamp = mfa?.mfaEnrolledAt ? Date.parse(toIso(mfa.mfaEnrolledAt) as string) : Number.NaN
+    const lockedUntilTimestamp = mfa?.lockedUntil == null
+      ? null
+      : Date.parse(toIso(mfa.lockedUntil) as string)
+    const factorNotLocked = lockedUntilTimestamp === null ||
+      (Number.isFinite(lockedUntilTimestamp) && lockedUntilTimestamp <= Date.parse(now))
     mfaEnabled =
       mfa?.twoFactorEnabled === true &&
       mfa.totpVerified === true &&
       Number.isFinite(enrollmentTimestamp) &&
-      enrollmentTimestamp <= Date.parse(now)
+      enrollmentTimestamp <= Date.parse(now) &&
+      factorNotLocked
   }
 
   const eligible: Array<{ assignment: RoleAssignmentRecord; layer: string }> = []
