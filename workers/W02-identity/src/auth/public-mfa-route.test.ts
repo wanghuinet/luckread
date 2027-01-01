@@ -19,6 +19,19 @@ describe('W02 public MFA ingress', () => {
     expect(copyAuthHeaders(request).get('content-type')).toBe('application/json')
   })
 
+  it('normalizes repeated Cookie fields using the RFC cookie-pair delimiter', () => {
+    const headers = new Headers()
+    headers.append('cookie', 'session=opaque')
+    headers.append('cookie', 'two_factor=challenge')
+    const request = new Request('https://sso.luckread.com/v1/auth/mfa/challenge/verify', {
+      method: 'POST',
+      headers,
+      body: JSON.stringify({ code: '000000', method: 'totp' }),
+    })
+    expect(request.headers.get('cookie')).toBe('session=opaque, two_factor=challenge')
+    expect(copyAuthHeaders(request).get('cookie')).toBe('session=opaque; two_factor=challenge')
+  })
+
   it('allows only trusted origins through credentialed CORS preflight', async () => {
     const provider = auth()
     const request = new Request('https://sso.luckread.com/v1/auth/mfa/enrollment', {
