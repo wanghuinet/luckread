@@ -114,6 +114,9 @@ const request = (overrides: { headers?: Record<string, string>; payload?: unknow
 
 describe('W02 registration operation command route', () => {
   beforeEach(() => {
+    // Keep policy-window tests deterministic across calendar rollovers.
+    vi.useFakeTimers()
+    vi.setSystemTime(new Date('2026-12-20T00:00:00.000Z'))
     vi.stubGlobal('fetch', vi.fn(async () => Response.json({
       success: true,
       hostname: 'luckread.com',
@@ -121,7 +124,10 @@ describe('W02 registration operation command route', () => {
       challenge_ts: new Date().toISOString(),
     })))
   })
-  afterEach(() => vi.unstubAllGlobals())
+  afterEach(() => {
+    vi.unstubAllGlobals()
+    vi.useRealTimers()
+  })
   it('executes Better Auth identity, durable consent and projection intent under one fenced operation', async () => {
     const f = fixture()
     const response = await handleRegistrationOperationRequest(request(), env, f.runtime, f.authHandler)
