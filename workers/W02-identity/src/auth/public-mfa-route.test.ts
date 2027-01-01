@@ -2,6 +2,7 @@ import { describe, expect, it, vi } from 'vitest'
 import type { IdentityProvider, IdentityProviderEnv } from './identity-provider-contract.js'
 import { copyAuthHeaders, handlePublicMfaRequest } from './public-mfa-route.js'
 import { inspectMfaChallengeSession } from './mfa-challenge-session.js'
+import { normalizeCookieHeader } from './public-route-utils.js'
 
 const env = {} as IdentityProviderEnv
 const origin = 'https://luckread.com'
@@ -21,31 +22,40 @@ describe('W02 public MFA ingress', () => {
     expect(copyAuthHeaders(request).get('content-type')).toBe('application/json')
   })
 
-  it('normalizes repeated Cookie fields using the RFC cookie-pair delimiter', () => {
-    const headers = new Headers()
-    headers.append('cookie', 'session=opaque')
-    headers.append('cookie', 'two_factor=challenge')
+  it('normalizes Cloudflare comma-joined Cookie fields without assuming Node Headers joining semantics', () => {
+    expect(normalizeCookieHeader('session=opaque, two_factor=challenge'))
+      .toBe('session=opaque; two_factor=challenge')
     const request = new Request('https://sso.luckread.com/v1/auth/mfa/challenge/verify', {
       method: 'POST',
-      headers,
+      headers: { cookie: 'session=opaque, two_factor=challenge' },
       body: JSON.stringify({ code: '000000', method: 'totp' }),
     })
-    expect(request.headers.get('cookie')).toBe('session=opaque, two_factor=challenge')
     expect(copyAuthHeaders(request).get('cookie')).toBe('session=opaque; two_factor=challenge')
   })
 
-  it('recognizes the challenge cookie when Cloudflare joins repeated Cookie fields', async () => {
-    const headers = new Headers()
-    headers.append('cookie', 'session=stale')
-    headers.append('cookie', 'two_factor=challenge')
+  it('recognizes the challenge cookie after normalizing a Cloudflare comma-joined Cookie value', async () => {
     const request = new Request('https://sso.luckread.com/v1/auth/mfa/challenge/verify', {
       method: 'POST',
-      headers,
+      headers: { cookie: 'session=stale, two_factor=challenge' },
       body: JSON.stringify({ code: '000000', method: 'totp' }),
     })
     const provider = auth() as IdentityProvider & { getSession: ReturnType<typeof vi.fn> }
     await expect(inspectMfaChallengeSession(request, provider)).resolves.toEqual({ ok: true })
     expect(provider.getSession.mock.calls[0][0].get('cookie')).toBe('session=stale; two_factor=challenge')
+  })
+
+  it('preserves safe MFA audit correlation headers when forwarding to Better Auth', () => {
+    const request = new Request('https://sso.luckread.com/v1/auth/mfa/challenge/verify', {
+      method: 'POST',
+      headers: {
+        'x-luckread-correlation-id': 'req_auth007mfa_123_1',
+        'x-luckread-request-id': 'req_auth007mfareq_123_1',
+      },
+      body: JSON.stringify({ code: '000000', method: 'totp' }),
+    })
+    const forwarded = copyAuthHeaders(request)
+    expect(forwarded.get('x-luckread-correlation-id')).toBe('req_auth007mfa_123_1')
+    expect(forwarded.get('x-luckread-request-id')).toBe('req_auth007mfareq_123_1')
   })
 
   it('allows only trusted origins through credentialed CORS preflight', async () => {
