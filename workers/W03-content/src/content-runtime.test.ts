@@ -2138,7 +2138,7 @@ describe('1.1 content revision history', () => {
       'utf8',
     )
     expect(w01Wrangler).toContain('"main": "src/worker.ts"')
-    expect(w01Wrangler).toContain('"crons": [\n      "* * * * *"\n    ]')
+    expect(w01Wrangler).toContain('"crons": [\n      "*/5 * * * *"\n    ]')
     const w01Worker = readFileSync(
       resolve(process.cwd(), 'workers/W01-payload/src/worker.ts'),
       'utf8',
