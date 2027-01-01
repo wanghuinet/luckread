@@ -247,9 +247,10 @@ export async function checkL8BootstrapReadinessPostgres(
     twoFactorEnabled: boolean | null
     mfaEnrolledAt: Date | string | null
     totpVerified: boolean | null
+    lockedUntil: Date | string | null
   }>(
     'SELECT u.two_factor_enabled AS "twoFactorEnabled", u.mfa_enrolled_at AS "mfaEnrolledAt", ' +
-      'tf.verified AS "totpVerified" FROM "user" u ' +
+      'tf.verified AS "totpVerified", tf."lockedUntil" AS "lockedUntil" FROM "user" u ' +
       'LEFT JOIN "twoFactor" tf ON tf."userId" = u.id WHERE u.id = $1 LIMIT 1',
     [request.targetUserId],
   )
@@ -257,9 +258,12 @@ export async function checkL8BootstrapReadinessPostgres(
   const enrollmentMs = mfa?.mfaEnrolledAt
     ? Date.parse(toIso(mfa.mfaEnrolledAt))
     : Number.NaN
+  const lockedUntilMs = mfa?.lockedUntil == null ? null : Date.parse(toIso(mfa.lockedUntil))
+  const factorNotLocked = lockedUntilMs === null || (Number.isFinite(lockedUntilMs) && lockedUntilMs <= nowMs)
   if (
     mfa?.twoFactorEnabled !== true ||
     mfa.totpVerified !== true ||
+    !factorNotLocked ||
     !Number.isFinite(enrollmentMs) ||
     enrollmentMs > nowMs
   ) {
@@ -417,18 +421,27 @@ export async function bootstrapSuperAdminPostgres(
     const mfaResult = await client.query<{
       twoFactorEnabled: boolean | null
       mfaEnrolledAt: Date | string | null
-      totpVerified: boolean | null
     }>(
-      'SELECT u.two_factor_enabled AS "twoFactorEnabled", u.mfa_enrolled_at AS "mfaEnrolledAt", ' +
-        'tf.verified AS "totpVerified" FROM "user" u ' +
-        'LEFT JOIN "twoFactor" tf ON tf."userId" = u.id WHERE u.id = $1 LIMIT 1 FOR UPDATE OF u',
+      'SELECT two_factor_enabled AS "twoFactorEnabled", mfa_enrolled_at AS "mfaEnrolledAt" ' +
+        'FROM "user" WHERE id = $1 LIMIT 1 FOR UPDATE',
       [request.targetUserId],
     )
     const mfa = mfaResult.rows[0]
     const enrollmentMs = mfa?.mfaEnrolledAt ? Date.parse(toIso(mfa.mfaEnrolledAt)) : Number.NaN
+    const factorResult = await client.query<{
+      verified: boolean | null
+      lockedUntil: Date | string | null
+    }>(
+      'SELECT verified, "lockedUntil" FROM "twoFactor" WHERE "userId" = $1 LIMIT 1 FOR UPDATE',
+      [request.targetUserId],
+    )
+    const factor = factorResult.rows[0]
+    const lockedUntilMs = factor?.lockedUntil == null ? null : Date.parse(toIso(factor.lockedUntil))
+    const factorNotLocked = lockedUntilMs === null || (Number.isFinite(lockedUntilMs) && lockedUntilMs <= nowMs)
     if (
       mfa?.twoFactorEnabled !== true ||
-      mfa.totpVerified !== true ||
+      factor?.verified !== true ||
+      !factorNotLocked ||
       !Number.isFinite(enrollmentMs) ||
       enrollmentMs > nowMs
     ) {

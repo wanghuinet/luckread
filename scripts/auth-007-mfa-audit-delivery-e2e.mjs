@@ -1,9 +1,11 @@
 import { mkdir, writeFile } from 'node:fs/promises'
 import { resolve } from 'node:path'
+import { createRequire } from 'node:module'
 import { evaluateMfaAuditDelivery, evaluateMfaOperationReceiptStates } from './auth-007-mfa-audit-evidence.mjs'
 
 const accountId = process.env.CLOUDFLARE_ACCOUNT_ID || ''
 const apiToken = process.env.CLOUDFLARE_API_TOKEN || ''
+const w02RuntimeDatabaseUrl = process.env.W02_RUNTIME_DATABASE_URL || ''
 const qaEmail = process.env.LUCKREAD_AUTH007_MFA_E2E_EMAIL || ''
 const runId = process.env.GITHUB_RUN_ID || ''
 const runAttempt = process.env.GITHUB_RUN_ATTEMPT || '1'
@@ -15,9 +17,26 @@ const maxWaitMs = 180_000
 const pollIntervalMs = 5_000
 
 const databases = {
-  W02_D1_01: '2f80471e-3756-49f9-8db1-7707a433ad64',
   W06_D1_03: 'bda1d247-a371-4244-91ae-aef96034db7f',
 }
+const w02DatabaseUrl = (() => {
+  try {
+    const parsed = new URL(w02RuntimeDatabaseUrl)
+    return parsed.protocol === 'postgresql:' && parsed.hostname.endsWith('.neon.tech')
+      ? parsed
+      : null
+  } catch {
+    return null
+  }
+})()
+const requireW02 = createRequire(resolve('workers/W02-identity/package.json'))
+const { Pool } = requireW02('pg')
+const w02Pool = w02DatabaseUrl ? new Pool({
+  connectionString: w02RuntimeDatabaseUrl,
+  max: 2,
+  connectionTimeoutMillis: 10_000,
+  idleTimeoutMillis: 5_000,
+}) : null
 
 const evidence = {
   evidenceType: 'AUTH-007_MFA_AUDIT_DELIVERY_E2E',
@@ -37,8 +56,11 @@ const evidence = {
   qaEmailStored: false,
   qaAccountResolved: false,
   databaseIdsStored: false,
+  w02Database: 'NEON_POSTGRESQL',
+  w02RuntimeDatabaseUrlStored: false,
+  w02QueriesUseReadOnlyTransactions: true,
   sqlMutationsPerformed: false,
-  queryMode: 'READ_ONLY_SELECT_ONLY',
+  queryMode: 'W02_NEON_READ_ONLY_AND_W06_D1_READ_ONLY',
   checks: [],
   outboxEvents: [],
   canonicalAuditEvents: [],
@@ -130,10 +152,45 @@ async function queryD1(databaseId, sql, params) {
   return results.flatMap((item) => item.results)
 }
 
+async function queryW02Postgres(sql, params) {
+  if (!w02Pool) {
+    const error = new Error('W02 Neon read-only connection is unavailable')
+    error.code = 'W02_NEON_READONLY_CONNECTION_MISSING'
+    throw error
+  }
+  if (!/^\s*SELECT\b/i.test(sql) || /;|\b(?:INSERT|UPDATE|DELETE|REPLACE|CREATE|ALTER|DROP|TRUNCATE|GRANT|REVOKE|CALL|DO)\b/i.test(sql)) {
+    const error = new Error('read-only Neon query guard rejected SQL')
+    error.code = 'W02_NEON_READONLY_QUERY_GUARD_REJECTED'
+    throw error
+  }
+  const client = await w02Pool.connect()
+  let transactionOpen = false
+  try {
+    await client.query('BEGIN READ ONLY')
+    transactionOpen = true
+    const mode = await client.query('SHOW transaction_read_only')
+    if (mode.rows[0]?.transaction_read_only !== 'on') {
+      const error = new Error('Neon transaction did not enter read-only mode')
+      error.code = 'W02_NEON_READONLY_TRANSACTION_NOT_ENFORCED'
+      throw error
+    }
+    const result = await client.query(sql, params)
+    await client.query('COMMIT')
+    transactionOpen = false
+    return result.rows
+  } catch (error) {
+    if (transactionOpen) {
+      try { await client.query('ROLLBACK') } catch {}
+    }
+    throw error
+  } finally {
+    client.release()
+  }
+}
+
 async function readDedicatedQaUserId() {
-  const rows = await queryD1(
-    databases.W02_D1_01,
-    'SELECT id FROM "user" WHERE lower(email) = lower(?) LIMIT 2',
+  const rows = await queryW02Postgres(
+    'SELECT id FROM public."user" WHERE lower(email) = lower($1) LIMIT 2',
     [qaEmail],
   )
   if (rows.length !== 1 || typeof rows[0]?.id !== 'string' ||
@@ -148,13 +205,12 @@ async function readDedicatedQaUserId() {
 async function readScopedOutboxEventRows(qaUserId) {
   // Fetch only event IDs and status metadata for an exact in-memory
   // reconciliation. These row identifiers are never written to evidence.
-  return queryD1(
-    databases.W02_D1_01,
-    `SELECT event_id AS eventId, event_type AS eventType, resource_id AS resourceId,
-            idempotency_key AS idempotencyKey, status, attempt,
-            last_error_code AS lastErrorCode
-       FROM auth_007_mfa_publication_journal
-      WHERE json_extract(payload, '$.correlationId') = ? AND resource_id = ?
+  return queryW02Postgres(
+    `SELECT event_id AS "eventId", event_type AS "eventType", resource_id AS "resourceId",
+            idempotency_key AS "idempotencyKey", status, attempt,
+            last_error_code AS "lastErrorCode"
+       FROM public.auth_007_mfa_publication_journal
+      WHERE payload::jsonb ->> 'correlationId' = $1 AND resource_id = $2
       ORDER BY event_type, event_id`,
     [correlationId, qaUserId],
   )
@@ -174,11 +230,10 @@ async function readScopedCanonicalAuditEventRows(qaUserId) {
 async function readScopedOperationReceiptRows(qaUserId) {
   // Only status and whether an error code remains are retained. Receipt IDs,
   // subject identifiers, and exact error codes never enter the evidence artifact.
-  return queryD1(
-    databases.W02_D1_01,
-    `SELECT status, last_error_code AS lastErrorCode
-       FROM auth_007_mfa_operation_receipts
-      WHERE correlation_id = ? AND resource_id = ?
+  return queryW02Postgres(
+    `SELECT status, last_error_code AS "lastErrorCode"
+       FROM public.auth_007_mfa_operation_receipts
+      WHERE correlation_id = $1 AND resource_id = $2
       ORDER BY started_at`,
     [correlationId, qaUserId],
   )
@@ -209,7 +264,14 @@ async function main() {
     return
   }
   check('cloudflare_d1_read_credentials_configured', true)
-  check('query_sql_is_read_only_select', true, { databaseAliases: ['W02_D1_01', 'W06_D1_03'] })
+  if (!w02DatabaseUrl || !w02Pool) {
+    check('w02_neon_readonly_connection_configured', false)
+    evidence.status = 'BLOCKED'
+    evidence.failureCode = 'W02_NEON_READONLY_CONNECTION_MISSING'
+    return
+  }
+  check('w02_neon_readonly_connection_configured', true)
+  check('query_sql_is_read_only_select', true, { databaseAliases: ['W02_NEON_POSTGRESQL', 'W06_D1_03'] })
 
   let qaUserId
   try {
@@ -359,6 +421,9 @@ try {
   check('unexpected_audit_verification_error', false)
 } finally {
   evidence.timestamp = new Date().toISOString()
+  if (w02Pool) {
+    try { await w02Pool.end() } catch {}
+  }
   await writeEvidence()
 }
 

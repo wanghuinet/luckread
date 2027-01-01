@@ -1,4 +1,5 @@
 import type { IdentityProvider } from './identity-provider-contract.js'
+import { normalizeCookieHeader } from './public-route-utils.js'
 
 export type MfaChallengeSessionInspection =
   | { ok: true }
@@ -18,7 +19,7 @@ export async function inspectMfaChallengeSession(
     return { ok: false, reason: 'bearer_credential_present' }
   }
 
-  const cookieHeader = request.headers.get('cookie') ?? ''
+  const cookieHeader = normalizeCookieHeader(request.headers.get('cookie') ?? '')
   const cookies = cookieHeader.split(';').map((part) => {
     const separator = part.indexOf('=')
     return separator < 0
@@ -30,8 +31,11 @@ export async function inspectMfaChallengeSession(
   )
   if (!hasChallengeCookie) return { ok: false, reason: 'challenge_cookie_missing' }
 
+  const normalizedHeaders = new Headers(request.headers)
+  if (cookieHeader) normalizedHeaders.set('cookie', cookieHeader)
+
   try {
-    const session = await auth.getSession(request.headers, { fresh: true })
+    const session = await auth.getSession(normalizedHeaders, { fresh: true })
     if (session?.user?.id && session.session?.id) {
       return { ok: false, reason: 'authenticated_session_present' }
     }

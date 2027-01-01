@@ -93,6 +93,10 @@ const hasMfaEnforcement =
   /twoFactor\.verified|totpVerified/.test(productionCode) &&
   /mfa_enrolled_at|mfaEnrolledAt/.test(productionCode) &&
   /twoFactor\.verified|TOTP is not verified/.test(testCode) &&
+  /tf\."lockedUntil" AS "lockedUntil"/.test(productionCode) &&
+  /factorNotLocked/.test(productionCode) &&
+  /getMfaFactorLockoutState/.test(productionCode) &&
+  /factorNotLocked/.test(testCode) &&
   /trustDeviceMaxAge:\s*0/.test(read('workers/W02-identity/src/auth/better-auth.ts'))
 const betterAuthConfig = read('workers/W02-identity/src/auth/better-auth.ts')
 const hasEncryptedRecoveryCodes =

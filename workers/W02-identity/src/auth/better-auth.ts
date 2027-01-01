@@ -13,7 +13,7 @@ import { createLuckReadUsernamePlugin, LUCKREAD_DISABLED_USERNAME_ENDPOINTS } fr
 import { createBetterAuthRateLimitStorage } from './better-auth-rate-limit-storage.js'
 import { LUCKREAD_BETTER_AUTH_IP_ADDRESS_HEADERS, LUCKREAD_BETTER_AUTH_RATE_LIMIT_CUSTOM_RULES } from './better-auth-security-policy.js'
 import { matchTotpTimeStep } from './totp-replay-guard.js'
-import type { MfaFactorStateStore } from './mfa-factor-state-store.js'
+import { getMfaFactorLockoutState, type MfaFactorStateStore } from './mfa-factor-state-store.js'
 import { isUnexpiredMfaChallengeRecord } from './mfa-challenge-verification.js'
 import { deriveMfaAuditEventIdForIdempotencyKey } from './mfa-audit-events.js'
 import { deriveAuthEmailIdempotencyKey, sendResendEmail } from './resend-email.js'
@@ -393,6 +393,17 @@ export const buildLuckReadAuth = (
         const factor = await effectiveMfaFactorStateStore.readVerificationMaterial(subjectId)
         // Let the pinned plugin produce its canonical not-enabled/challenge error.
         if (!factor) return
+        // The before-hook runs before Better Auth's own attempt/lockout check.
+        // Never reserve a valid TOTP time-step while the factor is locked; the
+        // plugin remains responsible for the canonical public lockout response.
+        const lockoutState = getMfaFactorLockoutState(factor.lockedUntil, Date.now())
+        if (lockoutState === 'INVALID') {
+          throw APIError.from('INTERNAL_SERVER_ERROR', {
+            code: 'MFA_FACTOR_STATE_UNAVAILABLE',
+            message: 'MFA verification is temporarily unavailable',
+          })
+        }
+        if (lockoutState === 'LOCKED') return
 
         const secret = await symmetricDecrypt({
           key: ctx.context.secretConfig,
