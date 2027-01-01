@@ -22,10 +22,18 @@ const error = (status: number, code: string, message: string, origin: string | n
 const validPassword = (value: unknown): value is string =>
   typeof value === 'string' && value.length >= 1 && value.length <= 128 && value.trim().length > 0
 
+// Cloudflare Workers Headers.get() comma-joins repeated header fields. Cookie
+// is not a comma-list header: RFC 9113 requires "; " when Cookie fields are
+// split across HTTP/2 field lines. Cookie-octet excludes commas, so normalize
+// only comma + optional whitespace immediately preceding another cookie-pair.
+export const normalizeCookieHeader = (value: string): string =>
+  value.replace(/,\\s*(?=[!#$%&'*+\\-.^_`|~0-9A-Za-z]+=)/g, '; ')
+
 export const copyAuthHeaders = (request: Request): Headers => {
   const headers = new Headers()
   for (const name of ['cookie', 'authorization', 'origin', 'referer', 'sec-fetch-site', 'user-agent', 'cf-connecting-ip', 'cf-ray', 'accept-language', 'content-type']) {
-    const value = request.headers.get(name)
+    const rawValue = request.headers.get(name)
+    const value = name === 'cookie' && rawValue ? normalizeCookieHeader(rawValue) : rawValue
     if (value) headers.set(name, value)
   }
   return headers
