@@ -25,7 +25,7 @@ const validPassword = (value: unknown): value is string =>
 
 export const copyAuthHeaders = (request: Request): Headers => {
   const headers = new Headers()
-  for (const name of ['cookie', 'authorization', 'origin', 'referer', 'sec-fetch-site', 'user-agent', 'cf-connecting-ip', 'cf-ray', 'accept-language', 'content-type']) {
+  for (const name of ['cookie', 'authorization', 'origin', 'referer', 'sec-fetch-site', 'user-agent', 'cf-connecting-ip', 'cf-ray', 'accept-language', 'content-type', 'x-luckread-correlation-id', 'x-luckread-request-id']) {
     const rawValue = request.headers.get(name)
     const value = name === 'cookie' && rawValue ? normalizeCookieHeader(rawValue) : rawValue
     if (value) headers.set(name, value)
