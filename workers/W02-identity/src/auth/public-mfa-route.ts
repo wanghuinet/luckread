@@ -6,6 +6,7 @@ import { handleMfaPendingRestartAuthorizeRequest, handleMfaPendingRestartRequest
 import { handleMfaEnrollmentConfirmRequest } from './mfa-enrollment-confirm.js'
 import { handleMfaStatusRequest } from './mfa-status.js'
 import { resolveBetterAuthPrincipal } from './principal.js'
+import { inspectMfaChallengeSession } from './mfa-challenge-session.js'
 import { isRecord, readBoundedJson, readSetCookies } from './public-route-utils.js'
 import { withCredentialedCors } from './public-cors.js'
 
@@ -175,16 +176,14 @@ export async function handlePublicMfaRequest(
   if (url.pathname === '/v1/auth/mfa/challenge/verify' && request.method === 'POST') {
     const key = request.headers.get('Idempotency-Key')?.trim() ?? ''
     if (!/^[A-Za-z0-9._:-]{16,255}$/.test(key)) return error(400, 'IDEMPOTENCY_KEY_REQUIRED', 'A valid Idempotency-Key is required', origin)
-    const cookieHeader = request.headers.get('cookie') ?? ''
-    const cookies = cookieHeader.split(';').map(part => {
-      const separator = part.indexOf('=')
-      return separator < 0 ? { name: part.trim(), value: '' } : { name: part.slice(0, separator).trim(), value: part.slice(separator + 1).trim() }
-    })
-    const challenge = cookies.some(c => /(^|[._-])two_factor$/i.test(c.name) && c.value.length > 0)
-    const sessionCookie = cookies.some(c => /(^|[._-])session_token$/i.test(c.name) && c.value.length > 0)
-    if (!challenge || sessionCookie || /^Bearer\s+\S+/i.test(request.headers.get('authorization') ?? '')) {
+    const challengeSession = await inspectMfaChallengeSession(request, auth)
+    if (!challengeSession.ok) {
+      if (challengeSession.reason === 'session_lookup_unavailable') {
+        return error(503, 'SERVICE_UNAVAILABLE', 'MFA service unavailable', origin)
+      }
       return error(401, 'MFA_CHALLENGE_REQUIRED', 'a valid MFA sign-in challenge is required', origin)
     }
+    const cookieHeader = request.headers.get('cookie') ?? ''
     const body = await readBoundedJson(request, 4096)
     if (body === null) return error(422, 'VALIDATION_FAILED', 'invalid MFA challenge request', origin)
     if (!isRecord(body) || Object.keys(body).some(k => k !== 'code' && k !== 'method') ||
