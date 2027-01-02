@@ -1,3 +1,5 @@
+import { resolveSocialWritePrincipal, socialWriteRateLimitResponse } from '@/social/social-write-guard'
+import { readBoundedJsonBody } from '@/lib/bounded-request-body'
 import {
   cachedPublicGet,
   invalidatePublicContentThreads,
@@ -65,15 +67,14 @@ export async function POST(
 ): Promise<Response> {
   try {
     const { contentId } = await context.params
-    const principal = await resolveCookieContentPrincipal(request)
+    const principal = await resolveSocialWritePrincipal(request, 'content-thread-mutate')
     if (principal instanceof Response) return principal
     const mutationError = requireIdempotency(request)
     if (mutationError) return mutationError
 
-    let body: unknown
-    try { body = await request.json() } catch {
-      return errorResponse(422, 'VALIDATION_FAILED', 'Invalid thread request')
-    }
+    const parsed = await readBoundedJsonBody(request, 4 * 1024)
+    if (parsed.ok === false) return errorResponse(parsed.status, parsed.code, 'Invalid thread request')
+    const body: unknown = parsed.value
     if (!body || typeof body !== 'object' || Array.isArray(body) ||
         typeof (body as { nextContentId?: unknown }).nextContentId !== 'string') {
       return errorResponse(422, 'VALIDATION_FAILED', 'Invalid thread request')
@@ -89,6 +90,8 @@ export async function POST(
     if (response.ok) await invalidatePublicContentThreads()
     return response
   } catch (error) {
+    const limited = socialWriteRateLimitResponse(error, request)
+    if (limited) return limited
     if (error instanceof W03ContentClientError) return errorResponse(error.status, error.code, 'Content service unavailable')
     return errorResponse(503, 'SERVICE_UNAVAILABLE', 'Content service unavailable')
   }
