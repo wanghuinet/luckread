@@ -72,7 +72,7 @@ const setup = (options: { stale?: boolean; cache?: boolean; noSource?: boolean; 
     ...(options.readOnly ? {} : {
       provider: {
         id: 'mock', model: 'v1',
-        translate: async () => { translateCalls += 1; return { title: 'Bonjour', body: 'Corps traduit' } },
+        translate: async (value) => { value.onModelCallStarted?.(); translateCalls += 1; return { title: 'Bonjour', body: 'Corps traduit' } },
       },
     }),
     withIdentityLock: async (_identity: TranslationIdentity, work) => work(),
