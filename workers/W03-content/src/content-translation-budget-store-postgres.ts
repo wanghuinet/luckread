@@ -38,7 +38,7 @@ const sha256 = async (value: string): Promise<string> => {
 
 const dayFromDatabase = (value: unknown): string => {
   const day = String(value)
-  if (!/^\\d{4}-\\d{2}-\\d{2}$/.test(day)) throw new Error('W03_TRANSLATION_BUDGET_DAY_INVALID')
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(day)) throw new Error('W03_TRANSLATION_BUDGET_DAY_INVALID')
   return day
 }
 
