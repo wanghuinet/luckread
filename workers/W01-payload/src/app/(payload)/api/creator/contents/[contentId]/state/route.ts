@@ -1,3 +1,6 @@
+import { resolveContentWritePrincipal, contentWriteRateLimitResponse } from '@/content/content-write-guard'
+import { readBoundedJsonBody } from '@/lib/bounded-request-body'
+
 import {
   invalidatePublicContentComments,
   invalidatePublicContentDetail,
@@ -40,18 +43,15 @@ export async function POST(
 ): Promise<Response> {
   try {
     const { contentId } = await context.params
-    const principal = await resolveCookieContentPrincipal(request)
+    const principal = await resolveContentWritePrincipal(request, 'creator-content-state', resolveCookieContentPrincipal)
     if (principal instanceof Response) return principal
 
     const preconditionError = requireStatePreconditions(request)
     if (preconditionError) return preconditionError
 
-    let body: unknown
-    try {
-      body = await request.json()
-    } catch {
-      return errorResponse(422, 'VALIDATION_FAILED', 'Invalid content state request')
-    }
+    const parsed = await readBoundedJsonBody(request, 32 * 1024)
+    if (!parsed.ok) return errorResponse(parsed.status, parsed.code, 'Invalid content state request')
+    const body: unknown = parsed.value
 
     const binding = await bindPreflightToStoredPost(request, contentId, principal, body, errorResponse)
     if (binding instanceof Response) return binding
@@ -76,6 +76,8 @@ export async function POST(
 
     return response
   } catch (error) {
+    const limited = contentWriteRateLimitResponse(error, request)
+    if (limited) return limited
     if (error instanceof W03ContentClientError) {
       return errorResponse(error.status, error.code, 'Content service unavailable')
     }
