@@ -55,7 +55,7 @@ const assertReadOnlyWorkflow = !/wrangler\s+d1\s+execute|--remote|CLOUDFLARE_API
 if (!assertReadOnlyWorkflow) {
   blockers.push('A bootstrap workflow contains a direct production database command or privileged secret reference.')
 }
-const hasProtectedSingleApprovalWorkflow =
+const hasProtectedDualApprovalWorkflow =
   /environment:\s*l8-genesis-bootstrap/.test(genesisWorkflow) &&
   /run-name:.*request_pr_number/.test(genesisWorkflow) &&
   /verify-admin-account-bootstrap-readiness\.mjs/.test(genesisWorkflow)
@@ -75,7 +75,7 @@ const hasProtectedMainRuntimeGuard =
 if (!hasProtectedMainRuntimeGuard) {
   blockers.push('L8 genesis workflow must reject an unprotected main ref before readiness/API calls.')
 }
-if (!hasProtectedSingleApprovalWorkflow) {
+if (!hasProtectedDualApprovalWorkflow) {
   blockers.push('The genesis workflow lacks a target-labelled, protected environment approval or the AUTH-007 evidence gate.')
 }
 
@@ -115,21 +115,24 @@ if (!hasMfaEnforcement || !auth007PromotionVerified) {
 
 // Require a single, explicitly configured GitHub Environment reviewer, validated
 // by W02 from the GitHub API, rather than accepting a user-supplied approval flag.
-const hasTargetBoundSingleApproval =
+const hasTargetBoundDualApproval =
   /\/internal\/authz\/bootstrap-super-admin/.test(w02Index) &&
   /bootstrapSuperAdmin|grantSuperAdminBootstrap/.test(w02ProductionCode) &&
-  /verifyTargetBoundSingleApproval/.test(w02ProductionCode) &&
-  /SINGLE_APPROVAL_ENVIRONMENT_NOT_CONFIGURED/.test(w02ProductionCode) &&
+  /verifyTargetBoundDualApproval/.test(w02ProductionCode) &&
+  /DUAL_APPROVAL_ENVIRONMENT_NOT_CONFIGURED/.test(w02ProductionCode) &&
+  /DUAL_APPROVAL_REQUIRED/.test(w02ProductionCode) &&
+  /environmentReviewers.length < 2/.test(w02ProductionCode) &&
   /bootstrapSuperAdmin|grantSuperAdminBootstrap/.test(w02TestCode) &&
-  /verifyTargetBoundSingleApproval/.test(w02TestCode)
-if (!hasTargetBoundSingleApproval) {
-  blockers.push('W02 bootstrap write path lacks target-bound single-environment-approval enforcement with matching W02 tests.')
+  /verifyTargetBoundDualApproval/.test(w02TestCode) &&
+  /accepts two distinct configured human admin approvals/.test(w02TestCode)
+if (!hasTargetBoundDualApproval) {
+  blockers.push('W02 bootstrap write path lacks target-bound dual-reviewer approval enforcement with matching W02 tests.')
 }
 
 const hasNoSelfApprovalPolicy =
   /prevent_self_review !== true/.test(w02ProductionCode) &&
   /prevent_self_review: false/.test(w02TestCode) &&
-  /rejects a single-reviewer environment when self-review is permitted/.test(w02TestCode) &&
+  /rejects a dual-reviewer environment when self-review is permitted/.test(w02TestCode) &&
   read('workers/W02-identity/src/authz/l8-genesis-bootstrap-approval.ts').includes('environment.can_admins_bypass !== false') &&
   /can_admins_bypass: true/.test(w02TestCode) &&
   /rejects environments that permit administrator bypass of protection rules/.test(w02TestCode)
@@ -177,7 +180,7 @@ const report = {
     mfaCodeAndTestEvidence: hasMfaEnforcement && auth007PromotionVerified,
     recoveryCodesEncryptedAtRest: hasEncryptedRecoveryCodes,
     totpReplayProtection: hasTotpReplayProtection,
-    w02BootstrapApprovalCodeAndTestEvidence: hasTargetBoundSingleApproval,
+    w02BootstrapApprovalCodeAndTestEvidence: hasTargetBoundDualApproval,
     noSelfApprovalPolicy: hasNoSelfApprovalPolicy,
     targetMfaRequiredBeforeGrant: hasVerifiedMfaBeforeGenesisGrant,
     readOnlyProductionPreflight: hasReadOnlyProductionPreflight,

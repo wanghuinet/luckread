@@ -61,7 +61,14 @@ const assertApprovalShape = (
 ): void => {
   const ErrorType = errorType === 'readiness' ? L8BootstrapReadinessError : L8BootstrapCommandError
   const request = approval?.request
-  const reviewer = approval?.approvedReviewers?.[0]
+  const reviewers = Array.isArray(approval?.approvedReviewers)
+    ? approval.approvedReviewers.map((name) => typeof name === 'string' ? name.trim().toLowerCase() : '')
+    : []
+  const reviewerPermissionEntries = approval?.reviewerPermissions && typeof approval.reviewerPermissions === 'object'
+    ? Object.entries(approval.reviewerPermissions).map(([login, permission]) => [login.trim().toLowerCase(), String(permission).toLowerCase()] as const)
+    : []
+  const reviewerSet = new Set(reviewers)
+  const permissionSet = new Set(reviewerPermissionEntries.map(([login]) => login))
   const invalid =
     !request ||
     request.version !== 1 ||
@@ -82,14 +89,15 @@ const assertApprovalShape = (
     !/^[a-f0-9]{40}$/i.test(approval.requestHeadSha) ||
     !/^[a-f0-9]{40}$/i.test(approval.requestMergeSha) ||
     !/^[0-9]+$/.test(approval.workflowRunId) ||
-    !Array.isArray(approval.approvedReviewers) ||
-    approval.approvedReviewers.length !== 1 ||
-    typeof reviewer !== 'string' ||
-    new Set(approval.approvedReviewers.map((name) => name.toLowerCase())).size !== 1 ||
-    !approval.reviewerPermissions ||
-    Object.keys(approval.reviewerPermissions).length !== 1 ||
-    Object.keys(approval.reviewerPermissions)[0]?.toLowerCase() !== reviewer.toLowerCase() ||
-    !['admin', 'maintain'].includes(String(approval.reviewerPermissions[reviewer] ?? '').toLowerCase()) ||
+    reviewers.length !== 2 ||
+    reviewers.some((name, index) => !/^[a-z0-9-]{1,39}$/.test(name) || approval.approvedReviewers[index] !== name) ||
+    reviewerSet.size !== 2 ||
+    reviewerPermissionEntries.length !== 2 ||
+    permissionSet.size !== 2 ||
+    [...reviewerSet].some((login) => !permissionSet.has(login)) ||
+    reviewerPermissionEntries.some(([login, permission], index) =>
+      !['admin', 'maintain'].includes(permission) ||
+      Object.keys(approval.reviewerPermissions)[index] !== login) ||
     !Number.isFinite(Date.parse(now))
   if (invalid) {
     throw new ErrorType('VALIDATION_FAILED', 'invalid verified L8 bootstrap approval')
