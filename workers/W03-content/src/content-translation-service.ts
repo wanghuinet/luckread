@@ -11,6 +11,7 @@ import {
   type TranslationIdentity,
   type TranslationMode,
 } from './content-translation.js'
+import type { TranslationBudgetClient } from './content-translation-budget-store-postgres.js'
 import type {
   ContentTranslationMetadata,
   ContentTranslationMetadataStore,
@@ -73,11 +74,11 @@ export type ContentTranslationServiceDependencies = Readonly<{
   provider?: TranslationProvider
   providerIdentity?: Readonly<{ id: string; model: string }>
   budget?: Readonly<{
-    checkIdempotency(input: Readonly<{ principalUserId: string; idempotencyKey: string; requestFingerprint: string }>): Promise<void>
-    reserve(input: Readonly<{ principalUserId: string; idempotencyKey: string; requestFingerprint: string }>): Promise<Readonly<{ requestId: string; principalUserId: string; usageDay: string; reservedCalls: number }>>
-    settle(lease: Readonly<{ requestId: string; principalUserId: string; usageDay: string; reservedCalls: number }>, startedCalls: number): Promise<void>
+    checkIdempotency(input: Readonly<{ principalUserId: string; idempotencyKey: string; requestFingerprint: string }>, session?: TranslationBudgetClient): Promise<void>
+    reserve(input: Readonly<{ principalUserId: string; idempotencyKey: string; requestFingerprint: string }>, session?: TranslationBudgetClient): Promise<Readonly<{ requestId: string; principalUserId: string; usageDay: string; reservedCalls: number }>>
+    settle(lease: Readonly<{ requestId: string; principalUserId: string; usageDay: string; reservedCalls: number }>, startedCalls: number, session?: TranslationBudgetClient): Promise<void>
   }>
-  withIdentityLock<T>(identity: TranslationIdentity, work: () => Promise<T>): Promise<T>
+  withIdentityLock<T>(identity: TranslationIdentity, work: (session?: TranslationBudgetClient) => Promise<T>): Promise<T>
   now?: () => Date
 }>
 
@@ -272,7 +273,7 @@ export function createContentTranslationService(
         providerModel: providerIdentity.model,
       }
 
-      return dependencies.withIdentityLock(identity, async () => {
+      return dependencies.withIdentityLock(identity, async (session) => {
         const cached = await dependencies.metadata.get(identity)
         if (cached) return readVerifiedCachedArtifact(dependencies, cached, identity, source.version)
 
@@ -291,12 +292,12 @@ export function createContentTranslationService(
           principalUserId: input.principalUserId,
           idempotencyKey: input.idempotencyKey,
           requestFingerprint,
-        })
+        }, session)
         const lease = await dependencies.budget.reserve({
           principalUserId: input.principalUserId,
           idempotencyKey: input.idempotencyKey,
           requestFingerprint,
-        })
+        }, session)
         let startedCalls = 0
         try {
         if (lease.reservedCalls < MAX_PROVIDER_CALLS_PER_TRANSLATION) {
@@ -361,7 +362,7 @@ export function createContentTranslationService(
         }
         return { artifact, metadata, cacheHit: false }
         } finally {
-          await dependencies.budget.settle(lease, startedCalls)
+          await dependencies.budget.settle(lease, startedCalls, session)
         }
       })
     },
