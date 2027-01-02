@@ -1,4 +1,5 @@
 import { getCloudflareContext } from '@opennextjs/cloudflare'
+import { TrafficLimitError, enforcePublicReadRateLimit, rateLimitResponse } from '../../../../auth/traffic-limit'
 import { GET as payloadMediaGet } from '../../../(payload)/api/[...slug]/route'
 import { callW03Content, resolveOptionalCookieContentPrincipal, type ContentPrincipal } from '../../../../content/w03-content-client'
 import {
@@ -57,6 +58,13 @@ async function privateOwnerDelivery(request: Request, key: string, headOnly: boo
 }
 
 async function deliver(request: Request, context: { params: Promise<{ key: string[] }> }, headOnly: boolean): Promise<Response> {
+  try {
+    await enforcePublicReadRateLimit(request)
+  } catch (error) {
+    if (error instanceof TrafficLimitError) return rateLimitResponse(request)
+    return privateError(503, 'SERVICE_UNAVAILABLE')
+  }
+
   const hostname = safeHost(request)
   const hostKind = mediaHostKind(hostname)
   if (!hostKind) return privateError(404, 'NOT_FOUND')
