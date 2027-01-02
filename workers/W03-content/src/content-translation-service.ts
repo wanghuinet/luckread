@@ -77,7 +77,7 @@ export type ContentTranslationServiceDependencies = Readonly<{
   budget?: Readonly<{
     checkIdempotency(input: Readonly<{ principalUserId: string; idempotencyKey: string; requestFingerprint: string }>, session?: TranslationBudgetClient): Promise<void>
     reserve(input: Readonly<{ principalUserId: string; idempotencyKey: string; requestFingerprint: string; requestedCalls: number }>, session?: TranslationBudgetClient): Promise<Readonly<{ requestId: string; principalUserId: string; usageDay: string; reservedCalls: number }>>
-    settle(lease: Readonly<{ requestId: string; principalUserId: string; usageDay: string; reservedCalls: number }>, startedCalls: number, session?: TranslationBudgetClient): Promise<void>
+    settle(lease: Readonly<{ requestId: string; principalUserId: string; usageDay: string; reservedCalls: number }>, startedCalls: number, session?: TranslationBudgetClient, uncertain?: boolean): Promise<void>
   }>
   withIdentityLock<T>(identity: TranslationIdentity, work: (session?: TranslationBudgetClient) => Promise<T>): Promise<T>
   now?: () => Date
