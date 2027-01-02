@@ -9,6 +9,7 @@ import {
 import { readBoundedJson } from '../../../../../../platform/http/bounded-json.js'
 import { resolveCookieContentPrincipal } from '../../../../../../content/w03-content-client.js'
 import { callW07Subscription, W07SubscriptionClientError } from '../../../../../../subscription/w07-subscription-client.js'
+import { TrafficLimitError, enforceW01WriteAccountRateLimit, enforceW01WriteEndpointRateLimit, enforceW01WriteRateLimit, rateLimitResponse } from '../../../../../../auth/traffic-limit.js'
 
 const jsonError = (status: number, code: string, message: string) =>
   Response.json(
@@ -196,8 +197,26 @@ const run = async (request: Request, context: { params: Promise<{ path?: string[
   const resolved = resolvePath((await context.params).path)
   if (!resolved) return jsonError(404, 'NOT_FOUND', 'Moderation route not found')
 
+  if (request.method === 'POST') {
+    try {
+      await enforceW01WriteRateLimit(request)
+    } catch (error) {
+      if (error instanceof TrafficLimitError) return rateLimitResponse(request)
+      return jsonError(503, 'SERVICE_UNAVAILABLE', 'Moderation service unavailable')
+    }
+  }
+
   const principal = await resolveCookieContentPrincipal(request)
   if (principal instanceof Response) return principal
+  if (request.method === 'POST') {
+    try {
+      await enforceW01WriteAccountRateLimit(principal.userId)
+      await enforceW01WriteEndpointRateLimit('adminModeration.' + resolved.permission.permission)
+    } catch (error) {
+      if (error instanceof TrafficLimitError) return rateLimitResponse(request)
+      return jsonError(503, 'SERVICE_UNAVAILABLE', 'Moderation service unavailable')
+    }
+  }
   if (!principal.userId || !principal.layer) {
     return jsonError(401, 'UNAUTHENTICATED', 'Authentication required')
   }
@@ -207,17 +226,9 @@ const run = async (request: Request, context: { params: Promise<{ path?: string[
 
   let body: unknown = undefined
   if (resolved.needsBody) {
-    if (resolved.service === 'W07') {
-      const parsed = await readBoundedJson(request, 16_384, jsonError)
-      if (parsed.ok === false) return parsed.response
-      body = parsed.value
-    } else {
-      try {
-        body = await request.json()
-      } catch {
-        return jsonError(422, 'VALIDATION_FAILED', 'Invalid moderation request')
-      }
-    }
+    const parsed = await readBoundedJson(request, 16_384, jsonError)
+    if (parsed.ok === false) return parsed.response
+    body = parsed.value
   }
 
   if (resolved.service === 'W07') {
