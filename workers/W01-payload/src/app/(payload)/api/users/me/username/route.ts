@@ -1,4 +1,5 @@
-import { TrafficLimitError, enforcePublicReadRateLimit, enforceW01WriteRateLimit, rateLimitResponse } from '@/auth/traffic-limit'
+import { TrafficLimitError, enforcePublicReadRateLimit, enforceW01WriteAccountRateLimit, enforceW01WriteEndpointRateLimit, enforceW01WriteRateLimit, rateLimitResponse } from '@/auth/traffic-limit'
+import { readBoundedJsonBody } from '@/lib/bounded-request-body'
 import { callW02, getBetterAuthPrincipal, W02AuthClientError } from '@/auth/w02-session-client'
 import { callW03Content } from '@/content/w03-content-client'
 import { invalidatePublicUserProfile, invalidatePublicUserProfileByUsername } from '@/lib/public-response-cache'
@@ -81,15 +82,22 @@ export async function PATCH(request: Request): Promise<Response> {
     return authErrorResponse(error)
   }
 
+  try {
+    await enforceW01WriteAccountRateLimit(principal.userId)
+    await enforceW01WriteEndpointRateLimit('changeUsername')
+  } catch (error) {
+    if (error instanceof TrafficLimitError) return rateLimitResponse(request)
+    return errorResponse(503, 'SERVICE_UNAVAILABLE', 'Username service unavailable')
+  }
+
   const idempotencyKey = request.headers.get('Idempotency-Key')?.trim() ?? ''
   const ifMatch = request.headers.get('If-Match')?.trim() ?? ''
   if (!idempotencyKey) return errorResponse(428, 'IDEMPOTENCY_KEY_REQUIRED', 'Idempotency-Key is required')
   if (!ifMatch) return errorResponse(428, 'PRECONDITION_REQUIRED', 'If-Match is required')
 
-  let input: unknown
-  try { input = await request.json() } catch {
-    return errorResponse(422, 'VALIDATION_FAILED', 'Invalid username request')
-  }
+  const parsed = await readBoundedJsonBody(request, 4 * 1024)
+  if (parsed.ok === false) return errorResponse(parsed.status, parsed.code, 'Invalid username request')
+  const input: unknown = parsed.value
   if (!input || typeof input !== 'object' || Array.isArray(input)) {
     return errorResponse(422, 'VALIDATION_FAILED', 'Invalid username request')
   }
