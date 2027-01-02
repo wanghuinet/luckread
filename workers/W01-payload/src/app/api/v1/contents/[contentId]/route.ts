@@ -16,7 +16,6 @@ import { mediaReferenceValidationResponse, validateOwnedPostMediaReferences } fr
 
 import {
   callW03Content,
-  resolveContentPrincipal,
   resolveVerifiedContentCreatorId,
   W03ContentClientError,
 } from '../../../../../content/w03-content-client.js'
