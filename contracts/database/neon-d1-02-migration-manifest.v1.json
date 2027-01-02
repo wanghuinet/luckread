@@ -210,7 +210,7 @@
   ],
   "expected": {
     "tables": 38,
-    "explicitIndexes": 79,
+    "explicitIndexes": 80,
     "triggers": 13,
     "triggerFunctions": 14,
     "businessRows": 0,
@@ -230,7 +230,8 @@
     "Remote Neon execution is allowed only through the reviewed main-only manual workflow_dispatch with the exact D1-02 confirmation; merging this contract does not trigger execution.",
     "W05 messaging migrations are append-only orders 5-12; only five foreign keys between approved W05 messaging tables are permitted; W03 content and D1-03 governance remain excluded.",
     "W03 content translations add only the private artifact metadata index; translated payloads remain in private R2, no business rows are imported, and no original content fields or data are rewritten.",
-    "W03 translation hard-budget accounting stores only opaque idempotency hashes and usage counters; initial policy is versioned and no translated text or original content is stored."
+    "W03 translation hard-budget accounting stores only opaque idempotency hashes and usage counters; initial policy is versioned and no translated text or original content is stored.",
+    "Active W03 translation reservations are unique by translation request fingerprint across principals while their leases remain live, preventing duplicate provider work after a caller or Worker retry."
   ],
   "execution": {
     "runnerStatus": "IMPLEMENTED_LOCAL_ONLY_RELEASE_REVIEW_PENDING",
