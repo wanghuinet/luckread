@@ -122,7 +122,7 @@ export function createPostgresTranslationBudgetStore(
             policyValues[2]! > HARD_POLICY_CEILINGS.globalConcurrency ||
             policyValues[3]! > HARD_POLICY_CEILINGS.userConcurrency ||
             policyValues[4]! > HARD_POLICY_CEILINGS.maxCallsPerRequest ||
-            policyValues[5]! > HARD_POLICY_CEILINGS.leaseSeconds) {
+            policyValues[5]! < 600 || policyValues[5]! > HARD_POLICY_CEILINGS.leaseSeconds) {
           throw new Error('W03_TRANSLATION_BUDGET_POLICY_INVALID')
         }
         const clock = await client.query<{ usage_day: string }>(
