@@ -1,10 +1,11 @@
+import { resolveSocialWritePrincipal, socialWriteRateLimitResponse } from '@/social/social-write-guard'
+import { readBoundedJsonBody } from '@/lib/bounded-request-body'
 import { cachedPublicGet } from '../../../../../../lib/public-response-cache.js'
 import { hasAuthenticatedSessionCredential } from '../../../../../../lib/content-list-cache-guard.js'
 import { TrafficLimitError, enforcePublicReadRateLimit, rateLimitResponse } from '../../../../../../auth/traffic-limit.js'
 import {
   callW05Social,
   callW05SocialPublic,
-  resolveCookieSocialPrincipal,
   resolveOptionalCookieSocialPrincipal,
   resolveSocialMentionTargets,
   W05SocialClientError,
@@ -57,13 +58,12 @@ export async function POST(
   try {
     const { contentId } = await context.params
     if (!contentId.trim()) return errorResponse(400, 'VALIDATION_FAILED', 'Invalid content id')
-    const principal = await resolveCookieSocialPrincipal(request)
+    const principal = await resolveSocialWritePrincipal(request, 'content-social-metadata')
     if (principal instanceof Response) return principal
 
-    let value: unknown
-    try { value = await request.json() } catch {
-      return errorResponse(400, 'VALIDATION_FAILED', 'Invalid social metadata request')
-    }
+    const parsed = await readBoundedJsonBody(request, 48 * 1024)
+    if (parsed.ok === false) return errorResponse(parsed.status, parsed.code, 'Invalid social metadata request')
+    const value: unknown = parsed.value
     if (!value || typeof value !== 'object' || Array.isArray(value)) {
       return errorResponse(400, 'VALIDATION_FAILED', 'Invalid social metadata request')
     }
@@ -103,6 +103,8 @@ export async function POST(
       body: { text, mentions },
     })
   } catch (error) {
+    const limited = socialWriteRateLimitResponse(error, request)
+    if (limited) return limited
     if (error instanceof W05SocialClientError) return errorResponse(error.status, error.code, error.message)
     return errorResponse(503, 'SERVICE_UNAVAILABLE', 'Social service unavailable')
   }
