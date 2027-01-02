@@ -41,16 +41,16 @@ test('keeps D1-03 through D1-05 blocked and rejects missing review refs', () => 
 })
 
 
-test('holds D1-02 remote DDL closed while the W03 translation hard-budget migration awaits local PostgreSQL 18 rehearsal and refreshed release review', () => {
+test('holds D1-02 remote DDL closed while the W03 translation hard-budget migration has passed local PostgreSQL 18 rehearsal and still awaits refreshed release review', () => {
   const corrective = {
-    status:'W03_TRANSLATION_HARD_BUDGET_LOCAL_REHEARSAL_PENDING',
+    status:'W03_TRANSLATION_HARD_BUDGET_LOCAL_REHEARSAL_PASSED_REMOTE_REVIEW_PENDING',
     domainId:'D1-02',
     databaseName:'luckreadpro',
     remoteApplyReady:false,
     businessDataImport:false,
     productionCutoverAuthorized:false,
     expected:{ migrationLedgerRows:14 },
-    execution:{ runnerStatus:'IMPLEMENTED_LOCAL_ONLY_RELEASE_REVIEW_PENDING', remoteApplyReady:false, reviewEvidenceRef:null },
+    execution:{ runnerStatus:'IMPLEMENTED_LOCAL_REHEARSAL_PASSED_RELEASE_REVIEW_PENDING', remoteApplyReady:false, reviewEvidenceRef:null },
     entries:[
       { migrationId:'d1-02-w03-content-schema-v1', ownerWorker:'W03', kind:'GENERATED_POSTGRESQL_SQL' },
       { migrationId:'d1-02-w05-social-schema-v1', ownerWorker:'W05', kind:'GENERATED_POSTGRESQL_SQL' },
