@@ -3,6 +3,8 @@ import { resolveCookieSubscriptionPrincipal, callW07Subscription } from '../../.
 import type { ContentPrincipal } from '../../../../../content/w03-content-client.js'
 import { authorizeGroupWorkspacePermission } from '../../../../../commerce/w07-commerce-client.js'
 import { callW06GroupWorkspaceOperationRequestAudit } from '../../../../../moderation/w06-moderation-client.js'
+import { TrafficLimitError, enforceW01WriteAccountRateLimit, enforceW01WriteEndpointRateLimit, enforceW01WriteRateLimit, rateLimitResponse } from '../../../../../auth/traffic-limit.js'
+import { readBoundedJsonBody } from '../../../../../lib/bounded-request-body.js'
 
 type RouteContext = { params: Promise<{ segments?: string[] }> }
 type GroupWorkspaceOperation =
@@ -61,6 +63,29 @@ function resolvePath(method: string, segments: string[] | undefined): string | n
     return '/api/v1/group-workspaces/' + encodeURIComponent(parts[0]) + '/members/' + encodeURIComponent(parts[2])
   }
   return null
+}
+
+
+async function readEmptyRequestBody(request: Request): Promise<boolean> {
+  const declaredLength = request.headers.get('content-length')
+  if (declaredLength !== null && (!/^\\d+$/.test(declaredLength) || Number(declaredLength) !== 0)) return false
+  if (!request.body) return true
+  const reader = request.body.getReader()
+  try {
+    while (true) {
+      const part = await reader.read()
+      if (part.done) return true
+      if (part.value.byteLength > 0) {
+        await reader.cancel().catch((): void => undefined)
+        return false
+      }
+    }
+  } catch {
+    await reader.cancel().catch((): void => undefined)
+    return false
+  } finally {
+    reader.releaseLock()
+  }
 }
 
 async function digestHex(value: string): Promise<string> {
@@ -143,11 +168,19 @@ async function forward(request: Request, context: RouteContext, method: 'GET' | 
     const path = resolvePath(method, segments)
     if (!path) return errorResponse(404, 'NOT_FOUND', 'Group Workspace endpoint not found')
 
+    // Read-only membership listing is authorized by W08 against the exact workspace.
+    if (method === 'GET') {
+      const principal = await resolveCookieSubscriptionPrincipal(request)
+      if (principal instanceof Response) return principal
+      return await callW08Creator(request, path, method)
+    }
+
+    // Apply origin/IP admission before identity resolution; account and fixed-operation
+    // buckets are applied immediately after the authenticated principal is established.
+    await enforceW01WriteRateLimit(request)
     const principal = await resolveCookieSubscriptionPrincipal(request)
     if (principal instanceof Response) return principal
-
-    // Read-only membership listing is authorized by W08 against the exact workspace.
-    if (method === 'GET') return await callW08Creator(request, path, method)
+    await enforceW01WriteAccountRateLimit(principal.userId)
 
     const parts = segments ?? []
     let operation: GroupWorkspaceOperation
@@ -168,15 +201,23 @@ async function forward(request: Request, context: RouteContext, method: 'GET' | 
       operation = 'INVITATION_ACCEPT'
       inviteeSubjectId = principal.userId
       rawKey = request.headers.get('Idempotency-Key')
-      const acceptBody = await request.clone().json().catch((_error: unknown): null => null) as { invitationToken?: unknown } | null
-      if (typeof acceptBody?.invitationToken === 'string') invitationTokenDigest = await digestHex(acceptBody.invitationToken)
+      const parsed = await readBoundedJsonBody(request.clone(), 8 * 1024)
+      if (parsed.ok === false || !parsed.value || typeof parsed.value !== 'object' || Array.isArray(parsed.value)) {
+        return errorResponse(parsed.ok === false ? parsed.status : 422, parsed.ok === false ? parsed.code : 'VALIDATION_FAILED', 'Invalid invitation acceptance request')
+      }
+      const acceptBody = parsed.value as { invitationToken?: unknown }
+      if (typeof acceptBody.invitationToken === 'string') invitationTokenDigest = await digestHex(acceptBody.invitationToken)
     } else if (parts.length === 2 && parts[1] === 'invitations' && method === 'POST') {
       operation = 'INVITATION_CREATE'
       organizationId = parts[0]!
       rawKey = request.headers.get('Idempotency-Key')
-      const body = await request.clone().json().catch((_error: unknown): null => null) as { inviteeSubjectId?: unknown; role?: unknown } | null
-      inviteeSubjectId = typeof body?.inviteeSubjectId === 'string' ? body.inviteeSubjectId : null
-      role = body?.role === 'admin' ? 'admin' : body?.role === 'member' ? 'member' : null
+      const parsed = await readBoundedJsonBody(request.clone(), 16 * 1024)
+      if (parsed.ok === false || !parsed.value || typeof parsed.value !== 'object' || Array.isArray(parsed.value)) {
+        return errorResponse(parsed.ok === false ? parsed.status : 422, parsed.ok === false ? parsed.code : 'VALIDATION_FAILED', 'Invalid invitation request')
+      }
+      const body = parsed.value as { inviteeSubjectId?: unknown; role?: unknown }
+      inviteeSubjectId = typeof body.inviteeSubjectId === 'string' ? body.inviteeSubjectId : null
+      role = body.role === 'admin' ? 'admin' : body.role === 'member' ? 'member' : null
     } else if (parts.length === 3 && parts[1] === 'invitations' && method === 'DELETE') {
       operation = 'INVITATION_REVOKE'
       organizationId = parts[0]!
@@ -188,8 +229,12 @@ async function forward(request: Request, context: RouteContext, method: 'GET' | 
       membershipId = parts[2]!
       rawKey = request.headers.get('If-Match')
       expectedVersion = parseStrongEtag(rawKey)
-      const body = await request.clone().json().catch((_error: unknown): null => null) as { role?: unknown } | null
-      if (body?.role !== 'owner' && body?.role !== 'admin' && body?.role !== 'member') {
+      const parsed = await readBoundedJsonBody(request.clone(), 4 * 1024)
+      if (parsed.ok === false || !parsed.value || typeof parsed.value !== 'object' || Array.isArray(parsed.value)) {
+        return errorResponse(parsed.ok === false ? parsed.status : 422, parsed.ok === false ? parsed.code : 'VALIDATION_FAILED', 'Invalid membership role request')
+      }
+      const body = parsed.value as { role?: unknown }
+      if (body.role !== 'owner' && body.role !== 'admin' && body.role !== 'member') {
         return errorResponse(400, 'VALIDATION_FAILED', 'A supported local membership role is required')
       }
       role = body.role
@@ -199,20 +244,16 @@ async function forward(request: Request, context: RouteContext, method: 'GET' | 
       membershipId = parts[2]!
       rawKey = request.headers.get('If-Match')
       expectedVersion = parseStrongEtag(rawKey)
-      const bodyText = await request.clone().text()
-      if (bodyText.length > 0) return errorResponse(400, 'VALIDATION_FAILED', 'Paid seat assignment does not accept a request body')
+      if (!await readEmptyRequestBody(request.clone())) return errorResponse(400, 'VALIDATION_FAILED', 'Paid seat assignment does not accept a request body')
     } else if (parts.length === 5 && parts[1] === 'members' && parts[3] === 'seat' && parts[4] === 'transfer' && method === 'POST') {
       operation = 'MEMBER_SEAT_TRANSFER'
       organizationId = parts[0]!
       membershipId = parts[2]!
       rawKey = request.headers.get('Idempotency-Key')
       expectedVersion = parseStrongEtag(request.headers.get('If-Match'))
-      const transferBodyText = await request.clone().text()
-      if (new TextEncoder().encode(transferBodyText).byteLength > 4096) {
-        return errorResponse(413, 'PAYLOAD_TOO_LARGE', 'Seat transfer request exceeds the 4 KiB limit')
-      }
-      const transferBody = await Promise.resolve().then(() => JSON.parse(transferBodyText) as { targetMembershipId?: unknown })
-        .catch((_error: unknown): null => null)
+      const parsedTransfer = await readBoundedJsonBody(request.clone(), 4 * 1024)
+      if (parsedTransfer.ok === false) return errorResponse(parsedTransfer.status, parsedTransfer.code, 'Invalid seat transfer request')
+      const transferBody = parsedTransfer.value as { targetMembershipId?: unknown } | null
       if (!transferBody || typeof transferBody !== 'object' || Array.isArray(transferBody) ||
           Object.keys(transferBody).length !== 1 ||
           typeof transferBody.targetMembershipId !== 'string' || !validPathId(transferBody.targetMembershipId) ||
@@ -227,6 +268,8 @@ async function forward(request: Request, context: RouteContext, method: 'GET' | 
       rawKey = request.headers.get('If-Match')
       expectedVersion = parseStrongEtag(rawKey)
     }
+
+    await enforceW01WriteEndpointRateLimit('groupWorkspace.' + operation.toLowerCase().replaceAll('_', '.'))
 
     if (!rawKey || rawKey.trim().length === 0 || rawKey.length > 128) {
       return errorResponse(428, 'PRECONDITION_REQUIRED', 'Idempotency-Key or If-Match is required')
@@ -462,6 +505,7 @@ async function forward(request: Request, context: RouteContext, method: 'GET' | 
     }
     return removed
   } catch (error) {
+    if (error instanceof TrafficLimitError) return rateLimitResponse(request)
     return creatorServiceUnavailable(error)
   }
 }
