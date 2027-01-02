@@ -78,7 +78,7 @@ A successful response contains the translation identity, content identity/versio
 - Provider selection is server-side and replaceable.
 - Provider API keys/secrets are W03-only bindings.
 - Provider/model/version are recorded with each translation so model upgrades do not silently overwrite history.
-- No provider is selected or deployed by this contract; implementation must verify supported languages, data retention/training terms, regional processing, latency, cost, and error semantics before enabling it.
+- The current W03 implementation uses Cloudflare Workers AI M2M100. Any provider/model change requires a separate review of supported languages, data retention/training terms, regional processing, latency, cost, and error semantics.
 
 ## 8. Non-goals
 
@@ -90,7 +90,7 @@ A successful response contains the translation identity, content identity/versio
 
 ## 9. Current implementation and release gate
 
-The W03 generation route, explicit source-language validation, M2M100 provider, metadata store, identity lock, and R2 adapters are present in source. The hard-budget implementation adds an append-only D1-02 migration and must not be enabled against production until migration 0006 is applied through the reviewed main-only schema workflow and the full runtime acceptance evidence is complete. The versioned initial policy reserves up to 22 model calls per request, caps global daily calls at 1,000, per-user daily calls at 50, global concurrency at 5, and per-user concurrency at 1. The budget ledger stores only hashes, counters, and request state; it does not store article text or translations. Do not enable production generation before migration and live R2/Neon acceptance pass. Do not route W03 through W01 for source text, expose public object URLs, accept client-supplied source text, or fetch arbitrary URLs.
+The W03 generation route, explicit source-language validation, M2M100 provider, metadata store, identity lock, and R2 adapters are present in source. The hard-budget implementation adds an append-only D1-02 migration and must not be enabled against production until migration 0006 is applied through the reviewed main-only schema workflow and the full runtime acceptance evidence is complete. The versioned initial policy reserves up to 22 model calls per request, caps global daily calls at 1,000, per-user daily calls at 50, global concurrency at 2, and per-user concurrency at 1. The budget ledger stores only hashes, counters, and request state; it does not store article text or translations. Do not enable production generation before migration and live R2/Neon acceptance pass. Do not route W03 through W01 for source text, expose public object URLs, accept client-supplied source text, or fetch arbitrary URLs.
 
 ## 10. Acceptance evidence required
 
@@ -102,7 +102,7 @@ The W03 generation route, explicit source-language validation, M2M100 provider, 
 - Provider timeout/invalid payload preserves original content.
 - Provider credentials are absent from W01, App, Web, and H5 bundles/logs.
 - Positive/negative tests cover public, owner-only, members-only, and deleted/unpublished content access.
-- No DDL is applied and no provider is enabled until the corresponding implementation and release gates pass.
+- No DDL from migration 0006 is applied and no production budget policy is active until the corresponding implementation, local rehearsal, remote review, and release gates pass.
 
 
 ## 11. WNAM source-bucket runtime gate (2026-12-28)
