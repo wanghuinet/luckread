@@ -1,3 +1,5 @@
+import { readBoundedJsonBody } from '@/lib/bounded-request-body'
+import { resolveContentWritePrincipal, contentWriteRateLimitResponse } from '@/content/content-write-guard'
 import {
   cachedPublicGet,
   invalidatePublicContentRelationships,
@@ -77,12 +79,14 @@ export async function POST(
 ): Promise<Response> {
   try {
     const { contentId } = await context.params
-    const principal = await resolveCookieContentPrincipal(request)
+    const principal = await resolveContentWritePrincipal(request, 'contentRelationshipCreate', resolveCookieContentPrincipal)
     if (principal instanceof Response) return principal
     const mutationError = requireIdempotency(request)
     if (mutationError) return mutationError
 
-    const body = await request.json()
+    const parsed = await readBoundedJsonBody(request, 16384)
+    if (parsed.ok === false) return errorResponse(parsed.status, parsed.code, 'Invalid relationship request')
+    const body: unknown = parsed.value
     if (
       body && typeof body === 'object' && !Array.isArray(body) &&
       (body as { relationType?: unknown }).relationType === 'quote-post'
@@ -112,6 +116,8 @@ export async function POST(
     }
     return response
   } catch (error) {
+    const rateLimited = contentWriteRateLimitResponse(error, request)
+    if (rateLimited) return rateLimited
     if (error instanceof SyntaxError) return errorResponse(422, 'VALIDATION_FAILED', 'Invalid relationship request')
     if (error instanceof W03ContentClientError) return errorResponse(error.status, error.code, 'Content service unavailable')
     return errorResponse(503, 'SERVICE_UNAVAILABLE', 'Content service unavailable')
