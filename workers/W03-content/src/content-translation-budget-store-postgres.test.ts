@@ -23,7 +23,7 @@ function fakePool(options: { globalUsed?: number; userUsed?: number; existing?: 
       if (sql.includes("scope_type = 'USER'") && sql.includes('FOR UPDATE') && sql.includes('used_calls')) {
         return { rows: [{ used_calls: options.userUsed ?? 0, reserved_calls: 0 }] }
       }
-      if (sql.includes('SELECT request_fingerprint, state')) return { rows: options.existing ?? [] }
+      if (sql.includes('SELECT request_fingerprint')) return { rows: options.existing ?? [] }
       if (sql.includes('SELECT count(*)::text')) return { rows: [{ count: '0' }] }
       if (sql.includes('SELECT principal_user_id, usage_day::text')) {
         return { rows: [{ principal_user_id: 'user-1', usage_day: '2027-01-02', reserved_calls: 22, state: 'RESERVED' }] }
