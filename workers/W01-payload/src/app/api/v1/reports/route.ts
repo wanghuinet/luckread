@@ -19,7 +19,7 @@ export async function POST(request: Request): Promise<Response> {
     const principal = await resolveContentWritePrincipal(request, 'reportCreate', resolveCookieContentPrincipal)
     if (principal instanceof Response) return principal
 
-    const parsed = await readBoundedJsonBody(request, 16384)
+    const parsed = await readBoundedJsonBody(request, 32768)
     if (parsed.ok === false) return errorResponse(parsed.status, parsed.code, 'Invalid request body')
     const body = parsed.value as Record<string, unknown>
     if (body instanceof Response) return body
