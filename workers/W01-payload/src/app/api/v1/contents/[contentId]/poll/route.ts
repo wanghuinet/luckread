@@ -1,3 +1,5 @@
+import { resolveSocialWritePrincipal, socialWriteRateLimitResponse } from '@/social/social-write-guard'
+import { readBoundedJsonBody } from '@/lib/bounded-request-body'
 import { enforcePublicReadRateLimit, TrafficLimitError, rateLimitResponse } from '../../../../../../auth/traffic-limit.js'
 import { callW05Social, callW05SocialPublic, resolveCookieSocialPrincipal, resolveOptionalCookieSocialPrincipal, W05SocialClientError } from '../../../../../../social/w05-social-client.js'
 
@@ -37,15 +39,16 @@ export async function POST(
   context: { params: Promise<{ contentId: string }> },
 ): Promise<Response> {
   try {
-    const principal = await resolveCookieSocialPrincipal(request)
+    const principal = await resolveSocialWritePrincipal(request, 'content-poll-mutate')
     if (principal instanceof Response) return principal
     const contentId = await resolveContentId(context)
     if (!contentId) return errorResponse(400, 'VALIDATION_FAILED', 'Invalid content id')
     const idempotencyKey = request.headers.get('Idempotency-Key')?.trim() ?? ''
     if (!idempotencyKey) return errorResponse(428, 'PRECONDITION_REQUIRED', 'Idempotency-Key required')
     if (idempotencyKey.length > 256) return errorResponse(422, 'VALIDATION_FAILED', 'Invalid Idempotency-Key header')
-    let body: unknown
-    try { body = await request.json() } catch { return errorResponse(422, 'VALIDATION_FAILED', 'Invalid poll request') }
+    const parsed = await readBoundedJsonBody(request, 8 * 1024)
+    if (!parsed.ok) return errorResponse(parsed.status, parsed.code, 'Invalid poll request')
+    const body: unknown = parsed.value
     if (!body || typeof body !== 'object' || Array.isArray(body)) return errorResponse(422, 'VALIDATION_FAILED', 'Invalid poll request')
     const raw = body as Record<string, unknown>
     const hasDurationMinutes = Object.prototype.hasOwnProperty.call(raw, 'durationMinutes')
@@ -71,6 +74,8 @@ export async function POST(
       body: { options: raw.options, durationMinutes },
     })
   } catch (error) {
+    const limited = socialWriteRateLimitResponse(error, request)
+    if (limited) return limited
     if (error instanceof W05SocialClientError) return errorResponse(error.status, error.code, error.message)
     return errorResponse(503, 'SERVICE_UNAVAILABLE', 'Social poll service unavailable')
   }
@@ -81,7 +86,7 @@ export async function DELETE(
   context: { params: Promise<{ contentId: string }> },
 ): Promise<Response> {
   try {
-    const principal = await resolveCookieSocialPrincipal(request)
+    const principal = await resolveSocialWritePrincipal(request, 'content-poll-mutate')
     if (principal instanceof Response) return principal
     const contentId = await resolveContentId(context)
     if (!contentId) return errorResponse(400, 'VALIDATION_FAILED', 'Invalid content id')
@@ -95,6 +100,8 @@ export async function DELETE(
       principal,
     })
   } catch (error) {
+    const limited = socialWriteRateLimitResponse(error, request)
+    if (limited) return limited
     if (error instanceof W05SocialClientError) return errorResponse(error.status, error.code, error.message)
     return errorResponse(503, 'SERVICE_UNAVAILABLE', 'Social poll service unavailable')
   }
