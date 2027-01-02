@@ -1,3 +1,4 @@
+import { resolveContentWritePrincipal, contentWriteRateLimitResponse } from '@/content/content-write-guard'
 import {
   invalidatePublicContentRelationships,
   invalidatePublicContentThreads,
@@ -27,7 +28,7 @@ export async function DELETE(
 ): Promise<Response> {
   try {
     const { contentId, relationshipId } = await context.params
-    const principal = await resolveCookieContentPrincipal(request)
+    const principal = await resolveContentWritePrincipal(request, 'contentRelationshipDelete', resolveCookieContentPrincipal)
     if (principal instanceof Response) return principal
     const mutationError = requireIdempotency(request)
     if (mutationError) return mutationError
@@ -45,6 +46,8 @@ export async function DELETE(
     }
     return response
   } catch (error) {
+    const rateLimited = contentWriteRateLimitResponse(error, request)
+    if (rateLimited) return rateLimited
     if (error instanceof W03ContentClientError) return errorResponse(error.status, error.code, 'Content service unavailable')
     return errorResponse(503, 'SERVICE_UNAVAILABLE', 'Content service unavailable')
   }
