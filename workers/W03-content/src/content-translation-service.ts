@@ -84,7 +84,7 @@ export type ContentTranslationServiceDependencies = Readonly<{
 }>
 
 const MAX_TRANSLATED_TEXT_BYTES = 480_000
-// 16 KiB canonical body + 512-codepoint title at 800 codepoints per model call.
+// 16 KiB body can require 41 half-sized boundary chunks; the <=512-codepoint title adds one.
 const MAX_PROVIDER_CALLS_PER_TRANSLATION = 42
 
 const sourceFingerprintText = (title: string, body: string): string =>
