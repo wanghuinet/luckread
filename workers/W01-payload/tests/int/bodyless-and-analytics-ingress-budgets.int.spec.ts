@@ -30,8 +30,8 @@ describe('W01 bodyless operations and analytics ingress budgets', () => {
     expect(post.indexOf('enforceW01WriteRateLimit(request)')).toBeLessThan(post.indexOf('readBoundedBody(request)'))
     expect(post.indexOf("enforceW01WriteEndpointRateLimit('analyticsEventBatch')")).toBeLessThan(post.indexOf('readBoundedBody(request)'))
     expect(post.indexOf('resolveOptionalCookieContentPrincipal(request)')).toBeLessThan(post.indexOf('enforceW01WriteAccountRateLimit(principal.userId)'))
-    expect(post).toContain('MAX_EVENTS = 90')
-    expect(post).toContain('MAX_BODY_BYTES = 64 * 1024')
+    expect(route).toContain('const MAX_EVENTS = 90')
+    expect(route).toContain('const MAX_BODY_BYTES = 64 * 1024')
   })
 
   it('budgets notification read mutations and rejects unexpected bodies before W05', () => {
