@@ -75,7 +75,7 @@ describe('v1 comment adapters', () => {
   })
 
   it('exposes conditional comment updates through the W05 adapter', () => {
-    expect(updateRoute).toContain('resolveCookieSocialPrincipal')
+    expect(updateRoute).toContain('resolveSocialWritePrincipal')
     expect(updateRoute).toContain('callW05Social')
     expect(updateRoute).toContain("method: 'PATCH'")
     expect(updateRoute).toContain("request.headers.get('If-Match')")
