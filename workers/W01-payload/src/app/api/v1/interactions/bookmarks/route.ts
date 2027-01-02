@@ -1,4 +1,6 @@
 
+import { readBoundedJsonBody } from '@/lib/bounded-request-body'
+import { resolveSocialWritePrincipal, socialWriteRateLimitResponse } from '@/social/social-write-guard'
 import {
   callW03Content,
   W03ContentClientError,
@@ -27,7 +29,9 @@ const parseQueryTarget = (request: Request): { targetType: string; targetId: str
 
 const parseTarget = async (request: Request): Promise<{ targetType: string; targetId: string } | Response> => {
   try {
-    const value = await request.json()
+    const parsed = await readBoundedJsonBody(request, 4096)
+    if (parsed.ok === false) return errorResponse(parsed.status, parsed.code, 'Invalid bookmark target')
+    const value = parsed.value
     if (!value || typeof value !== 'object' || Array.isArray(value)) throw new Error('invalid')
     const targetType = (value as { targetType?: unknown }).targetType
     const targetId = (value as { targetId?: unknown }).targetId
@@ -116,7 +120,9 @@ async function forwardList(request: Request, principal: { userId: string; layer:
 
 async function forward(request: Request, method: 'GET' | 'POST' | 'DELETE'): Promise<Response> {
   try {
-    const principal = await resolveCookieSocialPrincipal(request)
+    const principal = method === 'GET'
+      ? await resolveCookieSocialPrincipal(request)
+      : await resolveSocialWritePrincipal(request, 'bookmarkMutation')
     if (principal instanceof Response) return principal
     if (method === 'GET' && new URL(request.url).searchParams.get('list') === 'true') {
       return await forwardList(request, principal)
@@ -147,6 +153,8 @@ async function forward(request: Request, method: 'GET' | 'POST' | 'DELETE'): Pro
       body: method === 'GET' ? undefined : target,
     })
   } catch (error) {
+    const rateLimited = socialWriteRateLimitResponse(error, request)
+    if (rateLimited) return rateLimited
     if (error instanceof W05SocialClientError) {
       return errorResponse(error.status, error.code, error.message)
     }
