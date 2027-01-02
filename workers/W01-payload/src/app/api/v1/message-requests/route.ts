@@ -1,3 +1,5 @@
+import { TrafficLimitError, enforceW01WriteRateLimit, enforceW01WriteAccountRateLimit, rateLimitResponse } from '../../../../../auth/traffic-limit.js'
+import { readBoundedJsonBody } from '../../../../../lib/bounded-request-body.js'
 import {
   callW05Social,
   W05SocialClientError,
@@ -15,6 +17,7 @@ export async function GET(request: Request): Promise<Response> {
     const url = new URL(request.url)
     return await callW05Social({ request, pathname: '/internal/messaging/requests' + (url.search || ''), method: 'GET', principal })
   } catch (error) {
+    if (error instanceof TrafficLimitError) return rateLimitResponse(request)
     if (error instanceof W05SocialClientError) return errorResponse(error.status, error.code, error.message)
     return errorResponse(503, 'SERVICE_UNAVAILABLE', 'Message requests unavailable')
   }
@@ -22,10 +25,13 @@ export async function GET(request: Request): Promise<Response> {
 
 export async function POST(request: Request): Promise<Response> {
   try {
+    await enforceW01WriteRateLimit(request)
     const principal = await resolveCookieSocialPrincipal(request)
     if (principal instanceof Response) return principal
-    let body: unknown
-    try { body = await request.json() } catch { return errorResponse(422, 'VALIDATION_FAILED', 'Invalid request body') }
+    await enforceW01WriteAccountRateLimit(principal.userId)
+    const parsed = await readBoundedJsonBody(request, 16 * 1024)
+    if (!parsed.ok) return errorResponse(parsed.status, parsed.code, parsed.code === 'PAYLOAD_TOO_LARGE' ? 'Request body exceeds 16 KiB' : 'Invalid request body')
+    const body: unknown = parsed.value
     if (!body || typeof body !== 'object' || Array.isArray(body) ||
       typeof (body as { recipientUserId?: unknown }).recipientUserId !== 'string' ||
       typeof (body as { body?: unknown }).body !== 'string') {
