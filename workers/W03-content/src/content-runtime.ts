@@ -351,6 +351,7 @@ const publicMessage = (code: string): string => {
     case 'INVALID_CURSOR': return 'Invalid pagination cursor'
     case 'CURSOR_EXPIRED': return 'Pagination cursor expired'
     case 'RATE_LIMITED': return 'Rate limit exceeded'
+    case 'TRANSLATION_BUDGET_EXHAUSTED': return 'Translation generation budget exhausted for the current UTC day'
     default: return 'Content request failed'
   }
 }
