@@ -47,7 +47,7 @@ postgresSuite('W03 translation hard-budget PostgreSQL 18 integration', () => {
   })
 
   const reserve = (user: string, key: string, fingerprint = 'a'.repeat(64)) =>
-    store.reserve({ principalUserId: user, idempotencyKey: key, requestFingerprint: fingerprint })
+    store.reserve({ principalUserId: user, idempotencyKey: key, requestFingerprint: fingerprint, requestedCalls: 42 })
 
   it('never exceeds the global daily call budget under concurrent reservations', async () => {
     for (let index = 0; index < 45; index += 1) {
