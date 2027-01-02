@@ -7,7 +7,6 @@ import { TrafficLimitError, enforcePublicReadRateLimit, rateLimitResponse } from
 import {
   callW05Social,
   callW05SocialPublic,
-  resolveCookieSocialPrincipal,
   resolveOptionalCookieSocialPrincipal,
   resolveSocialMentionTargets,
   W05SocialClientError,
