@@ -1,6 +1,6 @@
 
 export type TranslationBudgetClient = Readonly<{
-  query<T = Record<string, unknown>>(text: string, values?: unknown[]): Promise<{ rows: T[] }>
+  query<T = Record<string, unknown>>(text: string, values?: unknown[]): Promise<{ rows: T[]; rowCount?: number | null }>
   release(error?: Error | boolean): void
 }>
 export type TranslationBudgetPool = Readonly<{ connect(): Promise<TranslationBudgetClient> }>
@@ -155,16 +155,19 @@ export function createPostgresTranslationBudgetStore(
           throw new Error('W03_TRANSLATION_CONCURRENCY_LIMIT')
         }
 
-        await client.query(
+        const globalReserved = await client.query(
           "UPDATE content_translation_budget_daily_usage SET reserved_calls = reserved_calls + $4, updated_at = now() " +
           "WHERE usage_day = $1::date AND scope_type = $2 AND scope_id = $3",
           [day, 'GLOBAL', 'global', reserved],
         )
-        await client.query(
+        const userReserved = await client.query(
           "UPDATE content_translation_budget_daily_usage SET reserved_calls = reserved_calls + $3, updated_at = now() " +
           "WHERE usage_day = $1::date AND scope_type = 'USER' AND scope_id = $2",
           [day, input.principalUserId, reserved],
         )
+        if (globalReserved.rowCount !== 1 || userReserved.rowCount !== 1) {
+          throw new Error('W03_TRANSLATION_BUDGET_RESERVATION_CONFLICT')
+        }
         await client.query(
           "INSERT INTO content_translation_budget_requests " +
           "(request_id, principal_user_id, idempotency_key_hash, request_fingerprint, usage_day, " +
@@ -217,23 +220,26 @@ export function createPostgresTranslationBudgetStore(
             dayFromDatabase(row.usage_day) !== lease.usageDay || Number(row.reserved_calls) !== lease.reservedCalls) {
           throw new Error('W03_TRANSLATION_BUDGET_SETTLEMENT_CONFLICT')
         }
-        await client.query(
+        const globalSettled = await client.query(
           "UPDATE content_translation_budget_daily_usage SET reserved_calls = reserved_calls - $4, " +
           "used_calls = used_calls + $5, updated_at = now() " +
           "WHERE usage_day = $1::date AND scope_type = $2 AND scope_id = $3 AND reserved_calls >= $4",
           [lease.usageDay, 'GLOBAL', 'global', lease.reservedCalls, startedCalls],
         )
-        await client.query(
+        const userSettled = await client.query(
           "UPDATE content_translation_budget_daily_usage SET reserved_calls = reserved_calls - $3, " +
           "used_calls = used_calls + $4, updated_at = now() " +
           "WHERE usage_day = $1::date AND scope_type = 'USER' AND scope_id = $2 AND reserved_calls >= $3",
           [lease.usageDay, lease.principalUserId, lease.reservedCalls, startedCalls],
         )
-        await client.query(
+        const requestSettled = await client.query(
           "UPDATE content_translation_budget_requests SET started_calls = $2, state = 'COMMITTED', " +
           "updated_at = now() WHERE request_id = $1 AND state = 'RESERVED'",
           [lease.requestId, startedCalls],
         )
+        if (globalSettled.rowCount !== 1 || userSettled.rowCount !== 1 || requestSettled.rowCount !== 1) {
+          throw new Error('W03_TRANSLATION_BUDGET_SETTLEMENT_CONFLICT')
+        }
         await client.query('COMMIT')
         open = false
       } catch (error) {
