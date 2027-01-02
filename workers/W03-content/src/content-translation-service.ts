@@ -41,6 +41,7 @@ export type TranslationSourceContent = Readonly<{
 export type TranslationProvider = Readonly<{
   id: string
   model: string
+  estimateModelCalls?(input: Readonly<{ title: string; body: string }>): number
   translate(input: Readonly<{
     title: string
     body: string
@@ -75,7 +76,7 @@ export type ContentTranslationServiceDependencies = Readonly<{
   providerIdentity?: Readonly<{ id: string; model: string }>
   budget?: Readonly<{
     checkIdempotency(input: Readonly<{ principalUserId: string; idempotencyKey: string; requestFingerprint: string }>, session?: TranslationBudgetClient): Promise<void>
-    reserve(input: Readonly<{ principalUserId: string; idempotencyKey: string; requestFingerprint: string }>, session?: TranslationBudgetClient): Promise<Readonly<{ requestId: string; principalUserId: string; usageDay: string; reservedCalls: number }>>
+    reserve(input: Readonly<{ principalUserId: string; idempotencyKey: string; requestFingerprint: string; requestedCalls: number }>, session?: TranslationBudgetClient): Promise<Readonly<{ requestId: string; principalUserId: string; usageDay: string; reservedCalls: number }>>
     settle(lease: Readonly<{ requestId: string; principalUserId: string; usageDay: string; reservedCalls: number }>, startedCalls: number, session?: TranslationBudgetClient): Promise<void>
   }>
   withIdentityLock<T>(identity: TranslationIdentity, work: (session?: TranslationBudgetClient) => Promise<T>): Promise<T>
@@ -84,7 +85,7 @@ export type ContentTranslationServiceDependencies = Readonly<{
 
 const MAX_TRANSLATED_TEXT_BYTES = 480_000
 // 16 KiB canonical body + 512-codepoint title at 800 codepoints per model call.
-const MAX_PROVIDER_CALLS_PER_TRANSLATION = 22
+const MAX_PROVIDER_CALLS_PER_TRANSLATION = 42
 
 const sourceFingerprintText = (title: string, body: string): string =>
   title.normalize('NFC') + '\u0000' + body.normalize('NFC')
@@ -293,15 +294,23 @@ export function createContentTranslationService(
           idempotencyKey: input.idempotencyKey,
           requestFingerprint,
         }, session)
+        const requestedCalls = provider.estimateModelCalls
+          ? provider.estimateModelCalls({ title: source.title, body })
+          : MAX_PROVIDER_CALLS_PER_TRANSLATION
+        if (!Number.isSafeInteger(requestedCalls) || requestedCalls < 1 ||
+            requestedCalls > MAX_PROVIDER_CALLS_PER_TRANSLATION) {
+          throw new Error('W03_TRANSLATION_BUDGET_POLICY_INVALID')
+        }
         const lease = await dependencies.budget.reserve({
           principalUserId: input.principalUserId,
           idempotencyKey: input.idempotencyKey,
           requestFingerprint,
+          requestedCalls,
         }, session)
         let startedCalls = 0
         let uncertain = false
         try {
-        if (lease.reservedCalls < MAX_PROVIDER_CALLS_PER_TRANSLATION) {
+        if (lease.reservedCalls !== requestedCalls) {
           throw new Error('W03_TRANSLATION_BUDGET_POLICY_INVALID')
         }
         let translated: { title: string; body: string }
