@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { verifyTargetBoundSingleApproval } from './l8-genesis-bootstrap-approval.js'
+import { verifyTargetBoundDualApproval } from './l8-genesis-bootstrap-approval.js'
 
 const encodeBase64Url = (value: string | Uint8Array): string => {
   const bytes = typeof value === 'string' ? new TextEncoder().encode(value) : value
@@ -50,6 +50,7 @@ function githubFetcher(input: {
   now: Date
   jwk: JsonWebKey
   permissions?: { permission?: string; role_name?: string }
+  reviews?: Array<Record<string, unknown>>
   files?: Array<Record<string, unknown>>
   environment?: EnvironmentPayload
   requestOverrides?: Record<string, unknown>
@@ -86,10 +87,10 @@ function githubFetcher(input: {
     protection_rules: [{
       type: 'required_reviewers',
       prevent_self_review: true,
-      reviewers: [{
-        type: 'User',
-        reviewer: { id: 190754094, login: 'wanghuinet' },
-      }],
+      reviewers: [
+        { type: 'User', reviewer: { id: 190754094, login: 'wanghuinet' } },
+        { type: 'User', reviewer: { id: 987654321, login: 'another-maintainer' } },
+      ],
     }],
     deployment_branch_policy: { protected_branches: true, custom_branch_policies: false },
   }
@@ -103,10 +104,16 @@ function githubFetcher(input: {
     if (url.pathname === '/repos/wanghuinet/luckread/environments/l8-genesis-bootstrap') {
       return Response.json(environment)
     }
-    if (url.pathname === '/repos/wanghuinet/luckread/collaborators/wanghuinet/permission') {
+    if (url.pathname.startsWith('/repos/wanghuinet/luckread/collaborators/') && url.pathname.endsWith('/permission')) {
       return permissions.permission || permissions.role_name
         ? Response.json(permissions)
         : new Response('{}', { status: 404 })
+    }
+    if (url.pathname === '/repos/wanghuinet/luckread/pulls/77/reviews') {
+      return Response.json(input.reviews ?? [
+        { id: 1, state: 'APPROVED', commit_id: headSha, submitted_at: new Date(nowMs - 30_000).toISOString(), user: { login: 'wanghuinet' } },
+        { id: 2, state: 'APPROVED', commit_id: headSha, submitted_at: new Date(nowMs - 20_000).toISOString(), user: { login: 'another-maintainer' } },
+      ])
     }
     if (url.pathname === '/repos/wanghuinet/luckread/pulls/77') return Response.json(pull)
     if (url.pathname === '/repos/wanghuinet/luckread/pulls/77/files') {
@@ -122,7 +129,7 @@ function githubFetcher(input: {
 }
 
 const callVerifier = (token: string, fetcher: typeof fetch, now: Date) =>
-  verifyTargetBoundSingleApproval({
+  verifyTargetBoundDualApproval({
     oidcToken: token,
     githubToken: 'ghs_' + 'x'.repeat(40),
     requestPrNumber: 77,
@@ -130,8 +137,8 @@ const callVerifier = (token: string, fetcher: typeof fetch, now: Date) =>
     fetcher,
   })
 
-describe('W02 L8 target-bound single environment approval verifier', () => {
-  it('accepts one configured human admin approval on a protected GitHub environment', async () => {
+describe('W02 L8 target-bound dual approval verifier', () => {
+  it('accepts two distinct configured human admin approvals on the current PR head', async () => {
     const now = new Date('2026-10-24T12:00:00.000Z')
     const signed = await issueTestOidcToken(now)
     const github = githubFetcher({ now, jwk: signed.jwk })
@@ -142,8 +149,8 @@ describe('W02 L8 target-bound single environment approval verifier', () => {
       requestPrNumber: 77,
       requestHeadSha: github.headSha,
       requestMergeSha: github.mergeSha,
-      approvedReviewers: ['wanghuinet'],
-      reviewerPermissions: { wanghuinet: 'admin' },
+      approvedReviewers: ['another-maintainer', 'wanghuinet'],
+      reviewerPermissions: { 'another-maintainer': 'admin', wanghuinet: 'admin' },
       workflowRunId: '12345678',
     })
   })
@@ -166,7 +173,7 @@ describe('W02 L8 target-bound single environment approval verifier', () => {
       },
     })
     await expect(callVerifier(signed.token, github.fetcher, now))
-      .rejects.toMatchObject({ code: 'SINGLE_APPROVAL_ENVIRONMENT_NOT_CONFIGURED' })
+      .rejects.toMatchObject({ code: 'DUAL_APPROVAL_ENVIRONMENT_NOT_CONFIGURED' })
   })
 
   it('fails closed when the GitHub environment does not require a human approval', async () => {
@@ -183,10 +190,10 @@ describe('W02 L8 target-bound single environment approval verifier', () => {
       },
     })
     await expect(callVerifier(signed.token, github.fetcher, now))
-      .rejects.toMatchObject({ code: 'SINGLE_APPROVAL_ENVIRONMENT_NOT_CONFIGURED' })
+      .rejects.toMatchObject({ code: 'DUAL_APPROVAL_ENVIRONMENT_NOT_CONFIGURED' })
   })
 
-  it('rejects a single-reviewer environment when self-review is permitted', async () => {
+  it('rejects a dual-reviewer environment when self-review is permitted', async () => {
     const now = new Date('2026-10-24T12:00:00.000Z')
     const signed = await issueTestOidcToken(now)
     const github = githubFetcher({
@@ -198,13 +205,16 @@ describe('W02 L8 target-bound single environment approval verifier', () => {
         protection_rules: [{
           type: 'required_reviewers',
           prevent_self_review: false,
-          reviewers: [{ type: 'User', reviewer: { id: 190754094, login: 'wanghuinet' } }],
+          reviewers: [
+            { type: 'User', reviewer: { id: 190754094, login: 'wanghuinet' } },
+            { type: 'User', reviewer: { id: 987654321, login: 'another-maintainer' } },
+          ],
         }],
         deployment_branch_policy: { protected_branches: true, custom_branch_policies: false },
       },
     })
     await expect(callVerifier(signed.token, github.fetcher, now))
-      .rejects.toMatchObject({ code: 'SINGLE_APPROVAL_ENVIRONMENT_NOT_CONFIGURED' })
+      .rejects.toMatchObject({ code: 'DUAL_APPROVAL_ENVIRONMENT_NOT_CONFIGURED' })
   })
 
   it('rejects a different administrator as the genesis approver when the repository owner is the sole configured maintainer', async () => {
@@ -219,16 +229,23 @@ describe('W02 L8 target-bound single environment approval verifier', () => {
         protection_rules: [{
           type: 'required_reviewers',
           prevent_self_review: true,
-          reviewers: [{ type: 'User', reviewer: { id: 987654321, login: 'another-admin' } }],
+          reviewers: [
+          { type: 'User', reviewer: { id: 190754094, login: 'wanghuinet' } },
+          { type: 'User', reviewer: { id: 987654321, login: 'another-maintainer' } },
+        ],
         }],
         deployment_branch_policy: { protected_branches: true, custom_branch_policies: false },
       },
+      reviews: [
+        { id: 1, state: 'APPROVED', commit_id: 'a'.repeat(40), submitted_at: new Date(now.getTime() - 30_000).toISOString(), user: { login: 'wanghuinet' } },
+        { id: 2, state: 'APPROVED', commit_id: 'a'.repeat(40), submitted_at: new Date(now.getTime() - 20_000).toISOString(), user: { login: 'another-admin' } },
+      ],
     })
     await expect(callVerifier(signed.token, github.fetcher, now))
-      .rejects.toMatchObject({ code: 'SINGLE_APPROVAL_ENVIRONMENT_NOT_CONFIGURED' })
+      .rejects.toMatchObject({ code: 'DUAL_APPROVAL_REQUIRED' })
   })
 
-  it('rejects an environment with multiple required reviewers because the initial path is single-approver by design', async () => {
+  it('rejects an environment with two configured reviewers when only one approved the current PR head', async () => {
     const now = new Date('2026-10-24T12:00:00.000Z')
     const signed = await issueTestOidcToken(now)
     const github = githubFetcher({
@@ -236,20 +253,53 @@ describe('W02 L8 target-bound single environment approval verifier', () => {
       jwk: signed.jwk,
       environment: {
         name: 'l8-genesis-bootstrap',
-    can_admins_bypass: false,
+        can_admins_bypass: false,
         protection_rules: [{
           type: 'required_reviewers',
           prevent_self_review: true,
           reviewers: [
             { type: 'User', reviewer: { id: 190754094, login: 'wanghuinet' } },
-            { type: 'User', reviewer: { id: 987654321, login: 'another-user' } },
+            { type: 'User', reviewer: { id: 987654321, login: 'another-maintainer' } },
           ],
         }],
         deployment_branch_policy: { protected_branches: true, custom_branch_policies: false },
       },
+      reviews: [
+        { id: 1, state: 'APPROVED', commit_id: 'a'.repeat(40), submitted_at: new Date(now.getTime() - 30_000).toISOString(), user: { login: 'wanghuinet' } },
+      ],
     })
     await expect(callVerifier(signed.token, github.fetcher, now))
-      .rejects.toMatchObject({ code: 'SINGLE_APPROVAL_ENVIRONMENT_NOT_CONFIGURED' })
+      .rejects.toMatchObject({ code: 'DUAL_APPROVAL_REQUIRED' })
+  })
+
+  it('rejects approvals made by the PR author', async () => {
+    const now = new Date('2026-10-24T12:00:00.000Z')
+    const signed = await issueTestOidcToken(now)
+    const github = githubFetcher({
+      now,
+      jwk: signed.jwk,
+      reviews: [
+        { id: 1, state: 'APPROVED', commit_id: 'a'.repeat(40), submitted_at: new Date(now.getTime() - 30_000).toISOString(), user: { login: 'request-author' } },
+        { id: 2, state: 'APPROVED', commit_id: 'a'.repeat(40), submitted_at: new Date(now.getTime() - 20_000).toISOString(), user: { login: 'wanghuinet' } },
+      ],
+    })
+    await expect(callVerifier(signed.token, github.fetcher, now))
+      .rejects.toMatchObject({ code: 'DUAL_APPROVAL_REQUIRED' })
+  })
+
+  it('rejects approvals that are not for the current PR head', async () => {
+    const now = new Date('2026-10-24T12:00:00.000Z')
+    const signed = await issueTestOidcToken(now)
+    const github = githubFetcher({
+      now,
+      jwk: signed.jwk,
+      reviews: [
+        { id: 1, state: 'APPROVED', commit_id: '9'.repeat(40), submitted_at: new Date(now.getTime() - 30_000).toISOString(), user: { login: 'wanghuinet' } },
+        { id: 2, state: 'APPROVED', commit_id: 'a'.repeat(40), submitted_at: new Date(now.getTime() - 20_000).toISOString(), user: { login: 'another-maintainer' } },
+      ],
+    })
+    await expect(callVerifier(signed.token, github.fetcher, now))
+      .rejects.toMatchObject({ code: 'DUAL_APPROVAL_REQUIRED' })
   })
 
   it('rejects an environment reviewer without admin or maintain permission', async () => {
@@ -257,7 +307,7 @@ describe('W02 L8 target-bound single environment approval verifier', () => {
     const signed = await issueTestOidcToken(now)
     const github = githubFetcher({ now, jwk: signed.jwk, permissions: { permission: 'read' } })
     await expect(callVerifier(signed.token, github.fetcher, now))
-      .rejects.toMatchObject({ code: 'SINGLE_APPROVAL_ENVIRONMENT_NOT_CONFIGURED' })
+      .rejects.toMatchObject({ code: 'DUAL_APPROVAL_REVIEWER_NOT_PRIVILEGED' })
   })
 
   it('accepts a repository maintainer using GitHub role_name even though legacy permission is write', async () => {
@@ -265,7 +315,7 @@ describe('W02 L8 target-bound single environment approval verifier', () => {
     const signed = await issueTestOidcToken(now)
     const github = githubFetcher({ now, jwk: signed.jwk, permissions: { permission: 'write', role_name: 'maintain' } })
     const result = await callVerifier(signed.token, github.fetcher, now)
-    expect(result.reviewerPermissions).toEqual({ wanghuinet: 'maintain' })
+    expect(result.reviewerPermissions).toEqual({ 'another-maintainer': 'maintain', wanghuinet: 'maintain' })
   })
 
 
@@ -287,7 +337,7 @@ describe('W02 L8 target-bound single environment approval verifier', () => {
       },
     })
     await expect(callVerifier(signed.token, github.fetcher, now))
-      .rejects.toMatchObject({ code: 'SINGLE_APPROVAL_ENVIRONMENT_NOT_CONFIGURED' })
+      .rejects.toMatchObject({ code: 'DUAL_APPROVAL_ENVIRONMENT_NOT_CONFIGURED' })
   })
 
   it('rejects request PRs that bundle unrelated code changes with the bootstrap request', async () => {
