@@ -11,6 +11,7 @@ import {
   W07SubscriptionClientError,
 } from '../../../../../subscription/w07-subscription-client.js'
 import { W08CreatorClientError } from '../../../../../auth/w08-creator-client.js'
+import { TrafficLimitError, enforceW01WriteAccountRateLimit, enforceW01WriteEndpointRateLimit, enforceW01WriteRateLimit, rateLimitResponse } from '../../../../../auth/traffic-limit.js'
 
 const isRecord = (value: unknown): value is Record<string, unknown> =>
   typeof value === 'object' && value !== null && !Array.isArray(value)
@@ -45,8 +46,11 @@ function validatePaymentIntentEnvelope(value: unknown, expectedOrderId: string):
  */
 export async function POST(request: Request): Promise<Response> {
   try {
+    await enforceW01WriteRateLimit(request)
     const principal = await resolveCookieSubscriptionPrincipal(request)
     if (principal instanceof Response) return principal
+    await enforceW01WriteAccountRateLimit(principal.userId)
+    await enforceW01WriteEndpointRateLimit('createPaymentIntent')
 
     const denied = await authorizeOrderPermission(request, principal, 'order.read')
     if (denied) return denied
@@ -85,6 +89,7 @@ export async function POST(request: Request): Promise<Response> {
     headers.set('pragma', 'no-cache')
     return new Response(response.body, { status: response.status, headers })
   } catch (error) {
+    if (error instanceof TrafficLimitError) return rateLimitResponse(request)
     if (error instanceof W07SubscriptionClientError) {
       return orderAdapterError(error.status, error.code, error.message)
     }

@@ -7,6 +7,13 @@ const mocks = vi.hoisted(() => ({
   serviceUnavailable: vi.fn(),
 }))
 
+vi.mock('../../../../../../auth/traffic-limit.js', () => ({
+  TrafficLimitError: class TrafficLimitError extends Error {},
+  enforceW01WriteRateLimit: vi.fn(async () => undefined),
+  enforceW01WriteAccountRateLimit: vi.fn(async () => undefined),
+  enforceW01WriteEndpointRateLimit: vi.fn(async () => undefined),
+  rateLimitResponse: vi.fn(() => Response.json({ error: { code: 'RATE_LIMITED' } }, { status: 429 })),
+}))
 vi.mock('../../../../../../content/w03-content-client.js', () => ({
   resolveCookieContentPrincipal: mocks.resolvePrincipal,
 }))

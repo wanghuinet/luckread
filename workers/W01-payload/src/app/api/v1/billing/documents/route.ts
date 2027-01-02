@@ -9,6 +9,7 @@ import {
   W07SubscriptionClientError,
 } from '../../../../../subscription/w07-subscription-client.js'
 import { W08CreatorClientError } from '../../../../../auth/w08-creator-client.js'
+import { TrafficLimitError, enforcePublicReadRateLimit, rateLimitResponse } from '../../../../../auth/traffic-limit.js'
 
 const isRecord = (value: unknown): value is Record<string, unknown> =>
   typeof value === 'object' && value !== null && !Array.isArray(value)
@@ -58,6 +59,7 @@ function validEnvelope(value: unknown): boolean {
 /** Immutable customer-owned invoice/receipt snapshots, returned without cardholder or provider secrets. */
 export async function GET(request: Request): Promise<Response> {
   try {
+    await enforcePublicReadRateLimit(request)
     const principal = await resolveCookieSubscriptionPrincipal(request)
     if (principal instanceof Response) return principal
     const denied = await authorizePaymentReadPermission(request, principal)
@@ -81,6 +83,7 @@ export async function GET(request: Request): Promise<Response> {
     headers.set('pragma', 'no-cache')
     return new Response(response.body, { status: 200, headers })
   } catch (error) {
+    if (error instanceof TrafficLimitError) return rateLimitResponse(request)
     if (error instanceof W07SubscriptionClientError) {
       return orderAdapterError(error.status, error.code, error.message)
     }

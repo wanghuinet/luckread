@@ -6,6 +6,7 @@ import {
 import { callW08Creator, W08CreatorClientError } from '../../../../../../auth/w08-creator-client.js'
 import { callW06SubscriptionPlanChangeRequestAudit } from '../../../../../../moderation/w06-moderation-client.js'
 import { resolveTrustedBuyerMarketCode } from '../../../../../../content/w03-content-client.js'
+import { TrafficLimitError, enforcePublicReadRateLimit, enforceW01WriteAccountRateLimit, enforceW01WriteEndpointRateLimit, enforceW01WriteRateLimit, rateLimitResponse } from '../../../../../../auth/traffic-limit.js'
 import { readBoundedJson } from '../../../../../../platform/http/bounded-json.js'
 
 const errorResponse = (status: number, code: string, message: string) =>
@@ -211,6 +212,8 @@ async function forward(request: Request, context: RouteContext): Promise<Respons
     const operation = resolveOperation(request.method, params.segments)
     if (!operation) return new Response(null, { status: 404 })
     if (operation instanceof Response) return operation
+    if (request.method === 'POST') await enforceW01WriteRateLimit(request)
+    else await enforcePublicReadRateLimit(request)
     const principal = await resolveCookieSubscriptionPrincipal(request)
     if (principal instanceof Response) return principal
 
@@ -225,6 +228,16 @@ async function forward(request: Request, context: RouteContext): Promise<Respons
     const isTrialTerms = request.method === 'POST' && parts.length === 2 && parts[0] === 'trial' && parts[1] === 'terms'
     const isSubscriptionLifecycle = request.method === 'POST' && parts.length === 2 &&
       ['cancel', 'pause', 'resume'].includes(parts[1]!)
+    if (request.method === 'POST') {
+      await enforceW01WriteAccountRateLimit(principal.userId)
+      const endpoint = isPlanUpgradeCheckout ? 'subscriptionPlanUpgradeCheckout'
+        : isPlanDowngradeSchedule ? 'subscriptionPlanDowngradeSchedule'
+          : isBillingIntervalSchedule ? 'subscriptionBillingIntervalSchedule'
+            : isTrialStart ? 'subscriptionTrialStart'
+              : isTrialTerms ? 'subscriptionTrialTerms'
+                : 'subscriptionLifecycle'
+      await enforceW01WriteEndpointRateLimit(endpoint)
+    }
     if (request.method === 'POST') {
       if (!isPlanUpgradeCheckout && !isPlanDowngradeSchedule && !isBillingIntervalSchedule &&
           !isTrialStart && !isTrialTerms && !isSubscriptionLifecycle) {
@@ -346,6 +359,7 @@ async function forward(request: Request, context: RouteContext): Promise<Respons
       : operation.pathname
     return await callW07Subscription({ request, pathname, method: 'GET', principal })
   } catch (error) {
+    if (error instanceof TrafficLimitError) return rateLimitResponse(request)
     if (error instanceof W07SubscriptionClientError) return errorResponse(error.status, error.code, error.message)
     if (error instanceof W08CreatorClientError) return errorResponse(503, 'AUTHORIZATION_UNAVAILABLE', 'Subscription authorization unavailable')
     return errorResponse(503, 'SERVICE_UNAVAILABLE', 'Subscription service unavailable')

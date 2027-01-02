@@ -4,6 +4,7 @@ import {
   W07SubscriptionClientError,
 } from '../../../../subscription/w07-subscription-client.js'
 import { callW08Creator, W08CreatorClientError } from '../../../../auth/w08-creator-client.js'
+import { TrafficLimitError, enforcePublicReadRateLimit, rateLimitResponse } from '../../../../auth/traffic-limit.js'
 
 const errorResponse = (status: number, code: string, message: string) =>
   Response.json(
@@ -59,6 +60,7 @@ function validPaymentMethodList(value: unknown): boolean {
 
 export async function GET(request: Request): Promise<Response> {
   try {
+    await enforcePublicReadRateLimit(request)
     const principal = await resolveCookieSubscriptionPrincipal(request)
     if (principal instanceof Response) return principal
     const denied = await authorizePaymentMethodRead(request, principal.userId)
@@ -80,6 +82,7 @@ export async function GET(request: Request): Promise<Response> {
       headers: { 'content-type': 'application/json; charset=utf-8', 'cache-control': 'no-store', pragma: 'no-cache' },
     })
   } catch (error) {
+    if (error instanceof TrafficLimitError) return rateLimitResponse(request)
     if (error instanceof W07SubscriptionClientError) return errorResponse(error.status, error.code, error.message)
     if (error instanceof W08CreatorClientError) return errorResponse(503, 'AUTHORIZATION_UNAVAILABLE', 'Payment method authorization unavailable')
     return errorResponse(503, 'SERVICE_UNAVAILABLE', 'Payment method service unavailable')

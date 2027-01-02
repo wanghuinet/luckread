@@ -4,6 +4,7 @@ import {
   W07SubscriptionClientError,
 } from '../../../../../../../subscription/w07-subscription-client.js'
 import { callW08Creator, W08CreatorClientError } from '../../../../../../../auth/w08-creator-client.js'
+import { TrafficLimitError, enforceW01WriteAccountRateLimit, enforceW01WriteEndpointRateLimit, enforceW01WriteRateLimit, rateLimitResponse } from '../../../../../../../auth/traffic-limit.js'
 import {
   callW06MembershipPlanLifecycleAudit,
   callW06MembershipPlanLifecycleRequestAudit,
@@ -99,6 +100,7 @@ function validLifecyclePlan(value: unknown, planId: string, creatorId: string, a
 /** Lifecycle affects new sales only; existing subscriptions and entitlements are not changed. */
 export async function POST(request: Request, context: RouteContext): Promise<Response> {
   try {
+    await enforceW01WriteRateLimit(request)
     const { planId } = await context.params
     if (typeof planId !== 'string' || !/^plan_[a-f0-9]{64}$/.test(planId)) return errorResponse(404, 'RESOURCE_NOT_FOUND', 'Membership plan not found')
     const ifMatch = request.headers.get('If-Match')
@@ -106,10 +108,12 @@ export async function POST(request: Request, context: RouteContext): Promise<Res
     const match = /^"lr-plan-v([1-9]\d*)"$/.exec(ifMatch)
     const expectedVersion = match?.[1] ? Number(match[1]) : Number.NaN
     if (!Number.isSafeInteger(expectedVersion) || expectedVersion < 1) return errorResponse(412, 'PRECONDITION_FAILED', 'Membership plan version does not match')
-    const action = await readLifecycleAction(request)
-    if (action instanceof Response) return action
     const principal = await resolveCookieSubscriptionPrincipal(request)
     if (principal instanceof Response) return principal
+    await enforceW01WriteAccountRateLimit(principal.userId)
+    await enforceW01WriteEndpointRateLimit('changeMembershipPlanLifecycle')
+    const action = await readLifecycleAction(request)
+    if (action instanceof Response) return action
     const denied = await authorizePlanLifecycle(request, principal.userId)
     if (denied) return denied
     const creatorId = await resolveActiveCreatorId(request)
@@ -168,6 +172,7 @@ export async function POST(request: Request, context: RouteContext): Promise<Res
     }
     return w07Response
   } catch (error) {
+    if (error instanceof TrafficLimitError) return rateLimitResponse(request)
     if (error instanceof W07SubscriptionClientError) return errorResponse(error.status, error.code, error.message)
     if (error instanceof W08CreatorClientError) return errorResponse(503, 'CREATOR_SERVICE_UNAVAILABLE', 'Creator authorization service unavailable')
     if (error instanceof W06ModerationClientError) return errorResponse(503, 'AUDIT_UNAVAILABLE', 'Membership audit service unavailable')

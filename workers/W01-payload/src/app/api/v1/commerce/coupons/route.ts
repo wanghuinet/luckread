@@ -5,6 +5,7 @@ import {
 } from '../../../../../subscription/w07-subscription-client.js'
 import { callW08Creator, W08CreatorClientError } from '../../../../../auth/w08-creator-client.js'
 import { callW06CouponOperationAudit, W06ModerationClientError } from '../../../../../moderation/w06-moderation-client.js'
+import { TrafficLimitError, enforcePublicReadRateLimit, enforceW01WriteAccountRateLimit, enforceW01WriteEndpointRateLimit, enforceW01WriteRateLimit, rateLimitResponse } from '../../../../../auth/traffic-limit.js'
 
 const errorResponse = (status: number, code: string, message: string) =>
   Response.json(
@@ -174,6 +175,7 @@ async function couponIdentityFromIdempotencyKey(principalId: string, key: string
 
 export async function GET(request: Request): Promise<Response> {
   try {
+    await enforcePublicReadRateLimit(request)
     const principal = await resolveCookieSubscriptionPrincipal(request)
     if (principal instanceof Response) return principal
     const denied = await authorizeCouponPermission(request, principal.userId, 'coupon.read.own')
@@ -217,6 +219,7 @@ export async function GET(request: Request): Promise<Response> {
     }
     return response
   } catch (error) {
+    if (error instanceof TrafficLimitError) return rateLimitResponse(request)
     if (error instanceof W07SubscriptionClientError) return errorResponse(error.status, error.code, error.message)
     if (error instanceof W08CreatorClientError) return errorResponse(error.status, 'CREATOR_SERVICE_UNAVAILABLE', 'Creator authorization service unavailable')
     return errorResponse(503, 'SERVICE_UNAVAILABLE', 'Coupon service unavailable')
@@ -225,8 +228,11 @@ export async function GET(request: Request): Promise<Response> {
 
 export async function POST(request: Request): Promise<Response> {
   try {
+    await enforceW01WriteRateLimit(request)
     const principal = await resolveCookieSubscriptionPrincipal(request)
     if (principal instanceof Response) return principal
+    await enforceW01WriteAccountRateLimit(principal.userId)
+    await enforceW01WriteEndpointRateLimit('createCreatorCoupon')
     const denied = await authorizeCouponPermission(request, principal.userId, 'coupon.create.own')
     if (denied) return denied
     const creatorId = await resolveActiveCreatorId(request)
@@ -306,6 +312,7 @@ export async function POST(request: Request): Promise<Response> {
     }
     return w07Response
   } catch (error) {
+    if (error instanceof TrafficLimitError) return rateLimitResponse(request)
     if (error instanceof W07SubscriptionClientError) return errorResponse(error.status, error.code, error.message)
     if (error instanceof W08CreatorClientError) return errorResponse(error.status, 'CREATOR_SERVICE_UNAVAILABLE', 'Creator authorization service unavailable')
     if (error instanceof W06ModerationClientError) return errorResponse(error.status, 'AUDIT_UNAVAILABLE', 'Coupon audit service unavailable')

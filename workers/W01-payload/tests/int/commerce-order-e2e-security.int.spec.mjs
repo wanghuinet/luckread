@@ -29,6 +29,7 @@ vi.mock('@opennextjs/cloudflare', () => ({
 
 vi.mock('../../src/auth/traffic-limit.js', () => ({
   TrafficLimitError: mocks.MockTrafficLimitError,
+  enforcePublicReadRateLimit: vi.fn(async () => undefined),
   enforceW01WriteRateLimit: mocks.enforceWriteRateLimit,
   enforceW01WriteAccountRateLimit: mocks.enforceWriteAccountRateLimit,
   enforceW01WriteEndpointRateLimit: mocks.enforceWriteEndpointRateLimit,

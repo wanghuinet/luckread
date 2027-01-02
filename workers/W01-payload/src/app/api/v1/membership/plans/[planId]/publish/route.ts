@@ -4,6 +4,7 @@ import {
   W07SubscriptionClientError,
 } from '../../../../../../../subscription/w07-subscription-client.js'
 import { callW08Creator, W08CreatorClientError } from '../../../../../../../auth/w08-creator-client.js'
+import { TrafficLimitError, enforceW01WriteAccountRateLimit, enforceW01WriteEndpointRateLimit, enforceW01WriteRateLimit, rateLimitResponse } from '../../../../../../../auth/traffic-limit.js'
 import {
   callW06MembershipPlanPublishAudit,
   callW06MembershipPlanPublishRequestAudit,
@@ -119,6 +120,7 @@ function validPublishedPlan(value: unknown, expectedPlanId: string, expectedCrea
  */
 export async function POST(request: Request, context: RouteContext): Promise<Response> {
   try {
+    await enforceW01WriteRateLimit(request)
     if (request.body !== null) {
       await request.body.cancel().catch((): void => {})
       return errorResponse(400, 'VALIDATION_FAILED', 'Plan publish does not accept a request body')
@@ -137,6 +139,8 @@ export async function POST(request: Request, context: RouteContext): Promise<Res
 
     const principal = await resolveCookieSubscriptionPrincipal(request)
     if (principal instanceof Response) return principal
+    await enforceW01WriteAccountRateLimit(principal.userId)
+    await enforceW01WriteEndpointRateLimit('publishMembershipPlan')
     const denied = await authorizePlanPublish(request, principal.userId)
     if (denied) return denied
     const creatorId = await resolveActiveCreatorId(request)
@@ -234,6 +238,7 @@ export async function POST(request: Request, context: RouteContext): Promise<Res
     }
     return w07Response
   } catch (error) {
+    if (error instanceof TrafficLimitError) return rateLimitResponse(request)
     if (error instanceof W07SubscriptionClientError) return errorResponse(error.status, error.code, error.message)
     if (error instanceof W08CreatorClientError) return errorResponse(503, 'CREATOR_SERVICE_UNAVAILABLE', 'Creator authorization service unavailable')
     if (error instanceof W06ModerationClientError) return errorResponse(503, 'AUDIT_UNAVAILABLE', 'Membership audit service unavailable')

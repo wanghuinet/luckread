@@ -12,6 +12,7 @@ import {
   W07SubscriptionClientError,
 } from '../../../../../subscription/w07-subscription-client.js'
 import { W08CreatorClientError } from '../../../../../auth/w08-creator-client.js'
+import { TrafficLimitError, enforcePublicReadRateLimit, enforceW01WriteAccountRateLimit, enforceW01WriteEndpointRateLimit, enforceW01WriteRateLimit, rateLimitResponse } from '../../../../../auth/traffic-limit.js'
 
 const isRecord = (value: unknown): value is Record<string, unknown> =>
   typeof value === 'object' && value !== null && !Array.isArray(value)
@@ -49,8 +50,11 @@ function validateRefundEnvelope(value: unknown): boolean {
  */
 export async function POST(request: Request): Promise<Response> {
   try {
+    await enforceW01WriteRateLimit(request)
     const principal = await resolveCookieSubscriptionPrincipal(request)
     if (principal instanceof Response) return principal
+    await enforceW01WriteAccountRateLimit(principal.userId)
+    await enforceW01WriteEndpointRateLimit('createPaymentRefund')
 
     const denied = await authorizePaymentRefundPermission(request, principal)
     if (denied) return denied
@@ -103,6 +107,7 @@ export async function POST(request: Request): Promise<Response> {
     headers.set('pragma', 'no-cache')
     return new Response(response.body, { status: response.status, headers })
   } catch (error) {
+    if (error instanceof TrafficLimitError) return rateLimitResponse(request)
     if (error instanceof W07SubscriptionClientError) {
       return orderAdapterError(error.status, error.code, error.message)
     }
@@ -160,6 +165,7 @@ function validateRefundHistoryEnvelope(value: unknown): boolean {
 /** List all partial/full refunds owned by the authenticated customer. */
 export async function GET(request: Request): Promise<Response> {
   try {
+    await enforcePublicReadRateLimit(request)
     const principal = await resolveCookieSubscriptionPrincipal(request)
     if (principal instanceof Response) return principal
     const denied = await authorizePaymentReadPermission(request, principal)
@@ -183,6 +189,7 @@ export async function GET(request: Request): Promise<Response> {
     headers.set('pragma', 'no-cache')
     return new Response(response.body, { status: 200, headers })
   } catch (error) {
+    if (error instanceof TrafficLimitError) return rateLimitResponse(request)
     if (error instanceof W07SubscriptionClientError) {
       return orderAdapterError(error.status, error.code, error.message)
     }
