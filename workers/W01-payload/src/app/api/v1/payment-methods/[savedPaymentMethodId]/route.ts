@@ -5,6 +5,7 @@ import {
   W07SubscriptionClientError,
 } from '../../../../../subscription/w07-subscription-client.js'
 import { callW08Creator, W08CreatorClientError } from '../../../../../auth/w08-creator-client.js'
+import { TrafficLimitError, enforceW01WriteAccountRateLimit, enforceW01WriteEndpointRateLimit, enforceW01WriteRateLimit, rateLimitResponse } from '../../../../../auth/traffic-limit.js'
 import {
   callW06PaymentMethodRevocationRequestAudit,
   W06ModerationClientError,
@@ -78,6 +79,7 @@ function validRevocationEnvelope(value: unknown, savedPaymentMethodId: string): 
 
 export async function DELETE(request: Request, context: RouteContext): Promise<Response> {
   try {
+    await enforceW01WriteRateLimit(request)
     const { savedPaymentMethodId } = await context.params
     if (typeof savedPaymentMethodId !== 'string' || !/^spm_[A-Za-z0-9]{26}$/.test(savedPaymentMethodId)) {
       return errorResponse(404, 'RESOURCE_NOT_FOUND', 'Saved payment method not found')
@@ -91,6 +93,8 @@ export async function DELETE(request: Request, context: RouteContext): Promise<R
 
     const principal = await resolveCookieSubscriptionPrincipal(request)
     if (principal instanceof Response) return principal
+    await enforceW01WriteAccountRateLimit(principal.userId)
+    await enforceW01WriteEndpointRateLimit('revokeSavedPaymentMethod')
     const denied = await authorizePaymentMethodRevocation(request, principal.userId)
     if (denied) return denied
 
@@ -137,6 +141,7 @@ export async function DELETE(request: Request, context: RouteContext): Promise<R
       headers: { 'content-type': 'application/json; charset=utf-8', 'cache-control': 'no-store', pragma: 'no-cache' },
     })
   } catch (error) {
+    if (error instanceof TrafficLimitError) return rateLimitResponse(request)
     if (error instanceof W07SubscriptionClientError) return errorResponse(error.status, error.code, error.message)
     if (error instanceof W06ModerationClientError) return errorResponse(503, 'AUDIT_UNAVAILABLE', 'Payment method audit service unavailable')
     if (error instanceof W08CreatorClientError) return errorResponse(503, 'AUTHORIZATION_UNAVAILABLE', 'Payment method authorization unavailable')
