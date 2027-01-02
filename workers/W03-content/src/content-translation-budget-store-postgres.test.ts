@@ -7,7 +7,7 @@ const policy = {
   global_concurrency: 2,
   user_concurrency: 1,
   max_calls_per_request: 22,
-  lease_seconds: 600,
+  lease_seconds: 3600,
 }
 
 function fakePool(options: { globalUsed?: number; userUsed?: number; existing?: Array<{ request_fingerprint: string; state: string }> } = {}) {
@@ -93,4 +93,18 @@ describe('W03 PostgreSQL translation hard-budget ledger', () => {
     expect(fake.statements.some((item) => item.sql.includes("state = 'COMMITTED'"))).toBe(true)
     expect(fake.statements.some((item) => item.sql === 'COMMIT')).toBe(true)
   })
+  it('retains the full daily reservation and concurrency lease after an uncertain provider timeout', async () => {
+    const fake = fakePool()
+    const store = createPostgresTranslationBudgetStore(fake.pool as never)
+    await store.settle({
+      requestId: '00000000-0000-4000-8000-000000000001',
+      principalUserId: 'user-1',
+      usageDay: '2027-01-02',
+      reservedCalls: 22,
+    }, 1, undefined, true)
+    expect(fake.statements.some((item) => item.sql.includes("state = 'UNCERTAIN'"))).toBe(true)
+    expect(fake.statements.some((item) => item.sql.includes('reserved_calls = reserved_calls -'))).toBe(false)
+    expect(fake.statements.some((item) => item.sql === 'COMMIT')).toBe(true)
+  })
+
 })
