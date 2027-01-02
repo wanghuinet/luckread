@@ -1132,7 +1132,7 @@ export function createW03ContentWorker(dependencies: W03ContentWorkerDependencie
           if (code === 'W03_TRANSLATION_BUDGET_EXHAUSTED') {
             throw new ContentRuntimeError('TRANSLATION_BUDGET_EXHAUSTED', 429)
           }
-          if (code === 'W03_TRANSLATION_CONCURRENCY_LIMIT') {
+          if (code === 'W03_TRANSLATION_CONCURRENCY_LIMIT' || code === 'W03_TRANSLATION_IDENTITY_IN_PROGRESS') {
             throw new ContentRuntimeError('TRANSLATION_CONCURRENCY_LIMIT', 429)
           }
           if (code === 'W03_TRANSLATION_IDEMPOTENCY_KEY_REUSED') {
