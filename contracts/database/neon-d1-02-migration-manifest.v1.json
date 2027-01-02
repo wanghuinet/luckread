@@ -3,7 +3,7 @@
   "$id": "https://luckread.com/contracts/database/neon-d1-02-migration-manifest.v1.json",
   "title": "LuckRead D1-02 W03 and W05 PostgreSQL Schema-Only Migration Manifest",
   "version": "1.0.0",
-  "status": "W03_TRANSLATION_HARD_BUDGET_LOCAL_REHEARSAL_PENDING",
+  "status": "W03_TRANSLATION_HARD_BUDGET_LOCAL_REHEARSAL_PASSED_REMOTE_REVIEW_PENDING",
   "domainId": "D1-02",
   "databaseName": "luckreadpro",
   "databaseUuid": "6c342634-97f6-4248-9f4a-85772af4f22c",
@@ -234,7 +234,7 @@
     "Active W03 translation reservations are unique by translation request fingerprint across principals while their leases remain live, preventing duplicate provider work after a caller or Worker retry."
   ],
   "execution": {
-    "runnerStatus": "IMPLEMENTED_LOCAL_ONLY_RELEASE_REVIEW_PENDING",
+    "runnerStatus": "IMPLEMENTED_LOCAL_REHEARSAL_PASSED_RELEASE_REVIEW_PENDING",
     "remoteApplyReady": false,
     "reviewEvidenceRef": null,
     "manualWorkflowDispatchRequired": true
