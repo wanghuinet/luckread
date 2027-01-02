@@ -4,7 +4,7 @@ import type { ContentPrincipal } from '../../../../../content/w03-content-client
 import { authorizeGroupWorkspacePermission } from '../../../../../commerce/w07-commerce-client.js'
 import { callW06GroupWorkspaceOperationRequestAudit } from '../../../../../moderation/w06-moderation-client.js'
 import { TrafficLimitError, enforcePublicReadRateLimit, enforceW01WriteAccountRateLimit, enforceW01WriteEndpointRateLimit, enforceW01WriteRateLimit, rateLimitResponse } from '../../../../../auth/traffic-limit.js'
-import { readBoundedJsonBody } from '../../../../../lib/bounded-request-body.js'
+import { isEmptyRequestBody, readBoundedJsonBody } from '../../../../../lib/bounded-request-body.js'
 
 type RouteContext = { params: Promise<{ segments?: string[] }> }
 type GroupWorkspaceOperation =
@@ -65,28 +65,6 @@ function resolvePath(method: string, segments: string[] | undefined): string | n
   return null
 }
 
-
-async function readEmptyRequestBody(request: Request): Promise<boolean> {
-  const declaredLength = request.headers.get('content-length')
-  if (declaredLength !== null && (!/^\\d+$/.test(declaredLength) || Number(declaredLength) !== 0)) return false
-  if (!request.body) return true
-  const reader = request.body.getReader()
-  try {
-    while (true) {
-      const part = await reader.read()
-      if (part.done) return true
-      if (part.value.byteLength > 0) {
-        await reader.cancel().catch((): void => undefined)
-        return false
-      }
-    }
-  } catch {
-    await reader.cancel().catch((): void => undefined)
-    return false
-  } finally {
-    reader.releaseLock()
-  }
-}
 
 async function digestHex(value: string): Promise<string> {
   const result = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(value))
@@ -227,7 +205,7 @@ async function forward(request: Request, context: RouteContext, method: 'GET' | 
       organizationId = parts[0]!
       invitationId = parts[2]!
       rawKey = request.headers.get('If-Match')
-      if (!await readEmptyRequestBody(request.clone())) return errorResponse(400, 'VALIDATION_FAILED', 'Invitation revocation does not accept a request body')
+      if (!await isEmptyRequestBody(request.clone())) return errorResponse(400, 'VALIDATION_FAILED', 'Invitation revocation does not accept a request body')
     } else if (parts.length === 4 && parts[1] === 'members' && parts[3] === 'role' && method === 'POST') {
       operation = 'MEMBER_ROLE_CHANGE'
       organizationId = parts[0]!
@@ -249,7 +227,7 @@ async function forward(request: Request, context: RouteContext, method: 'GET' | 
       membershipId = parts[2]!
       rawKey = request.headers.get('If-Match')
       expectedVersion = parseStrongEtag(rawKey)
-      if (!await readEmptyRequestBody(request.clone())) return errorResponse(400, 'VALIDATION_FAILED', 'Paid seat assignment does not accept a request body')
+      if (!await isEmptyRequestBody(request.clone())) return errorResponse(400, 'VALIDATION_FAILED', 'Paid seat assignment does not accept a request body')
     } else if (parts.length === 5 && parts[1] === 'members' && parts[3] === 'seat' && parts[4] === 'transfer' && method === 'POST') {
       operation = 'MEMBER_SEAT_TRANSFER'
       organizationId = parts[0]!
@@ -271,7 +249,7 @@ async function forward(request: Request, context: RouteContext, method: 'GET' | 
       organizationId = parts[0]!
       membershipId = parts[2]!
       rawKey = request.headers.get('If-Match')
-      if (!await readEmptyRequestBody(request.clone())) return errorResponse(400, 'VALIDATION_FAILED', 'Member removal does not accept a request body')
+      if (!await isEmptyRequestBody(request.clone())) return errorResponse(400, 'VALIDATION_FAILED', 'Member removal does not accept a request body')
       expectedVersion = parseStrongEtag(rawKey)
     }
 

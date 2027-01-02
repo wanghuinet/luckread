@@ -1,4 +1,6 @@
 import { callW02 } from '../../../../../../auth/w02-session-client.js'
+import { TrafficLimitError, enforceW01WriteEndpointRateLimit, enforceW01WriteRateLimit, rateLimitResponse } from '../../../../../../auth/traffic-limit.js'
+import { isEmptyRequestBody } from '../../../../../../lib/bounded-request-body.js'
 
 const jsonError = (status: number, code: string, message: string): Response =>
   Response.json(
@@ -7,15 +9,22 @@ const jsonError = (status: number, code: string, message: string): Response =>
   )
 
 export async function POST(request: Request): Promise<Response> {
+  try {
+    await enforceW01WriteRateLimit(request)
+    await enforceW01WriteEndpointRateLimit('initialL7AdminBootstrap')
+  } catch (error) {
+    if (error instanceof TrafficLimitError) return rateLimitResponse(request)
+    return jsonError(503, 'SERVICE_UNAVAILABLE', 'Bootstrap rate limit service unavailable')
+  }
+  if (!await isEmptyRequestBody(request.clone())) {
+    return jsonError(400, 'VALIDATION_FAILED', 'the fixed-target L7 bootstrap does not accept a request body')
+  }
+
   const authorization = request.headers.get('authorization') ?? ''
   if (!/^Bearer\s+\S{100,8192}$/i.test(authorization)) {
     return jsonError(401, 'UNAUTHENTICATED', 'GitHub Actions identity token is required')
   }
 
-  const declaredLength = Number(request.headers.get('content-length') ?? 0)
-  if (Number.isFinite(declaredLength) && declaredLength > 0) {
-    return jsonError(400, 'VALIDATION_FAILED', 'the fixed-target L7 bootstrap does not accept a request body')
-  }
 
   // Forward only the signed GitHub OIDC bearer token. No cookies, caller-
   // supplied identity, target user, role, scope or MFA assertion is accepted.

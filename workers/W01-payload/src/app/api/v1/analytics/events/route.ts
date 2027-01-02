@@ -4,6 +4,8 @@ import {
 } from '../../../../../content/w03-content-client.js'
 import {
   TrafficLimitError,
+  enforceW01WriteAccountRateLimit,
+  enforceW01WriteEndpointRateLimit,
   enforceW01WriteRateLimit,
   rateLimitResponse,
 } from '../../../../../auth/traffic-limit.js'
@@ -107,6 +109,7 @@ async function readBoundedBody(request: Request): Promise<string | null> {
 export async function POST(request: Request): Promise<Response> {
   try {
     await enforceW01WriteRateLimit(request)
+    await enforceW01WriteEndpointRateLimit('analyticsEventBatch')
 
     const contentType = request.headers.get('Content-Type')?.split(';', 1)[0]?.trim().toLowerCase()
     if (contentType !== 'application/json') {
@@ -139,6 +142,7 @@ export async function POST(request: Request): Promise<Response> {
 
     const principal = await resolveOptionalCookieContentPrincipal(request)
     if (principal instanceof Response) return principal
+    if (principal) await enforceW01WriteAccountRateLimit(principal.userId)
     return await callW11AnalyticsEvents({
       request,
       events: payload.events,

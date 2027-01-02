@@ -5,9 +5,12 @@ import {
 } from '../../../../../../social/w05-social-client.js'
 import {
   TrafficLimitError,
+  enforceW01WriteAccountRateLimit,
+  enforceW01WriteEndpointRateLimit,
   enforceW01WriteRateLimit,
   rateLimitResponse,
 } from '../../../../../../auth/traffic-limit.js'
+import { isEmptyRequestBody } from '../../../../../../lib/bounded-request-body.js'
 
 const errorResponse = (status: number, code: string, message: string) => Response.json(
   { error: { code, message, details: {} }, requestId: `req_${crypto.randomUUID()}` },
@@ -22,6 +25,9 @@ async function mutatePin(
     await enforceW01WriteRateLimit(request)
     const principal = await resolveCookieSocialPrincipal(request)
     if (principal instanceof Response) return principal
+    await enforceW01WriteAccountRateLimit(principal.userId)
+    await enforceW01WriteEndpointRateLimit('mutateContentPin')
+    if (!await isEmptyRequestBody(request.clone())) return errorResponse(400, 'VALIDATION_FAILED', 'Content pin request must be empty')
     const { contentId } = await context.params
     if (!contentId?.trim()) return errorResponse(422, 'VALIDATION_FAILED', 'Invalid content id')
     const idempotencyKey = request.headers.get('Idempotency-Key')?.trim() ?? ''
