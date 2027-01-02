@@ -148,6 +148,7 @@ function validUpdatedPlan(value: unknown, expectedPlanId: string, expectedCreato
 
 export async function PUT(request: Request, context: RouteContext): Promise<Response> {
   try {
+    await enforceW01WriteRateLimit(request)
     const { planId } = await context.params
     if (typeof planId !== 'string' || !/^plan_[a-f0-9]{64}$/.test(planId)) {
       return errorResponse(404, 'RESOURCE_NOT_FOUND', 'Membership plan not found')
@@ -166,6 +167,8 @@ export async function PUT(request: Request, context: RouteContext): Promise<Resp
     }
     const principal = await resolveCookieSubscriptionPrincipal(request)
     if (principal instanceof Response) return principal
+    await enforceW01WriteAccountRateLimit(principal.userId)
+    await enforceW01WriteEndpointRateLimit('updateMembershipPlan')
     const denied = await authorizePlanUpdate(request, principal.userId)
     if (denied) return denied
     const creatorId = await resolveActiveCreatorId(request)
@@ -318,6 +321,7 @@ export async function PUT(request: Request, context: RouteContext): Promise<Resp
     ) return errorResponse(503, 'AUDIT_UNAVAILABLE', 'Membership plan update audit was not durably confirmed')
     return w07Response
   } catch (error) {
+    if (error instanceof TrafficLimitError) return rateLimitResponse(request)
     if (error instanceof W07SubscriptionClientError) return errorResponse(error.status, error.code, error.message)
     if (error instanceof W08CreatorClientError) return errorResponse(503, 'CREATOR_SERVICE_UNAVAILABLE', 'Creator authorization service unavailable')
     if (error instanceof W06ModerationClientError) return errorResponse(503, 'AUDIT_UNAVAILABLE', 'Membership audit service unavailable')
