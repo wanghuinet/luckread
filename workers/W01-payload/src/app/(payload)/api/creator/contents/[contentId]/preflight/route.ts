@@ -27,7 +27,7 @@ export async function POST(
     if (principal instanceof Response) return principal
 
     const parsed = await readBoundedJsonBody(request, 16 * 1024)
-    if (!parsed.ok) return errorResponse(parsed.status, parsed.code, 'Invalid content preflight request')
+    if (parsed.ok === false) return errorResponse(parsed.status, parsed.code, 'Invalid content preflight request')
     const body: unknown = parsed.value
 
     return await callW03Content({
