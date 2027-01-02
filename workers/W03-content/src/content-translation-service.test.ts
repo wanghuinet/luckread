@@ -65,7 +65,7 @@ const setup = (options: { stale?: boolean; cache?: boolean; noSource?: boolean; 
     metadata,
     budget: {
       checkIdempotency: async () => {},
-      reserve: async ({ principalUserId }) => ({ requestId: 'budget-request-1', principalUserId, usageDay: '2026-12-27', reservedCalls: 22 }),
+      reserve: async ({ principalUserId }) => ({ requestId: 'budget-request-1', principalUserId, usageDay: '2026-12-27', reservedCalls: 42 }),
       settle: async () => {},
     },
     providerIdentity: { id: 'mock', model: 'v1' },
