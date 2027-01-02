@@ -126,6 +126,9 @@ export function createCloudflareM2M100Provider(
   return {
     id: M2M100_PROVIDER_ID,
     model: M2M100_MODEL,
+    estimateModelCalls(input) {
+      return splitText(input.title).length + splitText(input.body).length
+    },
     async translate(input) {
       const sourceLanguage = normalizeLanguageCode(input.sourceLanguage)
       const targetLanguage = normalizeLanguageCode(input.targetLanguage)
