@@ -393,7 +393,3 @@ export async function verifyTargetBoundDualApproval(input: {
     workflowRunId: workflow.runId,
   }
 }
-
-
-// Backward-compatible W02 route export. The implementation now enforces dual approval.
-export const verifyTargetBoundSingleApproval = verifyTargetBoundDualApproval
