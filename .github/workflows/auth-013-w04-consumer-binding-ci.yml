@@ -87,7 +87,14 @@ jobs:
           const must = (source, values, label) => {
             for (const value of values) if (!source.includes(value)) throw new Error(label + ' missing invariant: ' + value)
           }
-          must(doc, ['Status: PREPARED — production rollout is NOT authorized', 'W02 → W04 → W01', 'f30f4ca1127042208ae7108722c1f531', '32f7e407128a43d59720d5d46736e084', 'scripts/auth013-w04-runtime-evidence.mjs'], 'rollout contract')
+          must(doc, [
+            'Status: W04-only production deployment is separately owner-authorized',
+            'W02 → W04 → W01',
+            'f30f4ca1127042208ae7108722c1f531',
+            '32f7e407128a43d59720d5d46736e084',
+            'scripts/auth013-w04-runtime-evidence.mjs',
+            'No production deployment outside that explicitly approved W04-only scope'
+          ], 'rollout contract')
           must(w02, ['"name": "luckread-w02"', '"id": "f30f4ca1127042208ae7108722c1f531"', '"queue": "luckread-auth013-account-state-projection"'], 'W02 Neon config')
           must(w04, ['"name": "luckread-w04"', '"binding": "W02_AUTH"', '"service": "luckread-w02"', '"binding": "AUTH013_W04_DERIVED_PROJECTION"', '"id": "32f7e407128a43d59720d5d46736e084"', '"queue": "luckread-auth013-account-state-projection"', '"dead_letter_queue": "luckread-auth013-account-state-projection-dlq"', '"max_concurrency": 1'], 'W04 config')
           must(w01, ['"name": "luckread-w01-payload"', '"binding": "W02_AUTH"', '"service": "luckread-w02"', '"binding": "W04_FEED"', '"service": "luckread-w04"', '"id": "f30f4ca1127042208ae7108722c1f531"'], 'W01 Neon config')
@@ -95,8 +102,17 @@ jobs:
             if (source.includes('"d1_databases"')) throw new Error(label + ' config must not declare D1')
           }
           console.log('AUTH013_PRODUCTION_ROLLOUT_CONTRACT=PASS')
-          console.log('PRODUCTION_MUTATIONS=NOT_AUTHORIZED')
+          const authorization = JSON.parse(read('artifacts/mapping-0/auth013-w04-runtime-release-authorization.v1.json'))
+          if (authorization.status !== 'APPROVED_FOR_W04_RUNTIME_DEPLOYMENT' ||
+              authorization.deploymentScope !== 'W04_ONLY' ||
+              authorization.worker !== 'luckread-w04' ||
+              authorization.approvedSourceSha !== 'e2ce0423f0cf84f0a75c709edf81b96bc69d779a' ||
+              authorization.w02Prerequisite?.trafficPercentage !== 100) {
+            throw new Error('W04-only approval must be exact-SHA scoped and W02 prerequisite verified')
+          }
+          console.log('W04_RUNTIME_AUTHORIZATION=RECORDED')
+          console.log('PRODUCTION_MUTATIONS=NOT_PERFORMED_BY_CI')
           NODE
       - name: Keep production deployment outside ordinary CI
         run: |
-          echo "W04 CI is validation-only. The current authorization permits only a minimal /health bootstrap shell; it does not authorize deploying the full W04 runtime or activating AUTH-013 consumers."
+          echo "W04 CI is validation-only. The separately owner-authorized W04 runtime release is executed only by the manual deployment workflow after merge and admission checks."

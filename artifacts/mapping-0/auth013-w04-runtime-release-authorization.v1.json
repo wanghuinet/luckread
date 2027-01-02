@@ -1,11 +1,11 @@
 {
   "version": "1.0.0",
-  "status": "NOT_AUTHORIZED",
+  "status": "APPROVED_FOR_W04_RUNTIME_DEPLOYMENT",
   "purpose": "Separate owner authorization for deploying the full AUTH-013 W04 runtime.",
-  "approvedSourceSha": null,
-  "approvalReference": null,
-  "approvedBy": null,
-  "approvedAt": null,
+  "approvedSourceSha": "e2ce0423f0cf84f0a75c709edf81b96bc69d779a",
+  "approvalReference": "Explicit repository-owner authorization in ChatGPT conversation on 2027-01-02",
+  "approvedBy": "Repository owner (explicit authorization in ChatGPT conversation)",
+  "approvedAt": "2027-01-02",
   "worker": "luckread-w04",
   "deploymentScope": "W04_ONLY",
   "deploymentOrder": [
@@ -36,9 +36,9 @@
   ],
   "w02Prerequisite": {
     "worker": "luckread-w02",
-    "sourceSha": null,
-    "deploymentId": null,
-    "versionId": null,
+    "sourceSha": "facf3fa00255cd8e83a8e2635eee8c0832b7ce20",
+    "deploymentId": "07b7e0c1-7793-4f0c-9162-e3f441fedd5f",
+    "versionId": "4908f2d2-081f-415b-b267-43090300e299",
     "trafficPercentage": 100,
     "requiredCapability": "/internal/identity/account-state/:userId"
   }

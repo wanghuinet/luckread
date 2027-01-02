@@ -54,12 +54,12 @@ jobs:
             }
           }
           must(doc, [
-            'Status: PREPARED — production rollout is NOT authorized',
+            'Status: W04-only production deployment is separately owner-authorized',
             'W02 → W04 → W01',
             'f30f4ca1127042208ae7108722c1f531',
             '32f7e407128a43d59720d5d46736e084',
             'scripts/auth013-w04-runtime-evidence.mjs',
-            'No production deployment'
+            'No production deployment outside that explicitly approved W04-only scope'
           ], 'rollout contract')
           must(w02, [
             '"name": "luckread-w02"',
@@ -85,23 +85,26 @@ jobs:
             '"id": "f30f4ca1127042208ae7108722c1f531"'
           ], 'W01 Neon config')
           if ((w02.match(/"d1_databases"/g) || []).length) throw new Error('W02 Neon config must not add D1')
-          if ((w04.match(/"d1_databases"/g) || []).length) throw new Error('W04 must not add D1')
+          if ((w04.match(/"d1_databases"/g) || []).length) throw new Error('W04 must remain D1-free')
           if ((w01.match(/"d1_databases"/g) || []).length) throw new Error('W01 Neon config must not add D1')
           if (w04Authority.status !== 'AUTHORIZED_FOR_CONTROLLED_PROVISIONING' ||
               w04Authority.canonicalWorker?.physicalName !== 'luckread-w04' ||
               !String(w04Authority.scope || '').includes('minimal /health bootstrap shell') ||
               !String(w04Authority.scope || '').includes('Do not add D1, Service Binding, route, queue consumer, projection store, or public API behavior')) {
-            throw new Error('W04 authorization must remain limited to the minimal /health bootstrap shell')
+            throw new Error('W04 bootstrap authorization must remain limited to the minimal /health shell')
           }
           if (/wrangler(?:\s|@)[^\n]*deploy/.test(w04ProvisionWorkflow) ||
               /run:\s*[^\n]*wrangler[^\n]*deploy/.test(w04ProvisionWorkflow)) {
             throw new Error('W04 bootstrap workflow must not deploy the full AUTH-013 runtime under minimal-shell authorization')
           }
-          if (!doc.includes('full AUTH-013 production rollout is blocked until a separate owner-approved change-control record')) {
-            throw new Error('Rollout contract must state the outstanding W04 runtime authorization blocker')
-          }
-          if (w04RuntimeAuthorization.status !== 'NOT_AUTHORIZED' || w04RuntimeAuthorization.approvedSourceSha !== null) {
-            throw new Error('W04 full runtime must remain blocked until a separate owner-approved authorization is recorded')
+          if (w04RuntimeAuthorization.version !== '1.0.0' ||
+              w04RuntimeAuthorization.status !== 'APPROVED_FOR_W04_RUNTIME_DEPLOYMENT' ||
+              w04RuntimeAuthorization.approvedSourceSha !== 'e2ce0423f0cf84f0a75c709edf81b96bc69d779a' ||
+              w04RuntimeAuthorization.worker !== 'luckread-w04' ||
+              w04RuntimeAuthorization.deploymentScope !== 'W04_ONLY' ||
+              w04RuntimeAuthorization.w02Prerequisite?.worker !== 'luckread-w02' ||
+              w04RuntimeAuthorization.w02Prerequisite?.trafficPercentage !== 100) {
+            throw new Error('W04-only owner authorization and exact source/W02 prerequisite must be recorded')
           }
           must(w04RuntimeWorkflow, [
             'workflow_dispatch:',
@@ -117,5 +120,6 @@ jobs:
             throw new Error('W04 runtime deployment must remain manual-dispatch only')
           }
           console.log('AUTH013_PRODUCTION_ROLLOUT_CONTRACT=PASS')
-          console.log('PRODUCTION_MUTATIONS=NOT_AUTHORIZED')
+          console.log('W04_RUNTIME_AUTHORIZATION=RECORDED')
+          console.log('PRODUCTION_MUTATIONS=NOT_PERFORMED_BY_CI')
           NODE
