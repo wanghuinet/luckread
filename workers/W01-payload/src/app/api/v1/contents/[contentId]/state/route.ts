@@ -9,7 +9,6 @@ import {
 
 import {
   callW03Content,
-  resolveContentPrincipal,
   W03ContentClientError,
 } from '../../../../../../content/w03-content-client.js'
 
