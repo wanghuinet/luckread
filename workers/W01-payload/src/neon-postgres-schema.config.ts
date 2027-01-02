@@ -4,6 +4,12 @@ import { fileURLToPath } from 'node:url'
 import { redirectsPlugin } from '@payloadcms/plugin-redirects'
 import { lexicalEditor, UploadFeature } from '@payloadcms/richtext-lexical'
 import { r2Storage } from '@payloadcms/storage-r2'
+import { en } from '@payloadcms/translations/languages/en'
+import { es } from '@payloadcms/translations/languages/es'
+import { fr } from '@payloadcms/translations/languages/fr'
+import { ja } from '@payloadcms/translations/languages/ja'
+import { ko } from '@payloadcms/translations/languages/ko'
+import { zh } from '@payloadcms/translations/languages/zh'
 import { buildConfig } from 'payload'
 
 import { createW01NeonPostgresAdapter } from './neon-postgres-adapter.js'
@@ -42,6 +48,22 @@ if (!localSchemaTarget && !neonD101Target) {
 // fields. The CLI uses disableOnInit, and no upload/static handler is invoked.
 
 export default buildConfig({
+  i18n: {
+    fallbackLanguage: 'zh',
+    supportedLanguages: { en, zh, ja, ko, fr, es },
+  },
+  localization: {
+    locales: [
+      { label: '简体中文', code: 'zh-CN' },
+      { label: 'English', code: 'en' },
+      { label: '日本語', code: 'ja' },
+      { label: '한국어', code: 'ko' },
+      { label: 'Français', code: 'fr' },
+      { label: 'Español', code: 'es' },
+    ],
+    defaultLocale: 'zh-CN',
+    fallback: true,
+  },
   admin: {
     user: Users.slug,
     importMap: { baseDir: path.resolve(dirname) },

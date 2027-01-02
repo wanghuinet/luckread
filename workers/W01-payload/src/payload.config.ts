@@ -7,6 +7,12 @@ import { fileURLToPath } from 'url'
 import { CloudflareContext, getCloudflareContext } from '@opennextjs/cloudflare'
 import { GetPlatformProxyOptions } from 'wrangler'
 import { r2Storage } from '@payloadcms/storage-r2'
+import { en } from '@payloadcms/translations/languages/en'
+import { es } from '@payloadcms/translations/languages/es'
+import { fr } from '@payloadcms/translations/languages/fr'
+import { ja } from '@payloadcms/translations/languages/ja'
+import { ko } from '@payloadcms/translations/languages/ko'
+import { zh } from '@payloadcms/translations/languages/zh'
 
 import { Users } from './collections/Users'
 import { Media } from './collections/Media'
@@ -60,6 +66,24 @@ const databaseSelection = resolveW01PayloadDatabaseDriver(
 const databaseAdapter = createW01NeonPostgresAdapter(databaseSelection.connectionString)
 
 export default buildConfig({
+  i18n: {
+    // Chinese is the default when the browser language is unavailable;
+    // editors can still select any supported language in Payload preferences.
+    fallbackLanguage: 'zh',
+    supportedLanguages: { en, zh, ja, ko, fr, es },
+  },
+  localization: {
+    locales: [
+      { label: '简体中文', code: 'zh-CN' },
+      { label: 'English', code: 'en' },
+      { label: '日本語', code: 'ja' },
+      { label: '한국어', code: 'ko' },
+      { label: 'Français', code: 'fr' },
+      { label: 'Español', code: 'es' },
+    ],
+    defaultLocale: 'zh-CN',
+    fallback: true,
+  },
   admin: {
     user: Users.slug,
     importMap: {
