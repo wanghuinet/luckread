@@ -2,7 +2,8 @@ import { getPayload } from 'payload'
 import config from '@payload-config'
 
 import { getBetterAuthPrincipal, W02AuthClientError } from '@/auth/w02-session-client'
-import { TrafficLimitError, enforcePublicReadRateLimit, enforceW01WriteRateLimit, rateLimitResponse } from '@/auth/traffic-limit'
+import { readBoundedJsonBody } from '@/lib/bounded-request-body'
+import { TrafficLimitError, enforcePublicReadRateLimit, enforceW01WriteRateLimit, enforceW01WriteAccountRateLimit, enforceW01WriteEndpointRateLimit, rateLimitResponse } from '@/auth/traffic-limit'
 import { apiErrorResponse, appendRequestIdToJsonResponse, normalizeApiErrorResponse } from '@/lib/api-response'
 import { resolvePayloadOwnerUserId } from '@/media/media-owner'
 import { DELETE as payloadMediaDelete, GET as payloadMediaGet } from '../../../../(payload)/api/[...slug]/route'
@@ -114,6 +115,7 @@ export async function DELETE(
 
   try {
     await enforceW01WriteRateLimit(request)
+    await enforceW01WriteEndpointRateLimit('deleteMedia')
   } catch (error) {
     if (error instanceof TrafficLimitError) return rateLimitResponse(request)
     return apiErrorResponse(503, 'SERVICE_UNAVAILABLE', 'Media service unavailable')
@@ -147,12 +149,22 @@ export async function PATCH(
     return apiErrorResponse(503, 'SERVICE_UNAVAILABLE', 'Media service unavailable')
   }
 
-  let payloadBody: unknown
+  let principal: Awaited<ReturnType<typeof getBetterAuthPrincipal>>
   try {
-    payloadBody = await request.clone().json()
-  } catch {
-    return apiErrorResponse(422, 'VALIDATION_FAILED', 'Valid JSON media metadata is required')
+    principal = await getBetterAuthPrincipal(request)
+    await enforceW01WriteAccountRateLimit(principal.userId)
+    await enforceW01WriteEndpointRateLimit('updateMediaMetadata')
+  } catch (error) {
+    if (error instanceof TrafficLimitError) return rateLimitResponse(request)
+    if (error instanceof W02AuthClientError) {
+      return apiErrorResponse(error.status, error.code ?? 'UNAUTHENTICATED', 'Authentication required')
+    }
+    return apiErrorResponse(503, 'SERVICE_UNAVAILABLE', 'Media service unavailable')
   }
+
+  const parsed = await readBoundedJsonBody(request, 4096)
+  if (parsed.ok === false) return apiErrorResponse(parsed.status, parsed.code, 'Valid JSON media metadata is required')
+  const payloadBody: unknown = parsed.value
   if (
     !payloadBody ||
     typeof payloadBody !== 'object' ||
@@ -170,7 +182,6 @@ export async function PATCH(
   try {
     // W02 is the identity authority. Resolve its principal to the W01/Payload
     // profile and enforce exact ownership before performing the narrow update.
-    const principal = await getBetterAuthPrincipal(request)
     const payload = await getPayload({ config })
     const payloadUserId = await resolvePayloadOwnerUserId(payload, principal.userId)
     if (!payloadUserId) {
