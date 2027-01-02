@@ -110,7 +110,7 @@ export function createPostgresTranslationBudgetStore(
         const policyResult = await client.query<PolicyRow>(
           "SELECT global_daily_calls, user_daily_calls, global_concurrency, user_concurrency, " +
           "max_calls_per_request, lease_seconds FROM content_translation_budget_policy " +
-          "WHERE policy_key = 'workers-ai-m2m100.v1'",
+          "WHERE policy_key = 'workers-ai-m2m100.v1' FOR UPDATE",
         )
         const policy = policyResult.rows[0]
         if (!policy) throw new Error('W03_TRANSLATION_BUDGET_POLICY_UNAVAILABLE')
