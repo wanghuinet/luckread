@@ -85,4 +85,17 @@ describe('W01 commerce write ingress budgets', () => {
       expect(post).toContain('if (error instanceof TrafficLimitError) return rateLimitResponse(request)')
     }
   })
+
+  it('limits payment method listing and saved-method revocation before W08/W06/W07 work', () => {
+    const list = read('src/app/api/v1/payment-methods/route.ts')
+    const revoke = read('src/app/api/v1/payment-methods/[savedPaymentMethodId]/route.ts')
+    const get = list.slice(list.indexOf('export async function GET'))
+    const del = revoke.slice(revoke.indexOf('export async function DELETE'))
+    expect(get.indexOf('enforcePublicReadRateLimit(request)')).toBeLessThan(get.indexOf('resolveCookieSubscriptionPrincipal(request)'))
+    expect(del.indexOf('enforceW01WriteRateLimit(request)')).toBeLessThan(del.indexOf('resolveCookieSubscriptionPrincipal(request)'))
+    expect(del.indexOf('resolveCookieSubscriptionPrincipal(request)')).toBeLessThan(del.indexOf('enforceW01WriteAccountRateLimit(principal.userId)'))
+    expect(del).toContain("enforceW01WriteEndpointRateLimit('revokeSavedPaymentMethod')")
+    expect(del.indexOf('enforceW01WriteAccountRateLimit(principal.userId)')).toBeLessThan(del.indexOf('authorizePaymentMethodRevocation('))
+    expect(del).toContain('Payment method removal does not accept a request body')
+  })
 })
