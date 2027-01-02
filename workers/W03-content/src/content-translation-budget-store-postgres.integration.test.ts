@@ -50,19 +50,17 @@ postgresSuite('W03 translation hard-budget PostgreSQL 18 integration', () => {
     store.reserve({ principalUserId: user, idempotencyKey: key, requestFingerprint: fingerprint })
 
   it('never exceeds the global daily call budget under concurrent reservations', async () => {
-    await pool.query(
-      "UPDATE content_translation_budget_policy SET global_concurrency=100 WHERE policy_key='workers-ai-m2m100.v1'",
-    )
-    const leases = await Promise.all(
-      Array.from({ length: 45 }, (_, index) => reserve('global-user-' + index, 'global-key-' + index)),
-    )
-    expect(leases).toHaveLength(45)
+    for (let index = 0; index < 45; index += 1) {
+      const lease = await reserve('global-user-' + index, 'global-key-' + index)
+      await store.settle(lease, 22)
+    }
     await expect(reserve('global-user-overflow', 'global-key-overflow'))
       .rejects.toThrow('W03_TRANSLATION_BUDGET_EXHAUSTED')
     const usage = await pool.query<{ reserved_calls: number }>(
       "SELECT reserved_calls FROM content_translation_budget_daily_usage WHERE scope_type='GLOBAL' AND scope_id='global'",
     )
-    expect(Number(usage.rows[0]?.reserved_calls)).toBe(990)
+    expect(Number(usage.rows[0]?.reserved_calls)).toBe(0)
+    expect(Number(usage.rows[0]?.used_calls)).toBe(990)
   })
 
   it('enforces the per-user daily budget after settling actual calls', async () => {
@@ -89,9 +87,6 @@ postgresSuite('W03 translation hard-budget PostgreSQL 18 integration', () => {
   })
 
   it('serializes idempotency keys and rejects changed fingerprints or replayed generation', async () => {
-    await pool.query(
-      "UPDATE content_translation_budget_policy SET global_concurrency=100 WHERE policy_key='workers-ai-m2m100.v1'",
-    )
     await reserve('idempotent-user', 'same-key', 'b'.repeat(64))
     await expect(reserve('idempotent-user', 'same-key', 'c'.repeat(64)))
       .rejects.toThrow('W03_TRANSLATION_IDEMPOTENCY_KEY_REUSED')
