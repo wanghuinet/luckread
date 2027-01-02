@@ -5,6 +5,8 @@ import {
 
 import { readBoundedProviderWebhookBody } from '../../../../../subscription/provider-webhook-body.js'
 
+import { TrafficLimitError, enforcePublicReadRateLimit, rateLimitResponse } from '../../../../../auth/traffic-limit.js'
+
 const errorResponse = (status: number, code: string, message: string) =>
   Response.json(
     { error: { code, message, details: {} }, requestId: `req_${crypto.randomUUID()}` },
@@ -17,6 +19,13 @@ const errorResponse = (status: number, code: string, message: string) =>
  * the original bytes with HMAC-SHA512 and owns durable event/payment state.
  */
 export async function POST(request: Request): Promise<Response> {
+  try {
+    await enforcePublicReadRateLimit(request)
+  } catch (error) {
+    if (error instanceof TrafficLimitError) return rateLimitResponse(request)
+    return errorResponse(503, 'SERVICE_UNAVAILABLE', 'Webhook ingress protection unavailable')
+  }
+
   const rawBody = await readBoundedProviderWebhookBody(request, errorResponse)
   if (rawBody instanceof Response) return rawBody
 
