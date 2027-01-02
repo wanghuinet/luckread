@@ -51,6 +51,7 @@ describe('W03 manual translation generation HTTP route', () => {
           writeArtifact,
         },
         budget: {
+          checkIdempotency: vi.fn(async () => {}),
           reserve: vi.fn(async ({ principalUserId }: { principalUserId: string }) => ({ requestId: 'budget-route-1', principalUserId, usageDay: '2026-12-27', reservedCalls: 22 })),
           settle: vi.fn(async () => {}),
         },
