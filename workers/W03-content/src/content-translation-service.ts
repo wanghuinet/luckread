@@ -275,10 +275,6 @@ export function createContentTranslationService(
       }
 
       return dependencies.withIdentityLock(identity, async (session) => {
-        const cached = await dependencies.metadata.get(identity)
-        if (cached) return readVerifiedCachedArtifact(dependencies, cached, identity, source.version)
-
-        if (!dependencies.budget) throw new Error('W03_TRANSLATION_BUDGET_UNAVAILABLE')
         const requestFingerprint = await sha256Hex(JSON.stringify({
           contentId: source.id,
           contentRevision: source.revision,
@@ -289,6 +285,24 @@ export function createContentTranslationService(
           providerId: providerIdentity.id,
           providerModel: providerIdentity.model,
         }))
+        const cached = await dependencies.metadata.get(identity)
+        if (cached) {
+          if (dependencies.budget) {
+            try {
+              await dependencies.budget.checkIdempotency({
+                principalUserId: input.principalUserId,
+                idempotencyKey: input.idempotencyKey,
+                requestFingerprint,
+              }, session)
+            } catch (error) {
+              // Budget-ledger failure must not make an already stored translation unreadable.
+              if (!(error instanceof Error) || error.message !== 'W03_TRANSLATION_BUDGET_UNAVAILABLE') throw error
+            }
+          }
+          return readVerifiedCachedArtifact(dependencies, cached, identity, source.version)
+        }
+
+        if (!dependencies.budget) throw new Error('W03_TRANSLATION_BUDGET_UNAVAILABLE')
         await dependencies.budget.checkIdempotency({
           principalUserId: input.principalUserId,
           idempotencyKey: input.idempotencyKey,
