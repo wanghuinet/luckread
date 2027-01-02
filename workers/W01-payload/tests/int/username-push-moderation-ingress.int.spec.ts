@@ -30,6 +30,8 @@ describe('W01 username, push endpoint, and moderation ingress', () => {
     const route = read('src/app/api/v1/admin/moderation/[[...path]]/route.ts')
     const run = route.slice(route.indexOf('const run = async'), route.indexOf('export async function GET'))
     expect(run.indexOf('enforceW01WriteRateLimit(request)')).toBeLessThan(run.indexOf('resolveCookieContentPrincipal(request)'))
+    const readAdmission = run.slice(run.indexOf('  else {'))
+    expect(readAdmission.indexOf('enforcePublicReadRateLimit(request)')).toBeLessThan(readAdmission.indexOf('resolveCookieContentPrincipal(request)'))
     expect(run.indexOf('resolveCookieContentPrincipal(request)')).toBeLessThan(run.indexOf('enforceW01WriteAccountRateLimit(principal.userId)'))
     expect(run).toContain('enforceW01WriteEndpointRateLimit')
     expect(run).toContain('readBoundedJson(request, 16_384, jsonError)')

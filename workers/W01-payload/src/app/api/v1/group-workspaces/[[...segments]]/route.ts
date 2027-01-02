@@ -3,7 +3,7 @@ import { resolveCookieSubscriptionPrincipal, callW07Subscription } from '../../.
 import type { ContentPrincipal } from '../../../../../content/w03-content-client.js'
 import { authorizeGroupWorkspacePermission } from '../../../../../commerce/w07-commerce-client.js'
 import { callW06GroupWorkspaceOperationRequestAudit } from '../../../../../moderation/w06-moderation-client.js'
-import { TrafficLimitError, enforceW01WriteAccountRateLimit, enforceW01WriteEndpointRateLimit, enforceW01WriteRateLimit, rateLimitResponse } from '../../../../../auth/traffic-limit.js'
+import { TrafficLimitError, enforcePublicReadRateLimit, enforceW01WriteAccountRateLimit, enforceW01WriteEndpointRateLimit, enforceW01WriteRateLimit, rateLimitResponse } from '../../../../../auth/traffic-limit.js'
 import { readBoundedJsonBody } from '../../../../../lib/bounded-request-body.js'
 
 type RouteContext = { params: Promise<{ segments?: string[] }> }
@@ -170,6 +170,7 @@ async function forward(request: Request, context: RouteContext, method: 'GET' | 
 
     // Read-only membership listing is authorized by W08 against the exact workspace.
     if (method === 'GET') {
+      await enforcePublicReadRateLimit(request)
       const principal = await resolveCookieSubscriptionPrincipal(request)
       if (principal instanceof Response) return principal
       return await callW08Creator(request, path, method)

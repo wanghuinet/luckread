@@ -30,7 +30,7 @@ describe('W01 Group Workspace mutation ingress', () => {
     const route = read('src/app/api/v1/group-workspaces/[[...segments]]/route.ts')
     const forward = route.slice(route.indexOf('async function forward('))
     const get = forward.slice(forward.indexOf("if (method === 'GET')"), forward.indexOf('// Apply origin/IP admission'))
-    expect(get).toContain('resolveCookieSubscriptionPrincipal(request)')
+    expect(get.indexOf('enforcePublicReadRateLimit(request)')).toBeLessThan(get.indexOf('resolveCookieSubscriptionPrincipal(request)'))
     expect(get).toContain('callW08Creator(request, path, method)')
     expect(get).not.toContain('enforceW01WriteRateLimit')
     expect(route).toContain('authorizeGroupWorkspacePermission')
