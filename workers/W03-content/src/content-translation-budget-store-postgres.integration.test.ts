@@ -78,9 +78,9 @@ postgresSuite('W03 translation hard-budget PostgreSQL 18 integration', () => {
 
   it('enforces the global concurrency cap under simultaneous reservations', async () => {
     const outcomes = await Promise.allSettled([
-      reserve('concurrent-user-1', 'concurrent-key-1'),
-      reserve('concurrent-user-2', 'concurrent-key-2'),
-      reserve('concurrent-user-3', 'concurrent-key-3'),
+      reserve('concurrent-user-1', 'concurrent-key-1', 'b'.repeat(64)),
+      reserve('concurrent-user-2', 'concurrent-key-2', 'c'.repeat(64)),
+      reserve('concurrent-user-3', 'concurrent-key-3', 'd'.repeat(64)),
     ])
     expect(outcomes.filter((result) => result.status === 'fulfilled')).toHaveLength(2)
     const rejected = outcomes.filter((result): result is PromiseRejectedResult => result.status === 'rejected')
@@ -90,13 +90,22 @@ postgresSuite('W03 translation hard-budget PostgreSQL 18 integration', () => {
 
   it('enforces one active generation per user under simultaneous reservations', async () => {
     const outcomes = await Promise.allSettled([
-      reserve('single-user', 'single-user-key-1'),
-      reserve('single-user', 'single-user-key-2'),
+      reserve('single-user', 'single-user-key-1', 'e'.repeat(64)),
+      reserve('single-user', 'single-user-key-2', 'f'.repeat(64)),
     ])
     expect(outcomes.filter((result) => result.status === 'fulfilled')).toHaveLength(1)
     const rejected = outcomes.filter((result): result is PromiseRejectedResult => result.status === 'rejected')
     expect(rejected).toHaveLength(1)
     expect(rejected[0]?.reason).toMatchObject({ message: 'W03_TRANSLATION_CONCURRENCY_LIMIT' })
+  })
+
+  it('prevents a second user from generating the same translation identity after a crashed reservation', async () => {
+    const first = await reserve('identity-user-1', 'identity-key-1', '9'.repeat(64))
+    await expect(reserve('identity-user-2', 'identity-key-2', '9'.repeat(64)))
+      .rejects.toThrow('W03_TRANSLATION_IDENTITY_IN_PROGRESS')
+    await store.settle(first, 0)
+    const retry = await reserve('identity-user-2', 'identity-key-2', '9'.repeat(64))
+    expect(retry.requestId).not.toBe(first.requestId)
   })
 
   it('serializes idempotency keys and rejects changed fingerprints or replayed generation', async () => {
