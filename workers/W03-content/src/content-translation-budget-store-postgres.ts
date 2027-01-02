@@ -72,9 +72,7 @@ export function createPostgresTranslationBudgetStore(
   return {
     async checkIdempotency(input, session) {
       if (!input.principalUserId.trim() || !input.idempotencyKey.trim() ||
-          !/^[0-9a-f]{64}$/.test(input.requestFingerprint) ||
-          !Number.isSafeInteger(input.requestedCalls) || input.requestedCalls < 1 ||
-          input.requestedCalls > HARD_POLICY_CEILINGS.maxCallsPerRequest) {
+          !/^[0-9a-f]{64}$/.test(input.requestFingerprint)) {
         throw new Error('W03_TRANSLATION_BUDGET_REQUEST_INVALID')
       }
       try {
@@ -99,7 +97,9 @@ export function createPostgresTranslationBudgetStore(
     },
     async reserve(input, session) {
       if (!input.principalUserId.trim() || !input.idempotencyKey.trim() ||
-          !/^[0-9a-f]{64}$/.test(input.requestFingerprint)) {
+          !/^[0-9a-f]{64}$/.test(input.requestFingerprint) ||
+          !Number.isSafeInteger(input.requestedCalls) || input.requestedCalls < 1 ||
+          input.requestedCalls > HARD_POLICY_CEILINGS.maxCallsPerRequest) {
         throw new Error('W03_TRANSLATION_BUDGET_REQUEST_INVALID')
       }
       const client = session ?? await pool.connect()
