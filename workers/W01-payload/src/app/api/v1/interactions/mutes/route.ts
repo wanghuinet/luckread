@@ -1,12 +1,11 @@
 import { readBoundedJsonBody } from '@/lib/bounded-request-body'
-import { TrafficLimitError, enforceW01WriteAccountRateLimit, enforceW01WriteEndpointRateLimit } from '../../../../../auth/traffic-limit.js'
 import {
   resolveSocialProfileIdentityId,
   callW05Social,
   resolveCookieSocialPrincipal,
   W05SocialClientError,
 } from '../../../../../social/w05-social-client.js'
-import { TrafficLimitError, enforceW01WriteRateLimit, rateLimitResponse } from '../../../../../auth/traffic-limit.js'
+import { TrafficLimitError, enforceW01WriteRateLimit, enforceW01WriteAccountRateLimit, enforceW01WriteEndpointRateLimit, rateLimitResponse } from '../../../../../auth/traffic-limit.js'
 
 const errorResponse = (status: number, code: string, message: string) =>
   Response.json(
