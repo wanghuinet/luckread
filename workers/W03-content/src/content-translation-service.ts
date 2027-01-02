@@ -45,6 +45,7 @@ export type TranslationProvider = Readonly<{
     body: string
     sourceLanguage: string
     targetLanguage: string
+    onModelCallStarted?: () => void
   }>): Promise<Readonly<{ title: string; body: string }>>
 }>
 
@@ -56,6 +57,7 @@ export type ContentTranslationServiceInput = Readonly<{
   expectedContentVersion?: number
   mode: TranslationMode
   userInitiated: boolean
+  idempotencyKey: string
 }>
 
 export type ContentTranslationServiceResult = Readonly<{
@@ -70,6 +72,10 @@ export type ContentTranslationServiceDependencies = Readonly<{
   metadata: ContentTranslationMetadataStore
   provider?: TranslationProvider
   providerIdentity?: Readonly<{ id: string; model: string }>
+  budget?: Readonly<{
+    reserve(input: Readonly<{ principalUserId: string; idempotencyKey: string; requestFingerprint: string }>): Promise<Readonly<{ requestId: string; principalUserId: string; usageDay: string; reservedCalls: number }>>
+    settle(lease: Readonly<{ requestId: string; principalUserId: string; usageDay: string; reservedCalls: number }>, startedCalls: number): Promise<void>
+  }>
   withIdentityLock<T>(identity: TranslationIdentity, work: () => Promise<T>): Promise<T>
   now?: () => Date
 }>
@@ -267,11 +273,30 @@ export function createContentTranslationService(
         const cached = await dependencies.metadata.get(identity)
         if (cached) return readVerifiedCachedArtifact(dependencies, cached, identity, source.version)
 
+        if (!dependencies.budget) throw new Error('W03_TRANSLATION_BUDGET_UNAVAILABLE')
+        const requestFingerprint = await sha256Hex(JSON.stringify({
+          contentId: source.id,
+          contentRevision: source.revision,
+          contentVersion: source.version,
+          sourceContentHash: sourceHash,
+          sourceLanguage,
+          targetLanguage: target.languageTag,
+          providerId: providerIdentity.id,
+          providerModel: providerIdentity.model,
+        }))
+        const lease = await dependencies.budget.reserve({
+          principalUserId: input.principalUserId,
+          idempotencyKey: input.idempotencyKey,
+          requestFingerprint,
+        })
+        let startedCalls = 0
+        try {
         const translated = validateProviderOutput(await provider.translate({
           title: source.title,
           body,
           sourceLanguage,
           targetLanguage: target.languageTag,
+          onModelCallStarted: () => { startedCalls += 1 },
         }))
 
         const current = await dependencies.loadAuthorizedSource(input.contentId, input.principalUserId)
@@ -324,6 +349,9 @@ export function createContentTranslationService(
           }
         }
         return { artifact, metadata, cacheHit: false }
+        } finally {
+          await dependencies.budget.settle(lease, startedCalls)
+        }
       })
     },
   }
