@@ -63,6 +63,10 @@ const setup = (options: { stale?: boolean; cache?: boolean; noSource?: boolean; 
     },
     storage,
     metadata,
+    budget: {
+      reserve: async ({ principalUserId }) => ({ requestId: 'budget-request-1', principalUserId, usageDay: '2026-12-27', reservedCalls: 22 }),
+      settle: async () => {},
+    },
     providerIdentity: { id: 'mock', model: 'v1' },
     ...(options.readOnly ? {} : {
       provider: {
@@ -78,7 +82,7 @@ const setup = (options: { stale?: boolean; cache?: boolean; noSource?: boolean; 
 
 const input = {
   contentId: source.id, principalUserId: 'user_1', sourceLanguage: 'en', targetLanguage: 'fr',
-  mode: 'MANUAL' as const, userInitiated: true,
+  mode: 'MANUAL' as const, userInitiated: true, idempotencyKey: 'test-translation-request-1',
 }
 
 describe('W03 translation orchestration', () => {
@@ -137,6 +141,10 @@ describe('W03 translation orchestration', () => {
       },
       storage,
       metadata,
+      budget: {
+        reserve: async ({ principalUserId }) => ({ requestId: 'budget-request-2', principalUserId, usageDay: '2026-12-27', reservedCalls: 22 }),
+        settle: async () => {},
+      },
       providerIdentity: { id: 'mock', model: 'v1' },
       withIdentityLock: async (_identity: TranslationIdentity, work) => work(),
     })
