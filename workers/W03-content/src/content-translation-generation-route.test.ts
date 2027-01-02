@@ -94,7 +94,7 @@ describe('W03 manual translation generation HTTP route', () => {
       body: 'Original body',
       sourceLanguage: 'en',
       targetLanguage: 'fr',
-    })
+    }))
     expect(writeArtifact).toHaveBeenCalledOnce()
     expect(listPublishedMembersOnlyBodyReferences).toHaveBeenCalledWith(sourceRow.body_ref, 51)
   })
