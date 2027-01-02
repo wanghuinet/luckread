@@ -288,6 +288,21 @@ try {
   assert.equal(await readAuditCount(), 0)
   assert.equal(await readRoleVersion(userId), 1)
 
+  const lockoutUntil = new Date(Date.parse(now) + 60_000).toISOString()
+  await pool!.query('UPDATE "twoFactor" SET "lockedUntil" = $1 WHERE "userId" = $2', [lockoutUntil, userId])
+  await expectReadinessError('MFA_REQUIRED', () =>
+    checkL8BootstrapReadinessPostgres(pool!, approval, now),
+  )
+  await expectCommandError('MFA_REQUIRED', () =>
+    bootstrapSuperAdminPostgres(pool!, approval, now),
+  )
+  assert.equal(await readAuditCount(), 0, 'MFA lockout must not consume the L8 bootstrap audit row')
+  assert.equal(await readRoleVersion(userId), 1, 'MFA lockout must not grant L8 or advance role version')
+  await pool!.query(
+    'UPDATE "twoFactor" SET "lockedUntil" = $1 WHERE "userId" = $2',
+    [new Date(Date.parse(now) - 1_000).toISOString(), userId],
+  )
+
   const readiness = await checkL8BootstrapReadinessPostgres(pool, approval, now)
   assert.equal(readiness.status, 'READY_FOR_BOOTSTRAP')
   assert.equal(readiness.targetUserId, userId)
@@ -347,6 +362,8 @@ try {
     assertions: {
       readOnlyReadiness: true,
       verifiedEmailAndVerifiedTotpRequired: true,
+      mfaLockoutBlocksL8ReadinessAndCommand: true,
+      expiredMfaLockoutAllowsL8ReadinessAndGrant: true,
       effectiveL2RoleRequired: true,
       oneTimeAuditAndL8AssignmentCommittedAtomically: true,
       transactionAdvisoryLockSerializesConcurrentRequests: true,
