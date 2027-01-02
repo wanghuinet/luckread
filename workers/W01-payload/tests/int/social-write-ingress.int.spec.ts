@@ -20,7 +20,7 @@ describe('W01 social mutation ingress cost guards', () => {
     expect(route).toContain('readBoundedJsonBody(request, 65536)')
     expect(route).not.toContain('request.json()')
     expect(route).toContain('socialWriteRateLimitResponse(error, request)')
-    expect(route.indexOf('readBoundedJsonBody')).toBeLessThan(route.indexOf('resolveSocialMentionTargets(bodyValue)'))
+    expect(route.indexOf('await readBoundedJsonBody')).toBeLessThan(route.indexOf('resolveSocialMentionTargets(bodyValue)'))
   })
 
   it('guards comment likes and content comment creation', () => {
