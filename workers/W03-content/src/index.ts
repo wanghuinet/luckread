@@ -1115,16 +1115,34 @@ export function createW03ContentWorker(dependencies: W03ContentWorkerDependencie
             }
           },
         })
-        const result = await service.translate({
-          contentId,
-          principalUserId: principal.userId,
-          sourceLanguage: body.sourceLanguage,
-          targetLanguage: body.targetLanguage,
-          mode: 'MANUAL',
-          userInitiated: true,
-          idempotencyKey,
-          ...(body.expectedContentVersion !== undefined ? { expectedContentVersion: Number(body.expectedContentVersion) } : {}),
-        })
+        let result
+        try {
+          result = await service.translate({
+            contentId,
+            principalUserId: principal.userId,
+            sourceLanguage: body.sourceLanguage,
+            targetLanguage: body.targetLanguage,
+            mode: 'MANUAL',
+            userInitiated: true,
+            idempotencyKey,
+            ...(body.expectedContentVersion !== undefined ? { expectedContentVersion: Number(body.expectedContentVersion) } : {}),
+          })
+        } catch (error) {
+          const code = error instanceof Error ? error.message : ''
+          if (code === 'W03_TRANSLATION_BUDGET_EXHAUSTED' || code === 'W03_TRANSLATION_CONCURRENCY_LIMIT') {
+            throw new ContentRuntimeError('RATE_LIMITED', 429)
+          }
+          if (code === 'W03_TRANSLATION_IDEMPOTENCY_KEY_REUSED') {
+            throw new ContentRuntimeError('IDEMPOTENCY_KEY_REUSE_CONFLICT', 422)
+          }
+          if (code === 'W03_TRANSLATION_IDEMPOTENCY_REPLAY') {
+            throw new ContentRuntimeError('CONFLICT', 409)
+          }
+          if (code.startsWith('W03_TRANSLATION_BUDGET_')) {
+            throw new ContentRuntimeError('SERVICE_UNAVAILABLE', 503)
+          }
+          throw error
+        }
         return json({
           data: {
             translationId: result.metadata.translationId,
