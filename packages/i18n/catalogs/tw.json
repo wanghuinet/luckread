@@ -1744,5 +1744,20 @@
   "auth.recovery.mfaPendingResetButton": "重新開始未完成的設定",
   "auth.recovery.mfaPendingResetAuthorizing": "正在驗證密碼…",
   "auth.recovery.mfaPendingResetFailed": "無法重新開始未完成的雙重驗證設定。請檢查帳號安全狀態後再試。",
-  "auth.recovery.mfaPendingResetInProgress": "剛剛已嘗試重新開始設定。請等待最多五分鐘後再試。"
+  "auth.recovery.mfaPendingResetInProgress": "剛剛已嘗試重新開始設定。請等待最多五分鐘後再試。",
+  "social.homeFeed.timeline": "LuckRead 動態流",
+  "social.homeFeed.noPublicContent": "暫時沒有公開內容",
+  "social.homeFeed.emptyDescription": "瀏覽可閱讀的文章、討論和影片；若你的帳號具備創作者權限，也可以發布第一則動態。",
+  "social.homeFeed.exploreContent": "探索內容",
+  "social.homeFeed.loadMoreError": "暫時無法載入更多內容。",
+  "social.homeFeed.loadError": "暫時無法載入動態。",
+  "social.homeFeed.retry": "重試",
+  "social.homeFeed.loading": "載入中…",
+  "social.homeFeed.loadingMore": "繼續捲動以載入更多",
+  "social.homeFeed.followingEmptyTitle": "你追蹤的帳號還沒有動態",
+  "social.homeFeed.signInTitle": "登入後查看你追蹤帳號的動態",
+  "social.homeFeed.signInLabel": "登入",
+  "social.homeFeed.refreshFeed": "重新整理動態",
+  "social.homeFeed.followingWindowNotice": "目前僅載入最近追蹤的 500 個帳號；更早追蹤的帳號可能未出現在此動態中。",
+  "social.homeFeed.followMoreAccounts": "追蹤更多帳號以建立你的動態。"
 }

@@ -5,7 +5,7 @@ import { useCallback, useEffect, useRef, useState } from 'react'
 import { fetchJson, getApiErrorMessage } from '../../lib/client-api.js'
 import LuckReadSocialPostCard from '../(frontend)/components/reuse/LuckReadSocialPostCard'
 import type { PublicLocale } from '../(frontend)/i18n/public-locale'
-import { getTwitterCloneCopy } from './twitter-clone-copy'
+import { getPublicMessage } from '../(frontend)/i18n/public-locale'
 
 export type HomeContentAuthor = { id:string; username?:string; displayName?:string|null; avatar?:string|null }
 export type HomeContentItem = { id:string; slug?:string; ownerUserId?:string; creatorId?:string|null; creator?:HomeContentAuthor|null; author?:HomeContentAuthor|null; createdAt?:string; updatedAt?:string; contentType:'article'|'post'|'video'; title:string; bodyRef?:string; mediaRefs?:string[]; coverRef?:string|null; mediaWarning?:'NUDITY'|'VIOLENCE'|'SENSITIVE'|null }
@@ -13,7 +13,23 @@ export type HomeContentPage = { items:HomeContentItem[]; nextCursor:string|null;
 export type HomeFeedMode = 'for-you' | 'following'
 
 export default function TwitterCloneHomeFeed({initialPage,locale,feedMode}:{initialPage:HomeContentPage;locale:PublicLocale;feedMode:HomeFeedMode}) {
-  const copy = getTwitterCloneCopy(locale)
+  const copy = { feed: {
+    timeline: getPublicMessage(locale, 'social.homeFeed.timeline'),
+    noPublicContent: getPublicMessage(locale, 'social.homeFeed.noPublicContent'),
+    emptyDescription: getPublicMessage(locale, 'social.homeFeed.emptyDescription'),
+    exploreContent: getPublicMessage(locale, 'social.homeFeed.exploreContent'),
+    loadMoreError: getPublicMessage(locale, 'social.homeFeed.loadMoreError'),
+    loadError: getPublicMessage(locale, 'social.homeFeed.loadError'),
+    retry: getPublicMessage(locale, 'social.homeFeed.retry'),
+    loading: getPublicMessage(locale, 'social.homeFeed.loading'),
+    loadingMore: getPublicMessage(locale, 'social.homeFeed.loadingMore'),
+    followingEmptyTitle: getPublicMessage(locale, 'social.homeFeed.followingEmptyTitle'),
+    signInTitle: getPublicMessage(locale, 'social.homeFeed.signInTitle'),
+    signInLabel: getPublicMessage(locale, 'social.homeFeed.signInLabel'),
+    refreshFeed: getPublicMessage(locale, 'social.homeFeed.refreshFeed'),
+    followingWindowNotice: getPublicMessage(locale, 'social.homeFeed.followingWindowNotice'),
+    followMoreAccounts: getPublicMessage(locale, 'social.homeFeed.followMoreAccounts'),
+  } }
   const [items,setItems] = useState<HomeContentItem[]>(initialPage.items)
   const [nextCursor,setNextCursor] = useState<string|null>(initialPage.nextCursor)
   const [hasMore,setHasMore] = useState(initialPage.hasMore)
@@ -185,20 +201,16 @@ export default function TwitterCloneHomeFeed({initialPage,locale,feedMode}:{init
     observer.observe(target);return()=>observer.disconnect()
   },[hasMore,nextCursor,feedMode,requiresAuth,loadMore])
 
-  const followingEmptyTitle = locale === 'en'
-    ? 'No posts from followed accounts yet'
-    : locale === 'tw' ? '你追蹤的帳號還沒有動態' : '你关注的账号还没有动态'
-  const signInTitle = locale === 'en'
-    ? 'Sign in to see posts from accounts you follow'
-    : locale === 'tw' ? '登入後查看你追蹤帳號的動態' : '登录后查看你关注账号的动态'
-  const signInLabel = locale === 'en' ? 'Sign in' : locale === 'tw' ? '登入' : '登录'
+  const followingEmptyTitle = copy.feed.followingEmptyTitle
+  const signInTitle = copy.feed.signInTitle
+  const signInLabel = copy.feed.signInLabel
 
   return <section aria-busy={loading} aria-label={copy.feed.timeline}>
-    <div className="flex justify-end border-b border-light-border px-4 py-2 dark:border-dark-border"><button type="button" className="rounded-full border border-light-line-reply px-3 py-1.5 text-sm font-bold disabled:opacity-50 dark:border-dark-border" onClick={() => void loadInitial(true)}>{locale === 'en' ? 'Refresh feed' : locale === 'tw' ? '重新整理動態' : '刷新动态'}</button></div>
-    {feedMode === 'following' && candidateWindowTruncated ? <p className="border-b border-light-border px-4 py-3 text-sm text-light-secondary dark:border-dark-border dark:text-dark-secondary" role="status">{locale === 'en' ? 'This timeline currently includes the most recently followed 500 accounts; posts from older follows may be missing.' : locale === 'tw' ? '目前僅載入最近追蹤的 500 個帳號；更早追蹤的帳號可能未出現在此動態中。' : '当前仅加载最近关注的 500 个账号；更早关注的账号可能未出现在此动态中。'}</p> : null}
+    <div className="flex justify-end border-b border-light-border px-4 py-2 dark:border-dark-border"><button type="button" className="rounded-full border border-light-line-reply px-3 py-1.5 text-sm font-bold disabled:opacity-50 dark:border-dark-border" onClick={() => void loadInitial(true)}>{copy.feed.refreshFeed}</button></div>
+    {feedMode === 'following' && candidateWindowTruncated ? <p className="border-b border-light-border px-4 py-3 text-sm text-light-secondary dark:border-dark-border dark:text-dark-secondary" role="status">{copy.feed.followingWindowNotice}</p> : null}
     {requiresAuth ? <div className="flex flex-col items-center gap-3 px-6 py-16 text-center" role="status"><h2 className="text-xl font-bold">{signInTitle}</h2><Link className="rounded-full bg-main-accent px-5 py-2 font-bold text-white" href={'/login?returnTo=' + encodeURIComponent('/home?feed=following')}>{signInLabel}</Link></div> : null}
     {!requiresAuth ? items.map(item=><LuckReadSocialPostCard key={item.id} contentId={item.id} slug={item.slug} title={item.title} creatorId={item.creatorId ?? (feedMode === 'following' ? item.ownerUserId : undefined)} author={item.creator ?? item.author} coverRef={item.coverRef} mediaRefs={item.mediaRefs} mediaWarning={item.mediaWarning} createdAt={item.createdAt} updatedAt={item.updatedAt} presentation="x-timeline" locale={locale}/>) : null}
-    {!requiresAuth&&items.length===0&&!loading&&!error?<div className="flex flex-col items-center gap-3 px-6 py-16 text-center"><h2 className="text-xl font-bold">{feedMode==='following'?followingEmptyTitle:copy.feed.noPublicContent}</h2><p className="text-sm text-light-secondary dark:text-dark-secondary">{feedMode==='following'?(locale==='en'?'Follow more accounts to build your timeline.':locale==='tw'?'追蹤更多帳號以建立你的動態。':'关注更多账号，开始建立你的动态。'):copy.feed.emptyDescription}</p><Link className="rounded-full bg-main-accent px-5 py-2 font-bold text-white" href="/content">{copy.feed.exploreContent}</Link></div>:null}
+    {!requiresAuth&&items.length===0&&!loading&&!error?<div className="flex flex-col items-center gap-3 px-6 py-16 text-center"><h2 className="text-xl font-bold">{feedMode==='following'?followingEmptyTitle:copy.feed.noPublicContent}</h2><p className="text-sm text-light-secondary dark:text-dark-secondary">{feedMode==='following'?copy.feed.followMoreAccounts:copy.feed.emptyDescription}</p><Link className="rounded-full bg-main-accent px-5 py-2 font-bold text-white" href="/content">{copy.feed.exploreContent}</Link></div>:null}
     {loading&&items.length===0?<div className="space-y-0" role="status" aria-label={copy.feed.loading}>
       <span className="sr-only">{copy.feed.loading}</span>
       {[0, 1, 2].map((skeleton) => <article aria-hidden="true" className="animate-pulse border-b border-light-border px-4 py-4 dark:border-dark-border" key={skeleton}>
