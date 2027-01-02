@@ -16,11 +16,11 @@ export async function POST(request:Request){
  }
  const principal=await resolveCookieContentPrincipal(request)
  if(principal instanceof Response)return principal
+ if(!principal.userId||!principal.layer)return errorResponse(401,'UNAUTHENTICATED','Authentication required')
  try{await enforceW01WriteAccountRateLimit(principal.userId);await enforceW01WriteEndpointRateLimit('submitRightsCommercialLicense')}catch(error){
   if(error instanceof TrafficLimitError)return rateLimitResponse(request)
   return errorResponse(503,'SERVICE_UNAVAILABLE','Rights review service unavailable')
  }
- if(!principal.userId||!principal.layer)return errorResponse(401,'UNAUTHENTICATED','Authentication required')
  const idempotencyKey=request.headers.get('Idempotency-Key')?.trim()??''
  if(!/^[A-Za-z0-9_-]{1,128}$/.test(idempotencyKey))return errorResponse(428,'PRECONDITION_REQUIRED','Idempotency-Key is required')
  const parsed=await readBoundedJson(request,16_384,errorResponse,{
