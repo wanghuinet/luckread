@@ -9,7 +9,7 @@ import {
 import { readBoundedJson } from '../../../../../../platform/http/bounded-json.js'
 import { resolveCookieContentPrincipal } from '../../../../../../content/w03-content-client.js'
 import { callW07Subscription, W07SubscriptionClientError } from '../../../../../../subscription/w07-subscription-client.js'
-import { TrafficLimitError, enforceW01WriteAccountRateLimit, enforceW01WriteEndpointRateLimit, enforceW01WriteRateLimit, rateLimitResponse } from '../../../../../../auth/traffic-limit.js'
+import { TrafficLimitError, enforcePublicReadRateLimit, enforceW01WriteAccountRateLimit, enforceW01WriteEndpointRateLimit, enforceW01WriteRateLimit, rateLimitResponse } from '../../../../../../auth/traffic-limit.js'
 
 const jsonError = (status: number, code: string, message: string) =>
   Response.json(
@@ -200,6 +200,14 @@ const run = async (request: Request, context: { params: Promise<{ path?: string[
   if (request.method === 'POST') {
     try {
       await enforceW01WriteRateLimit(request)
+    } catch (error) {
+      if (error instanceof TrafficLimitError) return rateLimitResponse(request)
+      return jsonError(503, 'SERVICE_UNAVAILABLE', 'Moderation service unavailable')
+    }
+  }
+  else {
+    try {
+      await enforcePublicReadRateLimit(request)
     } catch (error) {
       if (error instanceof TrafficLimitError) return rateLimitResponse(request)
       return jsonError(503, 'SERVICE_UNAVAILABLE', 'Moderation service unavailable')
