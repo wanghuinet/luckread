@@ -91,6 +91,13 @@ describe('Cloudflare M2M100 provider', () => {
     })).rejects.toThrow('W03_TRANSLATION_PROVIDER_INPUT_TOO_LARGE')
   })
 
+  it('estimates exact chunk calls and stays within the 42-call article bound', () => {
+    const provider = createCloudflareM2M100Provider({ run: vi.fn() })
+    const worstCaseBody = Array.from({ length: 40 }, () => 'a'.repeat(400) + ' ').join('') + 'x'.repeat(344)
+    expect(Array.from(worstCaseBody)).toHaveLength(16_384)
+    expect(provider.estimateModelCalls?.({ title: 'Title', body: worstCaseBody })).toBe(42)
+  })
+
   it('requires a Workers AI binding', () => {
     expect(() => createCloudflareM2M100Provider(null as never))
       .toThrow('W03_TRANSLATION_AI_BINDING_REQUIRED')
