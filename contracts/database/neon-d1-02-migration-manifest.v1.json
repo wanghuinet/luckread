@@ -192,18 +192,32 @@
       ],
       "expectedTableCount": 1,
       "expectedForeignKeyCount": 0
+    },
+    {
+      "migrationId": "d1-02-w03-translation-hard-budget-v1",
+      "order": 14,
+      "ownerWorker": "W03",
+      "kind": "POSTGRESQL_SQL",
+      "artifactPaths": [
+        "workers/W03-content/src/neon-postgres-migrations/0006_w03_translation_hard_budget.sql"
+      ],
+      "dependsOn": [
+        "d1-02-w03-content-translations-v1"
+      ],
+      "expectedTableCount": 3,
+      "expectedForeignKeyCount": 0
     }
   ],
   "expected": {
-    "tables": 35,
-    "explicitIndexes": 77,
+    "tables": 38,
+    "explicitIndexes": 79,
     "triggers": 13,
     "triggerFunctions": 14,
     "businessRows": 0,
     "snowflakeAllocatorRows": 1,
     "foreignKeys": 5,
     "d1_03EndpointTable": false,
-    "migrationLedgerRows": 13
+    "migrationLedgerRows": 14
   },
   "safetyInvariants": [
     "Apply the immutable W03 v1 artifact, then W05 v1, followed by append-only W03 corrective migrations in manifest order.",
@@ -215,7 +229,8 @@
     "Do not mutate Cloudflare D1, change Worker bindings, or authorize production cutover.",
     "Remote Neon execution is allowed only through the reviewed main-only manual workflow_dispatch with the exact D1-02 confirmation; merging this contract does not trigger execution.",
     "W05 messaging migrations are append-only orders 5-12; only five foreign keys between approved W05 messaging tables are permitted; W03 content and D1-03 governance remain excluded.",
-    "W03 content translations add only the private artifact metadata index; translated payloads remain in private R2, no business rows are imported, and no original content fields or data are rewritten."
+    "W03 content translations add only the private artifact metadata index; translated payloads remain in private R2, no business rows are imported, and no original content fields or data are rewritten.",
+    "W03 translation hard-budget accounting stores only opaque idempotency hashes and usage counters; initial policy is versioned and no translated text or original content is stored."
   ],
   "execution": {
     "runnerStatus": "IMPLEMENTED_AND_REVIEWED",
