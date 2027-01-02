@@ -1,4 +1,5 @@
 import { TrafficLimitError, enforcePublicReadRateLimit, rateLimitResponse } from '../../../../../../auth/traffic-limit.js'
+import { readBoundedJsonBody } from '@/lib/bounded-request-body'
 import {
   callW05SocialPublic,
   resolveOptionalCookieSocialPrincipal,
@@ -15,15 +16,13 @@ const validContentId = /^[A-Za-z0-9][A-Za-z0-9_-]{0,127}$/
 
 export async function POST(request: Request): Promise<Response> {
   try {
+    await enforcePublicReadRateLimit(request)
     const viewer = await resolveOptionalCookieSocialPrincipal(request)
     if (viewer instanceof Response) return viewer
 
-    const rawBody = await request.text()
-    if (rawBody.length > 8192) return errorResponse(413, 'PAYLOAD_TOO_LARGE', 'Social batch is too large')
-    let value: unknown
-    try { value = JSON.parse(rawBody) } catch {
-      return errorResponse(400, 'VALIDATION_FAILED', 'Invalid social batch request')
-    }
+    const parsed = await readBoundedJsonBody(request, 8192)
+    if (parsed.ok === false) return errorResponse(parsed.status, parsed.code, 'Invalid social batch request')
+    const value: unknown = parsed.value
     if (!value || typeof value !== 'object' || Array.isArray(value)) {
       return errorResponse(400, 'VALIDATION_FAILED', 'Invalid social batch request')
     }
@@ -37,7 +36,6 @@ export async function POST(request: Request): Promise<Response> {
       return errorResponse(400, 'VALIDATION_FAILED', 'Invalid content IDs')
     }
     const contentIds = [...new Set(rawIds.map(id => (id as string).trim()))]
-    if (!viewer) await enforcePublicReadRateLimit(request)
     return await callW05SocialPublic({
       request,
       pathname: '/internal/social/contents/summary-batch',
