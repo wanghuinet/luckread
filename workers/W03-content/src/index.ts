@@ -1129,7 +1129,10 @@ export function createW03ContentWorker(dependencies: W03ContentWorkerDependencie
           })
         } catch (error) {
           const code = error instanceof Error ? error.message : ''
-          if (code === 'W03_TRANSLATION_BUDGET_EXHAUSTED' || code === 'W03_TRANSLATION_CONCURRENCY_LIMIT') {
+          if (code === 'W03_TRANSLATION_BUDGET_EXHAUSTED') {
+            throw new ContentRuntimeError('TRANSLATION_BUDGET_EXHAUSTED', 429)
+          }
+          if (code === 'W03_TRANSLATION_CONCURRENCY_LIMIT') {
             throw new ContentRuntimeError('RATE_LIMITED', 429)
           }
           if (code === 'W03_TRANSLATION_IDEMPOTENCY_KEY_REUSED') {
