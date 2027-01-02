@@ -45,6 +45,7 @@ import { createPostgresContentDetailReadStore } from '../content-detail-read-sto
 import { createPostgresCreatorContentsReadStore } from '../creator-contents-read-store-postgres.js'
 import { createPostgresContentRevisionReadStore } from '../content-revision-read-store-postgres.js'
 import { createPostgresContentTranslationMetadataStore } from '../content-translation-metadata-store-postgres.js'
+import { createPostgresTranslationBudgetStore, type TranslationBudgetStore } from '../content-translation-budget-store-postgres.js'
 import { withPostgresTranslationIdentityLock } from '../content-translation-identity-lock-postgres.js'
 import type { TranslationIdentity } from '../content-translation.js'
 import type { ContentTranslationMetadataStore } from '../content-translation-metadata-store-postgres.js'
@@ -110,6 +111,7 @@ const contentDetailStores = new WeakMap<object, ContentDetailReadStore>()
 const creatorContentsStores = new WeakMap<object, CreatorContentsReadStore>()
 const contentRevisionStores = new WeakMap<object, ContentRevisionReadStore>()
 const contentTranslationMetadataStores = new WeakMap<object, ContentTranslationMetadataStore>()
+const contentTranslationBudgetStores = new WeakMap<object, TranslationBudgetStore>()
 
 /**
  * W03 is Neon-only. The existing D1-02 Hyperdrive is the PostgreSQL transport
@@ -733,6 +735,22 @@ export function getW03ContentTranslationMetadataStore(
   contentTranslationMetadataStores.set(binding, store)
   return store
 }
+/** Atomic daily and concurrency budget ledger for W03 Workers AI translation. */
+export function getW03ContentTranslationBudgetStore(
+  env: W03PublicMediaReferenceRuntimeEnv,
+): TranslationBudgetStore {
+  resolveW03PublicMediaReferenceDriver(env)
+  const binding = env.HYPERDRIVE_CONTENT_PG
+  if (!binding || typeof binding !== 'object') {
+    throw new Error('W03_HYPERDRIVE_CONTENT_PG_BINDING_REQUIRED')
+  }
+  const cached = contentTranslationBudgetStores.get(binding)
+  if (cached) return cached
+  const store = createPostgresTranslationBudgetStore(getW03PublicMediaReferencePostgresPool(env))
+  contentTranslationBudgetStores.set(binding, store)
+  return store
+}
+
 /** Cross-isolate lock for one immutable translation identity. */
 export function withW03ContentTranslationIdentityLock<T>(
   env: W03PublicMediaReferenceRuntimeEnv,
