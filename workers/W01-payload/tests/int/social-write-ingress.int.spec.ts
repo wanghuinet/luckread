@@ -60,4 +60,23 @@ describe('W01 social mutation ingress cost guards', () => {
     expect(route.indexOf('await enforceW01WriteRateLimit(request)')).toBeLessThan(route.indexOf('const principal=await resolveSocialPrincipal(request)'))
     expect(route.indexOf('enforceW01WriteAccountRateLimit')).toBeLessThan(route.indexOf('callW05Social({'))
   })
+  it('guards block and mute create/delete operations with account and operation buckets', () => {
+    const blockCreate = read('src/app/api/v1/interactions/blocks/route.ts')
+    expect(blockCreate).toContain("resolveSocialWritePrincipal(request, 'socialBlockCreate')")
+    expect(blockCreate).toContain('readBoundedJsonBody(request, 4096)')
+
+    const blockDelete = read('src/app/api/v1/interactions/blocks/[targetUserId]/route.ts')
+    expect(blockDelete).toContain('enforceW01WriteAccountRateLimit(principal.userId)')
+    expect(blockDelete).toContain("enforceW01WriteEndpointRateLimit('socialBlockDelete')")
+
+    const muteCreate = read('src/app/api/v1/interactions/mutes/route.ts')
+    expect(muteCreate).toContain('enforceW01WriteAccountRateLimit(principal.userId)')
+    expect(muteCreate).toContain("enforceW01WriteEndpointRateLimit('socialMuteCreate')")
+    expect(muteCreate).toContain('readBoundedJsonBody(request, 4096)')
+
+    const muteDelete = read('src/app/api/v1/interactions/mutes/[targetUserId]/route.ts')
+    expect(muteDelete).toContain('enforceW01WriteAccountRateLimit(principal.userId)')
+    expect(muteDelete).toContain("enforceW01WriteEndpointRateLimit('socialMuteDelete')")
+  })
+
 })
