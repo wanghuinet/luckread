@@ -503,7 +503,7 @@ async function verifyOwnerTableState(client, appliedEntries, checksums) {
     )
     const row = policy.rows[0]
     if (policy.rows.length !== 1 || Number(row.global_daily_calls) !== 1000 ||
-        Number(row.user_daily_calls) !== 50 || Number(row.global_concurrency) !== 5 ||
+        Number(row.user_daily_calls) !== 50 || Number(row.global_concurrency) !== 2 ||
         Number(row.user_concurrency) !== 1 || Number(row.max_calls_per_request) !== 22 ||
         Number(row.lease_seconds) !== 600) {
       fail('W03 translation hard-budget policy must contain exactly the reviewed conservative v1 limits')
