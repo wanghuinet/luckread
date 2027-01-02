@@ -2,7 +2,6 @@ import { readBoundedJsonBody } from '@/lib/bounded-request-body'
 import { resolveMessagingWritePrincipal, messagingWriteRateLimitResponse } from '@/social/messaging-write-guard'
 import {
   callW05Social,
-  resolveCookieSocialPrincipal,
   W05SocialClientError,
 } from '../../../../../../../social/w05-social-client.js'
 
