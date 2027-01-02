@@ -50,3 +50,29 @@ export async function readBoundedJsonBody(request: Request, maxBytes: number): P
     return { ok: false, status: 422, code: 'VALIDATION_FAILED' }
   }
 }
+
+
+/** Reject request bodies on operations whose contract is explicitly bodyless.
+ * Reads at most one non-empty chunk and cancels immediately; never buffers the body.
+ */
+export async function isEmptyRequestBody(request: Request): Promise<boolean> {
+  const declaredLength = request.headers.get('content-length')
+  if (declaredLength !== null && (!/^\\d+$/.test(declaredLength) || Number(declaredLength) !== 0)) return false
+  if (!request.body) return true
+  const reader = request.body.getReader()
+  try {
+    while (true) {
+      const part = await reader.read()
+      if (part.done) return true
+      if (part.value.byteLength > 0) {
+        await reader.cancel().catch((): void => undefined)
+        return false
+      }
+    }
+  } catch {
+    await reader.cancel().catch((): void => undefined)
+    return false
+  } finally {
+    reader.releaseLock()
+  }
+}
