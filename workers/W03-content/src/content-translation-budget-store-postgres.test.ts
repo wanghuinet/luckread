@@ -46,7 +46,7 @@ describe('W03 PostgreSQL translation hard-budget ledger', () => {
     const lease = await store.reserve({
       principalUserId: 'user-1',
       idempotencyKey: 'request-1',
-      requestFingerprint: 'a'.repeat(64),
+      requestFingerprint: 'a'.repeat(64), requestedCalls: 22,
     })
     expect(lease).toMatchObject({
       principalUserId: 'user-1',
@@ -64,7 +64,7 @@ describe('W03 PostgreSQL translation hard-budget ledger', () => {
     await expect(store.reserve({
       principalUserId: 'user-1',
       idempotencyKey: 'request-2',
-      requestFingerprint: 'b'.repeat(64),
+      requestFingerprint: 'b'.repeat(64), requestedCalls: 22,
     })).rejects.toThrow('W03_TRANSLATION_BUDGET_EXHAUSTED')
     expect(fake.statements.some((item) => item.sql.includes('content_translation_budget_requests') && item.sql.includes('INSERT'))).toBe(false)
     expect(fake.statements.some((item) => item.sql === 'ROLLBACK')).toBe(true)
