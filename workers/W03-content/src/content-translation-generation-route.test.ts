@@ -176,7 +176,7 @@ describe('W03 manual translation generation HTTP route', () => {
     ), {} as never)
     expect(response.status).toBe(429)
     await expect(response.json()).resolves.toMatchObject({
-      error: { code: 'RATE_LIMITED' },
+      error: { code: 'TRANSLATION_BUDGET_EXHAUSTED' },
     })
   })
 
