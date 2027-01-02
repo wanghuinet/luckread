@@ -19,6 +19,7 @@ const { roleLayerStore, neonRuntime } = vi.hoisted(() => {
 })
 
 vi.mock('../neon/runtime.js', () => ({
+  createW02RequestScopedEnv: vi.fn((env) => env),
   getW02PostgresRuntime: vi.fn(() => neonRuntime),
 }))
 
@@ -102,7 +103,7 @@ describe('W02 L8 genesis bootstrap service-boundary gate', () => {
     const source = readFileSync(path, 'utf8')
     expect(source).not.toMatch(/mfaVerified\s*:\s*true/)
     expect(source).not.toMatch(/mfaVerified\??\s*:/)
-    expect(source).toContain('verifyTargetBoundDualApproval')
+    expect(source).toContain('verifyTargetBoundSingleApproval')
     expect(source).toContain('bootstrapSuperAdminPostgres(postgres.pool, approval')
 
     const authSource = readFileSync(fileURLToPath(new URL('../auth/better-auth.ts', import.meta.url)), 'utf8')
