@@ -42,7 +42,7 @@ export function validateD1_02ReleaseState({ manifest: manifestValue, ledgerContr
 }
 
 export function validateD1_02BlockedReleaseState({ manifest: manifestValue = manifest } = {}) {
-  return manifestValue?.status === 'W03_CONTENT_TRANSLATIONS_LOCAL_REHEARSAL_PENDING' &&
+  return manifestValue?.status === 'W03_TRANSLATION_HARD_BUDGET_LOCAL_REHEARSAL_PENDING' &&
     manifestValue?.domainId === 'D1-02' &&
     manifestValue?.databaseName === 'luckreadpro' &&
     manifestValue?.remoteApplyReady === false &&
@@ -51,8 +51,8 @@ export function validateD1_02BlockedReleaseState({ manifest: manifestValue = man
     manifestValue?.execution?.runnerStatus === 'IMPLEMENTED_LOCAL_ONLY_RELEASE_REVIEW_PENDING' &&
     manifestValue?.execution?.remoteApplyReady === false &&
     manifestValue?.execution?.reviewEvidenceRef === null &&
-    manifestValue?.expected?.migrationLedgerRows === 13 &&
-    manifestValue?.entries?.length === 13 &&
+    manifestValue?.expected?.migrationLedgerRows === 14 &&
+    manifestValue?.entries?.length === 14 &&
     manifestValue?.entries?.[2]?.migrationId === 'd1-02-w03-content-snowflake-timestamp-bigint-v1' &&
     manifestValue?.entries?.[2]?.ownerWorker === 'W03' &&
     manifestValue?.entries?.[2]?.kind === 'POSTGRESQL_SQL' &&
@@ -66,7 +66,12 @@ export function validateD1_02BlockedReleaseState({ manifest: manifestValue = man
     manifestValue?.entries?.[12]?.ownerWorker === 'W03' &&
     manifestValue?.entries?.[12]?.order === 13 &&
     manifestValue?.entries?.[12]?.expectedTableCount === 1 &&
-    manifestValue?.entries?.[12]?.expectedForeignKeyCount === 0
+    manifestValue?.entries?.[12]?.expectedForeignKeyCount === 0 &&
+    manifestValue?.entries?.[13]?.migrationId === 'd1-02-w03-translation-hard-budget-v1' &&
+    manifestValue?.entries?.[13]?.ownerWorker === 'W03' &&
+    manifestValue?.entries?.[13]?.order === 14 &&
+    manifestValue?.entries?.[13]?.expectedTableCount === 3 &&
+    manifestValue?.entries?.[13]?.expectedForeignKeyCount === 0
 }
 
 export function assertD1_02RemoteApplyReady({ root: repositoryRoot = root, currentHead } = {}) {
