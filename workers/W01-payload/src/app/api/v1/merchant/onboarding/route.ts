@@ -1,4 +1,5 @@
 import { callW08Creator } from '../../../../../auth/w08-creator-client.js'
+import { TrafficLimitError, enforceW01WriteAccountRateLimit, enforceW01WriteEndpointRateLimit, enforceW01WriteRateLimit, rateLimitResponse } from '../../../../../auth/traffic-limit.js'
 import {
   callW07Subscription,
   resolveCookieSubscriptionPrincipal,
@@ -47,8 +48,11 @@ async function readBoundedBody(request: Request): Promise<BodyReadResult> {
 
 export async function POST(request: Request): Promise<Response> {
   try {
+    await enforceW01WriteRateLimit(request)
     const principal = await resolveCookieSubscriptionPrincipal(request)
     if (principal instanceof Response) return principal
+    await enforceW01WriteAccountRateLimit(principal.userId)
+    await enforceW01WriteEndpointRateLimit('merchantOnboarding')
     if (!request.headers.get('Idempotency-Key')?.trim()) {
       return errorResponse(428, 'IDEMPOTENCY_KEY_REQUIRED', 'Idempotency-Key is required')
     }
@@ -76,6 +80,7 @@ export async function POST(request: Request): Promise<Response> {
       body,
     })
   } catch (error) {
+    if (error instanceof TrafficLimitError) return rateLimitResponse(request)
     if (error instanceof W07SubscriptionClientError) return errorResponse(error.status, error.code, 'Merchant onboarding unavailable')
     return errorResponse(503, 'SERVICE_UNAVAILABLE', 'Merchant onboarding unavailable')
   }
