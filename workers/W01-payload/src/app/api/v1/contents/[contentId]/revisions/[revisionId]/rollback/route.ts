@@ -40,17 +40,15 @@ export async function POST(
     const { contentId, revisionId } = await context.params
     const mutationError = requireMutationHeaders(request)
     if (mutationError) return mutationError
+    const parsed = await readBoundedJsonBody(request, 65536)
+    if (parsed.ok === false) return errorResponse(parsed.status, parsed.code, 'Invalid revision rollback request')
     const verifiedCreatorId = await resolveVerifiedContentCreatorId(request, principal)
     if (verifiedCreatorId instanceof Response) return verifiedCreatorId
     const response = await callW03Content({
       request,
       pathname: '/internal/content/contents/' + encodeURIComponent(contentId) + '/revisions/' + encodeURIComponent(revisionId) + '/rollback',
       method: 'POST',
-      body: await (async () => {
-        const parsed = await readBoundedJsonBody(request, 65536)
-        if (parsed.ok === false) throw new W03ContentClientError(parsed.status, parsed.code, 'Invalid revision rollback request')
-        return parsed.value
-      })(),
+      body: parsed.value,
       principal,
       verifiedCreatorId,
     })
