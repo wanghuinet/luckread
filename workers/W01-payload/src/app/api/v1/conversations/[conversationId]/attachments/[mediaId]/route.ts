@@ -5,6 +5,7 @@ import config from '@payload-config'
 import { resolveCookieSocialPrincipal, callW05Social, W05SocialClientError } from '@/social/w05-social-client'
 import { isCanonicalMediaDeliveryUrl, parseMediaByteRange, resolveMediaObjectKey } from '@/media/media-delivery'
 import { apiErrorResponse } from '@/lib/api-response'
+import { TrafficLimitError, enforcePublicReadRateLimit, rateLimitResponse } from '@/auth/traffic-limit'
 
 type MediaRecord = {
   id?: string | number
@@ -33,6 +34,7 @@ export async function GET(
   context: { params: Promise<{ conversationId: string; mediaId: string }> },
 ): Promise<Response> {
   try {
+    await enforcePublicReadRateLimit(request)
     const principal = await resolveCookieSocialPrincipal(request)
     if (principal instanceof Response) return unavailable(principal.status, principal.status === 401 ? 'UNAUTHENTICATED' : 'SERVICE_UNAVAILABLE')
 
@@ -111,6 +113,7 @@ export async function GET(
     if (range) headers.set('content-range', 'bytes ' + range.offset + '-' + (range.offset + range.length - 1) + '/' + metadata.size)
     return new Response(object.body, { status: range ? 206 : 200, headers })
   } catch (error) {
+    if (error instanceof TrafficLimitError) return rateLimitResponse(request)
     if (error instanceof W05SocialClientError) return unavailable(error.status, error.code)
     return unavailable(503, 'SERVICE_UNAVAILABLE')
   }

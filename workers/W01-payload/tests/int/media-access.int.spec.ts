@@ -271,6 +271,31 @@ describe('Media upload access', () => {
     expect(route).not.toContain('presigned')
   })
 
+
+  it('rate limits public CDN and private conversation attachment reads before downstream work', () => {
+    const delivery = read('src/app/api/media-delivery/[...key]/route.ts')
+    const deliveryGuard = delivery.indexOf('await enforcePublicReadRateLimit(request)')
+    const visibilityCall = delivery.indexOf('await callW03Content(')
+    const r2Head = delivery.indexOf('await bucket.head(key)')
+    expect(deliveryGuard).toBeGreaterThanOrEqual(0)
+    expect(visibilityCall).toBeGreaterThan(deliveryGuard)
+    expect(r2Head).toBeGreaterThan(deliveryGuard)
+    expect(delivery).toContain('if (error instanceof TrafficLimitError) return rateLimitResponse(request)')
+
+    const attachment = read('src/app/api/v1/conversations/[conversationId]/attachments/[mediaId]/route.ts')
+    const attachmentGuard = attachment.indexOf('await enforcePublicReadRateLimit(request)')
+    const identity = attachment.indexOf('await resolveCookieSocialPrincipal(request)')
+    const socialAuthorization = attachment.indexOf('await callW05Social({')
+    const payloadRead = attachment.indexOf('await payload.findByID({')
+    const r2Read = attachment.indexOf('await bucket.head(key)')
+    expect(attachmentGuard).toBeGreaterThanOrEqual(0)
+    expect(identity).toBeGreaterThan(attachmentGuard)
+    expect(socialAuthorization).toBeGreaterThan(attachmentGuard)
+    expect(payloadRead).toBeGreaterThan(attachmentGuard)
+    expect(r2Read).toBeGreaterThan(attachmentGuard)
+    expect(attachment).toContain('if (error instanceof TrafficLimitError) return rateLimitResponse(request)')
+  })
+
   it('guards creator media listing before Payload authentication', () => {
     const route = read('src/app/api/v1/media/route.ts')
     const guardIndex = route.indexOf('await enforcePublicReadRateLimit(request)')
