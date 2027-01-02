@@ -159,6 +159,15 @@ export function createPostgresTranslationBudgetStore(
           throw new Error('W03_TRANSLATION_IDEMPOTENCY_REPLAY')
         }
 
+        const activeIdentity = await client.query<{ request_id: string }>(
+          "SELECT request_id FROM content_translation_budget_requests " +
+          "WHERE request_fingerprint = $1 AND state IN ('RESERVED', 'UNCERTAIN') " +
+          "AND lease_expires_at > now() LIMIT 1",
+          [input.requestFingerprint],
+        )
+        if (activeIdentity.rows[0]) {
+          throw new Error('W03_TRANSLATION_IDENTITY_IN_PROGRESS')
+        }
         const activeGlobal = await client.query<{ count: string }>(
           "SELECT count(*)::text AS count FROM content_translation_budget_requests " +
           "WHERE state IN ('RESERVED', 'UNCERTAIN') AND lease_expires_at > now()",
