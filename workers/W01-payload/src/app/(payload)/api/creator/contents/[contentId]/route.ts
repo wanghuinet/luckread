@@ -88,7 +88,7 @@ export async function PATCH(
     if (principal instanceof Response) return principal
 
     const parsed = await readBoundedJsonBody(request, 64 * 1024)
-    if (!parsed.ok) return errorResponse(parsed.status, parsed.code, 'Invalid content request')
+    if (parsed.ok === false) return errorResponse(parsed.status, parsed.code, 'Invalid content request')
     const body: unknown = parsed.value
 
     const changesAccessMode = body && typeof body === 'object' && !Array.isArray(body) && Object.hasOwn(body, 'accessMode')
