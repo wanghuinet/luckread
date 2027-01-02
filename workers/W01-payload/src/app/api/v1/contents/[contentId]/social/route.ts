@@ -63,7 +63,7 @@ export async function POST(
     if (principal instanceof Response) return principal
 
     const parsed = await readBoundedJsonBody(request, 48 * 1024)
-    if (!parsed.ok) return errorResponse(parsed.status, parsed.code, 'Invalid social metadata request')
+    if (parsed.ok === false) return errorResponse(parsed.status, parsed.code, 'Invalid social metadata request')
     const value: unknown = parsed.value
     if (!value || typeof value !== 'object' || Array.isArray(value)) {
       return errorResponse(400, 'VALIDATION_FAILED', 'Invalid social metadata request')
