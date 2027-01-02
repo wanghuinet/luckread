@@ -49,7 +49,7 @@ describe('W01 series, collection, report, and bootstrap ingress guards', () => {
     const reportSource = read('src/app/api/v1/reports/route.ts')
     const report = reportSource.slice(reportSource.indexOf('export async function POST'))
     expect(report).toContain("resolveContentWritePrincipal(request, 'reportCreate', resolveCookieContentPrincipal)")
-    expect(report).toContain('readBoundedJsonBody(request, 16384)')
+    expect(report).toContain('readBoundedJsonBody(request, 32768)')
     expect(report.indexOf('resolveContentWritePrincipal')).toBeLessThan(report.indexOf('readBoundedJsonBody'))
     expect(report.indexOf('readBoundedJsonBody')).toBeLessThan(report.indexOf('resolveSocialProfileIdentity'))
     expect(report.indexOf('resolveSocialProfileIdentity')).toBeLessThan(report.indexOf('callW06Moderation'))
