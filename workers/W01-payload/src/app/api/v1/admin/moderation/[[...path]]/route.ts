@@ -208,6 +208,9 @@ const run = async (request: Request, context: { params: Promise<{ path?: string[
 
   const principal = await resolveCookieContentPrincipal(request)
   if (principal instanceof Response) return principal
+  if (!principal.userId || !principal.layer) {
+    return jsonError(401, 'UNAUTHENTICATED', 'Authentication required')
+  }
   if (request.method === 'POST') {
     try {
       await enforceW01WriteAccountRateLimit(principal.userId)
@@ -216,9 +219,6 @@ const run = async (request: Request, context: { params: Promise<{ path?: string[
       if (error instanceof TrafficLimitError) return rateLimitResponse(request)
       return jsonError(503, 'SERVICE_UNAVAILABLE', 'Moderation service unavailable')
     }
-  }
-  if (!principal.userId || !principal.layer) {
-    return jsonError(401, 'UNAUTHENTICATED', 'Authentication required')
   }
 
   const permissionContext = await authorizeModerationRequest(request, principal, resolved.permission)
