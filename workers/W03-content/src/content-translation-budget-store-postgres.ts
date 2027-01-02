@@ -1,4 +1,3 @@
-import { createHash, randomUUID } from 'node:crypto'
 
 export type TranslationBudgetClient = Readonly<{
   query<T = Record<string, unknown>>(text: string, values?: unknown[]): Promise<{ rows: T[] }>
@@ -31,8 +30,10 @@ type PolicyRow = {
   lease_seconds: number
 }
 
-const sha256 = (value: string): string =>
-  createHash('sha256').update(value, 'utf8').digest('hex')
+const sha256 = async (value: string): Promise<string> => {
+  const digest = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(value))
+  return Array.from(new Uint8Array(digest), (byte) => byte.toString(16).padStart(2, '0')).join('')
+}
 
 const dayFromDatabase = (value: unknown): string => {
   const day = String(value)
@@ -79,8 +80,8 @@ export function createPostgresTranslationBudgetStore(
           "SELECT (now() AT TIME ZONE 'UTC')::date::text AS usage_day",
         )
         const day = dayFromDatabase(clock.rows[0]?.usage_day)
-        const keyHash = sha256(input.idempotencyKey)
-        const requestId = randomUUID()
+        const keyHash = await sha256(input.idempotencyKey)
+        const requestId = crypto.randomUUID()
 
         await ensureUsageRow(client, day, 'GLOBAL', 'global')
         await ensureUsageRow(client, day, 'USER', input.principalUserId)
@@ -168,6 +169,18 @@ export function createPostgresTranslationBudgetStore(
       try {
         await client.query('BEGIN')
         open = true
+        await ensureUsageRow(client, lease.usageDay, 'GLOBAL', 'global')
+        await ensureUsageRow(client, lease.usageDay, 'USER', lease.principalUserId)
+        await client.query(
+          "SELECT usage_day FROM content_translation_budget_daily_usage WHERE usage_day = $1::date " +
+          "AND scope_type = 'GLOBAL' AND scope_id = 'global' FOR UPDATE",
+          [lease.usageDay],
+        )
+        await client.query(
+          "SELECT usage_day FROM content_translation_budget_daily_usage WHERE usage_day = $1::date " +
+          "AND scope_type = 'USER' AND scope_id = $2 FOR UPDATE",
+          [lease.usageDay, lease.principalUserId],
+        )
         const request = await client.query<{ principal_user_id: string; usage_day: string; reserved_calls: number; state: string }>(
           'SELECT principal_user_id, usage_day::text, reserved_calls, state FROM content_translation_budget_requests ' +
           'WHERE request_id = $1 FOR UPDATE',
