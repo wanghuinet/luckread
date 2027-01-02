@@ -1,5 +1,6 @@
 import { getBetterAuthPrincipal, transitionAccountState, W02AuthClientError } from '../../../../auth/w02-session-client.js'
 import { TrafficLimitError, enforceW01WriteAccountRateLimit, enforceW01WriteEndpointRateLimit, enforceW01WriteRateLimit, rateLimitResponse } from '../../../../auth/traffic-limit.js'
+import { readBoundedJsonBody } from '../../../../lib/bounded-request-body.js'
 
 const json = (body: unknown, status = 200) =>
   new Response(JSON.stringify(body), { status, headers: { 'content-type': 'application/json; charset=utf-8', 'cache-control': 'no-store' } })
@@ -33,14 +34,6 @@ export async function POST(request: Request, context: { params: Promise<{ userId
     return errorResponse(412, 'PRECONDITION_FAILED', 'If-Match precondition failed')
   }
 
-  let body: AccountStateBody
-  try { body = await request.json() as AccountStateBody } catch {
-    return errorResponse(422, 'VALIDATION_FAILED', 'Invalid account-state transition request')
-  }
-  if (typeof body.to !== 'string' || typeof body.reason !== 'string' || body.reason.trim().length === 0 || body.reason.length > 2048) {
-    return errorResponse(400, 'VALIDATION_FAILED', 'Invalid account-state transition request')
-  }
-
   let principal
   try {
     principal = await getBetterAuthPrincipal(request)
@@ -61,6 +54,14 @@ export async function POST(request: Request, context: { params: Promise<{ userId
   } catch (error) {
     if (error instanceof TrafficLimitError) return rateLimitResponse(request)
     return errorResponse(503, 'SERVICE_UNAVAILABLE', 'Rate limit service unavailable')
+  }
+
+  const parsed = await readBoundedJsonBody(request, 12 * 1024)
+  if (parsed.ok === false) return errorResponse(parsed.status, parsed.code, 'Invalid account-state transition request')
+  const body = parsed.value as AccountStateBody
+  if (!body || typeof body !== 'object' || Array.isArray(body) ||
+      typeof body.to !== 'string' || typeof body.reason !== 'string' || body.reason.trim().length === 0 || body.reason.length > 2048) {
+    return errorResponse(400, 'VALIDATION_FAILED', 'Invalid account-state transition request')
   }
 
   try {
