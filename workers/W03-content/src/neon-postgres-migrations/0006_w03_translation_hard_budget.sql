@@ -17,7 +17,7 @@ INSERT INTO content_translation_budget_policy (
   policy_key, global_daily_calls, user_daily_calls, global_concurrency,
   user_concurrency, max_calls_per_request, lease_seconds, updated_at
 ) VALUES (
-  'workers-ai-m2m100.v1', 1000, 50, 5, 1, 22, 600, now()
+  'workers-ai-m2m100.v1', 1000, 50, 2, 1, 22, 600, now()
 );
 
 CREATE TABLE content_translation_budget_daily_usage (
