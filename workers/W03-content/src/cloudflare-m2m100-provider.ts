@@ -91,6 +91,7 @@ const translateText = async (
   text: string,
   sourceLanguage: string,
   targetLanguage: string,
+  onModelCallStarted?: () => void,
 ): Promise<string> => {
   if (!text.trim()) return text
   const sourceLang = normalizeLanguageCode(sourceLanguage)
@@ -98,6 +99,7 @@ const translateText = async (
   if (sourceLang === targetLang) throw new Error('W03_TRANSLATION_SOURCE_EQUALS_TARGET')
   const output: string[] = []
   for (const chunk of splitText(text)) {
+    onModelCallStarted?.()
     const response = await withTimeout(ai.run(M2M100_MODEL, {
       text: chunk,
       source_lang: sourceLang,
@@ -129,8 +131,8 @@ export function createCloudflareM2M100Provider(
       const targetLanguage = normalizeLanguageCode(input.targetLanguage)
       // Keep model calls strictly sequential. If title translation fails or times
       // out, do not start body translation; this bounds avoidable billable work.
-      const title = await translateText(ai, input.title, sourceLanguage, targetLanguage)
-      const body = await translateText(ai, input.body, sourceLanguage, targetLanguage)
+      const title = await translateText(ai, input.title, sourceLanguage, targetLanguage, input.onModelCallStarted)
+      const body = await translateText(ai, input.body, sourceLanguage, targetLanguage, input.onModelCallStarted)
       return { title, body }
     },
   }
