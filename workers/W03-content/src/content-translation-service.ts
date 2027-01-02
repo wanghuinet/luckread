@@ -299,17 +299,26 @@ export function createContentTranslationService(
           requestFingerprint,
         }, session)
         let startedCalls = 0
+        let uncertain = false
         try {
         if (lease.reservedCalls < MAX_PROVIDER_CALLS_PER_TRANSLATION) {
           throw new Error('W03_TRANSLATION_BUDGET_POLICY_INVALID')
         }
-        const translated = validateProviderOutput(await provider.translate({
-          title: source.title,
-          body,
-          sourceLanguage,
-          targetLanguage: target.languageTag,
-          onModelCallStarted: () => { startedCalls += 1 },
-        }))
+        let translated: { title: string; body: string }
+        try {
+          translated = validateProviderOutput(await provider.translate({
+            title: source.title,
+            body,
+            sourceLanguage,
+            targetLanguage: target.languageTag,
+            onModelCallStarted: () => { startedCalls += 1 },
+          }))
+        } catch (error) {
+          if (error instanceof Error && error.message === 'W03_TRANSLATION_PROVIDER_TIMEOUT') {
+            uncertain = true
+          }
+          throw error
+        }
 
         const current = await dependencies.loadAuthorizedSource(input.contentId, input.principalUserId)
         if (
@@ -362,7 +371,7 @@ export function createContentTranslationService(
         }
         return { artifact, metadata, cacheHit: false }
         } finally {
-          await dependencies.budget.settle(lease, startedCalls, session)
+          await dependencies.budget.settle(lease, startedCalls, session, uncertain)
         }
       })
     },
