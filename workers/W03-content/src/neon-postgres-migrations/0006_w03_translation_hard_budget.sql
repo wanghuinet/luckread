@@ -17,7 +17,7 @@ INSERT INTO content_translation_budget_policy (
   policy_key, global_daily_calls, user_daily_calls, global_concurrency,
   user_concurrency, max_calls_per_request, lease_seconds, updated_at
 ) VALUES (
-  'workers-ai-m2m100.v1', 1000, 50, 2, 1, 22, 600, now()
+  'workers-ai-m2m100.v1', 1000, 50, 2, 1, 22, 3600, now()
 );
 
 CREATE TABLE content_translation_budget_daily_usage (
@@ -40,7 +40,7 @@ CREATE TABLE content_translation_budget_requests (
   usage_day DATE NOT NULL,
   reserved_calls INTEGER NOT NULL CHECK (reserved_calls BETWEEN 1 AND 100),
   started_calls INTEGER NOT NULL DEFAULT 0 CHECK (started_calls BETWEEN 0 AND reserved_calls),
-  state TEXT NOT NULL CHECK (state IN ('RESERVED', 'COMMITTED')),
+  state TEXT NOT NULL CHECK (state IN ('RESERVED', 'COMMITTED', 'UNCERTAIN')),
   lease_expires_at TIMESTAMPTZ NOT NULL,
   created_at TIMESTAMPTZ NOT NULL,
   updated_at TIMESTAMPTZ NOT NULL,
