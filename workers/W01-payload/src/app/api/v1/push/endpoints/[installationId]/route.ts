@@ -6,6 +6,7 @@ import {
 import { callW08Creator, W08CreatorClientError } from '../../../../../../auth/w08-creator-client.js'
 import { callW06PushEndpointMutationAudit, W06ModerationClientError } from '../../../../../../moderation/w06-moderation-client.js'
 import { TrafficLimitError, enforceW01WriteAccountRateLimit, enforceW01WriteEndpointRateLimit, enforceW01WriteRateLimit, rateLimitResponse } from '../../../../../../auth/traffic-limit.js'
+import { readBoundedJsonBody } from '../../../../../../lib/bounded-request-body.js'
 
 const errorResponse = (status: number, code: string, message: string) =>
   Response.json(
@@ -148,9 +149,9 @@ async function forwardPushEndpoint(
     let platform: 'ios' | 'android' | null = null
     let permissionStatus: 'granted' | 'denied' | 'undetermined' | null = null
     if (method === 'PUT') {
-      try { body = await request.json() } catch {
-        return errorResponse(422, 'VALIDATION_FAILED', 'Invalid push endpoint request')
-      }
+      const parsed = await readBoundedJsonBody(request, 16 * 1024)
+      if (parsed.ok === false) return errorResponse(parsed.status, parsed.code, 'Invalid push endpoint request')
+      body = parsed.value
       if (!body || typeof body !== 'object' || Array.isArray(body)) {
         return errorResponse(422, 'VALIDATION_FAILED', 'Invalid push endpoint request')
       }
