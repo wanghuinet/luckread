@@ -46,7 +46,8 @@ describe('W01 series, collection, report, and bootstrap ingress guards', () => {
   })
 
   it('protects report and creator-content creation before parsing and downstream calls', () => {
-    const report = read('src/app/api/v1/reports/route.ts')
+    const reportSource = read('src/app/api/v1/reports/route.ts')
+    const report = reportSource.slice(reportSource.indexOf('export async function POST'))
     expect(report).toContain("resolveContentWritePrincipal(request, 'reportCreate', resolveCookieContentPrincipal)")
     expect(report).toContain('readBoundedJsonBody(request, 16384)')
     expect(report.indexOf('resolveContentWritePrincipal')).toBeLessThan(report.indexOf('readBoundedJsonBody'))
