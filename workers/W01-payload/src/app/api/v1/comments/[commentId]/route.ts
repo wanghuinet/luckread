@@ -1,6 +1,7 @@
+import { readBoundedJsonBody } from '@/lib/bounded-request-body'
+import { resolveSocialWritePrincipal, socialWriteRateLimitResponse } from '@/social/social-write-guard'
 import {
   callW05Social,
-  resolveCookieSocialPrincipal,
   resolveSocialMentionTargets,
   W05SocialClientError,
 } from '../../../../../social/w05-social-client.js'
@@ -36,7 +37,7 @@ export async function PATCH(
     const { commentId } = await context.params
     if (!commentId?.trim()) return errorResponse(422, 'VALIDATION_FAILED', 'Invalid comment id')
 
-    const principal = await resolveCookieSocialPrincipal(request)
+    const principal = await resolveSocialWritePrincipal(request, 'commentUpdate')
     if (principal instanceof Response) return principal
 
     const idempotencyKey = request.headers.get('Idempotency-Key')?.trim() ?? ''
@@ -48,12 +49,9 @@ export async function PATCH(
     if (ifMatch === '*') return errorResponse(412, 'PRECONDITION_FAILED', 'If-Match precondition failed')
     if (ifMatch.length > 256) return errorResponse(422, 'VALIDATION_FAILED', 'Invalid If-Match header')
 
-    let body: unknown
-    try {
-      body = await request.json()
-    } catch {
-      return errorResponse(422, 'VALIDATION_FAILED', 'Invalid JSON body')
-    }
+    const parsed = await readBoundedJsonBody(request, 65536)
+    if (parsed.ok === false) return errorResponse(parsed.status, parsed.code, 'Invalid JSON body')
+    const body: unknown = parsed.value
 
     if (!body || typeof body !== 'object' || Array.isArray(body)) {
       return errorResponse(422, 'VALIDATION_FAILED', 'Invalid request body')
@@ -73,6 +71,8 @@ export async function PATCH(
       body: { body: bodyValue, mentions },
     }))
   } catch (error) {
+    const rateLimited = socialWriteRateLimitResponse(error, request)
+    if (rateLimited) return rateLimited
     if (error instanceof W05SocialClientError) {
       return errorResponse(error.status, error.code, error.message)
     }
@@ -88,7 +88,7 @@ export async function DELETE(
     const { commentId } = await context.params
     if (!commentId?.trim()) return errorResponse(422, 'VALIDATION_FAILED', 'Invalid comment id')
 
-    const principal = await resolveCookieSocialPrincipal(request)
+    const principal = await resolveSocialWritePrincipal(request, 'commentDelete')
     if (principal instanceof Response) return principal
 
     const idempotencyKey = request.headers.get('Idempotency-Key')?.trim() ?? ''
@@ -102,6 +102,8 @@ export async function DELETE(
       principal,
     }))
   } catch (error) {
+    const rateLimited = socialWriteRateLimitResponse(error, request)
+    if (rateLimited) return rateLimited
     if (error instanceof W05SocialClientError) {
       return errorResponse(error.status, error.code, error.message)
     }

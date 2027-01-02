@@ -42,13 +42,21 @@ describe('v1 block/mute adapters', () => {
       const route = readFileSync(resolve(process.cwd(), path), 'utf8')
       const postStart = route.indexOf('export async function POST')
       const postRoute = route.slice(postStart)
-      expect(postRoute).toContain('await enforceW01WriteRateLimit(request)')
-      expect(postRoute).toContain('TrafficLimitError')
-      expect(postRoute).toContain('rateLimitResponse(request)')
-      expect(postRoute.indexOf('await enforceW01WriteRateLimit(request)'))
-        .toBeLessThan(postRoute.indexOf('await resolveCookieSocialPrincipal(request)'))
-      expect(postRoute.indexOf('await enforceW01WriteRateLimit(request)'))
-        .toBeLessThan(postRoute.indexOf('await resolveSocialProfileIdentity'))
+      if (path.includes('/blocks/')) {
+        expect(postRoute).toContain("resolveSocialWritePrincipal(request, 'socialBlockCreate')")
+        expect(postRoute).toContain('socialWriteRateLimitResponse(error, request)')
+        expect(postRoute.indexOf('resolveSocialWritePrincipal(request'))
+          .toBeLessThan(postRoute.indexOf('await resolveSocialProfileIdentity'))
+      } else {
+        expect(postRoute).toContain('await enforceW01WriteRateLimit(request)')
+        expect(postRoute).toContain('TrafficLimitError')
+        expect(postRoute).toContain('rateLimitResponse(request)')
+        expect(postRoute.indexOf('await enforceW01WriteRateLimit(request)'))
+          .toBeLessThan(postRoute.indexOf('await resolveCookieSocialPrincipal(request)'))
+        expect(postRoute).toContain('enforceW01WriteAccountRateLimit(principal.userId)')
+        expect(postRoute).toContain("enforceW01WriteEndpointRateLimit('socialMuteCreate')")
+        expect(postRoute).toContain('readBoundedJsonBody(request, 4096)')
+      }
     }
   })
 
