@@ -76,14 +76,27 @@ postgresSuite('W03 translation hard-budget PostgreSQL 18 integration', () => {
     expect(Number(usage.rows[0]?.used_calls)).toBe(44)
   })
 
-  it('enforces global and per-user concurrency across database sessions', async () => {
-    const first = await reserve('concurrent-user-1', 'concurrent-key-1')
-    const second = await reserve('concurrent-user-2', 'concurrent-key-2')
-    await expect(reserve('concurrent-user-3', 'concurrent-key-3'))
-      .rejects.toThrow('W03_TRANSLATION_CONCURRENCY_LIMIT')
-    await expect(reserve('concurrent-user-1', 'concurrent-key-4'))
-      .rejects.toThrow('W03_TRANSLATION_CONCURRENCY_LIMIT')
-    expect(first.requestId).not.toBe(second.requestId)
+  it('enforces the global concurrency cap under simultaneous reservations', async () => {
+    const outcomes = await Promise.allSettled([
+      reserve('concurrent-user-1', 'concurrent-key-1'),
+      reserve('concurrent-user-2', 'concurrent-key-2'),
+      reserve('concurrent-user-3', 'concurrent-key-3'),
+    ])
+    expect(outcomes.filter((result) => result.status === 'fulfilled')).toHaveLength(2)
+    const rejected = outcomes.filter((result): result is PromiseRejectedResult => result.status === 'rejected')
+    expect(rejected).toHaveLength(1)
+    expect(rejected[0]?.reason).toMatchObject({ message: 'W03_TRANSLATION_CONCURRENCY_LIMIT' })
+  })
+
+  it('enforces one active generation per user under simultaneous reservations', async () => {
+    const outcomes = await Promise.allSettled([
+      reserve('single-user', 'single-user-key-1'),
+      reserve('single-user', 'single-user-key-2'),
+    ])
+    expect(outcomes.filter((result) => result.status === 'fulfilled')).toHaveLength(1)
+    const rejected = outcomes.filter((result): result is PromiseRejectedResult => result.status === 'rejected')
+    expect(rejected).toHaveLength(1)
+    expect(rejected[0]?.reason).toMatchObject({ message: 'W03_TRANSLATION_CONCURRENCY_LIMIT' })
   })
 
   it('serializes idempotency keys and rejects changed fingerprints or replayed generation', async () => {
