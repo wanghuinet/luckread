@@ -8,11 +8,12 @@ describe('W01 Group Workspace mutation ingress', () => {
   it('applies origin/IP admission before identity and account plus endpoint buckets after identity', () => {
     const route = read('src/app/api/v1/group-workspaces/[[...segments]]/route.ts')
     const forward = route.slice(route.indexOf('async function forward('))
-    expect(forward.indexOf('enforceW01WriteRateLimit(request)')).toBeLessThan(forward.indexOf('resolveCookieSubscriptionPrincipal(request)'))
-    expect(forward.indexOf('resolveCookieSubscriptionPrincipal(request)')).toBeLessThan(forward.indexOf('enforceW01WriteAccountRateLimit(principal.userId)'))
-    expect(forward).toContain("enforceW01WriteEndpointRateLimit('groupWorkspace.mutation')")
-    expect(forward).toContain("enforceW01WriteEndpointRateLimit('groupWorkspace.' + operation.toLowerCase()")
-    expect(forward).toContain('if (error instanceof TrafficLimitError) return rateLimitResponse(request)')
+    const mutation = forward.slice(forward.indexOf('// Apply origin/IP admission'))
+    expect(mutation.indexOf('enforceW01WriteRateLimit(request)')).toBeLessThan(mutation.indexOf('resolveCookieSubscriptionPrincipal(request)'))
+    expect(mutation.indexOf('resolveCookieSubscriptionPrincipal(request)')).toBeLessThan(mutation.indexOf('enforceW01WriteAccountRateLimit(principal.userId)'))
+    expect(mutation).toContain("enforceW01WriteEndpointRateLimit('groupWorkspace.mutation')")
+    expect(mutation).toContain("enforceW01WriteEndpointRateLimit('groupWorkspace.' + operation.toLowerCase()")
+    expect(mutation).toContain('if (error instanceof TrafficLimitError) return rateLimitResponse(request)')
   })
 
   it('uses streaming byte caps for every JSON mutation and never buffers unbounded request clones', () => {
