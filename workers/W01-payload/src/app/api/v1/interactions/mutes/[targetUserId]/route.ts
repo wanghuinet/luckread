@@ -4,7 +4,7 @@ import {
   resolveCookieSocialPrincipal,
   W05SocialClientError,
 } from '../../../../../../social/w05-social-client.js'
-import { TrafficLimitError, enforceW01WriteRateLimit, rateLimitResponse } from '../../../../../../auth/traffic-limit.js'
+import { TrafficLimitError, enforceW01WriteRateLimit, enforceW01WriteAccountRateLimit, enforceW01WriteEndpointRateLimit, rateLimitResponse } from '../../../../../../auth/traffic-limit.js'
 
 const errorResponse = (status: number, code: string, message: string) =>
   Response.json(
@@ -20,6 +20,8 @@ export async function DELETE(
     await enforceW01WriteRateLimit(request)
     const principal = await resolveCookieSocialPrincipal(request)
     if (principal instanceof Response) return principal
+    await enforceW01WriteAccountRateLimit(principal.userId)
+    await enforceW01WriteEndpointRateLimit('socialMuteDelete')
     const { targetUserId } = await context.params
     const idempotencyKey = request.headers.get('Idempotency-Key')?.trim() ?? ''
     if (!idempotencyKey) return errorResponse(428, 'PRECONDITION_REQUIRED', 'Idempotency-Key is required')
