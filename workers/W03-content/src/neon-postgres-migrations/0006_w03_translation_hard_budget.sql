@@ -9,7 +9,7 @@ CREATE TABLE content_translation_budget_policy (
   global_concurrency INTEGER NOT NULL CHECK (global_concurrency BETWEEN 1 AND 2),
   user_concurrency INTEGER NOT NULL CHECK (user_concurrency = 1),
   max_calls_per_request INTEGER NOT NULL CHECK (max_calls_per_request BETWEEN 1 AND 42),
-  lease_seconds INTEGER NOT NULL CHECK (lease_seconds BETWEEN 600 AND 3600),
+  lease_seconds INTEGER NOT NULL CHECK (lease_seconds BETWEEN 1200 AND 3600),
   updated_at TIMESTAMPTZ NOT NULL
 );
 
