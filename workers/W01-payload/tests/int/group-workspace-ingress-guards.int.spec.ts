@@ -23,7 +23,7 @@ describe('W01 Group Workspace mutation ingress', () => {
     expect(route).toContain('readBoundedJsonBody(request.clone(), 4 * 1024)')
     expect(route).not.toContain('request.clone().json()')
     expect(route).not.toContain('request.clone().text()')
-    expect(route).toContain('readEmptyRequestBody(request.clone())')
+    expect(route).toContain('isEmptyRequestBody(request.clone())')
   })
 
   it('keeps read-only membership GET outside the write limiter and preserves W08/W07/W06 authority', () => {
