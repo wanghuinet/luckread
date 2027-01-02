@@ -14,17 +14,6 @@ const errorResponse = (status: number, code: string, message: string) =>
     { status: code === 'VALIDATION_FAILED' && status === 400 ? 422 : status, headers: { 'cache-control': 'no-store' } },
   )
 
-const validateBody = async (request: Request): Promise<Record<string, unknown> | Response> => {
-  let body: unknown
-  try { body = await request.json() } catch {
-    return errorResponse(422, 'VALIDATION_FAILED', 'Invalid request body')
-  }
-  if (!body || typeof body !== 'object' || Array.isArray(body)) {
-    return errorResponse(422, 'VALIDATION_FAILED', 'Invalid request body')
-  }
-  return body as Record<string, unknown>
-}
-
 export async function POST(request: Request): Promise<Response> {
   try {
     const principal = await resolveContentWritePrincipal(request, 'reportCreate', resolveCookieContentPrincipal)
