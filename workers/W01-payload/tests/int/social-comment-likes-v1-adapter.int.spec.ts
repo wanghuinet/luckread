@@ -9,7 +9,7 @@ describe('v1 comment like adapters', () => {
   )
 
   it('uses the cookie-backed authenticated principal and W05 authority', () => {
-    expect(route).toContain('resolveCookieSocialPrincipal')
+    expect(route).toContain('resolveSocialWritePrincipal')
     expect(route).toContain('callW05Social')
     expect(route).toContain("pathname: '/internal/social/interactions/likes'")
     expect(route).toContain("body: { targetType: 'comment', targetId: commentId }")
