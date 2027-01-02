@@ -605,7 +605,7 @@ export type W03ContentWorkerDependencies = Readonly<{
   /** W03-only runtime dependencies for verified current translation reads. */
   contentTranslationReadRuntimeProvider?: (
     env: W03PublishedMediaReferenceRuntimeEnv,
-  ) => Pick<ContentTranslationServiceDependencies, 'storage' | 'metadata' | 'withIdentityLock' | 'providerIdentity' | 'provider'>
+  ) => Pick<ContentTranslationServiceDependencies, 'storage' | 'metadata' | 'withIdentityLock' | 'providerIdentity' | 'provider' | 'budget'>
 }>
 
 const requireStore = <T>(store: T | undefined): T => {
@@ -1055,7 +1055,7 @@ export function createW03ContentWorker(dependencies: W03ContentWorkerDependencie
         requireTransport(request)
         if (url.search !== '') throw new ContentRuntimeError('VALIDATION_FAILED', 400)
         const principal = requiredPrincipal(request)
-        requireIdempotency(request)
+        const idempotencyKey = requireIdempotency(request)
         const body = await parseBody(request)
         if (
           Object.keys(body).some((key) => !['sourceLanguage', 'targetLanguage', 'mode', 'expectedContentVersion'].includes(key)) ||
@@ -1122,6 +1122,7 @@ export function createW03ContentWorker(dependencies: W03ContentWorkerDependencie
           targetLanguage: body.targetLanguage,
           mode: 'MANUAL',
           userInitiated: true,
+          idempotencyKey,
           ...(body.expectedContentVersion !== undefined ? { expectedContentVersion: Number(body.expectedContentVersion) } : {}),
         })
         return json({
