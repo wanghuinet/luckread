@@ -86,8 +86,14 @@ export function mediaTypeAllowed(hostKind: MediaHostKind, key: string, contentTy
     && ['application/octet-stream', 'application/mp4', 'audio/mp4', 'audio/aac', 'video/mp2t', 'application/ogg'].includes(mime)
 }
 
-/** Parse one byte range; unsupported or multiple ranges fail closed. */
-export function parseMediaByteRange(header: string | null, size: number): MediaByteRange | null | 'invalid' {
+export const MAX_MEDIA_RANGE_BYTES = 8 * 1024 * 1024
+
+/** Parse one byte range; reject unsupported, multipart, and oversized reads. */
+export function parseMediaByteRange(
+  header: string | null,
+  size: number,
+  maxLength = MAX_MEDIA_RANGE_BYTES,
+): MediaByteRange | null | 'invalid' {
   if (!header) return null
   const match = /^bytes=(\d*)-(\d*)$/.exec(header.trim())
   if (!match || size <= 0) return 'invalid'
@@ -97,11 +103,14 @@ export function parseMediaByteRange(header: string | null, size: number): MediaB
   if (!startText) {
     const suffix = Number(endText)
     if (!Number.isSafeInteger(suffix) || suffix <= 0) return 'invalid'
+    if (suffix > maxLength) return 'invalid'
     const length = Math.min(suffix, size)
     return { offset: size - length, length }
   }
   const offset = Number(startText)
   const end = endText ? Number(endText) : size - 1
   if (!Number.isSafeInteger(offset) || !Number.isSafeInteger(end) || offset < 0 || end < offset || offset >= size) return 'invalid'
-  return { offset, length: Math.min(end, size - 1) - offset + 1 }
+  const length = Math.min(end, size - 1) - offset + 1
+  if (length > maxLength) return 'invalid'
+  return { offset, length }
 }

@@ -152,16 +152,9 @@ async function deliver(request: Request, context: { params: Promise<{ key: strin
     })
   }
 
-  let object: R2MediaObjectBody | null
-  try {
-    object = await bucket.get(key, range ? { range: { offset: range.offset, length: range.length } } : undefined)
-  } catch {
-    return privateError(503, 'SERVICE_UNAVAILABLE')
-  }
-  if (!object) return privateError(404, 'NOT_FOUND')
-
+  // HEAD and conditional GETs are metadata-only: never fetch an R2 body.
   const headers = new Headers()
-  object.writeHttpMetadata(headers)
+  metadata.writeHttpMetadata(headers)
   headers.set('content-type', contentType)
   headers.set('x-content-type-options', 'nosniff')
   headers.set('accept-ranges', 'bytes')
@@ -171,16 +164,25 @@ async function deliver(request: Request, context: { params: Promise<{ key: strin
   headers.set('cache-control', memberOnlyDelivery ? 'private, no-store' : 'public, max-age=0, must-revalidate')
   headers.set('cdn-cache-control', 'no-store')
   headers.set('content-length', String(range?.length ?? metadata.size))
-  if (object.httpEtag) headers.set('etag', object.httpEtag)
-  if (object.uploaded) headers.set('last-modified', object.uploaded.toUTCString())
+  if (metadata.httpEtag) headers.set('etag', metadata.httpEtag)
+  if (metadata.uploaded) headers.set('last-modified', metadata.uploaded.toUTCString())
   if (range) {
     headers.set('content-range', 'bytes ' + range.offset + '-' + (range.offset + range.length - 1) + '/' + metadata.size)
   }
 
-  if (request.headers.get('if-none-match') && object.httpEtag && request.headers.get('if-none-match') === object.httpEtag && !range) {
+  if (request.headers.get('if-none-match') && metadata.httpEtag && request.headers.get('if-none-match') === metadata.httpEtag && !range) {
     return new Response(null, { status: 304, headers })
   }
-  return new Response(headOnly ? null : object.body, { status: range ? 206 : 200, headers })
+  if (headOnly) return new Response(null, { status: range ? 206 : 200, headers })
+
+  let object: R2MediaObjectBody | null
+  try {
+    object = await bucket.get(key, range ? { range: { offset: range.offset, length: range.length } } : undefined)
+  } catch {
+    return privateError(503, 'SERVICE_UNAVAILABLE')
+  }
+  if (!object) return privateError(404, 'NOT_FOUND')
+  return new Response(object.body, { status: range ? 206 : 200, headers })
 }
 
 export async function GET(request: Request, context: { params: Promise<{ key: string[] }> }): Promise<Response> {
