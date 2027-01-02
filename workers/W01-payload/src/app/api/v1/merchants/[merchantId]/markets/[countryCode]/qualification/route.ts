@@ -1,5 +1,6 @@
 import { callW08Creator, W08CreatorClientError } from '../../../../../../../../auth/w08-creator-client.js'
 import { callW07Subscription, resolveCookieSubscriptionPrincipal, W07SubscriptionClientError } from '../../../../../../../../subscription/w07-subscription-client.js'
+import { TrafficLimitError, enforceW01WriteAccountRateLimit, enforceW01WriteEndpointRateLimit, enforceW01WriteRateLimit, rateLimitResponse } from '../../../../../../../../auth/traffic-limit.js'
 
 const errorResponse = (status: number, code: string, message: string) =>
   Response.json({ error: { code, message, details: {} }, requestId: 'req_' + crypto.randomUUID() }, {
@@ -97,8 +98,11 @@ export async function POST(
   context: { params: Promise<{ merchantId: string; countryCode: string }> },
 ): Promise<Response> {
   try {
+    await enforceW01WriteRateLimit(request)
     const principal = await resolveCookieSubscriptionPrincipal(request)
     if (principal instanceof Response) return principal
+    await enforceW01WriteAccountRateLimit(principal.userId)
+    await enforceW01WriteEndpointRateLimit('qualifyMerchantMarket')
 
     const { merchantId, countryCode } = await context.params
     if (!/^mrc_[A-Za-z0-9]{26}$/.test(merchantId) || !/^[A-Z]{2}(?:-[A-Z0-9]{1,8})?$/.test(countryCode)) {
@@ -133,6 +137,7 @@ export async function POST(
       body,
     })
   } catch (error) {
+    if (error instanceof TrafficLimitError) return rateLimitResponse(request)
     if (error instanceof W07SubscriptionClientError) {
       return errorResponse(error.status, error.code, 'Market qualification unavailable')
     }
