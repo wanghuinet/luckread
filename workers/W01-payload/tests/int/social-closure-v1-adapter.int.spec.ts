@@ -141,7 +141,7 @@ describe('unified W05 social closure adapters', () => {
     const durationMigration = read('../../workers/W05-social/migrations/20261105_018_social_poll_duration_minutes.sql')
 
     expect(pollRoute).toContain('/internal/social/contents/')
-    expect(pollRoute).toContain('resolveCookieSocialPrincipal')
+    expect(pollRoute).toContain('resolveSocialWritePrincipal(request, \'content-poll-mutate\')')
     expect(pollRoute).toContain('enforcePublicReadRateLimit')
     expect(pollRoute).toContain('durationMinutes')
     expect(pollRoute).toContain('hasLegacyDurationHours')
