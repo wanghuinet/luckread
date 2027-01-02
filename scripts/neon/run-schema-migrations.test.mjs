@@ -64,7 +64,7 @@ test('allows local prefix rehearsal and only the reviewed remote migration scope
   )
   const registrationEntries = [
     { order: 770 }, { order: 790 }, { order: 800 }, { order: 810 }, { order: 820 }, { order: 830 },
-    { order: 840 }, { order: 850 }, { order: 855 }, { order: 860 }, { order: 870 },
+    { order: 840 }, { order: 850 }, { order: 855 }, { order: 860 }, { order: 870 }, { order: 880 }, { order: 890 },
   ]
   assert.deepEqual(
     resolveLocalStopAfterOrder(['--remote-neon', '--stop-after-order=855'], false, registrationEntries, true),
@@ -72,7 +72,7 @@ test('allows local prefix rehearsal and only the reviewed remote migration scope
   )
   assert.throws(
     () => resolveLocalStopAfterOrder(['--remote-neon', '--stop-after-order=850'], false, registrationEntries, true),
-    /reviewed registration prefix at 855, separately approved legacy retirement at 860, or separately approved lifecycle persistence at 870/,
+    /individually confirmed reviewed prefixes at orders 855, 860, 870, 880 and 890/,
   )
   assert.deepEqual(
     resolveLocalStopAfterOrder(['--remote-neon', '--stop-after-order=860'], false, registrationEntries, true),
@@ -82,23 +82,35 @@ test('allows local prefix rehearsal and only the reviewed remote migration scope
     resolveLocalStopAfterOrder(['--remote-neon', '--stop-after-order=870'], false, registrationEntries, true),
     { order: 870, count: 11 },
   )
+  assert.deepEqual(
+    resolveLocalStopAfterOrder(['--remote-neon', '--stop-after-order=880'], false, registrationEntries, true),
+    { order: 880, count: 12 },
+  )
+  assert.deepEqual(
+    resolveLocalStopAfterOrder(['--remote-neon', '--stop-after-order=890'], false, registrationEntries, true),
+    { order: 890, count: 13 },
+  )
 })
-test('remote apply runtime scope accepts only reviewed orders 855, 860 and 870', () => {
-  for (const order of [855, 860, 870]) {
+test('remote apply runtime scope accepts only individually reviewed orders 855, 860, 870, 880 and 890', () => {
+  for (const order of [855, 860, 870, 880, 890]) {
     assert.equal(assertRemoteApplyScope({ order }), true)
   }
-  for (const order of [850, 865, 875, undefined]) {
-    assert.throws(() => assertRemoteApplyScope({ order }), /exact reviewed prefix through order 855/)
+  for (const order of [850, 865, 875, 885, 895, undefined]) {
+    assert.throws(() => assertRemoteApplyScope({ order }), /exact separately confirmed reviewed prefix through order 855, 860, 870, 880 or 890/)
   }
 })
 
-test('requires distinct exact confirmations for order 855, order 860 and lifecycle order 870', () => {
+test('requires distinct exact confirmations for each reviewed D1-01 prefix', () => {
   assert.equal(assertRemoteApplyConfirmation({ order: 855 }, 'APPLY_REVIEWED_SCHEMA_D1_01_REGISTRATION_LUCKREAD'), true)
   assert.equal(assertRemoteApplyConfirmation({ order: 860 }, 'APPLY_REVIEWED_SCHEMA_D1_01_ORDER_860_RETIREMENT_LUCKREAD'), true)
   assert.equal(assertRemoteApplyConfirmation({ order: 870 }, 'APPLY_REVIEWED_SCHEMA_D1_01_ORDER_870_REGISTRATION_LIFECYCLE_LUCKREAD'), true)
+  assert.equal(assertRemoteApplyConfirmation({ order: 880 }, 'APPLY_REVIEWED_SCHEMA_D1_01_ORDER_880_LOGIN_SPRAY_GRANTS_LUCKREAD'), true)
+  assert.equal(assertRemoteApplyConfirmation({ order: 890 }, 'APPLY_REVIEWED_SCHEMA_D1_01_ORDER_890_MFA_PENDING_RESTART_LUCKREAD'), true)
   assert.throws(() => assertRemoteApplyConfirmation({ order: 860 }, 'APPLY_REVIEWED_SCHEMA_D1_01_REGISTRATION_LUCKREAD'), /does not match/)
   assert.throws(() => assertRemoteApplyConfirmation({ order: 855 }, 'APPLY_REVIEWED_SCHEMA_D1_01_ORDER_860_RETIREMENT_LUCKREAD'), /does not match/)
   assert.throws(() => assertRemoteApplyConfirmation({ order: 870 }, 'APPLY_REVIEWED_SCHEMA_D1_01_ORDER_860_RETIREMENT_LUCKREAD'), /does not match/)
+  assert.throws(() => assertRemoteApplyConfirmation({ order: 880 }, 'APPLY_REVIEWED_SCHEMA_D1_01_ORDER_890_MFA_PENDING_RESTART_LUCKREAD'), /does not match/)
+  assert.throws(() => assertRemoteApplyConfirmation({ order: 890 }, 'APPLY_REVIEWED_SCHEMA_D1_01_ORDER_880_LOGIN_SPRAY_GRANTS_LUCKREAD'), /does not match/)
   assert.throws(() => assertRemoteApplyConfirmation({ order: 850 }, 'anything'), /does not match/)
 })
 
@@ -285,14 +297,14 @@ test('rejects ledger rows that are missing, reordered, unknown or checksum-drift
 test('separates identity, empty business and explicitly preserved existing business tables', () => {
   assert.deepEqual(
     classifyOwnerTables([
-      'account', 'consents', 'auth_013_publication_journal', 'auth_email_verification_send_budgets', 'auth_registration_global_budgets', 'auth_registration_operations', 'auth_registration_risk_decisions', 'auth_registration_envelopes', 'payload_migrations',
+      'account', 'consents', 'auth_007_mfa_publication_journal', 'auth_013_publication_journal', 'auth_email_verification_send_budgets', 'auth_registration_global_budgets', 'auth_registration_operations', 'auth_registration_risk_decisions', 'auth_registration_envelopes', 'auth_unverified_registration_lifecycle_actions', 'payload_migrations',
       'redirects', 'role_assignments', 'role_authorization_versions',
-      'session', 'user', 'users', 'verification',
+      'session', 'twoFactor', 'user', 'users', 'verification',
     ]),
     {
       identityTables: ['account', 'session', 'user', 'verification'],
       preservedExistingBusinessTables: [
-        'consents', 'auth_013_publication_journal', 'auth_email_verification_send_budgets', 'auth_registration_global_budgets', 'auth_registration_operations', 'auth_registration_risk_decisions', 'auth_registration_envelopes', 'role_assignments', 'role_authorization_versions',
+        'consents', 'auth_007_mfa_publication_journal', 'auth_013_publication_journal', 'auth_email_verification_send_budgets', 'auth_registration_global_budgets', 'auth_registration_operations', 'auth_registration_risk_decisions', 'auth_registration_envelopes', 'auth_unverified_registration_lifecycle_actions', 'role_assignments', 'role_authorization_versions', 'twoFactor',
       ],
       businessTables: ['redirects', 'users'],
     },
@@ -301,8 +313,8 @@ test('separates identity, empty business and explicitly preserved existing busin
 
 test('preserves existing business table row counts without importing or deleting rows', () => {
   assert.equal(assertPreservedExistingBusinessTableCounts(
-    { consents: 2, auth_013_publication_journal: 1, auth_email_verification_send_budgets: 1, auth_registration_global_budgets: 3, auth_registration_operations: 3, auth_registration_risk_decisions: 3, auth_registration_envelopes: 2, role_assignments: 10, role_authorization_versions: 10 },
-    { consents: 2, auth_013_publication_journal: 1, auth_email_verification_send_budgets: 1, auth_registration_global_budgets: 3, auth_registration_operations: 3, auth_registration_risk_decisions: 3, auth_registration_envelopes: 2, role_assignments: 10, role_authorization_versions: 10 },
+    { consents: 2, auth_007_mfa_publication_journal: 1, auth_013_publication_journal: 1, auth_email_verification_send_budgets: 1, auth_registration_global_budgets: 3, auth_registration_operations: 3, auth_registration_risk_decisions: 3, auth_registration_envelopes: 2, role_assignments: 10, role_authorization_versions: 10 },
+    { consents: 2, auth_007_mfa_publication_journal: 1, auth_013_publication_journal: 1, auth_email_verification_send_budgets: 1, auth_registration_global_budgets: 3, auth_registration_operations: 3, auth_registration_risk_decisions: 3, auth_registration_envelopes: 2, role_assignments: 10, role_authorization_versions: 10 },
   ), true)
   assert.throws(
     () => assertPreservedExistingBusinessTableCounts(
@@ -371,6 +383,27 @@ test('preserves W02 registration operation rows and fails closed on loss', () =>
       {},
     ),
     /missing from postflight: auth_registration_operations/,
+  )
+})
+
+test('preserves existing AUTH-007 MFA publication journal rows and fails closed on loss', () => {
+  assert.equal(assertPreservedExistingBusinessTableCounts(
+    { auth_007_mfa_publication_journal: 1 },
+    { auth_007_mfa_publication_journal: 1 },
+  ), true)
+  assert.throws(
+    () => assertPreservedExistingBusinessTableCounts(
+      { auth_007_mfa_publication_journal: 1 },
+      { auth_007_mfa_publication_journal: 0 },
+    ),
+    /row count decreased: auth_007_mfa_publication_journal/,
+  )
+  assert.throws(
+    () => assertPreservedExistingBusinessTableCounts(
+      { auth_007_mfa_publication_journal: 1 },
+      {},
+    ),
+    /missing from postflight: auth_007_mfa_publication_journal/,
   )
 })
 
@@ -455,5 +488,48 @@ test('preserves W02 email verification send-budget rows and fails closed on loss
       {},
     ),
     /missing from postflight: auth_email_verification_send_budgets/,
+  )
+})
+
+test('preserves W02 unverified-registration lifecycle action rows and fails closed on loss', () => {
+  assert.equal(assertPreservedExistingBusinessTableCounts(
+    { auth_unverified_registration_lifecycle_actions: 8 },
+    { auth_unverified_registration_lifecycle_actions: 8 },
+  ), true)
+  assert.throws(
+    () => assertPreservedExistingBusinessTableCounts(
+      { auth_unverified_registration_lifecycle_actions: 8 },
+      { auth_unverified_registration_lifecycle_actions: 7 },
+    ),
+    /row count decreased: auth_unverified_registration_lifecycle_actions/,
+  )
+  assert.throws(
+    () => assertPreservedExistingBusinessTableCounts(
+      { auth_unverified_registration_lifecycle_actions: 8 },
+      {},
+    ),
+    /missing from postflight: auth_unverified_registration_lifecycle_actions/,
+  )
+})
+
+
+test('preserves existing Better Auth two-factor enrollment rows and fails closed on loss', () => {
+  assert.equal(assertPreservedExistingBusinessTableCounts(
+    { twoFactor: 1 },
+    { twoFactor: 1 },
+  ), true)
+  assert.throws(
+    () => assertPreservedExistingBusinessTableCounts(
+      { twoFactor: 1 },
+      { twoFactor: 0 },
+    ),
+    /row count decreased: twoFactor/,
+  )
+  assert.throws(
+    () => assertPreservedExistingBusinessTableCounts(
+      { twoFactor: 1 },
+      {},
+    ),
+    /missing from postflight: twoFactor/,
   )
 })

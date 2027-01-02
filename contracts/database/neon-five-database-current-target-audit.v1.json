@@ -58,14 +58,17 @@
       "schemaStatus": "SCHEMA_PRESENT_LEDGER_VERIFIED",
       "neonHost": "ep-icy-breeze-azdp8x8q-pooler.c-3.ap-southeast-1.aws.neon.tech",
       "observedOn": "2026-12-25",
-      "migrationManifestEntries": 41,
+      "migrationManifestEntries": 43,
       "ownerMigrationRows": {
         "W01": 2,
         "W02": 21,
         "W07": 14,
         "W08": 4
       },
-      "missingManifestMigrations": [],
+      "missingManifestMigrations": [
+        "D1-01-W02-0021_AUTH_LOGIN_SPRAY_RUNTIME_DML_GRANTS",
+        "D1-01-W02-0022_AUTH_MFA_PENDING_RESTART_GRANTS"
+      ],
       "w02RuntimeSchema": {
         "table": "public.auth_username_change_state",
         "presentColumns": [
@@ -95,7 +98,10 @@
         "evidence": "No W01 runtime schema changes were inferred from this W02 deployment-gate refresh; the existing W01-specific schema observation remains separately scoped."
       },
       "maximumAppliedMigrationOrder": 870,
-      "missingManifestMigrationOrders": {},
+      "missingManifestMigrationOrders": {
+        "D1-01-W02-0021_AUTH_LOGIN_SPRAY_RUNTIME_DML_GRANTS": 880,
+        "D1-01-W02-0022_AUTH_MFA_PENDING_RESTART_GRANTS": 890
+      },
       "registrationRuntimeSchema": {
         "loginAccountSprayBudgetTablePresent": true,
         "developerAppsTablePresent": true,
@@ -107,6 +113,12 @@
         "emailVerificationBudgetDmlAndRetentionPresent": true,
         "lifecycleActionsTablePresent": true,
         "lifecycleActionsDeleteDenied": true
+      },
+      "manifestSourceRefresh": {
+        "refreshedOn": "2026-12-31",
+        "sourceManifest": "contracts/database/neon-d1-01-migration-manifest.v1.json",
+        "sourceManifestEntries": 43,
+        "note": "The live ledger observation remains read-only and unchanged at order 870 / 41 rows. Order 880 and appended order 890 are both intentionally unapplied; no production migration was executed."
       }
     },
     "D1-02": {
@@ -304,7 +316,10 @@
     "domainId": "D1-01",
     "schemaPrefixThroughOrder": 870,
     "appliedManifestEntries": 41,
-    "deferredManifestSuffix": [],
+    "deferredManifestSuffix": [
+      "D1-01-W02-0021_AUTH_LOGIN_SPRAY_RUNTIME_DML_GRANTS",
+      "D1-01-W02-0022_AUTH_MFA_PENDING_RESTART_GRANTS"
+    ],
     "exactLifecycleMigrationId": "D1-01-W02-0020_AUTH_UNVERIFIED_REGISTRATION_LIFECYCLE",
     "lifecycleActionsTable": "public.auth_unverified_registration_lifecycle_actions",
     "lifecycleActionsTableRows": 0,

@@ -19,6 +19,7 @@ const { roleLayerStore, neonRuntime } = vi.hoisted(() => {
 })
 
 vi.mock('../neon/runtime.js', () => ({
+  createW02RequestScopedEnv: vi.fn((env) => env),
   getW02PostgresRuntime: vi.fn(() => neonRuntime),
 }))
 

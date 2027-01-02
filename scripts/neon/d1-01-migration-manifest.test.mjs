@@ -11,6 +11,10 @@ test('allows only the retired source path pinned by the applied W01 order 760 mi
     isRetiredHistoricalSourcePath(order760, 'workers/W01-payload/src/auth/registration-persistence.ts'),
     true,
   )
+  assert.equal(
+    isRetiredHistoricalSourcePath(order760, 'workers/W01-payload/src/app/auth/register/route.ts'),
+    true,
+  )
 })
 
 test('does not allow other missing source paths or another migration to use the retirement exception', () => {

@@ -166,6 +166,15 @@ try {
   )
 
   const l7Now = new Date().toISOString()
+  await pool.query(
+    'UPDATE "twoFactor" SET "lockedUntil" = $1 WHERE "userId" = $2',
+    [new Date(Date.now() + 60_000).toISOString(), userL7],
+  )
+  await expectL7Error('MFA_REQUIRED')
+  await pool.query(
+    'UPDATE "twoFactor" SET "lockedUntil" = $1 WHERE "userId" = $2',
+    [new Date(Date.now() - 60_000).toISOString(), userL7],
+  )
   const l7Grant = await bootstrapInitialL7AdminPostgres(pool, l7Now)
   assert.deepEqual(l7Grant, {
     assignmentId: 'ra-l7-initial-admin-v1',
@@ -342,6 +351,23 @@ try {
   const routeLayerPrivileged = await resolveLayerForSubject(roleLayerStore, userD, mfaEffectiveNow)
   assert.deepEqual(routeLayerPrivileged, { decision: 'ALLOW', layer: 'L8' })
 
+  const lockoutUntil = new Date(Date.parse(mfaEffectiveNow) + 60_000).toISOString()
+  await pool.query('UPDATE "twoFactor" SET "lockedUntil" = $1 WHERE "userId" = $2', [lockoutUntil, userD])
+  const duringLockoutNow = new Date(Date.parse(mfaEffectiveNow) + 1_000).toISOString()
+  const duringLockout = await resolveGlobalLayerPostgres(pool, userD, 'ACTIVE', duringLockoutNow, true)
+  assert.equal(duringLockout.decision, 'ALLOW')
+  assert.equal(duringLockout.layer, 'L2')
+  const routeLayerDuringLockout = await resolveLayerForSubject(roleLayerStore, userD, duringLockoutNow)
+  assert.deepEqual(routeLayerDuringLockout, { decision: 'ALLOW', layer: 'L2' })
+
+  const afterLockoutNow = new Date(Date.parse(lockoutUntil) + 1_000).toISOString()
+  const afterLockout = await resolveGlobalLayerPostgres(pool, userD, 'ACTIVE', afterLockoutNow, true)
+  assert.equal(afterLockout.decision, 'ALLOW')
+  assert.equal(afterLockout.layer, 'L8')
+  const routeLayerAfterLockout = await resolveLayerForSubject(roleLayerStore, userD, afterLockoutNow)
+  assert.deepEqual(routeLayerAfterLockout, { decision: 'ALLOW', layer: 'L8' })
+
+  await pool.query('UPDATE "twoFactor" SET "lockedUntil" = NULL WHERE "userId" = $1', [userD])
   await pool.query('UPDATE "user" SET account_state = $1 WHERE id = $2', ['SUSPENDED', userD])
   const denyState = await resolveGlobalLayerPostgres(pool, userD, 'SUSPENDED', mfaEffectiveNow, true)
   assert.equal(denyState.decision, 'DENY')
@@ -365,6 +391,9 @@ try {
     concurrentGrantPersistsOneAssignment: true,
     privilegedRoleWithheldWithoutMfa: true,
     privilegedRoleIncludedAfterVerifiedTotpEnrollment: true,
+    privilegedRoleWithheldDuringMfaLockout: true,
+    privilegedRoleRestoredAfterMfaLockoutExpires: true,
+    l7BootstrapDeniedDuringMfaLockout: true,
     suspendedAccountDenied: true,
     internalResolveLayerStoreReadsAuthoritativeAccountState: true,
     internalResolveLayerStoreSupportsL1L2L8AndDeniesSuspended: true,

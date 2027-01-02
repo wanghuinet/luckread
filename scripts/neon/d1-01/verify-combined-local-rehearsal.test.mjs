@@ -46,5 +46,5 @@ test('rejects cross-Worker or unowned foreign keys', () => {
 })
 
 test('combined rehearsal verifier consumes the canonical shared runner version', () => {
-  assert.equal(runnerVersion, 'd1-01-shared-runner/1.1.7')
+  assert.equal(runnerVersion, 'd1-01-shared-runner/1.1.8')
 })

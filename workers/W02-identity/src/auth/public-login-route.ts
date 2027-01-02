@@ -1,4 +1,5 @@
 import type { IdentityProvider } from './identity-provider-contract.js'
+import { classifyW02Failure } from './postgres-failure-diagnostic.js'
 import { isRecord, readBoundedJson, readSetCookies } from './public-route-utils.js'
 import { withCredentialedCors as withCors } from './public-cors.js'
 
@@ -88,7 +89,13 @@ export async function handlePublicLoginRequest(request: Request, provider: Ident
       headers,
       body: JSON.stringify({ email: identity, password: body.credential, rememberMe: true }),
     }))
-  } catch {
+  } catch (cause) {
+    console.error(JSON.stringify({
+      event: 'w02.public_login.upstream_failed',
+      method: 'POST',
+      path: '/v1/auth/login',
+      ...classifyW02Failure(cause),
+    }))
     return error(503, 'SERVICE_UNAVAILABLE', 'authentication service unavailable', origin)
   }
 
@@ -104,7 +111,17 @@ export async function handlePublicLoginRequest(request: Request, provider: Ident
     if (upstream.status === 403 && code === 'EMAIL_NOT_VERIFIED') {
       return error(403, 'EMAIL_NOT_VERIFIED', 'email verification is required', origin)
     }
-    if (upstream.status >= 500) return error(503, 'SERVICE_UNAVAILABLE', 'authentication service unavailable', origin)
+    if (upstream.status >= 500) {
+      const safeCode = code && /^[A-Z0-9_.-]{1,80}$/.test(code) ? code : undefined
+      console.error(JSON.stringify({
+        event: 'w02.public_login.upstream_unavailable',
+        method: 'POST',
+        path: '/v1/auth/login',
+        upstreamStatus: upstream.status,
+        ...(safeCode ? { upstreamErrorCode: safeCode } : {}),
+      }))
+      return error(503, 'SERVICE_UNAVAILABLE', 'authentication service unavailable', origin)
+    }
     if (upstream.status >= 400) return error(upstream.status === 422 ? 422 : 400, 'VALIDATION_FAILED', 'invalid login request', origin)
     return error(502, 'AUTH_UPSTREAM_RESPONSE_INVALID', 'invalid authentication response', origin)
   }

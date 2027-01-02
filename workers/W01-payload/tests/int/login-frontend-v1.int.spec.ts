@@ -33,9 +33,21 @@ describe('login frontend', () => {
     expect(page).toContain("credentials: 'include'")
     expect(page).toContain('data?.data?.challengeRequired === true')
     expect(page).toContain("'/login/two-factor?returnTo='")
-    expect(page).toContain("href=\"/login/mfa\"")
+    expect(page).toContain('href="/login/mfa"')
     expect(page).not.toContain('accessToken')
     expect(page).not.toContain('refreshToken')
     expect(page).toContain("router.push(returnTo)")
+  })
+
+  it('does not treat a pending MFA challenge as an authenticated Payload admin session', () => {
+    const page = readFileSync(
+      resolve(process.cwd(), 'src/app/(payload)/admin/login/page.tsx'),
+      'utf8',
+    )
+
+    expect(page).toContain('data?.data?.challengeRequired === true')
+    expect(page).toContain("window.location.assign('/login/two-factor?returnTo=%2Fadmin')")
+    expect(page).toContain("window.location.assign('/admin')")
+    expect(page).not.toContain('window.location.assign(\'/admin\')\n      if')
   })
 })

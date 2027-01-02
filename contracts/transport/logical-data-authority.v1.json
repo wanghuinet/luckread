@@ -142,6 +142,12 @@
       "ownerWorker": "W02",
       "readPolicy": "OWNER_ONLY_WITH_EXCEPTIONS",
       "readExceptions": []
+    },
+    {
+      "name": "auth_mfa_pending_restart_grants",
+      "ownerWorker": "W02",
+      "readPolicy": "OWNER_ONLY_WITH_EXCEPTIONS",
+      "readExceptions": []
     }
   ]
 }

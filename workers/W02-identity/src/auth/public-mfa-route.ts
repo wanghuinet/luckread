@@ -2,10 +2,12 @@ import { createIdentityProvider } from './identity-provider.js'
 import type { IdentityProvider, IdentityProviderEnv } from './identity-provider-contract.js'
 import { getW02PostgresRuntime } from '../neon/runtime.js'
 import { handleMfaEnrollmentStartRequest } from './mfa-enrollment-start.js'
+import { handleMfaPendingRestartAuthorizeRequest, handleMfaPendingRestartRequest } from './mfa-pending-restart.js'
 import { handleMfaEnrollmentConfirmRequest } from './mfa-enrollment-confirm.js'
 import { handleMfaStatusRequest } from './mfa-status.js'
 import { resolveBetterAuthPrincipal } from './principal.js'
-import { isRecord, readBoundedJson, readSetCookies } from './public-route-utils.js'
+import { inspectMfaChallengeSession } from './mfa-challenge-session.js'
+import { isRecord, normalizeCookieHeader, readBoundedJson, readSetCookies } from './public-route-utils.js'
 import { withCredentialedCors } from './public-cors.js'
 
 type Dependencies = { auth?: IdentityProvider }
@@ -20,10 +22,12 @@ const error = (status: number, code: string, message: string, origin: string | n
 const validPassword = (value: unknown): value is string =>
   typeof value === 'string' && value.length >= 1 && value.length <= 128 && value.trim().length > 0
 
-const copyAuthHeaders = (request: Request): Headers => {
+
+export const copyAuthHeaders = (request: Request): Headers => {
   const headers = new Headers()
-  for (const name of ['cookie', 'authorization', 'origin', 'referer', 'sec-fetch-site', 'user-agent', 'cf-connecting-ip', 'cf-ray', 'accept-language']) {
-    const value = request.headers.get(name)
+  for (const name of ['cookie', 'authorization', 'origin', 'referer', 'sec-fetch-site', 'user-agent', 'cf-connecting-ip', 'cf-ray', 'accept-language', 'content-type', 'x-luckread-correlation-id', 'x-luckread-request-id']) {
+    const rawValue = request.headers.get(name)
+    const value = name === 'cookie' && rawValue ? normalizeCookieHeader(rawValue) : rawValue
     if (value) headers.set(name, value)
   }
   return headers
@@ -61,10 +65,18 @@ export async function handlePublicMfaRequest(
 ): Promise<Response> {
   const url = new URL(request.url)
   const origin = request.headers.get('origin')
+  const isStatusGet = url.pathname === '/v1/auth/mfa/status' && request.method === 'GET'
+  const diagnostic = (stage: string) => {
+    if (isStatusGet) console.info(JSON.stringify({ event: 'auth.mfa.status.diagnostic', stage }))
+  }
+  diagnostic('public_ingress_started')
   const auth = dependencies.auth ?? createIdentityProvider(env)
+  diagnostic('identity_provider_ready')
   const routes = new Set([
     '/v1/auth/mfa/status',
     '/v1/auth/mfa/enrollment',
+    '/v1/auth/mfa/pending/authorize',
+    '/v1/auth/mfa/pending/restart',
     '/v1/auth/mfa/enrollment/confirm',
     '/v1/auth/mfa/challenge/verify',
     '/v1/auth/mfa/disable',
@@ -92,13 +104,41 @@ export async function handlePublicMfaRequest(
     return error(415, 'UNSUPPORTED_MEDIA_TYPE', 'application/json is required', origin)
   }
   let postgres: ReturnType<typeof getW02PostgresRuntime>
-  try { postgres = getW02PostgresRuntime(env) } catch {
+  diagnostic('postgres_runtime_initialization_started')
+  try {
+    postgres = getW02PostgresRuntime(env)
+    diagnostic('postgres_runtime_initialized')
+  } catch {
     return error(503, 'SERVICE_UNAVAILABLE', 'MFA service unavailable', origin)
   }
 
   if (url.pathname === '/v1/auth/mfa/status' && request.method === 'GET') {
     const internal = internalRequest(request, '/internal/auth/mfa/status', {})
-    return withCors(await handleMfaStatusRequest(env, internal, { store: postgres.mfaStatusStore }), origin)
+    diagnostic('private_status_handler_started')
+    const response = await handleMfaStatusRequest(env, internal, { store: postgres.mfaStatusStore })
+    diagnostic('private_status_handler_completed')
+    return withCors(response, origin)
+  }
+
+  if (url.pathname === '/v1/auth/mfa/pending/authorize' && request.method === 'POST') {
+    const body = await readBoundedJson(request, 4096)
+    if (body === null) return error(422, 'VALIDATION_FAILED', 'invalid MFA restart authorization request', origin)
+    const response = await handleMfaPendingRestartAuthorizeRequest(env, internalRequest(request, '/internal/auth/mfa/pending/authorize', body), {
+      store: postgres.mfaPendingRestartGrantStore,
+      auth,
+    })
+    return withCors(response, origin)
+  }
+
+  if (url.pathname === '/v1/auth/mfa/pending/restart' && request.method === 'POST') {
+    const body = await readBoundedJson(request, 4096)
+    if (body === null) return error(422, 'VALIDATION_FAILED', 'invalid MFA restart request', origin)
+    const response = await handleMfaPendingRestartRequest(env, internalRequest(request, '/internal/auth/mfa/pending/restart', body), {
+      store: postgres.mfaPendingRestartGrantStore,
+      enrollmentStartStore: postgres.mfaEnrollmentStartStore,
+      auth,
+    })
+    return withCors(response, origin)
   }
 
   if (url.pathname === '/v1/auth/mfa/enrollment' && request.method === 'POST') {
@@ -138,16 +178,20 @@ export async function handlePublicMfaRequest(
   if (url.pathname === '/v1/auth/mfa/challenge/verify' && request.method === 'POST') {
     const key = request.headers.get('Idempotency-Key')?.trim() ?? ''
     if (!/^[A-Za-z0-9._:-]{16,255}$/.test(key)) return error(400, 'IDEMPOTENCY_KEY_REQUIRED', 'A valid Idempotency-Key is required', origin)
-    const cookieHeader = request.headers.get('cookie') ?? ''
-    const cookies = cookieHeader.split(';').map(part => {
-      const separator = part.indexOf('=')
-      return separator < 0 ? { name: part.trim(), value: '' } : { name: part.slice(0, separator).trim(), value: part.slice(separator + 1).trim() }
-    })
-    const challenge = cookies.some(c => /(^|[._-])two_factor$/i.test(c.name) && c.value.length > 0)
-    const sessionCookie = cookies.some(c => /(^|[._-])session_token$/i.test(c.name) && c.value.length > 0)
-    if (!challenge || sessionCookie || /^Bearer\s+\S+/i.test(request.headers.get('authorization') ?? '')) {
+    const challengeSession = await inspectMfaChallengeSession(request, auth)
+    if (!challengeSession.ok) {
+      // Safe reason enum only: never log cookie values, session identifiers, or tokens.
+      console.warn(JSON.stringify({
+        event: 'auth.mfa.challenge_session_rejected',
+        reason: challengeSession.reason,
+      }))
+      if (challengeSession.reason === 'session_lookup_unavailable') {
+        return error(503, 'SERVICE_UNAVAILABLE', 'MFA service unavailable', origin)
+      }
       return error(401, 'MFA_CHALLENGE_REQUIRED', 'a valid MFA sign-in challenge is required', origin)
     }
+    console.info(JSON.stringify({ event: 'auth.mfa.challenge_session_accepted' }))
+    const cookieHeader = normalizeCookieHeader(request.headers.get('cookie') ?? '')
     const body = await readBoundedJson(request, 4096)
     if (body === null) return error(422, 'VALIDATION_FAILED', 'invalid MFA challenge request', origin)
     if (!isRecord(body) || Object.keys(body).some(k => k !== 'code' && k !== 'method') ||
@@ -180,6 +224,12 @@ export async function handlePublicMfaRequest(
       return error(503, 'SERVICE_UNAVAILABLE', 'MFA service unavailable', origin)
     }
     if (!upstream.ok) {
+      // Status-only telemetry separates challenge/session rejection from the
+      // Better Auth verifier without exposing credentials or upstream payloads.
+      console.warn(JSON.stringify({
+        event: 'auth.mfa.challenge_verification_rejected',
+        upstreamStatus: upstream.status,
+      }))
       if (upstream.status === 429) return error(429, 'RATE_LIMITED', 'Too many requests', origin)
       if (upstream.status === 401) return error(401, 'MFA_VERIFICATION_FAILED', 'MFA verification failed', origin)
       return error(upstream.status >= 500 ? 503 : 400, 'MFA_OPERATION_REJECTED', 'MFA verification failed', origin)

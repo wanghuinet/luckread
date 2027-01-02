@@ -11,6 +11,7 @@ vi.mock('./identity-provider.js', () => ({
 }))
 
 vi.mock('../neon/runtime.js', () => ({
+  createW02RequestScopedEnv: vi.fn((env) => env),
   getW02PostgresRuntime: mocks.getW02PostgresRuntime,
 }))
 

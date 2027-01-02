@@ -14,6 +14,7 @@ function provider(response: Response) {
     }),
     isTrustedOrigin: vi.fn(async (origin: string) => trusted(origin)),
     getSession: vi.fn(),
+    verifyPassword: vi.fn(async () => undefined),
     getSessionTokenCookieName: vi.fn(),
   }
 }
@@ -79,6 +80,57 @@ describe('W02 public login ingress', () => {
     const response = await handlePublicLoginRequest(loginRequest(), invalid)
     expect(response.status).toBe(401)
     await expect(response.json()).resolves.toMatchObject({ error: { code: 'UNAUTHENTICATED' } })
+  })
+
+  it('logs only safe failure classes when the Better Auth login handler throws', async () => {
+    const log = vi.spyOn(console, 'error').mockImplementation(() => undefined)
+    const auth = provider(new Response('{}', { status: 200 }))
+    auth.handleRequest.mockRejectedValueOnce(Object.assign(
+      new Error('postgres://private-user:secret@private-host/database failed'),
+      { code: 'ECONNRESET' },
+    ))
+
+    try {
+      const response = await handlePublicLoginRequest(loginRequest(), auth)
+      expect(response.status).toBe(503)
+      expect(log).toHaveBeenCalledOnce()
+      const record = JSON.parse(String(log.mock.calls[0]?.[0])) as Record<string, unknown>
+      expect(record).toMatchObject({
+        event: 'w02.public_login.upstream_failed',
+        path: '/v1/auth/login',
+        errorType: 'Error',
+        failureClass: 'CONNECTION_RESET',
+        errorCode: 'ECONNRESET',
+      })
+      expect(JSON.stringify(record)).not.toContain('private-host')
+      expect(JSON.stringify(record)).not.toContain('secret')
+    } finally {
+      log.mockRestore()
+    }
+  })
+
+  it('logs only the status and a validated upstream code for 5xx responses', async () => {
+    const log = vi.spyOn(console, 'error').mockImplementation(() => undefined)
+    const auth = provider(Response.json({
+      code: 'DATABASE_UNAVAILABLE',
+      message: 'private database detail must not be logged',
+    }, { status: 503 }))
+
+    try {
+      const response = await handlePublicLoginRequest(loginRequest(), auth)
+      expect(response.status).toBe(503)
+      expect(log).toHaveBeenCalledOnce()
+      const record = JSON.parse(String(log.mock.calls[0]?.[0])) as Record<string, unknown>
+      expect(record).toMatchObject({
+        event: 'w02.public_login.upstream_unavailable',
+        path: '/v1/auth/login',
+        upstreamStatus: 503,
+        upstreamErrorCode: 'DATABASE_UNAVAILABLE',
+      })
+      expect(JSON.stringify(record)).not.toContain('private database detail')
+    } finally {
+      log.mockRestore()
+    }
   })
 
   it('rejects oversized login bodies before invoking Better Auth', async () => {

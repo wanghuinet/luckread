@@ -76,8 +76,10 @@ jobs:
           SOURCE_SHA: ${{ inputs.source_sha }}
         run: node scripts/verify-auth-007-rollout-admission.mjs
 
-      - name: Check MFA E2E harness syntax
-        run: node --check scripts/auth-007-mfa-live-security-e2e.mjs
+      - name: Check MFA E2E harness syntax and canonical route contract
+        run: |
+          node --check scripts/auth-007-mfa-live-security-e2e.mjs
+          node --test scripts/auth-007-mfa-live-security-e2e.test.mjs
       - name: Check and unit test MFA audit evidence reconciliation
         run: |
           node --check scripts/auth-007-mfa-audit-delivery-e2e.mjs
@@ -144,13 +146,13 @@ jobs:
           capture_dir="$RUNNER_TEMP/auth007-w02-tail"
           artifact_dir="artifacts/mapping-0/auth-007-mfa-audit-delivery-e2e"
           mkdir -p "$capture_dir" "$artifact_dir"
-          output_file="$GITHUB_WORKSPACE/$artifact_dir/w02-runtime-sanitized-${GITHUB_RUN_ID}-${GITHUB_RUN_ATTEMPT}.jsonl"
           stderr_file="$capture_dir/wrangler.stderr"
           status_file="$capture_dir/pipeline-status"
           stats_file="$capture_dir/w02-tail-live-stats-${GITHUB_RUN_ID}-${GITHUB_RUN_ATTEMPT}.json"
           pid_file="$capture_dir/tail.pid"
           rm -f "$stats_file" "$capture_dir/intentional-stop"
           export AUTH007_TAIL_STATS_FILE="$stats_file"
+          # shellcheck disable=SC2016 # The child shell must expand these variables after it starts.
           setsid bash -c '
             set -uo pipefail
             cd "$GITHUB_WORKSPACE/workers/W02-identity"
@@ -166,6 +168,7 @@ jobs:
           ' </dev/null >/dev/null 2>&1 &
           echo "$!" > "$pid_file"
           for attempt in $(seq 1 90); do
+            : "$attempt"
             pid="$(cat "$pid_file")"
             if ! kill -0 "$pid" 2>/dev/null; then
               echo "::warning::W02 runtime tail process exited before a scheduled publication marker was observed"
@@ -187,19 +190,61 @@ jobs:
           fi
           exit 0
 
+      - name: Install pinned W02 PostgreSQL client for Neon audit verification
+        working-directory: workers/W02-identity
+        run: npm ci --ignore-scripts --no-audit --no-fund
+
+      - name: Preflight read-only Neon connection before mutating the MFA QA account
+        env:
+          W02_RUNTIME_DATABASE_URL: ${{ secrets.W02_RUNTIME_DATABASE_URL }}
+        run: |
+          node --input-type=module <<'NODE'
+          import { createRequire } from 'node:module'
+          const connectionString = process.env.W02_RUNTIME_DATABASE_URL || ''
+          let parsed
+          try { parsed = new URL(connectionString) } catch { parsed = null }
+          if (!parsed || parsed.protocol !== 'postgresql:' || !parsed.hostname.endsWith('.neon.tech')) {
+            throw new Error('W02_RUNTIME_DATABASE_URL must be a Neon PostgreSQL connection string')
+          }
+          const require = createRequire(new URL('./workers/W02-identity/package.json', 'file://' + process.cwd() + '/'))
+          const { Pool } = require('pg')
+          const pool = new Pool({ connectionString, max: 1, connectionTimeoutMillis: 10000 })
+          try {
+            const client = await pool.connect()
+            try {
+              await client.query('BEGIN READ ONLY')
+              const mode = await client.query('SHOW transaction_read_only')
+              const database = await client.query('SELECT current_database() AS name')
+              if (mode.rows[0]?.transaction_read_only !== 'on' || typeof database.rows[0]?.name !== 'string') {
+                throw new Error('W02 Neon read-only transaction preflight failed')
+              }
+              await client.query('COMMIT')
+              console.log('W02_NEON_READONLY_PREFLIGHT=PASS')
+            } catch (error) {
+              try { await client.query('ROLLBACK') } catch {}
+              throw error
+            } finally {
+              client.release()
+            }
+          } finally {
+            await pool.end()
+          }
+          NODE
+
       - name: Run production MFA enrollment, challenge rejection, recovery rotation, replay and disable acceptance
         env:
-          LUCKREAD_API_BASE_URL: https://api.luckread.com
+          LUCKREAD_AUTH_BASE_URL: https://sso.luckread.com
           LUCKREAD_BROWSER_ORIGIN: https://luckread.com
           LUCKREAD_SOURCE_SHA: ${{ inputs.source_sha }}
           LUCKREAD_AUTH007_MFA_E2E_EMAIL: ${{ secrets.LUCKREAD_AUTH007_MFA_E2E_EMAIL }}
           LUCKREAD_AUTH007_MFA_E2E_PASSWORD: ${{ secrets.LUCKREAD_AUTH007_MFA_E2E_PASSWORD }}
         run: node scripts/auth-007-mfa-live-security-e2e.mjs
-      - name: Verify production MFA outbox to W06 AuditEvent delivery (read-only D1 queries)
+      - name: Verify production MFA outbox to W06 AuditEvent delivery (read-only Neon and D1 queries)
         if: success()
         env:
           CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          W02_RUNTIME_DATABASE_URL: ${{ secrets.W02_RUNTIME_DATABASE_URL }}
           LUCKREAD_AUTH007_MFA_E2E_EMAIL: ${{ secrets.LUCKREAD_AUTH007_MFA_E2E_EMAIL }}
           LUCKREAD_SOURCE_SHA: ${{ inputs.source_sha }}
         run: node scripts/auth-007-mfa-audit-delivery-e2e.mjs
@@ -218,6 +263,7 @@ jobs:
               printf 'INTENTIONAL_STOP\n' > "$intentional_stop"
               kill -TERM -- "-$pid" 2>/dev/null || kill -TERM "$pid" 2>/dev/null || true
               for attempt in $(seq 1 5); do
+                : "$attempt"
                 kill -0 "$pid" 2>/dev/null || break
                 sleep 1
               done

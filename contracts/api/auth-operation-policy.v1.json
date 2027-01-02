@@ -1352,6 +1352,170 @@
       }
     },
     {
+      "operationId": "authMfaPendingRestartAuthorize",
+      "method": "POST",
+      "path": "/auth/mfa/pending/authorize",
+      "visibility": "public_authenticated",
+      "capability": "mfa_pending_restart_authorize",
+      "contractStatus": "CONTRACTED_PARTIAL",
+      "auth": {
+        "mode": "session_cookie_or_bearer",
+        "subject": "current_user"
+      },
+      "authorization": {
+        "required": true,
+        "permission": "user.mfa.manage",
+        "scope": "self",
+        "accountState": "ACTIVE"
+      },
+      "resource": {
+        "class": "SINGLE_AUTHORITATIVE_WRITE",
+        "d1ReadMax": 4,
+        "d1WriteMax": 4,
+        "d1ReadRowsMax": 8,
+        "d1WriteRowsMax": 4,
+        "rpcMax": 1,
+        "outboundMax": 0
+      },
+      "cache": {
+        "mode": "NO_STORE",
+        "shared": false,
+        "authorizationBoundary": true
+      },
+      "retry": {
+        "maxAttempts": 1,
+        "clientRetrySafe": false,
+        "requiresIdempotency": false
+      },
+      "event": {
+        "syncConsumersMax": 0,
+        "asyncEventsMax": 0,
+        "fanoutMax": 0
+      },
+      "queue": {
+        "enqueueMax": 0
+      },
+      "antiAbuse": {
+        "required": true,
+        "scopes": [
+          "account",
+          "session",
+          "endpoint",
+          "ip"
+        ],
+        "actions": [
+          "ALLOW",
+          "THROTTLE",
+          "BLOCK"
+        ]
+      },
+      "idempotency": {
+        "required": false,
+        "semantic": "authorization grant is opaque, five-minute, user/session/factor-bound and supersedes prior unconsumed grant"
+      },
+      "security": [
+        "current_password_reauthentication",
+        "pending_factor_only",
+        "session_bound_grant",
+        "grant_token_hash_only",
+        "no_store",
+        "single_flight_restart_window_prevents_overlapping_factor_rotation"
+      ],
+      "evidence": {
+        "openapi": "PASS",
+        "inventory": "PASS",
+        "permission": "PASS",
+        "state": "PASS",
+        "resource": "PASS",
+        "cache": "PASS",
+        "antiAbuse": "PASS",
+        "integration": "PASS",
+        "securityE2E": "MISSING"
+      }
+    },
+    {
+      "operationId": "authMfaPendingRestart",
+      "method": "POST",
+      "path": "/auth/mfa/pending/restart",
+      "visibility": "public_authenticated",
+      "capability": "mfa_pending_enrollment_restart",
+      "contractStatus": "CONTRACTED_PARTIAL",
+      "auth": {
+        "mode": "session_cookie_or_bearer",
+        "subject": "current_user"
+      },
+      "authorization": {
+        "required": true,
+        "permission": "user.mfa.manage",
+        "scope": "self",
+        "accountState": "ACTIVE"
+      },
+      "resource": {
+        "class": "SINGLE_AUTHORITATIVE_WRITE",
+        "d1ReadMax": 4,
+        "d1WriteMax": 4,
+        "d1ReadRowsMax": 8,
+        "d1WriteRowsMax": 4,
+        "rpcMax": 1,
+        "outboundMax": 0
+      },
+      "cache": {
+        "mode": "NO_STORE",
+        "shared": false,
+        "authorizationBoundary": true
+      },
+      "retry": {
+        "maxAttempts": 1,
+        "clientRetrySafe": false,
+        "requiresIdempotency": false
+      },
+      "event": {
+        "syncConsumersMax": 0,
+        "asyncEventsMax": 0,
+        "fanoutMax": 0
+      },
+      "queue": {
+        "enqueueMax": 0
+      },
+      "antiAbuse": {
+        "required": true,
+        "scopes": [
+          "account",
+          "session",
+          "endpoint",
+          "ip"
+        ],
+        "actions": [
+          "ALLOW",
+          "THROTTLE",
+          "BLOCK"
+        ]
+      },
+      "idempotency": {
+        "required": false,
+        "semantic": "grant is consumed atomically once; retry requires fresh password authorization and a fresh grant"
+      },
+      "security": [
+        "single_use_grant_consumed_before_Better_Auth_mutation",
+        "pending_factor_only",
+        "verified_factor_never_replaced",
+        "password_reverified_by_Better_Auth",
+        "no_store",
+        "single_flight_restart_window_prevents_overlapping_factor_rotation"
+      ],
+      "evidence": {
+        "openapi": "PASS",
+        "inventory": "PASS",
+        "permission": "PASS",
+        "state": "PASS",
+        "resource": "PASS",
+        "cache": "PASS",
+        "antiAbuse": "PASS",
+        "integration": "PASS",
+        "securityE2E": "MISSING"
+      }
+    },
+    {
       "operationId": "authMfaEnrollmentConfirm",
       "method": "POST",
       "path": "/auth/mfa/enrollment/confirm",

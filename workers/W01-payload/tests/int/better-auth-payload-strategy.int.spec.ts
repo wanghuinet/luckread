@@ -260,13 +260,61 @@ describe('Payload Better Auth strategy', () => {
       email: 'member@example.test',
       layer: 'L7',
     })
-    const payload = { find: vi.fn().mockRejectedValue(new Error('database failure')) }
+    const databaseError = Object.assign(new Error('private query and connection details'), { code: '42P01' })
+    const payload = { find: vi.fn().mockRejectedValue(databaseError) }
     const log = vi.spyOn(console, 'error').mockImplementation(() => {})
 
     const result = await authenticate({ payload, headers: new Headers() } as never)
 
     expect(result).toEqual({ user: null })
-    expect(log).toHaveBeenCalledWith(expect.stringContaining('W01_PROFILE_LOOKUP_FAILED'))
+    expect(log).toHaveBeenCalledTimes(1)
+    const diagnostic = String(log.mock.calls[0][0])
+    expect(diagnostic).toContain('W01_PROFILE_LOOKUP_FAILED')
+    expect(diagnostic).toContain('"stage":"payload.find.initial"')
+    expect(diagnostic).toContain('"errorName":"Error"')
+    expect(diagnostic).toContain('"databaseCode":"42P01"')
+    expect(diagnostic).not.toContain('private query and connection details')
     log.mockRestore()
   })
+  it('preserves the original safe Payload create failure when conflict recovery finds no projection', async () => {
+    mocks.getBetterAuthPrincipal.mockResolvedValue({
+      active: true,
+      accountState: 'ACTIVE',
+      userId: 'admin-identity-123',
+      email: 'admin@example.test',
+      layer: 'L7',
+    })
+    mocks.getW02SelfIdentityProfile.mockResolvedValue({
+      id: 'admin-identity-123',
+      username: 'admin123',
+      email: 'admin@example.test',
+      displayName: 'LuckRead Admin',
+      bio: null,
+      avatar: null,
+      locale: null,
+      timezone: null,
+      updatedAt: '2026-12-30T00:00:00.000Z',
+    })
+    const createError = Object.assign(new Error('private database detail'), { code: '23505' })
+    const payload = {
+      find: vi.fn()
+        .mockResolvedValueOnce({ docs: [] })
+        .mockResolvedValueOnce({ docs: [] }),
+      create: vi.fn().mockRejectedValue(createError),
+    }
+    const log = vi.spyOn(console, 'error').mockImplementation(() => {})
+
+    const result = await authenticate({ payload, headers: new Headers() } as never)
+
+    expect(result).toEqual({ user: null })
+    expect(payload.find).toHaveBeenCalledTimes(2)
+    expect(log).toHaveBeenCalledTimes(1)
+    const diagnostic = String(log.mock.calls[0][0])
+    expect(diagnostic).toContain('"stage":"payload.create"')
+    expect(diagnostic).toContain('"errorName":"Error"')
+    expect(diagnostic).toContain('"databaseCode":"23505"')
+    expect(diagnostic).not.toContain('private database detail')
+    log.mockRestore()
+  })
+
 })

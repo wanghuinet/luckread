@@ -30,7 +30,8 @@
       "responseFields": [
         "enabled",
         "verified",
-        "enrolledAt"
+        "enrolledAt",
+        "pendingEnrollment"
       ],
       "forbiddenResponseFields": [
         "secret",
@@ -68,6 +69,68 @@
         "verified": false
       },
       "idempotency": "An already verified factor cannot be silently replaced; re-enrollment requires the explicit secure replacement flow.",
+      "cache": "NO_STORE"
+    },
+    {
+      "operationId": "authMfaPendingRestartAuthorize",
+      "method": "POST",
+      "path": "/auth/mfa/pending/authorize",
+      "authorization": {
+        "required": true,
+        "permission": "user.mfa.manage",
+        "scope": "self",
+        "accountState": "ACTIVE",
+        "reauthentication": "current_password"
+      },
+      "requestDtoId": "DTO-AUTH-007-MFA-PENDING-RESTART-AUTHORIZE-REQUEST",
+      "responseDtoId": "DTO-AUTH-007-MFA-PENDING-RESTART-AUTHORIZE-RESPONSE",
+      "requestFields": [
+        "currentPassword"
+      ],
+      "responseFields": [
+        "grantToken",
+        "expiresAt"
+      ],
+      "security": [
+        "Only an explicitly unverified pending factor may receive a grant",
+        "Grant is bound to current user, current session and encrypted-factor fingerprint",
+        "Grant token is opaque, short-lived and returned once; only its hash is persisted",
+        "A consumed grant blocks new restart grants for its remaining five-minute lifetime to prevent overlapping factor replacement"
+      ],
+      "cache": "NO_STORE"
+    },
+    {
+      "operationId": "authMfaPendingRestart",
+      "method": "POST",
+      "path": "/auth/mfa/pending/restart",
+      "authorization": {
+        "required": true,
+        "permission": "user.mfa.manage",
+        "scope": "self",
+        "accountState": "ACTIVE",
+        "reauthentication": "current_password_plus_single_use_grant"
+      },
+      "requestDtoId": "DTO-AUTH-007-MFA-PENDING-RESTART-REQUEST",
+      "responseDtoId": "DTO-AUTH-007-MFA-ENROLLMENT-START-RESPONSE",
+      "requestFields": [
+        "grantToken",
+        "currentPassword"
+      ],
+      "responseFields": [
+        "totpUri",
+        "recoveryCodes"
+      ],
+      "responseSemantics": {
+        "totpUri": "new pending factor URI, one-time response only",
+        "recoveryCodes": "new recovery codes, one-time plaintext disclosure"
+      },
+      "security": [
+        "Current password is reverified before the one-time grant is consumed",
+        "Grant is consumed atomically with deletion of only the exact unverified factor whose id and encrypted-secret fingerprint were authorized",
+        "A fresh enrollment reservation and secret-free restart audit event are persisted in the same transaction",
+        "Verified factors are never eligible for this operation",
+        "A consumed grant is never automatically retried; user must reauthorize after an indeterminate result"
+      ],
       "cache": "NO_STORE"
     },
     {
@@ -175,7 +238,8 @@
       "fields": {
         "enabled": "boolean",
         "verified": "boolean",
-        "enrolledAt": "date-time|null"
+        "enrolledAt": "date-time|null",
+        "pendingEnrollment": "boolean"
       }
     },
     "DTO-AUTH-007-MFA-ENROLLMENT-START-REQUEST": {
@@ -230,6 +294,26 @@
       "fields": {
         "recoveryCodes": "string[]"
       }
+    },
+    "DTO-AUTH-007-MFA-PENDING-RESTART-AUTHORIZE-REQUEST": {
+      "kind": "request",
+      "fields": {
+        "currentPassword": "string"
+      }
+    },
+    "DTO-AUTH-007-MFA-PENDING-RESTART-AUTHORIZE-RESPONSE": {
+      "kind": "response",
+      "fields": {
+        "grantToken": "opaque one-time token",
+        "expiresAt": "date-time"
+      }
+    },
+    "DTO-AUTH-007-MFA-PENDING-RESTART-REQUEST": {
+      "kind": "request",
+      "fields": {
+        "grantToken": "opaque one-time token",
+        "currentPassword": "string"
+      }
     }
   },
   "lifecycle": {
@@ -258,6 +342,17 @@
           "valid TOTP",
           "challenge not expired",
           "accepted time-step not previously consumed"
+        ]
+      },
+      {
+        "from": "PENDING_ENROLLMENT",
+        "to": "PENDING_ENROLLMENT",
+        "actor": "authenticated_user",
+        "preconditions": [
+          "ACTIVE account",
+          "current password reauthentication through Better Auth server API",
+          "short-lived single-use grant bound to current session and current unverified encrypted factor fingerprint",
+          "Better Auth native two-factor enable operation replaces only the pending factor"
         ]
       },
       {
@@ -305,20 +400,24 @@
     "MFA enable/disable and recovery rotation require authenticated W01 entry and W02 identity/factor authority.",
     "L5-L8 grants and sensitive privileged operations require authoritative W02 factor state and step-up assurance; cached layer values do not establish assurance.",
     "MFA enable or disable revokes existing sessions, and disabling MFA cannot retain an old privileged session.",
-    "Failure responses do not disclose whether a target account or factor exists."
+    "Failure responses do not disclose whether a target account or factor exists.",
+    "Pending MFA restart grants are opaque, short-lived, single-use, session-bound and factor-fingerprint-bound; verified factors cannot be restarted.",
+    "At most one restart may be in flight per user; a consumed grant blocks a second authorization until its five-minute expiry."
   ],
   "persistenceRequirements": {
     "writer": "W02",
     "database": "D1-01",
     "tables": [
       "user",
-      "twoFactor"
+      "twoFactor",
+      "auth_mfa_pending_restart_grants"
     ],
     "requiredReplayField": "twoFactor.lastAcceptedTotpTimeStep",
     "replayConsumption": "atomic conditional compare-and-set per factor and TOTP time-step",
     "recoveryCodeConsumption": "atomic update that removes exactly one matching code",
     "migrationAndRemoteReadbackRequired": true,
-    "directD1MutationFromGitHubActions": false
+    "directD1MutationFromGitHubActions": false,
+    "pendingRestartGrant": "W02-owned PostgreSQL table; token hash only; atomic consume; no password, session token, plaintext factor secret or recovery code"
   },
   "auditEventsRequired": [
     "auth.mfa.enrollment_started",
@@ -339,11 +438,11 @@
     "queue": "Only non-immediate notifications/audit projections may be asynchronous; the authoritative factor/session update is synchronous in W02."
   },
   "evidenceStatus": {
-    "api": "OPENAPI_CONTRACTED_NOT_VERIFIED; all six canonical operationIds and the login HTTP 202 challenge variant are implemented at the direct W02 public SSO ingress. W01 auth route adapters and the generic Better Auth proxy are retired from source. Production security E2E, deployed hostname cutover and final Mapping 0 evidence have not been admitted.",
+    "api": "OPENAPI_CONTRACTED_NOT_VERIFIED; all eight canonical operationIds and the login HTTP 202 challenge variant are implemented at the direct W02 public SSO ingress. W01 auth route adapters and the generic Better Auth proxy are retired from source. Production security E2E, deployed hostname cutover and final Mapping 0 evidence have not been admitted.",
     "dto": "DTO_CONTRACT_BOUND; canonical request/response schemas and DTO records are registered and local route/adaptor tests are present. Production DTO/secret-redaction security E2E evidence remains unadmitted.",
     "entity": "PROPOSED",
     "persistence": "MISSING_REMOTE_SCHEMA_READBACK",
-    "runtime": "SOURCE_IMPLEMENTED_TESTED_LOCALLY; all six MFA operations now enter the W02 public SSO adapter, which delegates to existing W02 lifecycle stores and Better Auth factor operations; persisted atomic TOTP replay-guard implementation remains W02-owned. Production deployment, remote D1 read-back and security E2E remain unverified.",
+    "runtime": "SOURCE_IMPLEMENTED_CI_PENDING; all eight MFA operations now enter the W02 public SSO adapter, which delegates to existing W02 lifecycle stores and Better Auth factor operations; persisted atomic TOTP replay-guard implementation remains W02-owned. Production deployment, remote D1 read-back and security E2E remain unverified.",
     "securityE2E": "MISSING",
     "mapping0": "MISSING",
     "auth007": "BLOCKED_NOT_GREEN"

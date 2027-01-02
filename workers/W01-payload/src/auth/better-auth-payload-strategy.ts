@@ -35,8 +35,10 @@ export const betterAuthPayloadStrategy: AuthStrategy = {
       return { user: null }
     }
 
+    let projectionStage = 'payload.find.initial'
     try {
-      const findProjection = async () => {
+      const findProjection = async (stage: string) => {
+        projectionStage = stage
         const users = await payload.find({
           collection: 'users',
           where: { identityId: { equals: principal.userId } },
@@ -47,13 +49,14 @@ export const betterAuthPayloadStrategy: AuthStrategy = {
         return users.docs[0]
       }
 
-      let projection = await findProjection()
+      let projection = await findProjection('payload.find.initial')
       if (!projection) {
         // Ordinary users must never be provisioned into the Payload Admin
         // collection. Only W02's currently effective L7/L8 layer may repair
         // the transitional numeric-ID projection needed by Payload Admin.
         if (principal.layer !== 'L7' && principal.layer !== 'L8') return { user: null }
 
+        projectionStage = 'w02.profile.read'
         const profile = await getW02SelfIdentityProfile(new Request('https://luckread-w01.internal/payload-admin-projection', {
           method: 'GET',
           headers: new Headers(headers),
@@ -74,6 +77,7 @@ export const betterAuthPayloadStrategy: AuthStrategy = {
 
         // Recheck the live role after reading the profile so a revoked/expired
         // L7/L8 grant cannot be used to create a new admin projection.
+        projectionStage = 'w02.principal.recheck'
         const confirmedPrincipal = await getBetterAuthPrincipal(new Request('https://luckread-w01.internal/payload-admin-projection-confirm', {
           method: 'POST',
           headers: new Headers(headers),
@@ -89,6 +93,7 @@ export const betterAuthPayloadStrategy: AuthStrategy = {
         }
 
         try {
+          projectionStage = 'payload.create'
           projection = await payload.create({
             collection: 'users',
             data: {
@@ -104,23 +109,39 @@ export const betterAuthPayloadStrategy: AuthStrategy = {
             depth: 0,
             overrideAccess: true,
           })
-        } catch {
+        } catch (createError) {
           // Two simultaneous first logins may race on identityId/username.
           // Re-read the unique identity mapping; never fall back to a different
           // user or accept a projection for another W02 principal.
-          projection = await findProjection()
-          if (!projection) throw new Error('W01_ADMIN_PROJECTION_CREATE_FAILED')
+          projection = await findProjection('payload.find.after_create_conflict')
+          if (!projection) {
+            // Preserve the original create failure for the outer safe
+            // diagnostic; replacing it with a generic Error hides SQLSTATE.
+            projectionStage = 'payload.create'
+            throw createError
+          }
         }
       }
 
       return { user: { collection: 'users', ...projection } }
 
-    } catch {
-      // A missing/unavailable W01 projection must never authenticate a
-      // different profile or fall back to Payload-native credentials.
+    } catch (error) {
+      // Emit only the failing stage, error class and PostgreSQL SQLSTATE.
+      // Never log the driver message, query, credentials, or identity values.
+      const readSqlState = (value: unknown, depth = 0): string | undefined => {
+        if (!value || typeof value !== 'object' || depth > 2) return undefined
+        const candidate = value as { code?: unknown; cause?: unknown }
+        if (typeof candidate.code === 'string' && /^[0-9A-Z]{5}$/.test(candidate.code)) {
+          return candidate.code
+        }
+        return readSqlState(candidate.cause, depth + 1)
+      }
       console.error(JSON.stringify({
         event: 'auth.payload_strategy.profile_projection_failed',
         code: 'W01_PROFILE_LOOKUP_FAILED',
+        stage: projectionStage,
+        errorName: error instanceof Error ? error.name : typeof error,
+        databaseCode: readSqlState(error) ?? null,
       }))
       return { user: null }
     }

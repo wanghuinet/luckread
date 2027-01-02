@@ -2,7 +2,7 @@ import { codeForStep, currentStep, parseTotpUri } from './auth-007-totp.mjs'
 import { mkdir, writeFile } from 'node:fs/promises'
 import { resolve } from 'node:path'
 
-const baseUrl = (process.env.LUCKREAD_API_BASE_URL || 'https://api.luckread.com').replace(/\/$/, '')
+const baseUrl = (process.env.LUCKREAD_AUTH_BASE_URL || 'https://sso.luckread.com').replace(/\/$/, '')
 const browserOrigin = (process.env.LUCKREAD_BROWSER_ORIGIN || 'https://luckread.com').replace(/\/$/, '')
 const email = process.env.LUCKREAD_AUTH007_MFA_E2E_EMAIL || ''
 const password = process.env.LUCKREAD_AUTH007_MFA_E2E_PASSWORD || ''
@@ -152,9 +152,10 @@ const totpStatus = (payload) => payload && typeof payload === 'object' &&
   payload.data && typeof payload.data === 'object' ? payload.data : null
 
 const statusProjectionIsSafe = (data) => !!data &&
-  Object.keys(data).sort().join(',') === 'enabled,enrolledAt,verified' &&
+  Object.keys(data).sort().join(',') === 'enabled,enrolledAt,pendingEnrollment,verified' &&
   typeof data.enabled === 'boolean' &&
   typeof data.verified === 'boolean' &&
+  typeof data.pendingEnrollment === 'boolean' &&
   (data.enrolledAt === null || typeof data.enrolledAt === 'string')
 
 const finish = async () => {
@@ -225,8 +226,17 @@ const run = async () => {
       login.response?.headers.get('cache-control') === 'no-store' &&
       login.response?.headers.has('x-luckread-session-token') &&
       cookieNames().some((name) => /session_token/i.test(name))
+    const responseTopLevelKeys = login.payload && typeof login.payload === 'object' &&
+      !Array.isArray(login.payload)
+      ? Object.keys(login.payload).filter((key) => /^[A-Za-z][A-Za-z0-9_-]{0,39}$/.test(key)).sort().slice(0, 20)
+      : []
     check('dedicated_qa_login_establishes_verified_session', Boolean(loginPass), {
       status: login.facts.status,
+      errorCode: login.facts.errorCode,
+      cfRay: login.facts.cfRay,
+      contentType: login.facts.contentType,
+      durationMs: login.facts.durationMs,
+      responseTopLevelKeys,
       cacheControl: login.facts.cacheControl,
       nativeSessionHeaderPresent: Boolean(login.response?.headers.has('x-luckread-session-token')),
       cookieNames: cookieNames(),
@@ -268,17 +278,21 @@ const run = async () => {
       return
     }
 
-    const initialStatus = await request('mfa_preflight_status', 'GET', '/v1/auth/mfa')
+    const initialStatus = await request('mfa_preflight_status', 'GET', '/v1/auth/mfa/status')
     const initialData = totpStatus(initialStatus.payload)
     const initialPass = initialStatus.facts.status === 200 &&
       initialStatus.facts.cacheControl === 'no-store' &&
       statusProjectionIsSafe(initialData) &&
-      initialData.enabled === false && initialData.verified === false && initialData.enrolledAt === null
+      initialData.enabled === false && initialData.verified === false && initialData.enrolledAt === null && initialData.pendingEnrollment === false
     check('qa_account_starts_with_mfa_disabled_and_safe_projection', initialPass, {
       status: initialStatus.facts.status,
       cacheControl: initialStatus.facts.cacheControl,
       projectionSafe: statusProjectionIsSafe(initialData),
-      alreadyEnabled: initialData?.enabled === true,
+      enabled: typeof initialData?.enabled === 'boolean' ? initialData.enabled : null,
+      verified: typeof initialData?.verified === 'boolean' ? initialData.verified : null,
+      pendingEnrollment: typeof initialData?.pendingEnrollment === 'boolean' ? initialData.pendingEnrollment : null,
+      enrolledAtNull: initialData ? initialData.enrolledAt === null : null,
+      enrolledAtType: initialData?.enrolledAt === null ? 'null' : typeof initialData?.enrolledAt,
     })
     if (!initialPass) {
       result.status = initialStatus.facts.status === 200 ? 'BLOCKED_QA_ACCOUNT_NOT_CLEAN' : 'BLOCKED_MFA_STATUS_ENDPOINT'
@@ -320,7 +334,7 @@ const run = async () => {
       return
     }
 
-    const afterRejectedEnrollment = await request('mfa_disabled_after_failed_enrollment', 'GET', '/v1/auth/mfa')
+    const afterRejectedEnrollment = await request('mfa_disabled_after_failed_enrollment', 'GET', '/v1/auth/mfa/status')
     const afterRejectedEnrollmentData = totpStatus(afterRejectedEnrollment.payload)
     const failedEnrollmentKeptDisabled =
       afterRejectedEnrollment.facts.status === 200 &&
@@ -404,7 +418,7 @@ const run = async () => {
       return
     }
 
-    const verifiedStatus = await request('mfa_enabled_status_readback', 'GET', '/v1/auth/mfa')
+    const verifiedStatus = await request('mfa_enabled_status_readback', 'GET', '/v1/auth/mfa/status')
     const verifiedData = totpStatus(verifiedStatus.payload)
     check('mfa_enabled_status_readback_is_authoritative_and_redacted',
       verifiedStatus.facts.status === 200 &&
@@ -443,7 +457,7 @@ const run = async () => {
       })
     }
 
-    const afterRejections = await request('mfa_remains_enabled_after_invalid_code', 'GET', '/v1/auth/mfa')
+    const afterRejections = await request('mfa_remains_enabled_after_invalid_code', 'GET', '/v1/auth/mfa/status')
     const afterRejectionData = totpStatus(afterRejections.payload)
     check('invalid_mfa_attempt_does_not_disable_factor',
       afterRejections.facts.status === 200 && afterRejectionData?.enabled === true &&
@@ -626,7 +640,7 @@ const run = async () => {
         totpValueLogged: false,
       })
 
-      const enabledAfterTotpReplay = await request('mfa_stays_enabled_after_signin_replay', 'GET', '/v1/auth/mfa')
+      const enabledAfterTotpReplay = await request('mfa_stays_enabled_after_signin_replay', 'GET', '/v1/auth/mfa/status')
       const enabledAfterTotpReplayData = totpStatus(enabledAfterTotpReplay.payload)
       check('replayed_signin_totp_does_not_disable_factor',
         enabledAfterTotpReplay.facts.status === 200 &&
@@ -746,7 +760,7 @@ const run = async () => {
       }
 
       restoreCookieHeader(lastAuthenticatedCookie)
-      const recoveredStatus = await request('mfa_stays_enabled_after_recovery_flow', 'GET', '/v1/auth/mfa')
+      const recoveredStatus = await request('mfa_stays_enabled_after_recovery_flow', 'GET', '/v1/auth/mfa/status')
       const recoveredData = totpStatus(recoveredStatus.payload)
       check('recovery_code_flow_keeps_authoritative_factor_enabled',
         recoveredStatus.facts.status === 200 && recoveredData?.enabled === true && recoveredData?.verified === true, {
@@ -908,7 +922,7 @@ const run = async () => {
       }
       lastAuthenticatedCookie = cookieHeader()
       restoreCookieHeader(lastAuthenticatedCookie)
-      const afterRotationStatus = await request('mfa_status_after_recovery_rotation', 'GET', '/v1/auth/mfa')
+      const afterRotationStatus = await request('mfa_status_after_recovery_rotation', 'GET', '/v1/auth/mfa/status')
       const afterRotationData = totpStatus(afterRotationStatus.payload)
       check('recovery_rotation_keeps_factor_enabled',
         afterRotationStatus.facts.status === 200 && afterRotationData?.enabled === true &&
@@ -974,7 +988,7 @@ const run = async () => {
       sameUserComparedInMemory: Boolean(reloginPass),
     })
     if (reloginPass) {
-      const finalStatus = await request('mfa_disabled_final_readback', 'GET', '/v1/auth/mfa')
+      const finalStatus = await request('mfa_disabled_final_readback', 'GET', '/v1/auth/mfa/status')
       const finalData = totpStatus(finalStatus.payload)
       check('mfa_disable_final_readback_clears_factor_state',
         finalStatus.facts.status === 200 && finalStatus.facts.cacheControl === 'no-store' &&

@@ -45,3 +45,10 @@ export function readSetCookies(headers: Headers): string[] {
   const cookie = headers.get('set-cookie')
   return cookie ? [cookie] : []
 }
+
+
+// Cloudflare Workers Headers.get() comma-joins repeated header fields.
+// Cookie is not a comma-list header; RFC 9113 requires "; " between pairs.
+// Cookie-octet excludes commas, so convert only a delimiter before a cookie name.
+export const normalizeCookieHeader = (value: string): string =>
+  value.replace(/,\s*(?=[!#$%&'*+.^_0-9A-Za-z~-]+=)/g, '; ')

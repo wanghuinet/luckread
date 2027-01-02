@@ -83,7 +83,8 @@
         "0010_auth_username_change_state.sql",
         "0011_auth_015_lifecycle_windows.sql",
         "0012_auth_010_session_revocation_journal.sql",
-        "0013_auth_username_redirect_eligibility.sql"
+        "0013_auth_username_redirect_eligibility.sql",
+        "0014_auth_mfa_pending_restart_grants.sql"
       ],
       "expectedBetterAuthTables": [
         "user",
@@ -113,7 +114,9 @@
         "0017_auth_login_account_spray_budget.sql",
         "0018_retire_legacy_w01_registration_envelopes.sql",
         "0019_auth_registration_runtime_dml_grants.sql",
-        "0020_auth_unverified_registration_lifecycle.sql"
+        "0020_auth_unverified_registration_lifecycle.sql",
+        "0021_auth_login_account_spray_runtime_dml_grants.sql",
+        "0022_auth_mfa_pending_restart_grants.sql"
       ]
     },
     {

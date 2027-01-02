@@ -481,12 +481,12 @@ try {
   )
   assert.equal(mfaStatusResponse.status, 200, 'PostgreSQL MFA status handler must succeed')
   const mfaStatusPayload = await mfaStatusResponse.json() as {
-    data: { enabled: boolean; verified: boolean; enrolledAt: string | null }
+    data: { enabled: boolean; verified: boolean; enrolledAt: string | null; pendingEnrollment: boolean }
   }
   assert.deepEqual(mfaStatusPayload, {
-    data: { enabled: false, verified: false, enrolledAt: null },
+    data: { enabled: false, verified: false, enrolledAt: null, pendingEnrollment: false },
   })
-  assert.deepEqual(Object.keys(mfaStatusPayload.data).sort(), ['enabled', 'enrolledAt', 'verified'])
+  assert.deepEqual(Object.keys(mfaStatusPayload.data).sort(), ['enabled', 'enrolledAt', 'pendingEnrollment', 'verified'])
   assert.ok(!JSON.stringify(mfaStatusPayload).match(/secret|backup|recovery|lockedUntil|lastAccepted/i))
 
   // Add two disposable native Better Auth session rows with deterministic
@@ -1124,8 +1124,10 @@ try {
 
   const workerHmacKey = 'w02-local-postgres-rehearsal-key-k1-' + 'r'.repeat(32)
   const workerEnv = {
-    CLOUDFLARE_ENV: 'development',
+    // Match production Pool options: no development query wrapper or maxUses=1.
+    CLOUDFLARE_ENV: 'production',
     W02_DATABASE_DRIVER: 'neon',
+    W02_POSTGRES_RUNTIME_DIAGNOSTICS: 'true',
     HYPERDRIVE: { connectionString: process.env.W02_RUNTIME_DATABASE_URL },
     D1_01: workerD1Sentinel,
     AUTH_SESSION_READ_LIMITER: allowAuthRateLimit,
@@ -1326,9 +1328,24 @@ try {
       workerEnv,
     ),
   )
+  let verificationErrorCode: string | undefined
+  if (verificationResponse.status < 200 || verificationResponse.status >= 400) {
+    try {
+      const payload = await verificationResponse.clone().json() as { error?: { code?: unknown } }
+      if (typeof payload.error?.code === 'string') verificationErrorCode = payload.error.code
+    } catch {
+      // Preserve only the HTTP status when the upstream response is not JSON.
+    }
+    console.error(JSON.stringify({
+      event: 'w02.pg.runtime.verification_response_failed',
+      status: verificationResponse.status,
+      ...(verificationErrorCode ? { errorCode: verificationErrorCode } : {}),
+    }))
+  }
   assert.ok(
     verificationResponse.status >= 200 && verificationResponse.status < 400,
-    'the W02 Better Auth verification URL must complete or redirect after Neon persistence',
+    'the W02 Better Auth verification URL must complete or redirect after Neon persistence; status=' +
+      verificationResponse.status + (verificationErrorCode ? ' errorCode=' + verificationErrorCode : ''),
   )
 
   const verifiedWorkerEntryUser = await workerRuntimePool.query<{
@@ -1501,16 +1518,18 @@ try {
   assert.equal(typeof workerSession?.id, 'string')
   const workerSessionId = String(workerSession?.id)
 
-  const workerPrincipalResponse = await w02Worker.fetch(
-    new Request('https://sso.luckread.com/v1/auth/principal', {
-      method: 'GET',
-      headers: {
-        origin: 'https://luckread.com',
-        cookie: workerCookieHeader,
-        'X-LuckRead-Correlation-Id': 'w02-worker-principal-' + nonce,
-      },
-    }),
-    workerEnv,
+  const workerPrincipalResponse = await withTimeout('worker-entry-principal-production-pool', () =>
+    w02Worker.fetch(
+      new Request('https://sso.luckread.com/v1/auth/principal', {
+        method: 'GET',
+        headers: {
+          origin: 'https://luckread.com',
+          cookie: workerCookieHeader,
+          'X-LuckRead-Correlation-Id': 'w02-worker-principal-' + nonce,
+        },
+      }),
+      workerEnv,
+    ),
   )
   assert.equal(workerPrincipalResponse.status, 200)
   const workerPrincipalPayload = await workerPrincipalResponse.json() as {
@@ -1520,6 +1539,38 @@ try {
   assert.equal(workerPrincipal?.active, true)
   assert.equal(workerPrincipal?.userId, workerEntryUserId)
   assert.equal(workerPrincipal?.accountState, 'ACTIVE')
+
+  // Exercise the exact MFA status route that failed in production, using the
+  // production-mode pg.Pool options against the disposable local PostgreSQL.
+  const workerMfaStatusResponse = await withTimeout('worker-entry-mfa-status-production-pool', () =>
+    w02Worker.fetch(
+      new Request('https://sso.luckread.com/v1/auth/mfa/status', {
+        method: 'GET',
+        headers: {
+          origin: 'https://luckread.com',
+          cookie: workerCookieHeader,
+          'X-LuckRead-Correlation-Id': 'w02-worker-mfa-status-' + nonce,
+        },
+      }),
+      workerEnv,
+    ),
+  )
+  assert.equal(workerMfaStatusResponse.status, 200)
+  const workerMfaStatusPayload = await workerMfaStatusResponse.json() as {
+    data?: {
+      enabled?: boolean
+      verified?: boolean
+      enrolledAt?: string | null
+      pendingEnrollment?: boolean
+    }
+  }
+  assert.deepEqual(workerMfaStatusPayload.data, {
+    enabled: false,
+    verified: false,
+    enrolledAt: null,
+    pendingEnrollment: false,
+  })
+  assert.equal(workerMfaStatusResponse.headers.get('cache-control'), 'no-store')
 
   const workerSessionRows = await workerRuntimePool.query(
     'SELECT COUNT(*)::integer AS count FROM "session" WHERE user_id = $1',
