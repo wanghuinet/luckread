@@ -90,8 +90,8 @@ postgresSuite('W03 translation hard-budget PostgreSQL 18 integration', () => {
 
   it('enforces one active generation per user under simultaneous reservations', async () => {
     const outcomes = await Promise.allSettled([
-      reserve('single-user', 'single-user-key-1', 'e'.repeat(64)),
-      reserve('single-user', 'single-user-key-2', 'f'.repeat(64)),
+      reserve('single-user', 'single-user-key-1', 'e'.repeat(64), 1),
+      reserve('single-user', 'single-user-key-2', 'f'.repeat(64), 1),
     ])
     expect(outcomes.filter((result) => result.status === 'fulfilled')).toHaveLength(1)
     const rejected = outcomes.filter((result): result is PromiseRejectedResult => result.status === 'rejected')
