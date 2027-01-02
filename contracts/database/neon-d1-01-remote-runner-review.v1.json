@@ -403,11 +403,11 @@
       },
       {
         "path": "workers/W02-identity/src/authz/l8-genesis-bootstrap-route.test.ts",
-        "gitBlobSha1": "af89c4148c54735e71fe3dbd40e0b81b08783452"
+        "gitBlobSha1": "96dde2279353ec0c32c8e122f279d78ca9aba65c"
       },
       {
         "path": "workers/W02-identity/src/index.ts",
-        "gitBlobSha1": "374560b835ecb825860e7985ba658a581fbb0ce1"
+        "gitBlobSha1": "9981a04337e1ebfb8e31cc5d3398141a726333b3"
       },
       {
         "path": "workers/W02-identity/src/neon-postgres-migrations/0011_auth_username_redirect_eligibility.sql",
@@ -1988,6 +1988,38 @@
         {
           "path": "workers/W02-identity/src/neon/runtime.test.ts",
           "gitBlobSha1": "504d2c8068dc0b6f631a13d984ac194ed1e3d563"
+        }
+      ]
+    },
+    {
+      "reviewedAt": "2027-01-02",
+      "reviewer": "GPT-6",
+      "reviewedPullRequestNumber": 2966,
+      "reviewedPullRequestHeadSha": "ceea72f5d5ce098de3c78a09358766b47c997a0c",
+      "scope": "Focused D1-01 consuming-source re-review for the L8 dual-approval integration. Re-read the exact W02 entrypoint delta: both readiness and write routes now invoke the dual-reviewer verifier, map missing/unconfigured/unprivileged dual approval to 403, and preserve existing W02 service-boundary and PostgreSQL transaction flow. Re-read the L8 route test delta: it restores the createW02RequestScopedEnv test mock required by the current request-scoped runtime and asserts the dual-verifier wiring. No D1-01 SQL, manifest, shared runner, ledger, remote Neon access, or production behavior is changed by these two consuming-source edits.",
+      "previousBlobPins": {
+        "workers/W02-identity/src/index.ts": "374560b835ecb825860e7985ba658a581fbb0ce1",
+        "workers/W02-identity/src/authz/l8-genesis-bootstrap-route.test.ts": "af89c4148c54735e71fe3dbd40e0b81b08783452"
+      },
+      "currentBlobPins": {
+        "workers/W02-identity/src/index.ts": "9981a04337e1ebfb8e31cc5d3398141a726333b3",
+        "workers/W02-identity/src/authz/l8-genesis-bootstrap-route.test.ts": "96dde2279353ec0c32c8e122f279d78ca9aba65c"
+      },
+      "result": "W02_L8_DUAL_APPROVAL_CONSUMING_SOURCE_REVIEWED_AND_EXACT_PINS_REFRESHED",
+      "formalGitHubReviewSubmissions": 0,
+      "findings": [],
+      "limitations": "Focused GPT-6 code-path review and exact source-pin refresh only; not an independent third-party review or formal GitHub APPROVE. Exact-head CI and disposable PostgreSQL 18 rehearsal remain mandatory. No remote Neon DDL/DML, production mutation, Worker deployment, or remote apply authorization.",
+      "productionMutation": false,
+      "workerDeployment": false,
+      "remoteApplyAuthorized": false,
+      "sourceFiles": [
+        {
+          "path": "workers/W02-identity/src/index.ts",
+          "gitBlobSha1": "9981a04337e1ebfb8e31cc5d3398141a726333b3"
+        },
+        {
+          "path": "workers/W02-identity/src/authz/l8-genesis-bootstrap-route.test.ts",
+          "gitBlobSha1": "96dde2279353ec0c32c8e122f279d78ca9aba65c"
         }
       ]
     }
