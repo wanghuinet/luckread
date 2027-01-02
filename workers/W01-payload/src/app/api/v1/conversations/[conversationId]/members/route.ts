@@ -58,6 +58,8 @@ export async function POST(request: Request, context: RouteContext): Promise<Res
       body: { memberUserIds },
     })
   } catch (error) {
+    const rateLimited = messagingWriteRateLimitResponse(error, request)
+    if (rateLimited) return rateLimited
     if (error instanceof W05SocialClientError) return errorResponse(error.status, error.code, error.message)
     return errorResponse(503, 'SERVICE_UNAVAILABLE', 'Messaging service unavailable')
   }
