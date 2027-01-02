@@ -1,7 +1,7 @@
+import { resolveMessagingWritePrincipal, messagingWriteRateLimitResponse } from '@/social/messaging-write-guard'
 import {
   callW05Social,
   W05SocialClientError,
-  resolveCookieSocialPrincipal,
 } from '../../../../../../social/w05-social-client.js'
 
 const errorResponse = (status: number, code: string, message: string) =>
@@ -12,7 +12,7 @@ export async function POST(
   context: { params: Promise<{ requestId: string; action: string }> },
 ): Promise<Response> {
   try {
-    const principal = await resolveCookieSocialPrincipal(request)
+    const principal = await resolveMessagingWritePrincipal(request, 'messageRequestAction')
     if (principal instanceof Response) return principal
     const { requestId, action } = await context.params
     if (!/^[A-Za-z0-9][A-Za-z0-9_-]{0,127}$/.test(requestId) ||
@@ -26,6 +26,8 @@ export async function POST(
       principal,
     })
   } catch (error) {
+    const rateLimited = messagingWriteRateLimitResponse(error, request)
+    if (rateLimited) return rateLimited
     if (error instanceof W05SocialClientError) return errorResponse(error.status, error.code, error.message)
     return errorResponse(503, 'SERVICE_UNAVAILABLE', 'Message requests unavailable')
   }
