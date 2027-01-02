@@ -131,7 +131,7 @@ BEGIN
      OR NOT EXISTS (
        SELECT 1 FROM content_translation_budget_policy
        WHERE policy_key='workers-ai-m2m100.v1' AND global_daily_calls=1000
-         AND user_daily_calls=50 AND global_concurrency=5 AND user_concurrency=1
+         AND user_daily_calls=50 AND global_concurrency=2 AND user_concurrency=1
          AND max_calls_per_request=22 AND lease_seconds=600
      ) THEN
     RAISE EXCEPTION 'W03 translation hard-budget policy differs from the conservative v1 contract';
