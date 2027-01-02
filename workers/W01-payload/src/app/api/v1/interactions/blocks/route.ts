@@ -1,3 +1,5 @@
+import { readBoundedJsonBody } from '@/lib/bounded-request-body'
+import { resolveSocialWritePrincipal, socialWriteRateLimitResponse } from '@/social/social-write-guard'
 import {
   resolveSocialProfileIdentity,
   callW05Social,
@@ -56,16 +58,14 @@ export async function GET(request: Request): Promise<Response> {
 
 export async function POST(request: Request): Promise<Response> {
   try {
-    await enforceW01WriteRateLimit(request)
-    const principal = await resolveCookieSocialPrincipal(request)
+    const principal = await resolveSocialWritePrincipal(request, 'socialBlockCreate')
     if (principal instanceof Response) return principal
     const idempotencyKey = request.headers.get('Idempotency-Key')?.trim() ?? ''
     if (!idempotencyKey) return errorResponse(428, 'PRECONDITION_REQUIRED', 'Idempotency-Key is required')
     if (idempotencyKey.length > 256) return errorResponse(422, 'VALIDATION_FAILED', 'Invalid Idempotency-Key header')
-    let body: unknown
-    try { body = await request.json() } catch {
-      return errorResponse(422, 'VALIDATION_FAILED', 'Invalid request body')
-    }
+    const parsed = await readBoundedJsonBody(request, 4096)
+    if (parsed.ok === false) return errorResponse(parsed.status, parsed.code, 'Invalid request body')
+    const body: unknown = parsed.value
     if (!body || typeof body !== 'object' || Array.isArray(body)) {
       return errorResponse(422, 'VALIDATION_FAILED', 'Invalid request body')
     }
@@ -85,6 +85,8 @@ export async function POST(request: Request): Promise<Response> {
     if (response.ok) await invalidatePublicFollowListsForUsers(principal.userId, socialPrincipal.payloadProfileId, socialTarget.identityId, socialTarget.payloadProfileId)
     return response
   } catch (error) {
+    const rateLimited = socialWriteRateLimitResponse(error, request)
+    if (rateLimited) return rateLimited
     if (error instanceof TrafficLimitError) return rateLimitResponse(request)
     if (error instanceof W05SocialClientError) return errorResponse(error.status, error.code, error.message)
     return errorResponse(503, 'SERVICE_UNAVAILABLE', 'Social service unavailable')
