@@ -1,3 +1,6 @@
+import { resolveContentWritePrincipal, contentWriteRateLimitResponse } from '@/content/content-write-guard'
+import { readBoundedJsonBody } from '@/lib/bounded-request-body'
+
 import {
   callW03Content,
   resolveCookieContentPrincipal,
@@ -20,15 +23,12 @@ export async function POST(
       return errorResponse(422, 'VALIDATION_FAILED', 'Invalid content id')
     }
 
-    const principal = await resolveCookieContentPrincipal(request)
+    const principal = await resolveContentWritePrincipal(request, 'creator-content-preflight', resolveCookieContentPrincipal)
     if (principal instanceof Response) return principal
 
-    let body: unknown
-    try {
-      body = await request.json()
-    } catch {
-      return errorResponse(422, 'VALIDATION_FAILED', 'Invalid content preflight request')
-    }
+    const parsed = await readBoundedJsonBody(request, 16 * 1024)
+    if (!parsed.ok) return errorResponse(parsed.status, parsed.code, 'Invalid content preflight request')
+    const body: unknown = parsed.value
 
     return await callW03Content({
       request,
@@ -38,6 +38,8 @@ export async function POST(
       principal,
     })
   } catch (error) {
+    const limited = contentWriteRateLimitResponse(error, request)
+    if (limited) return limited
     if (error instanceof W03ContentClientError) {
       return errorResponse(error.status, error.code, 'Content service unavailable')
     }
