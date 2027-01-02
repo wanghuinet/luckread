@@ -330,6 +330,11 @@ describe('W02 L8 target-bound dual approval verifier', () => {
         'third-maintainer': { permission: 'write', role_name: 'maintain' },
         wanghuinet: { permission: 'admin' },
       },
+      reviews: [
+        { id: 1, state: 'APPROVED', commit_id: 'a'.repeat(40), submitted_at: new Date(now.getTime() - 30_000).toISOString(), user: { login: 'another-maintainer' } },
+        { id: 2, state: 'APPROVED', commit_id: 'a'.repeat(40), submitted_at: new Date(now.getTime() - 20_000).toISOString(), user: { login: 'third-maintainer' } },
+        { id: 3, state: 'APPROVED', commit_id: 'a'.repeat(40), submitted_at: new Date(now.getTime() - 10_000).toISOString(), user: { login: 'wanghuinet' } },
+      ],
     })
     const result = await callVerifier(signed.token, github.fetcher, now)
     expect(result.approvedReviewers).toEqual(['third-maintainer', 'wanghuinet'])
