@@ -4,6 +4,8 @@ import {
   resolveCookieContentPrincipal,
   W03ContentClientError,
 } from '../../../../content/w03-content-client.js'
+import { readBoundedJsonBody } from '@/lib/bounded-request-body'
+import { resolveContentWritePrincipal, contentWriteRateLimitResponse } from '@/content/content-write-guard'
 import { resolveSocialProfileIdentity } from '../../../../social/w05-social-client.js'
 
 const errorResponse = (status: number, code: string, message: string) =>
@@ -12,23 +14,14 @@ const errorResponse = (status: number, code: string, message: string) =>
     { status: code === 'VALIDATION_FAILED' && status === 400 ? 422 : status, headers: { 'cache-control': 'no-store' } },
   )
 
-const validateBody = async (request: Request): Promise<Record<string, unknown> | Response> => {
-  let body: unknown
-  try { body = await request.json() } catch {
-    return errorResponse(422, 'VALIDATION_FAILED', 'Invalid request body')
-  }
-  if (!body || typeof body !== 'object' || Array.isArray(body)) {
-    return errorResponse(422, 'VALIDATION_FAILED', 'Invalid request body')
-  }
-  return body as Record<string, unknown>
-}
-
 export async function POST(request: Request): Promise<Response> {
   try {
-    const principal = await resolveCookieContentPrincipal(request)
+    const principal = await resolveContentWritePrincipal(request, 'reportCreate', resolveCookieContentPrincipal)
     if (principal instanceof Response) return principal
 
-    const body = await validateBody(request)
+    const parsed = await readBoundedJsonBody(request, 32768)
+    if (parsed.ok === false) return errorResponse(parsed.status, parsed.code, 'Invalid request body')
+    const body = parsed.value as Record<string, unknown>
     if (body instanceof Response) return body
 
     const targetType = body.targetType
@@ -107,6 +100,8 @@ export async function POST(request: Request): Promise<Response> {
       },
     })
   } catch (error) {
+    const rateLimited = contentWriteRateLimitResponse(error, request)
+    if (rateLimited) return rateLimited
     if (error instanceof W03ContentClientError) return errorResponse(error.status, error.code, error.message)
     if (error instanceof W06ModerationClientError) return errorResponse(error.status, error.code, error.message)
     return errorResponse(503, 'SERVICE_UNAVAILABLE', 'Moderation service unavailable')

@@ -1,3 +1,5 @@
+import { readBoundedJsonBody } from '@/lib/bounded-request-body'
+import { resolveContentWritePrincipal, contentWriteRateLimitResponse } from '@/content/content-write-guard'
 import {
   callW03Content,
   resolveCookieContentPrincipal,
@@ -13,15 +15,12 @@ const errorResponse = (status: number, code: string, message: string) =>
 
 export async function POST(request: Request): Promise<Response> {
   try {
-    const principal = await resolveCookieContentPrincipal(request)
+    const principal = await resolveContentWritePrincipal(request, 'creatorContentCreate', resolveCookieContentPrincipal)
     if (principal instanceof Response) return principal
 
-    let body: unknown
-    try {
-      body = await request.json()
-    } catch {
-      return errorResponse(422, 'VALIDATION_FAILED', 'Invalid content request')
-    }
+    const parsed = await readBoundedJsonBody(request, 65536)
+    if (parsed.ok === false) return errorResponse(parsed.status, parsed.code, 'Invalid content request')
+    const body: unknown = parsed.value
 
     let verifiedCreatorId: string | undefined
     if (body && typeof body === 'object' && !Array.isArray(body) &&
@@ -40,6 +39,8 @@ export async function POST(request: Request): Promise<Response> {
       verifiedCreatorId,
     })
   } catch (error) {
+    const rateLimited = contentWriteRateLimitResponse(error, request)
+    if (rateLimited) return rateLimited
     if (error instanceof W03ContentClientError) {
       return errorResponse(error.status, error.code, 'Content service unavailable')
     }
