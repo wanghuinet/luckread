@@ -21,6 +21,7 @@ const mocks = vi.hoisted(() => {
 
 vi.mock('../../src/auth/traffic-limit.js', () => ({
   TrafficLimitError: class TrafficLimitError extends Error {},
+  enforcePublicReadRateLimit: vi.fn(async () => undefined),
   enforceW01WriteRateLimit: vi.fn(async () => undefined),
   enforceW01WriteAccountRateLimit: vi.fn(async () => undefined),
   enforceW01WriteEndpointRateLimit: vi.fn(async () => undefined),
