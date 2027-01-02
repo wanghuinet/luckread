@@ -27,6 +27,17 @@ describe('Cloudflare M2M100 provider', () => {
     })
   })
 
+  it('does not start body translation when title translation fails', async () => {
+    const run = vi.fn(async () => {
+      throw new Error('model request failed')
+    })
+    const provider = createCloudflareM2M100Provider({ run })
+    await expect(provider.translate({
+      title: 'Hello', body: 'Good morning.', sourceLanguage: 'en', targetLanguage: 'fr',
+    })).rejects.toThrow('model request failed')
+    expect(run).toHaveBeenCalledTimes(1)
+  })
+
   it('passes the official M2M100 Norwegian language code unchanged', async () => {
     const run = vi.fn(async () => ({ translated_text: 'God morgen' }))
     const provider = createCloudflareM2M100Provider({ run })
