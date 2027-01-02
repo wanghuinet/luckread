@@ -46,15 +46,13 @@ export async function POST(request: Request): Promise<Response> {
     if (principal instanceof Response) return principal
     const mutationError = requireIdempotency(request)
     if (mutationError) return mutationError
+    const parsed = await readBoundedJsonBody(request, 16384)
+    if (parsed.ok === false) return errorResponse(parsed.status, parsed.code, 'Invalid series request')
     return await callW03Content({
       request,
       pathname: '/internal/content/series',
       method: 'POST',
-      body: await (async () => {
-        const parsed = await readBoundedJsonBody(request, 16384)
-        if (parsed.ok === false) throw new W03ContentClientError(parsed.status, parsed.code, 'Invalid series request')
-        return parsed.value
-      })(),
+      body: parsed.value,
       principal,
     })
   } catch (error) {
