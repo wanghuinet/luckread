@@ -1,3 +1,6 @@
+import { resolveContentWritePrincipal, contentWriteRateLimitResponse } from '@/content/content-write-guard'
+import { readBoundedJsonBody } from '@/lib/bounded-request-body'
+
 import {
   invalidatePublicContentComments,
   invalidatePublicContentDetail,
@@ -47,7 +50,7 @@ export async function DELETE(
 ): Promise<Response> {
   try {
     const { contentId } = await context.params
-    const principal = await resolveCookieContentPrincipal(request)
+    const principal = await resolveContentWritePrincipal(request, 'creator-content-delete', resolveCookieContentPrincipal)
     if (principal instanceof Response) return principal
 
     const response = await callW03Content({
@@ -66,6 +69,8 @@ export async function DELETE(
     }
     return response
   } catch (error) {
+    const limited = contentWriteRateLimitResponse(error, request)
+    if (limited) return limited
     if (error instanceof W03ContentClientError) {
       return errorResponse(error.status, error.code, 'Content service unavailable')
     }
@@ -79,15 +84,12 @@ export async function PATCH(
 ): Promise<Response> {
   try {
     const { contentId } = await context.params
-    const principal = await resolveCookieContentPrincipal(request)
+    const principal = await resolveContentWritePrincipal(request, 'creator-content-update', resolveCookieContentPrincipal)
     if (principal instanceof Response) return principal
 
-    let body: unknown
-    try {
-      body = await request.json()
-    } catch {
-      return errorResponse(422, 'VALIDATION_FAILED', 'Invalid content request')
-    }
+    const parsed = await readBoundedJsonBody(request, 64 * 1024)
+    if (!parsed.ok) return errorResponse(parsed.status, parsed.code, 'Invalid content request')
+    const body: unknown = parsed.value
 
     const changesAccessMode = body && typeof body === 'object' && !Array.isArray(body) && Object.hasOwn(body, 'accessMode')
     let verifiedCreatorId: string | undefined
@@ -115,6 +117,8 @@ export async function PATCH(
     }
     return response
   } catch (error) {
+    const limited = contentWriteRateLimitResponse(error, request)
+    if (limited) return limited
     if (error instanceof W03ContentClientError) {
       return errorResponse(error.status, error.code, 'Content service unavailable')
     }
