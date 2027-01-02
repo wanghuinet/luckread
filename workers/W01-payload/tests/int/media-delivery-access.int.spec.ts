@@ -165,6 +165,11 @@ describe('W01 member-only media delivery', () => {
   })
 
   it('fails closed when W03 returns a malformed visibility decision', async () => {
+    const limiter = { limit: vi.fn(async () => ({ success: true })) }
+    mocks.getCloudflareContext.mockResolvedValue({ env: {
+      PUBLIC_ORIGIN_GLOBAL_LIMITER: limiter,
+      PUBLIC_READ_LIMITER: limiter,
+    } })
     mocks.resolveOptionalCookieContentPrincipal.mockResolvedValue(null)
     mocks.callW03Content.mockResolvedValue(Response.json({
       data: { isPublic: false, allowed: true },
