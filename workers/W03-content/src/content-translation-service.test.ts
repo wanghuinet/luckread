@@ -64,6 +64,7 @@ const setup = (options: { stale?: boolean; cache?: boolean; noSource?: boolean; 
     storage,
     metadata,
     budget: {
+      checkIdempotency: async () => {},
       reserve: async ({ principalUserId }) => ({ requestId: 'budget-request-1', principalUserId, usageDay: '2026-12-27', reservedCalls: 22 }),
       settle: async () => {},
     },
@@ -142,6 +143,7 @@ describe('W03 translation orchestration', () => {
       storage,
       metadata,
       budget: {
+        checkIdempotency: async () => {},
         reserve: async ({ principalUserId }) => ({ requestId: 'budget-request-2', principalUserId, usageDay: '2026-12-27', reservedCalls: 22 }),
         settle: async () => {},
       },
