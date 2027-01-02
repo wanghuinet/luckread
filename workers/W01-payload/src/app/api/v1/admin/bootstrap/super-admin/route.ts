@@ -1,4 +1,6 @@
 import { callW02 } from '../../../../../../auth/w02-session-client.js'
+import { readBoundedJsonBody } from '@/lib/bounded-request-body'
+import { TrafficLimitError, enforceW01WriteEndpointRateLimit, enforceW01WriteRateLimit, rateLimitResponse } from '@/auth/traffic-limit'
 
 const jsonError = (status: number, code: string, message: string): Response =>
   Response.json(
@@ -12,15 +14,17 @@ export async function POST(request: Request): Promise<Response> {
     return jsonError(401, 'UNAUTHENTICATED', 'GitHub Actions identity token is required')
   }
 
-  const declaredLength = Number(request.headers.get('content-length') ?? 0)
-  if (Number.isFinite(declaredLength) && declaredLength > 12_288) {
-    return jsonError(413, 'PAYLOAD_TOO_LARGE', 'bootstrap evidence request is too large')
+  try {
+    await enforceW01WriteRateLimit(request)
+    await enforceW01WriteEndpointRateLimit('superAdminBootstrap')
+  } catch (error) {
+    if (error instanceof TrafficLimitError) return rateLimitResponse(request)
+    return jsonError(503, 'SERVICE_UNAVAILABLE', 'bootstrap ingress protection unavailable')
   }
 
-  let body: unknown
-  try { body = await request.json() } catch {
-    return jsonError(400, 'VALIDATION_FAILED', 'invalid bootstrap evidence request')
-  }
+  const parsed = await readBoundedJsonBody(request, 12_288)
+  if (parsed.ok === false) return jsonError(parsed.status, parsed.code, 'invalid bootstrap evidence request')
+  const body: unknown = parsed.value
   if (
     !body ||
     typeof body !== 'object' ||

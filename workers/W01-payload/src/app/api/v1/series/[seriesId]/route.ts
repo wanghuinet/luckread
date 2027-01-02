@@ -1,3 +1,5 @@
+import { readBoundedJsonBody } from '@/lib/bounded-request-body'
+import { resolveContentWritePrincipal, contentWriteRateLimitResponse } from '@/content/content-write-guard'
 import { callW03Content, resolveContentPrincipal, W03ContentClientError } from '../../../../../content/w03-content-client.js'
 
 const errorResponse = (status: number, code: string, message: string) =>
@@ -43,18 +45,22 @@ export async function PATCH(
 ): Promise<Response> {
   try {
     const { seriesId } = await context.params
-    const principal = await resolveContentPrincipal(request)
+    const principal = await resolveContentWritePrincipal(request, 'seriesUpdate')
     if (principal instanceof Response) return principal
     const mutationError = requireMutationHeaders(request)
     if (mutationError) return mutationError
+    const parsed = await readBoundedJsonBody(request, 16384)
+    if (parsed.ok === false) return errorResponse(parsed.status, parsed.code, 'Invalid series request')
     return await callW03Content({
       request,
       pathname: '/internal/content/series/' + encodeURIComponent(seriesId),
       method: 'PATCH',
-      body: await request.json(),
+      body: parsed.value,
       principal,
     })
   } catch (error) {
+    const rateLimited = contentWriteRateLimitResponse(error, request)
+    if (rateLimited) return rateLimited
     if (error instanceof SyntaxError) return errorResponse(422, 'VALIDATION_FAILED', 'Invalid series request')
     if (error instanceof W03ContentClientError) return errorResponse(error.status, error.code, 'Content service unavailable')
     return errorResponse(503, 'SERVICE_UNAVAILABLE', 'Content service unavailable')
@@ -67,7 +73,7 @@ export async function DELETE(
 ): Promise<Response> {
   try {
     const { seriesId } = await context.params
-    const principal = await resolveContentPrincipal(request)
+    const principal = await resolveContentWritePrincipal(request, 'seriesDelete')
     if (principal instanceof Response) return principal
     const mutationError = requireMutationHeaders(request)
     if (mutationError) return mutationError
@@ -78,6 +84,8 @@ export async function DELETE(
       principal,
     })
   } catch (error) {
+    const rateLimited = contentWriteRateLimitResponse(error, request)
+    if (rateLimited) return rateLimited
     if (error instanceof W03ContentClientError) return errorResponse(error.status, error.code, 'Content service unavailable')
     return errorResponse(503, 'SERVICE_UNAVAILABLE', 'Content service unavailable')
   }

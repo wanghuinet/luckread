@@ -9,10 +9,11 @@ import {
 
 import {
   callW03Content,
-  resolveContentPrincipal,
   W03ContentClientError,
 } from '../../../../../../content/w03-content-client.js'
 
+import { readBoundedJsonBody } from '@/lib/bounded-request-body'
+import { resolveContentWritePrincipal, contentWriteRateLimitResponse } from '@/content/content-write-guard'
 import { bindPreflightToStoredPost } from '../../../../../../content/bind-post-publish-preflight.js'
 
 const errorResponse = (status: number, code: string, message: string) =>
@@ -42,11 +43,13 @@ export async function POST(
 ): Promise<Response> {
   try {
     const { contentId } = await context.params
-    const principal = await resolveContentPrincipal(request)
+    const principal = await resolveContentWritePrincipal(request, 'contentStateTransition')
     if (principal instanceof Response) return principal
     const preconditionError = requireStatePreconditions(request)
     if (preconditionError) return preconditionError
-    const submitted = await request.json()
+    const parsed = await readBoundedJsonBody(request, 16384)
+    if (parsed.ok === false) return errorResponse(parsed.status, parsed.code, 'Invalid content request')
+    const submitted: unknown = parsed.value
     const binding = await bindPreflightToStoredPost(request, contentId, principal, submitted, errorResponse)
     if (binding instanceof Response) return binding
     const response = await callW03Content({
@@ -67,6 +70,8 @@ export async function POST(
     }
     return response
   } catch (error) {
+    const rateLimited = contentWriteRateLimitResponse(error, request)
+    if (rateLimited) return rateLimited
     if (error instanceof SyntaxError) return errorResponse(422, 'VALIDATION_FAILED', 'Invalid content request')
     if (error instanceof W03ContentClientError) return errorResponse(error.status, error.code, 'Content service unavailable')
     return errorResponse(503, 'SERVICE_UNAVAILABLE', 'Content service unavailable')
