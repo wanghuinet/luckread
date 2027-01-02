@@ -1,3 +1,5 @@
+import { readBoundedJsonBody } from '@/lib/bounded-request-body'
+import { resolveSocialWritePrincipal, socialWriteRateLimitResponse } from '@/social/social-write-guard'
 import { cachedPublicGet } from '../../../../../../lib/public-response-cache.js'
 import { hasAuthenticatedSessionCredential } from '../../../../../../lib/content-list-cache-guard.js'
 import { TrafficLimitError, enforcePublicReadRateLimit, rateLimitResponse } from '../../../../../../auth/traffic-limit.js'
@@ -83,7 +85,7 @@ export async function POST(
   context: { params: Promise<{ contentId: string }> },
 ): Promise<Response> {
   try {
-    const principal = await resolveCookieSocialPrincipal(request)
+    const principal = await resolveSocialWritePrincipal(request, 'contentCommentCreate')
     if (principal instanceof Response) return principal
 
     const contentId = await resolveContentId(context)
@@ -91,12 +93,9 @@ export async function POST(
     if (!idempotencyKey) return errorResponse(428, 'PRECONDITION_REQUIRED', 'Idempotency-Key required')
     if (idempotencyKey.length > 256) return errorResponse(422, 'VALIDATION_FAILED', 'Invalid Idempotency-Key header')
 
-    let value: unknown
-    try {
-      value = await request.json()
-    } catch {
-      return errorResponse(422, 'VALIDATION_FAILED', 'Invalid comment request')
-    }
+    const parsed = await readBoundedJsonBody(request, 65536)
+    if (parsed.ok === false) return errorResponse(parsed.status, parsed.code, 'Invalid comment request')
+    const value: unknown = parsed.value
 
     if (!value || typeof value !== 'object' || Array.isArray(value)) {
       return errorResponse(422, 'VALIDATION_FAILED', 'Invalid comment request')
@@ -122,6 +121,8 @@ export async function POST(
     if (response.ok) await invalidatePublicContentComments(contentId)
     return response
   } catch (error) {
+    const rateLimited = socialWriteRateLimitResponse(error, request)
+    if (rateLimited) return rateLimited
     if (error instanceof W05SocialClientError) {
       return errorResponse(error.status, error.code, error.message)
     }
