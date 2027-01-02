@@ -1,6 +1,6 @@
 # W03 Content Translation Neon Data Contract v1.0
 
-> Status: **SCHEMA CONTRACTED — LOCAL POSTGRESQL 18 REHEARSAL PASSED; REMOTE RELEASE REVIEWED; REMOTE DDL NOT APPLIED**
+> Status: **TRANSLATION METADATA ORDER 13 CONTRACTED; HARD-BUDGET ORDER 14 LOCAL REHEARSAL AND RELEASE REVIEW PENDING; REMOTE DDL BLOCKED**
 >
 > Logical authority: W03 / D1-02. Physical runtime: the current W03 Neon database and its existing `HYPERDRIVE_CONTENT_PG` binding. This is an additive extension to the existing content schema, not a new database.
 
@@ -122,12 +122,24 @@ The implementation migration must also:
 ## 7. Operational controls
 
 - Bound translation text length and provider response size before R2 object creation; verify artifact byte size and SHA-256 before marking READY.
-- Apply W03 rate limiting and per-principal/content/target idempotency.
+- Apply W03 rate limiting, per-principal/content/target idempotency, and atomic global/user daily AI-call budgets.
 - Record provider/model, latency, status, and correlation ID in operational telemetry without logging full source/translated text or secrets.
-- Enforce provider budget/circuit breaker and fail open to original content.
+- Enforce the versioned provider-call budget and fail closed for new generation while preserving cached/original reads.
 - Do not create a new queue/cache service in this phase.
 
-## 8. Acceptance
+## 8. Workers AI hard-budget ledger (D1-02 order 14)
+
+The append-only migration `workers/W03-content/src/neon-postgres-migrations/0006_w03_translation_hard_budget.sql` adds three W03-owned tables:
+
+- `content_translation_budget_policy`: versioned policy key and adjustable limits. Initial `workers-ai-m2m100.v1` values are 1,000 global calls/day, 50 calls/user/day, five global concurrent generations, one concurrent generation/user, 22 reserved calls/request, and a 600-second concurrency lease.
+- `content_translation_budget_daily_usage`: UTC-day global/user used and reserved call counters. Reservation updates are atomic in one transaction.
+- `content_translation_budget_requests`: per-user hashed idempotency key, request fingerprint, reserved/started call counts, state, and lease expiry. No article text or translated text is stored.
+
+The existing PostgreSQL session held by the translation identity advisory lock is reused for budget checks, reservation, and settlement. This avoids opening additional Neon connections while all five global generation slots may already hold the existing five-connection pool. Each request reserves the full 22-call worst case before the first model call, records each started `AI.run()` locally, and settles once. An expired/crashed request keeps its reserved daily capacity for that UTC day (conservative fail-closed behavior), while its concurrency lease expires. Missing policy/table or ledger failure blocks new generation; cached reads and original content remain available.
+
+Idempotency keys are scoped to the principal and hashed before persistence. A different request fingerprint using the same key is rejected. An in-progress or uncertain request cannot start a second model generation. A new user-initiated attempt requires a new key and remains subject to the same budget.
+
+## 9. Acceptance
 
 - Duplicate requests converge on the unique translation identity.
 - A changed source revision/hash cannot return an older translation as current.
@@ -135,4 +147,4 @@ The implementation migration must also:
 - W03-only DB grants are verified.
 - Public, owner, members-only, deleted, and inaccessible content behavior is tested.
 - Migration ledger and current Neon target identity are verified before DDL apply.
-- The additive migration is `workers/W03-content/src/neon-postgres-migrations/0005_w03_content_translations.sql`, admitted as D1-02 order 13. It passed the canonical disposable PostgreSQL 18 full rehearsal on main (GitHub Actions run `52371134703`), and the source-pinned append-only remote release review was merged in PR `#2890`. Remote DDL remains unapplied until the separate protected-main manual workflow dispatch. Do not apply it through direct MCP/manual SQL.
+- Migration `0005_w03_content_translations.sql` remains immutable at D1-02 order 13. The new budget migration is append-only `0006_w03_translation_hard_budget.sql` at order 14. The combined PostgreSQL 18 local rehearsal and a refreshed independent source-pinned remote release review are required before the remote apply flag can be re-enabled. Remote DDL is currently blocked; do not apply it through direct MCP/manual SQL.
