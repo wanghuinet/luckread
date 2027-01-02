@@ -17,11 +17,14 @@ describe('Cloudflare M2M100 provider', () => {
   it('calls the Cloudflare model with explicit source and target language codes', async () => {
     const run = vi.fn(async () => ({ translated_text: 'Bonjour' }))
     const provider = createCloudflareM2M100Provider({ run })
+    let startedCalls = 0
     const result = await provider.translate({
       title: 'Hello', body: 'Good morning.', sourceLanguage: 'en-US', targetLanguage: 'fr',
+      onModelCallStarted: () => { startedCalls += 1 },
     })
     expect(result).toEqual({ title: 'Bonjour', body: 'Bonjour' })
     expect(run).toHaveBeenCalledTimes(2)
+    expect(startedCalls).toBe(2)
     expect(run).toHaveBeenCalledWith(M2M100_MODEL, {
       text: 'Hello', source_lang: 'en', target_lang: 'fr',
     })
