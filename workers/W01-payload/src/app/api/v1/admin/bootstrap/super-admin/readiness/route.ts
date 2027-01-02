@@ -1,4 +1,6 @@
 import { callW02 } from '../../../../../../../auth/w02-session-client.js'
+import { TrafficLimitError, enforceW01WriteEndpointRateLimit, enforceW01WriteRateLimit, rateLimitResponse } from '../../../../../../../auth/traffic-limit.js'
+import { readBoundedJsonBody } from '../../../../../../../lib/bounded-request-body.js'
 
 const jsonError = (status: number, code: string, message: string): Response =>
   Response.json(
@@ -7,20 +9,22 @@ const jsonError = (status: number, code: string, message: string): Response =>
   )
 
 export async function POST(request: Request): Promise<Response> {
+  try {
+    await enforceW01WriteRateLimit(request)
+    await enforceW01WriteEndpointRateLimit('superAdminBootstrapReadiness')
+  } catch (error) {
+    if (error instanceof TrafficLimitError) return rateLimitResponse(request)
+    return jsonError(503, 'SERVICE_UNAVAILABLE', 'Bootstrap readiness rate limit service unavailable')
+  }
+
   const authorization = request.headers.get('authorization') ?? ''
   if (!/^Bearer\s+\S{100,8192}$/i.test(authorization)) {
     return jsonError(401, 'UNAUTHENTICATED', 'GitHub Actions identity token is required')
   }
 
-  const declaredLength = Number(request.headers.get('content-length') ?? 0)
-  if (Number.isFinite(declaredLength) && declaredLength > 12_288) {
-    return jsonError(413, 'PAYLOAD_TOO_LARGE', 'bootstrap evidence request is too large')
-  }
-
-  let body: unknown
-  try { body = await request.json() } catch {
-    return jsonError(400, 'VALIDATION_FAILED', 'invalid bootstrap evidence request')
-  }
+  const parsed = await readBoundedJsonBody(request, 12 * 1024)
+  if (parsed.ok === false) return jsonError(parsed.status, parsed.code, 'invalid bootstrap evidence request')
+  const body: unknown = parsed.value
   if (
     !body ||
     typeof body !== 'object' ||
