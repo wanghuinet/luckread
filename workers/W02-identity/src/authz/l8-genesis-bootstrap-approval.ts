@@ -344,12 +344,13 @@ export async function verifyTargetBoundDualApproval(input: {
     )
     const repositoryPermission = String(payload.permission ?? '').toLowerCase()
     const repositoryRole = String(payload.role_name ?? '').toLowerCase()
-    const permission = repositoryPermission === 'admin' || repositoryRole === 'admin' ? 'admin' :
-      repositoryRole === 'maintain' ? 'maintain' : ''
+    const permission: 'admin' | 'maintain' | null =
+      repositoryPermission === 'admin' || repositoryRole === 'admin' ? 'admin' :
+        repositoryRole === 'maintain' ? 'maintain' : null
     return permission ? [login, permission] as const : null
   }))
   const eligibleApprovers = permissionEntries.filter(
-    (entry): entry is readonly [string, string] => entry !== null,
+    (entry): entry is readonly [string, 'admin' | 'maintain'] => entry !== null,
   )
   if (eligibleApprovers.length < 2) {
     throw new L8BootstrapApprovalError(
