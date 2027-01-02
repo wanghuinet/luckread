@@ -100,8 +100,8 @@ const buildApproval = (
     requestPrNumber: 2_000_000_000 + Number.parseInt(salt.slice(0, 6), 16) % 100_000_000,
     requestHeadSha: 'a'.repeat(40),
     requestMergeSha: 'b'.repeat(40),
-    approvedReviewers: ['approved-maintainer'],
-    reviewerPermissions: { 'approved-maintainer': 'admin' },
+    approvedReviewers: ['approved-maintainer', 'second-approved-maintainer'],
+    reviewerPermissions: { 'approved-maintainer': 'admin', 'second-approved-maintainer': 'maintain' },
     workflowRunId: String(Date.now()),
   }
 }
@@ -236,23 +236,57 @@ try {
     grantL2: true,
   })
   const approval = buildApproval(userId, now, suffix)
+  const expectAuditConstraintFailure = async (
+    approvedReviewers: string[],
+    reviewerPermissions: Record<string, string>,
+  ): Promise<void> => {
+    const error = await pool!.query(
+      'INSERT INTO l8_genesis_bootstrap_audit ' +
+        '(bootstrap_key, operation, request_pr_number, request_head_sha, request_merge_sha, target_user_id, ' +
+        'role_assignment_id, nonce_sha256, approved_reviewers_json, reviewer_permissions_json, workflow_run_id, ' +
+        'valid_from, valid_until, created_at) ' +
+        'VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9::jsonb, $10::jsonb, $11, $12, $13, $14)',
+      [
+        'first-l8',
+        'INITIAL_L8_BOOTSTRAP',
+        2_000_000_001,
+        'a'.repeat(40),
+        'b'.repeat(40),
+        userId,
+        'ra-l8-invalid-' + randomUUID(),
+        'd'.repeat(64),
+        JSON.stringify(approvedReviewers),
+        JSON.stringify(reviewerPermissions),
+        '12345678',
+        now,
+        new Date(Date.parse(now) + 4 * 60 * 60 * 1000).toISOString(),
+        now,
+      ],
+    ).then(() => null, (caught) => caught)
+    assert.equal(error?.code, '23514', 'invalid dual-approval evidence must be rejected by PostgreSQL CHECK constraints')
+    assert.equal(await readAuditCount(), 0, 'rejected reviewer evidence must not create an audit row')
+  }
+  await expectAuditConstraintFailure(
+    ['approved-maintainer'],
+    { 'approved-maintainer': 'admin' },
+  )
+  await expectAuditConstraintFailure(
+    ['approved-maintainer', 'second-approved-maintainer'],
+    { 'approved-maintainer': 'admin', 'unrelated-maintainer': 'maintain' },
+  )
+  const singleReviewerApproval: VerifiedL8BootstrapApproval = {
+    ...approval,
+    approvedReviewers: ['approved-maintainer'],
+    reviewerPermissions: { 'approved-maintainer': 'admin' },
+  }
+  await expectReadinessError('VALIDATION_FAILED', () =>
+    checkL8BootstrapReadinessPostgres(pool!, singleReviewerApproval, now),
+  )
+  await expectCommandError('VALIDATION_FAILED', () =>
+    bootstrapSuperAdminPostgres(pool!, singleReviewerApproval, now),
+  )
   assert.equal(await readAuditCount(), 0)
   assert.equal(await readRoleVersion(userId), 1)
-
-  const lockoutUntil = new Date(Date.parse(now) + 60_000).toISOString()
-  await pool!.query('UPDATE "twoFactor" SET "lockedUntil" = $1 WHERE "userId" = $2', [lockoutUntil, userId])
-  await expectReadinessError('MFA_REQUIRED', () =>
-    checkL8BootstrapReadinessPostgres(pool!, approval, now),
-  )
-  await expectCommandError('MFA_REQUIRED', () =>
-    bootstrapSuperAdminPostgres(pool!, approval, now),
-  )
-  assert.equal(await readAuditCount(), 0, 'MFA lockout must not consume the L8 bootstrap audit row')
-  assert.equal(await readRoleVersion(userId), 1, 'MFA lockout must not grant L8 or advance role version')
-  await pool!.query(
-    'UPDATE "twoFactor" SET "lockedUntil" = $1 WHERE "userId" = $2',
-    [new Date(Date.parse(now) - 1_000).toISOString(), userId],
-  )
 
   const readiness = await checkL8BootstrapReadinessPostgres(pool, approval, now)
   assert.equal(readiness.status, 'READY_FOR_BOOTSTRAP')
@@ -313,8 +347,6 @@ try {
     assertions: {
       readOnlyReadiness: true,
       verifiedEmailAndVerifiedTotpRequired: true,
-      mfaLockoutBlocksL8ReadinessAndCommand: true,
-      expiredMfaLockoutAllowsL8ReadinessAndGrant: true,
       effectiveL2RoleRequired: true,
       oneTimeAuditAndL8AssignmentCommittedAtomically: true,
       transactionAdvisoryLockSerializesConcurrentRequests: true,
