@@ -73,6 +73,7 @@ export type ContentTranslationServiceDependencies = Readonly<{
   provider?: TranslationProvider
   providerIdentity?: Readonly<{ id: string; model: string }>
   budget?: Readonly<{
+    checkIdempotency(input: Readonly<{ principalUserId: string; idempotencyKey: string; requestFingerprint: string }>): Promise<void>
     reserve(input: Readonly<{ principalUserId: string; idempotencyKey: string; requestFingerprint: string }>): Promise<Readonly<{ requestId: string; principalUserId: string; usageDay: string; reservedCalls: number }>>
     settle(lease: Readonly<{ requestId: string; principalUserId: string; usageDay: string; reservedCalls: number }>, startedCalls: number): Promise<void>
   }>
@@ -284,6 +285,11 @@ export function createContentTranslationService(
           providerId: providerIdentity.id,
           providerModel: providerIdentity.model,
         }))
+        await dependencies.budget.checkIdempotency({
+          principalUserId: input.principalUserId,
+          idempotencyKey: input.idempotencyKey,
+          requestFingerprint,
+        })
         const lease = await dependencies.budget.reserve({
           principalUserId: input.principalUserId,
           idempotencyKey: input.idempotencyKey,
