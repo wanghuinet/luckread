@@ -46,7 +46,7 @@ export async function PATCH(request: Request, context: RouteContext): Promise<Re
 
 export async function DELETE(request: Request, context: RouteContext): Promise<Response> {
   try {
-    const principal = await resolveCookieSocialPrincipal(request)
+    const principal = await resolveMessagingWritePrincipal(request, 'conversationMessageMutation')
     if (principal instanceof Response) return principal
     const { conversationId, messageId } = await context.params
     if (!conversationId?.trim() || !messageId?.trim()) return errorResponse(422, 'VALIDATION_FAILED', 'Invalid message reference')
