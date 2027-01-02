@@ -1,3 +1,5 @@
+import { readBoundedJsonBody } from '@/lib/bounded-request-body'
+import { resolveSocialWritePrincipal, socialWriteRateLimitResponse } from '@/social/social-write-guard'
 import {
   callW05Social,
   resolveCookieSocialPrincipal,
@@ -47,7 +49,7 @@ export async function PUT(
   context: { params: Promise<{ contentId: string }> },
 ): Promise<Response> {
   try {
-    const principal = await resolveCookieSocialPrincipal(request)
+    const principal = await resolveSocialWritePrincipal(request, 'contentReplyAudienceUpdate')
     if (principal instanceof Response) return principal
 
     const { contentId } = await context.params
@@ -61,14 +63,9 @@ export async function PUT(
       return errorResponse(422, 'VALIDATION_FAILED', 'Invalid Idempotency-Key header')
     }
 
-    let value: unknown
-    try {
-      const raw = await request.text()
-      if (raw.length > 32768) return errorResponse(422, 'VALIDATION_FAILED', 'Reply audience request is too large')
-      value = JSON.parse(raw)
-    } catch {
-      return errorResponse(422, 'VALIDATION_FAILED', 'Invalid reply audience request')
-    }
+    const parsed = await readBoundedJsonBody(request, 32768)
+    if (parsed.ok === false) return errorResponse(parsed.status, parsed.code, 'Invalid reply audience request')
+    const value: unknown = parsed.value
 
     if (!value || typeof value !== 'object' || Array.isArray(value)) {
       return errorResponse(422, 'VALIDATION_FAILED', 'Invalid reply audience request')
@@ -98,6 +95,8 @@ export async function PUT(
       },
     })
   } catch (error) {
+    const rateLimited = socialWriteRateLimitResponse(error, request)
+    if (rateLimited) return rateLimited
     if (error instanceof W05SocialClientError) {
       return errorResponse(error.status, error.code, error.message)
     }
