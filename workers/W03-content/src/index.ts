@@ -183,7 +183,7 @@ const enforceRateLimits = async (request: Request, env: Env | undefined, operati
   const globalLimiter = env?.CONTENT_ORIGIN_GLOBAL_LIMITER
   if (globalLimiter) {
     const globalResult = await globalLimiter.limit({ key: 'origin:' + operation })
-    if (!globalResult.success) throw new ContentRuntimeError('RATE_LIMITED', 429)
+    if (!globalResult.success) throw new ContentRuntimeError('TRANSLATION_CONCURRENCY_LIMIT', 429)
   }
   if (actorLimiter) {
     const actorResult = await actorLimiter.limit({ key: operation + ':' + getRateKey(request) })
