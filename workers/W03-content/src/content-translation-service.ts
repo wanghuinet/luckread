@@ -82,6 +82,8 @@ export type ContentTranslationServiceDependencies = Readonly<{
 }>
 
 const MAX_TRANSLATED_TEXT_BYTES = 480_000
+// 16 KiB canonical body + 512-codepoint title at 800 codepoints per model call.
+const MAX_PROVIDER_CALLS_PER_TRANSLATION = 22
 
 const sourceFingerprintText = (title: string, body: string): string =>
   title.normalize('NFC') + '\u0000' + body.normalize('NFC')
@@ -297,6 +299,9 @@ export function createContentTranslationService(
         })
         let startedCalls = 0
         try {
+        if (lease.reservedCalls < MAX_PROVIDER_CALLS_PER_TRANSLATION) {
+          throw new Error('W03_TRANSLATION_BUDGET_POLICY_INVALID')
+        }
         const translated = validateProviderOutput(await provider.translate({
           title: source.title,
           body,
