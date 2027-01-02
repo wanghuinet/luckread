@@ -1,6 +1,7 @@
+import { readBoundedJsonBody } from '@/lib/bounded-request-body'
+import { resolveContentWritePrincipal, contentWriteRateLimitResponse } from '@/content/content-write-guard'
 import {
   callW03Content,
-  resolveContentPrincipal,
   W03ContentClientError,
 } from '../../../../../../content/w03-content-client.js'
 
@@ -23,12 +24,12 @@ export async function POST(
     if (!idempotencyKey) return errorResponse(428, 'PRECONDITION_REQUIRED', 'Idempotency-Key is required')
     if (idempotencyKey.length > 256) return errorResponse(400, 'VALIDATION_FAILED', 'Invalid Idempotency-Key')
 
-    let body: unknown
-    try {
-      body = await request.json()
-    } catch {
-      return errorResponse(400, 'VALIDATION_FAILED', 'Invalid translation request')
-    }
+    const principal = await resolveContentWritePrincipal(request, 'contentTranslationCreate')
+    if (principal instanceof Response) return principal
+
+    const parsed = await readBoundedJsonBody(request, 4096)
+    if (parsed.ok === false) return errorResponse(parsed.status, parsed.code, 'Invalid translation request')
+    const body: unknown = parsed.value
     if (!body || typeof body !== 'object' || Array.isArray(body)) {
       return errorResponse(400, 'VALIDATION_FAILED', 'Invalid translation request')
     }
@@ -43,9 +44,6 @@ export async function POST(
     ) {
       return errorResponse(422, 'VALIDATION_FAILED', 'Choose valid source and target languages')
     }
-
-    const principal = await resolveContentPrincipal(request)
-    if (principal instanceof Response) return principal
 
     return await callW03Content({
       request,
@@ -62,6 +60,8 @@ export async function POST(
       principal,
     })
   } catch (error) {
+    const rateLimited = contentWriteRateLimitResponse(error, request)
+    if (rateLimited) return rateLimited
     if (error instanceof W03ContentClientError) {
       return errorResponse(error.status, error.code, 'Translation service unavailable')
     }

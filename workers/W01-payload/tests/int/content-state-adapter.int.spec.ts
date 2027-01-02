@@ -192,7 +192,7 @@ describe('1.1 content lifecycle closeout', () => {
     expect(creatorState).toContain("invalidatePublicContentDetail(request, contentId)")
     expect(creatorState).toContain("invalidatePublicContentList(request)")
 
-    expect(publicState).toContain("resolveContentPrincipal")
+    expect(publicState).toContain("resolveContentWritePrincipal")
     expect(publicState).toContain("/internal/content/contents/")
     expect(publicState).toContain("/state")
     expect(publicState).toContain("invalidatePublicContentDetail(request, contentId)")

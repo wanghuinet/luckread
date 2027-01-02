@@ -9,7 +9,7 @@ describe('v1 content adapter', () => {
   )
 
   it('delegates content mutations to W03 without duplicating persistence logic', () => {
-    expect(route).toContain('resolveContentPrincipal')
+    expect(route).toContain('resolveContentWritePrincipal')
     expect(route).toContain('callW03Content')
     expect(route).toContain("method: 'PATCH'")
     expect(route).toContain("method: 'DELETE'")
