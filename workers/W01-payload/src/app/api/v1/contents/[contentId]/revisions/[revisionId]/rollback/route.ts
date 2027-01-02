@@ -1,3 +1,5 @@
+import { readBoundedJsonBody } from '@/lib/bounded-request-body'
+import { resolveContentWritePrincipal, contentWriteRateLimitResponse } from '@/content/content-write-guard'
 import {
   callW03Content,
   resolveCookieContentPrincipal,
@@ -33,7 +35,7 @@ export async function POST(
   context: { params: Promise<{ contentId: string; revisionId: string }> },
 ): Promise<Response> {
   try {
-    const principal = await resolveCookieContentPrincipal(request)
+    const principal = await resolveContentWritePrincipal(request, 'contentRevisionRollback', resolveCookieContentPrincipal)
     if (principal instanceof Response) return principal
     const { contentId, revisionId } = await context.params
     const mutationError = requireMutationHeaders(request)
@@ -44,7 +46,11 @@ export async function POST(
       request,
       pathname: '/internal/content/contents/' + encodeURIComponent(contentId) + '/revisions/' + encodeURIComponent(revisionId) + '/rollback',
       method: 'POST',
-      body: await request.json(),
+      body: await (async () => {
+        const parsed = await readBoundedJsonBody(request, 65536)
+        if (parsed.ok === false) throw new W03ContentClientError(parsed.status, parsed.code, 'Invalid revision rollback request')
+        return parsed.value
+      })(),
       principal,
       verifiedCreatorId,
     })
@@ -56,6 +62,8 @@ export async function POST(
     }
     return response
   } catch (error) {
+    const rateLimited = contentWriteRateLimitResponse(error, request)
+    if (rateLimited) return rateLimited
     if (error instanceof SyntaxError) return errorResponse(422, 'VALIDATION_FAILED', 'Invalid revision rollback request')
     if (error instanceof W03ContentClientError) return errorResponse(error.status, error.code, 'Content revision service unavailable')
     return errorResponse(503, 'SERVICE_UNAVAILABLE', 'Content revision service unavailable')
