@@ -1,5 +1,5 @@
-import { TrafficLimitError, enforceW01WriteRateLimit, enforceW01WriteAccountRateLimit, rateLimitResponse } from '../../../../../../auth/traffic-limit.js'
-import { readBoundedJsonBody } from '../../../../../../lib/bounded-request-body.js'
+import { TrafficLimitError, enforceW01WriteRateLimit, enforceW01WriteAccountRateLimit, rateLimitResponse } from '../../../../../auth/traffic-limit.js'
+import { readBoundedJsonBody } from '../../../../../lib/bounded-request-body.js'
 import {
   callW05Social,
   W05SocialClientError,
