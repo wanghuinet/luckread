@@ -5,6 +5,7 @@ import {
 } from '../../../../../../subscription/w07-subscription-client.js'
 import { callW08Creator, W08CreatorClientError } from '../../../../../../auth/w08-creator-client.js'
 import { callW06CouponOperationAudit, W06ModerationClientError } from '../../../../../../moderation/w06-moderation-client.js'
+import { TrafficLimitError, enforcePublicReadRateLimit, enforceW01WriteAccountRateLimit, enforceW01WriteEndpointRateLimit, enforceW01WriteRateLimit, rateLimitResponse } from '../../../../../../auth/traffic-limit.js'
 
 type CouponOperation = 'REVISED' | 'PUBLISHED' | 'SUSPENDED' | 'REVOKED'
 
@@ -214,6 +215,7 @@ async function getCurrentCoupon(
 
 export async function GET(request: Request, context: { params: Promise<{ couponId: string }> }): Promise<Response> {
   try {
+    await enforcePublicReadRateLimit(request)
     const { couponId } = await context.params
     if (!/^cpc_[a-f0-9]{32}$/.test(couponId)) return errorResponse(404, 'RESOURCE_NOT_FOUND', 'Coupon not found')
     const principal = await resolveCookieSubscriptionPrincipal(request)
@@ -229,6 +231,7 @@ export async function GET(request: Request, context: { params: Promise<{ couponI
       headers: { 'cache-control': 'no-store', ETag: etag },
     })
   } catch (error) {
+    if (error instanceof TrafficLimitError) return rateLimitResponse(request)
     if (error instanceof W07SubscriptionClientError) return errorResponse(error.status, error.code, error.message)
     if (error instanceof W08CreatorClientError) return errorResponse(error.status, 'CREATOR_SERVICE_UNAVAILABLE', 'Creator authorization service unavailable')
     return errorResponse(503, 'SERVICE_UNAVAILABLE', 'Coupon service unavailable')
@@ -261,6 +264,7 @@ async function mutateCoupon(
   operation: CouponOperation,
 ): Promise<Response> {
   try {
+    await enforceW01WriteRateLimit(request)
     const { couponId } = await context.params
     if (!/^cpc_[a-f0-9]{32}$/.test(couponId)) return errorResponse(404, 'RESOURCE_NOT_FOUND', 'Coupon not found')
     const actionByOperation: Record<CouponOperation, 'coupon.update.own' | 'coupon.publish.own' | 'coupon.suspend.own' | 'coupon.revoke.own'> = {
@@ -271,6 +275,8 @@ async function mutateCoupon(
     }
     const principal = await resolveCookieSubscriptionPrincipal(request)
     if (principal instanceof Response) return principal
+    await enforceW01WriteAccountRateLimit(principal.userId)
+    await enforceW01WriteEndpointRateLimit('mutateCoupon.' + operation.toLowerCase())
     const denied = await authorizeCouponPermission(request, principal.userId, actionByOperation[operation])
     if (denied) return denied
     const creatorId = await resolveActiveCreatorId(request)
@@ -402,6 +408,7 @@ async function mutateCoupon(
       headers: responseHeaders,
     })
   } catch (error) {
+    if (error instanceof TrafficLimitError) return rateLimitResponse(request)
     if (error instanceof W07SubscriptionClientError) return errorResponse(error.status, error.code, error.message)
     if (error instanceof W08CreatorClientError) return errorResponse(error.status, 'CREATOR_SERVICE_UNAVAILABLE', 'Creator authorization service unavailable')
     if (error instanceof W06ModerationClientError) return errorResponse(error.status, 'AUDIT_UNAVAILABLE', 'Coupon audit service unavailable')
