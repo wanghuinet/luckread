@@ -220,16 +220,16 @@ const run = async (request: Request, context: { params: Promise<{ path?: string[
       return jsonError(503, 'SERVICE_UNAVAILABLE', 'Moderation service unavailable')
     }
   }
-
-  const permissionContext = await authorizeModerationRequest(request, principal, resolved.permission)
-  if (permissionContext instanceof Response) return permissionContext
-
   let body: unknown = undefined
   if (resolved.needsBody) {
     const parsed = await readBoundedJson(request, 16_384, jsonError)
     if (parsed.ok === false) return parsed.response
     body = parsed.value
   }
+
+  const permissionContext = await authorizeModerationRequest(request, principal, resolved.permission)
+  if (permissionContext instanceof Response) return permissionContext
+
 
   if (resolved.service === 'W07') {
     try {
