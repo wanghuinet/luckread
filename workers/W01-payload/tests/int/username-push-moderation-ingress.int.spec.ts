@@ -34,6 +34,6 @@ describe('W01 username, push endpoint, and moderation ingress', () => {
     expect(run).toContain('enforceW01WriteEndpointRateLimit')
     expect(run).toContain('readBoundedJson(request, 16_384, jsonError)')
     expect(run).not.toContain('request.json()')
-    expect(run).toContain("!['L7','L8'].includes(principal.layer)")
+    expect(route).toContain("!['L7','L8'].includes(principal.layer)")
   })
 })
