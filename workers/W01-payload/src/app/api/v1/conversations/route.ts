@@ -35,7 +35,7 @@ export async function POST(request: Request): Promise<Response> {
     if (principal instanceof Response) return principal
     await enforceW01WriteAccountRateLimit(principal.userId)
     const parsed = await readBoundedJsonBody(request, 16 * 1024)
-    if (!parsed.ok) return errorResponse(parsed.status, parsed.code, parsed.code === 'PAYLOAD_TOO_LARGE' ? 'Request body exceeds 16 KiB' : 'Invalid request body')
+    if (parsed.ok === false) return errorResponse(parsed.status, parsed.code, parsed.code === 'PAYLOAD_TOO_LARGE' ? 'Request body exceeds 16 KiB' : 'Invalid request body')
     const body: unknown = parsed.value
     if (!body || typeof body !== 'object' || Array.isArray(body) || typeof (body as { recipientUserId?: unknown }).recipientUserId !== 'string') {
       return errorResponse(422, 'VALIDATION_FAILED', 'Invalid recipient user id')
