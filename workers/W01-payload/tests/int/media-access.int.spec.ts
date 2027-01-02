@@ -97,6 +97,15 @@ describe('Media upload access', () => {
     expect(nextConfig).toContain("value: 'video.luckread.com'")
   })
 
+  it('serves CDN HEAD and matching conditional GET from R2 metadata without object-body reads', () => {
+    const delivery = read('src/app/api/media-delivery/[...key]/route.ts')
+    expect(delivery).toContain('metadata.writeHttpMetadata(headers)')
+    expect(delivery).toContain('if (headOnly) return new Response(null, { status: range ? 206 : 200, headers })')
+    expect(delivery).toContain('if (headOnly) return new Response(null')
+    expect(delivery).toContain('metadata.httpEtag')
+    expect(delivery).not.toContain('object.writeHttpMetadata(headers)')
+  })
+
 })
 
 
