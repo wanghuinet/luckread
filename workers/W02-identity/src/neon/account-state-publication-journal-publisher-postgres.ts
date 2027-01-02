@@ -144,11 +144,11 @@ export async function publishPendingAccountStateEventsPostgres(
       await client.query('COMMIT')
       transactionOpen = false
       summary.failed += 1
-    } catch {
+    } catch (error) {
       if (transactionOpen) {
         try { await client.query('ROLLBACK') } catch { /* preserve fixed failure */ }
       }
-      throw new Error('AUTH013_POSTGRES_PUBLICATION_STAGE_FAILED')
+      throw new Error('AUTH013_POSTGRES_PUBLICATION_STAGE_FAILED', { cause: error })
     } finally {
       client.release()
     }

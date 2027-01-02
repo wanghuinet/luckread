@@ -112,6 +112,31 @@ describe('W02 scheduled publication isolation', () => {
     }
   })
 
+  it('classifies allowlisted PostgreSQL transport errors through fixed publisher wrappers', async () => {
+    const log = vi.spyOn(console, 'error').mockImplementation(() => undefined)
+    const wrapped = new Error('AUTH007_POSTGRES_PUBLICATION_STAGE_FAILED', {
+      cause: Object.assign(new Error('connection terminated unexpectedly with private details'), {
+        code: '08006',
+      }),
+    })
+
+    try {
+      await runScheduledPublicationTicks([
+        { name: 'mfa-audit', publish: async () => { throw wrapped } },
+      ])
+      const record = log.mock.calls[0]?.[1] as Record<string, unknown>
+      expect(record).toMatchObject({
+        task: 'mfa-audit',
+        errorType: 'Error',
+        failureClass: 'CONNECTION_TERMINATED_UNEXPECTEDLY',
+        errorCode: '08006',
+      })
+      expect(JSON.stringify(record)).not.toContain('private details')
+    } finally {
+      log.mockRestore()
+    }
+  })
+
   it('does not emit an empty MFA summary or accept untrusted count shapes', async () => {
     const logMfaAuditSummary = vi.fn()
     await runScheduledPublicationTicks([

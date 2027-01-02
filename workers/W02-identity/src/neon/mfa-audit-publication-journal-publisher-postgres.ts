@@ -252,7 +252,7 @@ export async function publishPendingMfaAuditEventsPostgres(
       await client.query('COMMIT')
       transactionOpen = false
       summary.published += 1
-    } catch {
+    } catch (error) {
       if (transactionOpen) {
         try {
           await client.query('ROLLBACK')
@@ -260,7 +260,7 @@ export async function publishPendingMfaAuditEventsPostgres(
           // Do not leak PostgreSQL driver details.
         }
       }
-      throw new Error('AUTH007_POSTGRES_PUBLICATION_STAGE_FAILED')
+      throw new Error('AUTH007_POSTGRES_PUBLICATION_STAGE_FAILED', { cause: error })
     } finally {
       client.release()
     }
