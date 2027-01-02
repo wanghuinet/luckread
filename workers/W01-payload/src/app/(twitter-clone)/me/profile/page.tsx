@@ -255,7 +255,7 @@ export default function ProfilePage() {
     )
 
     try {
-      const { response, data } = await fetchJson<Profile & { error?: { message?: string } }>('https://sso.luckread.com/v1/users/me', {
+      const { response, data } = await fetchJson<{ data?: Profile; error?: { message?: string } }>('https://sso.luckread.com/v1/users/me', {
         method: 'PATCH',
         credentials: 'include',
         headers: {
@@ -268,12 +268,13 @@ export default function ProfilePage() {
       if (response.status === 412) {
         throw new Error('个人资料已被其他页面修改，请刷新后再保存。')
       }
-      if (!response.ok || !data?.id) {
+      const savedProfile = data?.data
+      if (!response.ok || !savedProfile?.id) {
         throw new Error(getApiErrorMessage(data, '个人资料保存失败'))
       }
-      setProfile(data as Profile)
+      setProfile(savedProfile)
       setEtag(response.headers.get('ETag') ?? etag)
-      const savedLocale = normalizePublicLocale(data.locale)
+      const savedLocale = normalizePublicLocale(savedProfile.locale)
       setPublicLocaleCookie(savedLocale, 'account')
       setMessage(copy.saved)
       window.location.reload()
