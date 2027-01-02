@@ -19,7 +19,7 @@ export type TranslationIdentityLockPool = Readonly<{
 export async function withPostgresTranslationIdentityLock<T>(
   pool: TranslationIdentityLockPool,
   identity: TranslationIdentity,
-  work: () => Promise<T>,
+  work: (client: TranslationIdentityLockClient) => Promise<T>,
 ): Promise<T> {
   const lockKey = createTranslationIdentityKey(identity)
   const client = await pool.connect()
@@ -35,7 +35,7 @@ export async function withPostgresTranslationIdentityLock<T>(
     )
     acquired = true
     await client.query("SET statement_timeout = '0'")
-    return await work()
+    return await work(client)
   } finally {
     if (acquired) {
       try {

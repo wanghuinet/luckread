@@ -12,7 +12,7 @@ Define the only admitted public ingress and internal transport for translating c
 
 ## 2. Ownership
 
-- W03 is the terminal authority for content access checks, canonical source text resolution, source revision/hash, language detection, provider selection, translation records, cache identity, and translation response correctness.
+- W03 is the terminal authority for content access checks, canonical source text resolution, source revision/hash, explicit source-language validation, provider selection, translation records, cache identity, and translation response correctness.
 - W01 exposes the public API through its existing gateway and renders controls/results. W01 does not call translation providers, store translation rows, decide content visibility, or hold provider credentials.
 - W02 remains identity/session authority. W01 forwards the authenticated W02 principal using the existing trusted transport headers.
 - No authoritative owner or persisted API for content-language / preferred-reading-language / translation preferences has been admitted yet (see the App Settings domain-ownership contract and source audit). Do not describe a Personal Settings owner as already approved or implemented. For V1 MANUAL requests, the user must explicitly choose the target language in the translation action and W01 forwards that choice; this one-off choice is not persisted as an account preference. AUTO requests are forbidden until an existing preference owner, persisted opt-in, and preferred target language are formally admitted and enforced. W03 must not create a second user-preference store. MANUAL requests require a direct user action.
@@ -33,6 +33,7 @@ POST body:
 
 ```json
 {
+  "sourceLanguage": "en",
   "targetLanguage": "fr",
   "mode": "MANUAL",
   "expectedContentVersion": 7
@@ -42,7 +43,7 @@ POST body:
 - `targetLanguage` is required and must be a supported BCP-47 language tag.
 - V1 accepts `mode: "MANUAL"` only. `AUTO` is rejected; no preference persistence or automatic translation is admitted in this release.
 - `targetLanguage` must be explicitly selected by the user for this request. It is not inferred from UI locale and is not persisted as a preference.
-- W03 detects source language from canonical source text. The caller cannot submit a source-language value as authority.
+- `sourceLanguage` is required and explicitly selected for this manual request; W03 validates and normalizes it. The source-language value is not inferred from UI locale.
 - `expectedContentVersion` is optional for read-only public content but, when supplied, must match the canonical W03 content version.
 - The caller cannot submit source text, ownerUserId, provider, model, or source hash as authoritative input.
 - POST requires `Idempotency-Key`, authenticated principal, correlation ID, caller marker, and transport version.
@@ -67,7 +68,7 @@ A successful response contains the translation identity, content identity/versio
 
 - A translation provider timeout, invalid response, unsupported language pair, or unavailable bodyRef does not alter or hide the original content.
 - The presentation layer fails open to the original content and may show a non-blocking translation-unavailable state.
-- No automatic retry is performed inside the W01→W03 request. A client retry must reuse the same Idempotency-Key.
+- No automatic retry is performed inside the W01→W03 request. Replaying the same Idempotency-Key and identical request fingerprint never starts a second model generation: a verified cached result may be returned, while an in-progress, completed-without-readable-artifact, or uncertain request is rejected without another provider call. Reusing the key with a different request fingerprint is rejected. A user-initiated new attempt after a failed/uncertain attempt must use a new Idempotency-Key and remains subject to all budgets.
 - Initial transport timeout budget: 8 seconds; no automatic transport retries.
 - Internal and public responses use no-store until a separately reviewed privacy-safe cache policy exists.
 
@@ -77,7 +78,7 @@ A successful response contains the translation identity, content identity/versio
 - Provider selection is server-side and replaceable.
 - Provider API keys/secrets are W03-only bindings.
 - Provider/model/version are recorded with each translation so model upgrades do not silently overwrite history.
-- No provider is selected or deployed by this contract; implementation must verify supported languages, data retention/training terms, regional processing, latency, cost, and error semantics before enabling it.
+- The current W03 implementation uses Cloudflare Workers AI M2M100. Any provider/model change requires a separate review of supported languages, data retention/training terms, regional processing, latency, cost, and error semantics.
 
 ## 8. Non-goals
 
@@ -87,9 +88,9 @@ A successful response contains the translation identity, content identity/versio
 - No new Worker, Neon project, database, queue, cache service, or public W03 route.
 - No production provider secret or rollout change.
 
-## 9. Current implementation blocker
+## 9. Current implementation and release gate
 
-**Translation generation remains blocked on production route wiring and live runtime acceptance.** The W03 source-body and private translation-artifact R2 adapter, Neon metadata store, PostgreSQL identity lock, translation service, and M2M100 provider are implemented. W03 has been deployed with `SOURCE_R2_BUCKET_NAME=luckread-w01-assets` and `TRANSLATION_R2_BUCKET_NAME=luckread-content-translations`; the required secret names are configured. This does not yet prove credential scope/permissions or successful source GET and artifact PUT/GET. The production request route is not wired, and the provider still requires an approved source-language detector. Do not enable translation until both route-level and live R2/Neon acceptance pass. Do not route W03 through W01 for source text, expose public object URLs, accept client-supplied source text, or fetch arbitrary URLs.
+The W03 generation route, explicit source-language validation, M2M100 provider, metadata store, identity lock, and R2 adapters are present in source. The hard-budget implementation adds an append-only D1-02 migration and must not be enabled against production until migration 0006 is applied through the reviewed main-only schema workflow and the full runtime acceptance evidence is complete. The versioned initial policy reserves the exact M2M100 chunk count, capped at 42 model calls per request, caps global daily calls at 1,000, per-user daily calls at 50, global concurrency at 2, and per-user concurrency at 1. Provider timeouts retain the full daily reservation and a one-hour concurrency lease because the underlying AI request may continue after the Worker timeout. The budget ledger stores only hashes, counters, and request state; it does not store article text or translations. Do not enable production generation before migration and live R2/Neon acceptance pass. Do not route W03 through W01 for source text, expose public object URLs, accept client-supplied source text, or fetch arbitrary URLs.
 
 ## 10. Acceptance evidence required
 
@@ -101,7 +102,7 @@ A successful response contains the translation identity, content identity/versio
 - Provider timeout/invalid payload preserves original content.
 - Provider credentials are absent from W01, App, Web, and H5 bundles/logs.
 - Positive/negative tests cover public, owner-only, members-only, and deleted/unpublished content access.
-- No DDL is applied and no provider is enabled until the corresponding implementation and release gates pass.
+- No DDL from migration 0006 is applied and no production budget policy is active until the corresponding implementation, local rehearsal, remote review, and release gates pass.
 
 
 ## 11. WNAM source-bucket runtime gate (2026-12-28)

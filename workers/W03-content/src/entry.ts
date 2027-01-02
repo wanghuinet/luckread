@@ -30,6 +30,7 @@ import {
   getW03PublicContentListReadStore,
   getW03ContentRevisionReadStore,
   getW03ContentTranslationMetadataStore,
+  getW03ContentTranslationBudgetStore,
   withW03ContentTranslationIdentityLock,
 } from './neon/runtime.js'
 
@@ -98,6 +99,7 @@ export default createW03ContentWorker({
       ? createCloudflareM2M100Provider((env as TranslationR2Environment & { AI: WorkersAI }).AI)
       : undefined,
     metadata: getW03ContentTranslationMetadataStore(env),
+    budget: getW03ContentTranslationBudgetStore(env),
     withIdentityLock: (identity, work) =>
       withW03ContentTranslationIdentityLock(env, identity, work),
     providerIdentity: { id: M2M100_PROVIDER_ID, model: M2M100_MODEL },

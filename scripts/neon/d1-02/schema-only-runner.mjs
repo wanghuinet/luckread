@@ -262,20 +262,30 @@ export function validateManifestShape(manifest) {
     dependsOn: ["d1-02-w05-messaging-membership-fencing-v1"],
     expectedTableCount: 1,
     expectedForeignKeyCount: 0,
+  },
+  {
+    migrationId: "d1-02-w03-translation-hard-budget-v1",
+    order: 14,
+    ownerWorker: "W03",
+    kind: "POSTGRESQL_SQL",
+    artifactPaths: ["workers/W03-content/src/neon-postgres-migrations/0006_w03_translation_hard_budget.sql"],
+    dependsOn: ["d1-02-w03-content-translations-v1"],
+    expectedTableCount: 3,
+    expectedForeignKeyCount: 0,
   }
   ]
   if (!Array.isArray(entries) || canonicalJson(entries) !== canonicalJson(expected)) {
     errors.push('manifest entries must contain only W03 first and W05 second with exact committed PostgreSQL artifacts')
   }
-  if (manifest?.expected?.tables !== 35 ||
-      manifest?.expected?.explicitIndexes !== 77 ||
+  if (manifest?.expected?.tables !== 38 ||
+      manifest?.expected?.explicitIndexes !== 80 ||
       manifest?.expected?.triggers !== 13 ||
       manifest?.expected?.triggerFunctions !== 14 ||
       manifest?.expected?.businessRows !== 0 ||
       manifest?.expected?.snowflakeAllocatorRows !== 1 ||
       manifest?.expected?.foreignKeys !== 5 ||
       manifest?.expected?.d1_03EndpointTable !== false ||
-      manifest?.expected?.migrationLedgerRows !== 13) {
+      manifest?.expected?.migrationLedgerRows !== 14) {
     errors.push('manifest object inventory or empty-data invariants do not match the approved D1-02 contract')
   }
   if (errors.length) return { valid: false, errors }
@@ -470,7 +480,7 @@ async function verifyOwnerTableState(client, appliedEntries, checksums) {
     fail('public table set differs from the exact applied D1-02 migration prefix; missing=[' +
       missing.join(',') + '] unexpected=[' + unexpected.join(',') + ']')
   }
-  const businessTables = expected.filter((name) => name !== ledgerTable && name !== 'content_id_snowflake_state')
+  const businessTables = expected.filter((name) => name !== ledgerTable && name !== 'content_id_snowflake_state' && name !== 'content_translation_budget_policy')
   for (const table of businessTables) {
     const result = await client.query('SELECT count(*)::bigint AS count FROM public."' +
       table.replace(/"/g, '""') + '"')
@@ -484,6 +494,19 @@ async function verifyOwnerTableState(client, appliedEntries, checksums) {
         Number(allocator.rows[0].last_timestamp_ms) !== -1 ||
         Number(allocator.rows[0].sequence) !== 4095) {
       fail('only the required W03 Snowflake allocator singleton may be seeded')
+    }
+  }
+  if (appliedEntries.some((entry) => entry.migrationId === 'd1-02-w03-translation-hard-budget-v1')) {
+    const policy = await client.query(
+      "SELECT global_daily_calls,user_daily_calls,global_concurrency,user_concurrency,max_calls_per_request,lease_seconds " +
+      "FROM public.content_translation_budget_policy WHERE policy_key='workers-ai-m2m100.v1'",
+    )
+    const row = policy.rows[0]
+    if (policy.rows.length !== 1 || Number(row.global_daily_calls) !== 1000 ||
+        Number(row.user_daily_calls) !== 50 || Number(row.global_concurrency) !== 2 ||
+        Number(row.user_concurrency) !== 1 || Number(row.max_calls_per_request) !== 42 ||
+        Number(row.lease_seconds) !== 3600) {
+      fail('W03 translation hard-budget policy must contain exactly the reviewed conservative v1 limits')
     }
   }
   if (appliedEntries.some((entry) => entry.migrationId === 'd1-02-w03-content-snowflake-timestamp-bigint-v1')) {

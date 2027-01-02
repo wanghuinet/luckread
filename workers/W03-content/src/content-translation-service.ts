@@ -11,6 +11,7 @@ import {
   type TranslationIdentity,
   type TranslationMode,
 } from './content-translation.js'
+import type { TranslationBudgetClient } from './content-translation-budget-store-postgres.js'
 import type {
   ContentTranslationMetadata,
   ContentTranslationMetadataStore,
@@ -40,11 +41,13 @@ export type TranslationSourceContent = Readonly<{
 export type TranslationProvider = Readonly<{
   id: string
   model: string
+  estimateModelCalls?(input: Readonly<{ title: string; body: string }>): number
   translate(input: Readonly<{
     title: string
     body: string
     sourceLanguage: string
     targetLanguage: string
+    onModelCallStarted?: () => void
   }>): Promise<Readonly<{ title: string; body: string }>>
 }>
 
@@ -56,6 +59,7 @@ export type ContentTranslationServiceInput = Readonly<{
   expectedContentVersion?: number
   mode: TranslationMode
   userInitiated: boolean
+  idempotencyKey: string
 }>
 
 export type ContentTranslationServiceResult = Readonly<{
@@ -70,11 +74,18 @@ export type ContentTranslationServiceDependencies = Readonly<{
   metadata: ContentTranslationMetadataStore
   provider?: TranslationProvider
   providerIdentity?: Readonly<{ id: string; model: string }>
-  withIdentityLock<T>(identity: TranslationIdentity, work: () => Promise<T>): Promise<T>
+  budget?: Readonly<{
+    checkIdempotency(input: Readonly<{ principalUserId: string; idempotencyKey: string; requestFingerprint: string }>, session?: TranslationBudgetClient): Promise<void>
+    reserve(input: Readonly<{ principalUserId: string; idempotencyKey: string; requestFingerprint: string; requestedCalls: number }>, session?: TranslationBudgetClient): Promise<Readonly<{ requestId: string; principalUserId: string; usageDay: string; reservedCalls: number }>>
+    settle(lease: Readonly<{ requestId: string; principalUserId: string; usageDay: string; reservedCalls: number }>, startedCalls: number, session?: TranslationBudgetClient, uncertain?: boolean): Promise<void>
+  }>
+  withIdentityLock<T>(identity: TranslationIdentity, work: (session?: TranslationBudgetClient) => Promise<T>): Promise<T>
   now?: () => Date
 }>
 
 const MAX_TRANSLATED_TEXT_BYTES = 480_000
+// 16 KiB body can require 41 half-sized boundary chunks; the <=512-codepoint title adds one.
+const MAX_PROVIDER_CALLS_PER_TRANSLATION = 42
 
 const sourceFingerprintText = (title: string, body: string): string =>
   title.normalize('NFC') + '\u0000' + body.normalize('NFC')
@@ -263,16 +274,74 @@ export function createContentTranslationService(
         providerModel: providerIdentity.model,
       }
 
-      return dependencies.withIdentityLock(identity, async () => {
-        const cached = await dependencies.metadata.get(identity)
-        if (cached) return readVerifiedCachedArtifact(dependencies, cached, identity, source.version)
-
-        const translated = validateProviderOutput(await provider.translate({
-          title: source.title,
-          body,
+      return dependencies.withIdentityLock(identity, async (session) => {
+        const requestFingerprint = await sha256Hex(JSON.stringify({
+          contentId: source.id,
+          contentRevision: source.revision,
+          contentVersion: source.version,
+          sourceContentHash: sourceHash,
           sourceLanguage,
           targetLanguage: target.languageTag,
+          providerId: providerIdentity.id,
+          providerModel: providerIdentity.model,
         }))
+        const cached = await dependencies.metadata.get(identity)
+        if (cached) {
+          if (dependencies.budget) {
+            try {
+              await dependencies.budget.checkIdempotency({
+                principalUserId: input.principalUserId,
+                idempotencyKey: input.idempotencyKey,
+                requestFingerprint,
+              }, session)
+            } catch (error) {
+              // Budget-ledger failure must not make an already stored translation unreadable.
+              if (!(error instanceof Error) || error.message !== 'W03_TRANSLATION_BUDGET_UNAVAILABLE') throw error
+            }
+          }
+          return readVerifiedCachedArtifact(dependencies, cached, identity, source.version)
+        }
+
+        if (!dependencies.budget) throw new Error('W03_TRANSLATION_BUDGET_UNAVAILABLE')
+        await dependencies.budget.checkIdempotency({
+          principalUserId: input.principalUserId,
+          idempotencyKey: input.idempotencyKey,
+          requestFingerprint,
+        }, session)
+        const requestedCalls = provider.estimateModelCalls
+          ? provider.estimateModelCalls({ title: source.title, body })
+          : MAX_PROVIDER_CALLS_PER_TRANSLATION
+        if (!Number.isSafeInteger(requestedCalls) || requestedCalls < 1 ||
+            requestedCalls > MAX_PROVIDER_CALLS_PER_TRANSLATION) {
+          throw new Error('W03_TRANSLATION_BUDGET_POLICY_INVALID')
+        }
+        const lease = await dependencies.budget.reserve({
+          principalUserId: input.principalUserId,
+          idempotencyKey: input.idempotencyKey,
+          requestFingerprint,
+          requestedCalls,
+        }, session)
+        let startedCalls = 0
+        let uncertain = false
+        try {
+        if (lease.reservedCalls !== requestedCalls) {
+          throw new Error('W03_TRANSLATION_BUDGET_POLICY_INVALID')
+        }
+        let translated: { title: string; body: string }
+        try {
+          translated = validateProviderOutput(await provider.translate({
+            title: source.title,
+            body,
+            sourceLanguage,
+            targetLanguage: target.languageTag,
+            onModelCallStarted: () => { startedCalls += 1 },
+          }))
+        } catch (error) {
+          if (error instanceof Error && error.message === 'W03_TRANSLATION_PROVIDER_TIMEOUT') {
+            uncertain = true
+          }
+          throw error
+        }
 
         const current = await dependencies.loadAuthorizedSource(input.contentId, input.principalUserId)
         if (
@@ -324,6 +393,9 @@ export function createContentTranslationService(
           }
         }
         return { artifact, metadata, cacheHit: false }
+        } finally {
+          await dependencies.budget.settle(lease, startedCalls, session, uncertain)
+        }
       })
     },
   }
