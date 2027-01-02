@@ -181,6 +181,7 @@ async function forward(request: Request, context: RouteContext, method: 'GET' | 
     const principal = await resolveCookieSubscriptionPrincipal(request)
     if (principal instanceof Response) return principal
     await enforceW01WriteAccountRateLimit(principal.userId)
+    await enforceW01WriteEndpointRateLimit('groupWorkspace.mutation')
 
     const parts = segments ?? []
     let operation: GroupWorkspaceOperation
@@ -197,6 +198,8 @@ async function forward(request: Request, context: RouteContext, method: 'GET' | 
     if (parts.length === 0 && method === 'POST') {
       operation = 'WORKSPACE_CREATE'
       rawKey = request.headers.get('Idempotency-Key')
+      const parsed = await readBoundedJsonBody(request.clone(), 16 * 1024)
+      if (parsed.ok === false) return errorResponse(parsed.status, parsed.code, 'Invalid workspace creation request')
     } else if (parts.length === 2 && parts[0] === 'invitations' && parts[1] === 'accept' && method === 'POST') {
       operation = 'INVITATION_ACCEPT'
       inviteeSubjectId = principal.userId
@@ -223,6 +226,7 @@ async function forward(request: Request, context: RouteContext, method: 'GET' | 
       organizationId = parts[0]!
       invitationId = parts[2]!
       rawKey = request.headers.get('If-Match')
+      if (!await readEmptyRequestBody(request.clone())) return errorResponse(400, 'VALIDATION_FAILED', 'Invitation revocation does not accept a request body')
     } else if (parts.length === 4 && parts[1] === 'members' && parts[3] === 'role' && method === 'POST') {
       operation = 'MEMBER_ROLE_CHANGE'
       organizationId = parts[0]!
@@ -266,6 +270,7 @@ async function forward(request: Request, context: RouteContext, method: 'GET' | 
       organizationId = parts[0]!
       membershipId = parts[2]!
       rawKey = request.headers.get('If-Match')
+      if (!await readEmptyRequestBody(request.clone())) return errorResponse(400, 'VALIDATION_FAILED', 'Member removal does not accept a request body')
       expectedVersion = parseStrongEtag(rawKey)
     }
 
