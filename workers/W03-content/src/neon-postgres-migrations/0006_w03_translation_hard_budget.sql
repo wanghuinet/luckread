@@ -40,9 +40,8 @@ CREATE TABLE content_translation_budget_requests (
   usage_day DATE NOT NULL,
   reserved_calls INTEGER NOT NULL CHECK (reserved_calls BETWEEN 1 AND 100),
   started_calls INTEGER NOT NULL DEFAULT 0 CHECK (started_calls BETWEEN 0 AND reserved_calls),
-  state TEXT NOT NULL CHECK (state IN ('RESERVED', 'COMMITTED', 'UNCERTAIN')),
+  state TEXT NOT NULL CHECK (state IN ('RESERVED', 'COMMITTED')),
   lease_expires_at TIMESTAMPTZ NOT NULL,
-  translation_id TEXT,
   created_at TIMESTAMPTZ NOT NULL,
   updated_at TIMESTAMPTZ NOT NULL,
   UNIQUE (principal_user_id, idempotency_key_hash)
