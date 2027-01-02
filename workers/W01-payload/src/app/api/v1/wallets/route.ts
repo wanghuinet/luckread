@@ -11,6 +11,7 @@ export async function GET(request:Request):Promise<Response>{
   const denied=await authorizeWalletReadPermission(request,principal);if(denied)return denied
   return await callW07Subscription({request,pathname:'/wallets',method:'GET',principal})
  }catch(error){
+  if(error instanceof TrafficLimitError)return rateLimitResponse(request)
   if(error instanceof W07SubscriptionClientError)return orderAdapterError(error.status,error.code,error.message)
   if(error instanceof W08CreatorClientError)return orderAdapterError(503,'AUTHORIZATION_UNAVAILABLE','Wallet authorization unavailable')
   return mapOrderAdapterError(error)
