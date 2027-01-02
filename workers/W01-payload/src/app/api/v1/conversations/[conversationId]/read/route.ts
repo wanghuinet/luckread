@@ -3,7 +3,6 @@ import { resolveMessagingWritePrincipal, messagingWriteRateLimitResponse } from 
 import {
   callW05Social,
   W05SocialClientError,
-  resolveCookieSocialPrincipal,
 } from '../../../../../../social/w05-social-client.js'
 
 const errorResponse = (status: number, code: string, message: string) =>
