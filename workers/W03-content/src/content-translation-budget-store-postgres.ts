@@ -13,6 +13,7 @@ export type TranslationBudgetLease = Readonly<{
 }>
 
 export type TranslationBudgetStore = Readonly<{
+  checkIdempotency(input: Readonly<{ principalUserId: string; idempotencyKey: string; requestFingerprint: string }>): Promise<void>
   reserve(input: Readonly<{
     principalUserId: string
     idempotencyKey: string
@@ -59,6 +60,31 @@ export function createPostgresTranslationBudgetStore(
   pool: TranslationBudgetPool,
 ): TranslationBudgetStore {
   return {
+    async checkIdempotency(input) {
+      if (!input.principalUserId.trim() || !input.idempotencyKey.trim() ||
+          !/^[0-9a-f]{64}$/.test(input.requestFingerprint)) {
+        throw new Error('W03_TRANSLATION_BUDGET_REQUEST_INVALID')
+      }
+      try {
+        const keyHash = await sha256(input.idempotencyKey)
+        const result = await pool.connect()
+        try {
+          const existing = await result.query<{ request_fingerprint: string }>(
+            'SELECT request_fingerprint FROM content_translation_budget_requests ' +
+            'WHERE principal_user_id = $1 AND idempotency_key_hash = $2',
+            [input.principalUserId, keyHash],
+          )
+          if (existing.rows[0] && existing.rows[0].request_fingerprint !== input.requestFingerprint) {
+            throw new Error('W03_TRANSLATION_IDEMPOTENCY_KEY_REUSED')
+          }
+        } finally {
+          result.release()
+        }
+      } catch (error) {
+        if (error instanceof Error && error.message === 'W03_TRANSLATION_IDEMPOTENCY_KEY_REUSED') throw error
+        throw new Error('W03_TRANSLATION_BUDGET_UNAVAILABLE')
+      }
+    },
     async reserve(input) {
       if (!input.principalUserId.trim() || !input.idempotencyKey.trim() ||
           !/^[0-9a-f]{64}$/.test(input.requestFingerprint)) {
