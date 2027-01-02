@@ -35,7 +35,7 @@ postgresSuite('W03 translation hard-budget PostgreSQL 18 integration', () => {
     await pool.query('TRUNCATE content_translation_budget_requests, content_translation_budget_daily_usage')
     await pool.query(
       "UPDATE content_translation_budget_policy SET global_daily_calls=1000,user_daily_calls=50," +
-      "global_concurrency=2,user_concurrency=1,max_calls_per_request=22,lease_seconds=3600 " +
+      "global_concurrency=2,user_concurrency=1,max_calls_per_request=42,lease_seconds=3600 " +
       "WHERE policy_key='workers-ai-m2m100.v1'",
     )
   })
