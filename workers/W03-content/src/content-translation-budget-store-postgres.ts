@@ -31,6 +31,15 @@ type PolicyRow = {
   lease_seconds: number
 }
 
+const HARD_POLICY_CEILINGS = Object.freeze({
+  globalDailyCalls: 1000,
+  userDailyCalls: 50,
+  globalConcurrency: 2,
+  userConcurrency: 1,
+  maxCallsPerRequest: 22,
+  leaseSeconds: 3600,
+})
+
 const sha256 = async (value: string): Promise<string> => {
   const digest = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(value))
   return Array.from(new Uint8Array(digest), (byte) => byte.toString(16).padStart(2, '0')).join('')
@@ -102,6 +111,20 @@ export function createPostgresTranslationBudgetStore(
         )
         const policy = policyResult.rows[0]
         if (!policy) throw new Error('W03_TRANSLATION_BUDGET_POLICY_UNAVAILABLE')
+        const policyValues = [
+          Number(policy.global_daily_calls), Number(policy.user_daily_calls),
+          Number(policy.global_concurrency), Number(policy.user_concurrency),
+          Number(policy.max_calls_per_request), Number(policy.lease_seconds),
+        ]
+        if (policyValues.some((value) => !Number.isSafeInteger(value) || value < 1) ||
+            policyValues[0]! > HARD_POLICY_CEILINGS.globalDailyCalls ||
+            policyValues[1]! > HARD_POLICY_CEILINGS.userDailyCalls ||
+            policyValues[2]! > HARD_POLICY_CEILINGS.globalConcurrency ||
+            policyValues[3]! > HARD_POLICY_CEILINGS.userConcurrency ||
+            policyValues[4]! > HARD_POLICY_CEILINGS.maxCallsPerRequest ||
+            policyValues[5]! > HARD_POLICY_CEILINGS.leaseSeconds) {
+          throw new Error('W03_TRANSLATION_BUDGET_POLICY_INVALID')
+        }
         const clock = await client.query<{ usage_day: string }>(
           "SELECT (now() AT TIME ZONE 'UTC')::date::text AS usage_day",
         )
