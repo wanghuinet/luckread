@@ -8,11 +8,11 @@ describe('W01 catalog, wallet, and merchant qualification ingress', () => {
   it('limits public plan and article-offer reads before downstream service calls', () => {
     const plans = read('src/app/api/v1/plans/route.ts')
     const offers = read('src/app/api/v1/article-offers/[offerId]/route.ts')
-    for (const route of [plans, offers]) {
-      const get = route.slice(route.indexOf('export async function GET'))
-      expect(get.indexOf('enforcePublicReadRateLimit(request)')).toBeLessThan(get.indexOf('resolveCookieSubscriptionPrincipal(request)'))
-      expect(get).toContain('if (error instanceof TrafficLimitError) return rateLimitResponse(request)')
-    }
+    const plansGet = plans.slice(plans.indexOf('export async function GET'))
+    const offersGet = offers.slice(offers.indexOf('export async function GET'))
+    expect(plansGet.indexOf('enforcePublicReadRateLimit(request)')).toBeLessThan(plansGet.indexOf('resolveCookieSubscriptionPrincipal(request)'))
+    expect(offersGet.indexOf('enforcePublicReadRateLimit(request)')).toBeLessThan(offersGet.indexOf('callW07Subscription('))
+    for (const get of [plansGet, offersGet]) expect(get).toContain('if (error instanceof TrafficLimitError) return rateLimitResponse(request)')
   })
 
   it('limits wallet list, detail, and transaction reads before W08/W07 fan-out', () => {
