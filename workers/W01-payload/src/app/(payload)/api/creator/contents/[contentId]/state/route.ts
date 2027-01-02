@@ -50,7 +50,7 @@ export async function POST(
     if (preconditionError) return preconditionError
 
     const parsed = await readBoundedJsonBody(request, 32 * 1024)
-    if (!parsed.ok) return errorResponse(parsed.status, parsed.code, 'Invalid content state request')
+    if (parsed.ok === false) return errorResponse(parsed.status, parsed.code, 'Invalid content state request')
     const body: unknown = parsed.value
 
     const binding = await bindPreflightToStoredPost(request, contentId, principal, body, errorResponse)
