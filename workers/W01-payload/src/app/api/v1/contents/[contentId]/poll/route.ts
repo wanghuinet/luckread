@@ -1,7 +1,7 @@
 import { resolveSocialWritePrincipal, socialWriteRateLimitResponse } from '@/social/social-write-guard'
 import { readBoundedJsonBody } from '@/lib/bounded-request-body'
 import { enforcePublicReadRateLimit, TrafficLimitError, rateLimitResponse } from '../../../../../../auth/traffic-limit.js'
-import { callW05Social, callW05SocialPublic, resolveCookieSocialPrincipal, resolveOptionalCookieSocialPrincipal, W05SocialClientError } from '../../../../../../social/w05-social-client.js'
+import { callW05Social, callW05SocialPublic, resolveOptionalCookieSocialPrincipal, W05SocialClientError } from '../../../../../../social/w05-social-client.js'
 
 const errorResponse = (status: number, code: string, message: string) =>
   Response.json({ error: { code, message, details: {} }, requestId: crypto.randomUUID() }, { status })
