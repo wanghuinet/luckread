@@ -13,13 +13,13 @@ export type TranslationBudgetLease = Readonly<{
 }>
 
 export type TranslationBudgetStore = Readonly<{
-  checkIdempotency(input: Readonly<{ principalUserId: string; idempotencyKey: string; requestFingerprint: string }>): Promise<void>
+  checkIdempotency(input: Readonly<{ principalUserId: string; idempotencyKey: string; requestFingerprint: string }>, session?: TranslationBudgetClient): Promise<void>
   reserve(input: Readonly<{
     principalUserId: string
     idempotencyKey: string
     requestFingerprint: string
-  }>): Promise<TranslationBudgetLease>
-  settle(lease: TranslationBudgetLease, startedCalls: number): Promise<void>
+  }>, session?: TranslationBudgetClient): Promise<TranslationBudgetLease>
+  settle(lease: TranslationBudgetLease, startedCalls: number, session?: TranslationBudgetClient): Promise<void>
 }>
 
 type PolicyRow = {
@@ -60,14 +60,14 @@ export function createPostgresTranslationBudgetStore(
   pool: TranslationBudgetPool,
 ): TranslationBudgetStore {
   return {
-    async checkIdempotency(input) {
+    async checkIdempotency(input, session) {
       if (!input.principalUserId.trim() || !input.idempotencyKey.trim() ||
           !/^[0-9a-f]{64}$/.test(input.requestFingerprint)) {
         throw new Error('W03_TRANSLATION_BUDGET_REQUEST_INVALID')
       }
       try {
         const keyHash = await sha256(input.idempotencyKey)
-        const result = await pool.connect()
+        const result = session ?? await pool.connect()
         try {
           const existing = await result.query<{ request_fingerprint: string }>(
             'SELECT request_fingerprint FROM content_translation_budget_requests ' +
@@ -78,19 +78,19 @@ export function createPostgresTranslationBudgetStore(
             throw new Error('W03_TRANSLATION_IDEMPOTENCY_KEY_REUSED')
           }
         } finally {
-          result.release()
+          if (!session) result.release()
         }
       } catch (error) {
         if (error instanceof Error && error.message === 'W03_TRANSLATION_IDEMPOTENCY_KEY_REUSED') throw error
         throw new Error('W03_TRANSLATION_BUDGET_UNAVAILABLE')
       }
     },
-    async reserve(input) {
+    async reserve(input, session) {
       if (!input.principalUserId.trim() || !input.idempotencyKey.trim() ||
           !/^[0-9a-f]{64}$/.test(input.requestFingerprint)) {
         throw new Error('W03_TRANSLATION_BUDGET_REQUEST_INVALID')
       }
-      const client = await pool.connect()
+      const client = session ?? await pool.connect()
       let open = false
       try {
         await client.query('BEGIN')
@@ -185,15 +185,15 @@ export function createPostgresTranslationBudgetStore(
         if (error instanceof Error && error.message.startsWith('W03_TRANSLATION_')) throw error
         throw new Error('W03_TRANSLATION_BUDGET_UNAVAILABLE')
       } finally {
-        client.release()
+        if (!session) client.release()
       }
     },
 
-    async settle(lease, startedCalls) {
+    async settle(lease, startedCalls, session) {
       if (!Number.isSafeInteger(startedCalls) || startedCalls < 0 || startedCalls > lease.reservedCalls) {
         throw new Error('W03_TRANSLATION_BUDGET_SETTLEMENT_INVALID')
       }
-      const client = await pool.connect()
+      const client = session ?? await pool.connect()
       let open = false
       try {
         await client.query('BEGIN')
@@ -249,7 +249,7 @@ export function createPostgresTranslationBudgetStore(
         if (error instanceof Error && error.message.startsWith('W03_TRANSLATION_')) throw error
         throw new Error('W03_TRANSLATION_BUDGET_SETTLEMENT_UNAVAILABLE')
       } finally {
-        client.release()
+        if (!session) client.release()
       }
     },
   }
