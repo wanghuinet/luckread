@@ -29,15 +29,13 @@ export async function PATCH(
     if (principal instanceof Response) return principal
     const mutationError = requireMutationHeaders(request)
     if (mutationError) return mutationError
+    const parsed = await readBoundedJsonBody(request, 4096)
+    if (parsed.ok === false) return errorResponse(parsed.status, parsed.code, 'Invalid collection ordering request')
     return await callW03Content({
       request,
       pathname: '/internal/content/collections/' + encodeURIComponent(collectionId) + '/members/' + encodeURIComponent(contentId),
       method: 'PATCH',
-      body: await (async () => {
-        const parsed = await readBoundedJsonBody(request, 4096)
-        if (parsed.ok === false) throw new W03ContentClientError(parsed.status, parsed.code, 'Invalid collection ordering request')
-        return parsed.value
-      })(),
+      body: parsed.value,
       principal,
     })
   } catch (error) {
