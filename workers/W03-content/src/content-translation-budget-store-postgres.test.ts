@@ -4,7 +4,7 @@ import { createPostgresTranslationBudgetStore } from './content-translation-budg
 const policy = {
   global_daily_calls: 1000,
   user_daily_calls: 50,
-  global_concurrency: 5,
+  global_concurrency: 2,
   user_concurrency: 1,
   max_calls_per_request: 22,
   lease_seconds: 600,
