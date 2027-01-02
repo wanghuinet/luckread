@@ -47,7 +47,7 @@ export async function POST(
     if (!idempotencyKey) return errorResponse(428, 'PRECONDITION_REQUIRED', 'Idempotency-Key required')
     if (idempotencyKey.length > 256) return errorResponse(422, 'VALIDATION_FAILED', 'Invalid Idempotency-Key header')
     const parsed = await readBoundedJsonBody(request, 8 * 1024)
-    if (!parsed.ok) return errorResponse(parsed.status, parsed.code, 'Invalid poll request')
+    if (parsed.ok === false) return errorResponse(parsed.status, parsed.code, 'Invalid poll request')
     const body: unknown = parsed.value
     if (!body || typeof body !== 'object' || Array.isArray(body)) return errorResponse(422, 'VALIDATION_FAILED', 'Invalid poll request')
     const raw = body as Record<string, unknown>
