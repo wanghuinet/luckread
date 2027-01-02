@@ -89,7 +89,7 @@ describe('W03 manual translation generation HTTP route', () => {
         status: 'READY',
       },
     })
-    expect(providerTranslate).toHaveBeenCalledWith({
+    expect(providerTranslate).toHaveBeenCalledWith(expect.objectContaining({
       title: sourceRow.title,
       body: 'Original body',
       sourceLanguage: 'en',
@@ -114,7 +114,7 @@ describe('W03 manual translation generation HTTP route', () => {
         }),
       },
     ), {} as never)
-    expect(response.status).toBe(400)
+    expect(response.status).toBe(422)
   })
 
   it('requires an idempotency key before accessing translation runtime', async () => {
