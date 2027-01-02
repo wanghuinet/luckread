@@ -1,6 +1,12 @@
-import { describe, expect, it } from 'vitest'
+import { describe, expect, it, vi } from 'vitest'
 import { existsSync, readFileSync } from 'node:fs'
 import { resolve } from 'node:path'
+vi.mock('../../src/auth/traffic-limit.js', () => ({
+  TrafficLimitError: class TrafficLimitError extends Error {},
+  enforceW01WriteRateLimit: vi.fn(async () => undefined),
+  enforceW01WriteEndpointRateLimit: vi.fn(async () => undefined),
+  rateLimitResponse: vi.fn(() => Response.json({ error: { code: 'RATE_LIMITED' } }, { status: 429 })),
+}))
 import { POST } from '../../src/app/api/v1/admin/bootstrap/super-admin/readiness/route.js'
 
 describe('W01 L8 bootstrap read-only readiness boundary', () => {
