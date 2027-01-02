@@ -12,7 +12,7 @@ Define the only admitted public ingress and internal transport for translating c
 
 ## 2. Ownership
 
-- W03 is the terminal authority for content access checks, canonical source text resolution, source revision/hash, language detection, provider selection, translation records, cache identity, and translation response correctness.
+- W03 is the terminal authority for content access checks, canonical source text resolution, source revision/hash, explicit source-language validation, provider selection, translation records, cache identity, and translation response correctness.
 - W01 exposes the public API through its existing gateway and renders controls/results. W01 does not call translation providers, store translation rows, decide content visibility, or hold provider credentials.
 - W02 remains identity/session authority. W01 forwards the authenticated W02 principal using the existing trusted transport headers.
 - No authoritative owner or persisted API for content-language / preferred-reading-language / translation preferences has been admitted yet (see the App Settings domain-ownership contract and source audit). Do not describe a Personal Settings owner as already approved or implemented. For V1 MANUAL requests, the user must explicitly choose the target language in the translation action and W01 forwards that choice; this one-off choice is not persisted as an account preference. AUTO requests are forbidden until an existing preference owner, persisted opt-in, and preferred target language are formally admitted and enforced. W03 must not create a second user-preference store. MANUAL requests require a direct user action.
@@ -42,7 +42,7 @@ POST body:
 - `targetLanguage` is required and must be a supported BCP-47 language tag.
 - V1 accepts `mode: "MANUAL"` only. `AUTO` is rejected; no preference persistence or automatic translation is admitted in this release.
 - `targetLanguage` must be explicitly selected by the user for this request. It is not inferred from UI locale and is not persisted as a preference.
-- W03 detects source language from canonical source text. The caller cannot submit a source-language value as authority.
+- `sourceLanguage` is required and explicitly selected for this manual request; W03 validates and normalizes it. The source-language value is not inferred from UI locale.
 - `expectedContentVersion` is optional for read-only public content but, when supplied, must match the canonical W03 content version.
 - The caller cannot submit source text, ownerUserId, provider, model, or source hash as authoritative input.
 - POST requires `Idempotency-Key`, authenticated principal, correlation ID, caller marker, and transport version.
@@ -67,7 +67,7 @@ A successful response contains the translation identity, content identity/versio
 
 - A translation provider timeout, invalid response, unsupported language pair, or unavailable bodyRef does not alter or hide the original content.
 - The presentation layer fails open to the original content and may show a non-blocking translation-unavailable state.
-- No automatic retry is performed inside the W01→W03 request. A client retry must reuse the same Idempotency-Key.
+- No automatic retry is performed inside the W01→W03 request. Replaying the same Idempotency-Key and identical request fingerprint never starts a second model generation: a verified cached result may be returned, while an in-progress, completed-without-readable-artifact, or uncertain request is rejected without another provider call. Reusing the key with a different request fingerprint is rejected. A user-initiated new attempt after a failed/uncertain attempt must use a new Idempotency-Key and remains subject to all budgets.
 - Initial transport timeout budget: 8 seconds; no automatic transport retries.
 - Internal and public responses use no-store until a separately reviewed privacy-safe cache policy exists.
 
