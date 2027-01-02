@@ -73,7 +73,7 @@ export async function POST(
     if (mutationError) return mutationError
 
     const parsed = await readBoundedJsonBody(request, 4 * 1024)
-    if (!parsed.ok) return errorResponse(parsed.status, parsed.code, 'Invalid thread request')
+    if (parsed.ok === false) return errorResponse(parsed.status, parsed.code, 'Invalid thread request')
     const body: unknown = parsed.value
     if (!body || typeof body !== 'object' || Array.isArray(body) ||
         typeof (body as { nextContentId?: unknown }).nextContentId !== 'string') {
