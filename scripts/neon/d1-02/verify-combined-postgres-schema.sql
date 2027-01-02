@@ -10,6 +10,7 @@ DECLARE
   expected_tables TEXT[] := ARRAY[
     'content_collections','content_id_snowflake_state','content_mutation_idempotency',
     'content_outbox_events','content_relationships','content_revisions','content_series','content_translations',
+    'content_translation_budget_daily_usage','content_translation_budget_policy','content_translation_budget_requests',
     'content_txn_guard','contents','interaction_favorites','interaction_likes',
     'social_comments','social_content_reply_policies','social_follow_relationships',
     'social_mentions','social_notification_preferences','social_notification_push_deliveries',
@@ -50,7 +51,8 @@ DECLARE
     'ix_social_notification_push_outbox_status_created',
     'ix_social_notification_push_deliveries_due',
     'ix_social_notification_push_deliveries_endpoint','uq_social_notification_push_ticket','ix_social_conversations_updated','ix_social_conversation_memberships_user','ux_social_message_requests_pending_pair','ix_social_message_requests_recipient_pending','ix_social_message_requests_sender','ix_social_message_request_audit_request','ix_social_message_request_audit_actor','ix_social_messages_attachments_gin','ux_social_conversations_direct_pair_key','ix_social_conversation_memberships_active','ix_social_messaging_outbox_pending','ix_social_messaging_outbox_delivered',
-    'content_translations_current_lookup_idx','content_translations_created_at_idx'
+    'content_translations_current_lookup_idx','content_translations_created_at_idx',
+    'content_translation_budget_requests_active_idx','content_translation_budget_requests_user_active_idx'
   ];
   expected_triggers TEXT[] := ARRAY[
     'contents_after_insert_outbox','contents_after_update_outbox',
@@ -125,6 +127,15 @@ BEGIN
     RAISE EXCEPTION 'Combined D1-02 trigger function inventory mismatch: actual %, missing %',actual,missing_count;
   END IF;
 
+  IF (SELECT count(*) FROM content_translation_budget_policy) <> 1
+     OR NOT EXISTS (
+       SELECT 1 FROM content_translation_budget_policy
+       WHERE policy_key='workers-ai-m2m100.v1' AND global_daily_calls=1000
+         AND user_daily_calls=50 AND global_concurrency=5 AND user_concurrency=1
+         AND max_calls_per_request=22 AND lease_seconds=600
+     ) THEN
+    RAISE EXCEPTION 'W03 translation hard-budget policy differs from the conservative v1 contract';
+  END IF;
   IF (SELECT count(*) FROM information_schema.columns
        WHERE table_schema='public' AND table_name='content_translations') <> 16
      OR (SELECT count(*) FROM information_schema.columns
@@ -178,7 +189,7 @@ BEGIN
   END IF;
 
   IF (SELECT count(*) FROM contents)+(SELECT count(*) FROM content_mutation_idempotency)+(SELECT count(*) FROM content_outbox_events)+(SELECT count(*) FROM content_txn_guard)+(SELECT count(*) FROM content_revisions)+(SELECT count(*) FROM content_relationships)+(SELECT count(*) FROM content_series)+(SELECT count(*) FROM content_collections)
-     + (SELECT count(*) FROM content_translations)+ (SELECT count(*) FROM social_follow_relationships)+(SELECT count(*) FROM interaction_likes)+(SELECT count(*) FROM social_comments)+(SELECT count(*) FROM interaction_favorites)+(SELECT count(*) FROM social_share_links)+(SELECT count(*) FROM social_user_interactions)+(SELECT count(*) FROM social_topics)+(SELECT count(*) FROM social_target_topics)+(SELECT count(*) FROM social_mentions)+(SELECT count(*) FROM social_notifications)+(SELECT count(*) FROM social_notification_preferences)+(SELECT count(*) FROM social_reposts)+(SELECT count(*) FROM social_profile_pins)+(SELECT count(*) FROM social_polls)+(SELECT count(*) FROM social_poll_options)+(SELECT count(*) FROM social_poll_votes)+(SELECT count(*) FROM social_content_reply_policies)+(SELECT count(*) FROM social_notification_push_outbox)+(SELECT count(*) FROM social_notification_push_deliveries)+(SELECT count(*) FROM social_conversations)+(SELECT count(*) FROM social_conversation_memberships)+(SELECT count(*) FROM social_messages)+(SELECT count(*) FROM social_message_requests)+(SELECT count(*) FROM social_message_request_audit)+(SELECT count(*) FROM social_messaging_outbox) <> 0 THEN
+     + (SELECT count(*) FROM content_translations)+ (SELECT count(*) FROM content_translation_budget_daily_usage)+ (SELECT count(*) FROM content_translation_budget_requests)+ (SELECT count(*) FROM social_follow_relationships)+(SELECT count(*) FROM interaction_likes)+(SELECT count(*) FROM social_comments)+(SELECT count(*) FROM interaction_favorites)+(SELECT count(*) FROM social_share_links)+(SELECT count(*) FROM social_user_interactions)+(SELECT count(*) FROM social_topics)+(SELECT count(*) FROM social_target_topics)+(SELECT count(*) FROM social_mentions)+(SELECT count(*) FROM social_notifications)+(SELECT count(*) FROM social_notification_preferences)+(SELECT count(*) FROM social_reposts)+(SELECT count(*) FROM social_profile_pins)+(SELECT count(*) FROM social_polls)+(SELECT count(*) FROM social_poll_options)+(SELECT count(*) FROM social_poll_votes)+(SELECT count(*) FROM social_content_reply_policies)+(SELECT count(*) FROM social_notification_push_outbox)+(SELECT count(*) FROM social_notification_push_deliveries)+(SELECT count(*) FROM social_conversations)+(SELECT count(*) FROM social_conversation_memberships)+(SELECT count(*) FROM social_messages)+(SELECT count(*) FROM social_message_requests)+(SELECT count(*) FROM social_message_request_audit)+(SELECT count(*) FROM social_messaging_outbox) <> 0 THEN
     RAISE EXCEPTION 'All W03/W05 business tables must be empty before synthetic verification';
   END IF;
 END;
