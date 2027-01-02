@@ -59,7 +59,7 @@ describe('v1 comment adapters', () => {
   })
 
   it('exposes authenticated comment deletion through the W05 adapter', () => {
-    expect(updateRoute).toContain('resolveCookieSocialPrincipal')
+    expect(updateRoute).toContain('resolveSocialWritePrincipal')
     expect(updateRoute).toContain('callW05Social')
     expect(updateRoute).toContain("method: 'DELETE'")
     expect(updateRoute).toContain('/internal/social/comments/')
