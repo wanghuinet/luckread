@@ -3,7 +3,6 @@ import { resolveMessagingWritePrincipal, messagingWriteRateLimitResponse } from 
 import {
   callW05Social,
   W05SocialClientError,
-  resolveCookieSocialPrincipal,
 } from '../../../../../../../social/w05-social-client.js'
 
 const errorResponse = (status: number, code: string, message: string) =>
@@ -58,6 +57,8 @@ export async function DELETE(request: Request, context: RouteContext): Promise<R
       principal,
     })
   } catch (error) {
+    const rateLimited = messagingWriteRateLimitResponse(error, request)
+    if (rateLimited) return rateLimited
     if (error instanceof W05SocialClientError) return errorResponse(error.status, error.code, error.message)
     return errorResponse(503, 'SERVICE_UNAVAILABLE', 'Messaging service unavailable')
   }
