@@ -46,15 +46,15 @@ postgresSuite('W03 translation hard-budget PostgreSQL 18 integration', () => {
     await admin?.end()
   })
 
-  const reserve = (user: string, key: string, fingerprint = 'a'.repeat(64)) =>
-    store.reserve({ principalUserId: user, idempotencyKey: key, requestFingerprint: fingerprint, requestedCalls: 42 })
+  const reserve = (user: string, key: string, fingerprint = 'a'.repeat(64), requestedCalls = 42) =>
+    store.reserve({ principalUserId: user, idempotencyKey: key, requestFingerprint: fingerprint, requestedCalls })
 
   it('never exceeds the global daily call budget under concurrent reservations', async () => {
     for (let index = 0; index < 45; index += 1) {
-      const lease = await reserve('global-user-' + index, 'global-key-' + index)
+      const lease = await reserve('global-user-' + index, 'global-key-' + index, 'a'.repeat(64), 22)
       await store.settle(lease, 22)
     }
-    await expect(reserve('global-user-overflow', 'global-key-overflow'))
+    await expect(reserve('global-user-overflow', 'global-key-overflow', 'a'.repeat(64), 22))
       .rejects.toThrow('W03_TRANSLATION_BUDGET_EXHAUSTED')
     const usage = await pool.query<{ reserved_calls: number; used_calls: number }>(
       "SELECT reserved_calls,used_calls FROM content_translation_budget_daily_usage WHERE scope_type='GLOBAL' AND scope_id='global'",
@@ -64,11 +64,11 @@ postgresSuite('W03 translation hard-budget PostgreSQL 18 integration', () => {
   })
 
   it('enforces the per-user daily budget after settling actual calls', async () => {
-    const first = await reserve('daily-user', 'daily-key-1')
+    const first = await reserve('daily-user', 'daily-key-1', 'a'.repeat(64), 22)
     await store.settle(first, 22)
-    const second = await reserve('daily-user', 'daily-key-2')
+    const second = await reserve('daily-user', 'daily-key-2', 'a'.repeat(64), 22)
     await store.settle(second, 22)
-    await expect(reserve('daily-user', 'daily-key-3'))
+    await expect(reserve('daily-user', 'daily-key-3', 'a'.repeat(64), 22))
       .rejects.toThrow('W03_TRANSLATION_BUDGET_EXHAUSTED')
     const usage = await pool.query<{ used_calls: number }>(
       "SELECT used_calls FROM content_translation_budget_daily_usage WHERE scope_type='USER' AND scope_id='daily-user'",
