@@ -4,11 +4,11 @@ BEGIN;
 
 CREATE TABLE content_translation_budget_policy (
   policy_key TEXT PRIMARY KEY NOT NULL CHECK (policy_key = 'workers-ai-m2m100.v1'),
-  global_daily_calls INTEGER NOT NULL CHECK (global_daily_calls BETWEEN 1 AND 1000000),
-  user_daily_calls INTEGER NOT NULL CHECK (user_daily_calls BETWEEN 1 AND 100000),
-  global_concurrency INTEGER NOT NULL CHECK (global_concurrency BETWEEN 1 AND 100),
-  user_concurrency INTEGER NOT NULL CHECK (user_concurrency BETWEEN 1 AND 20),
-  max_calls_per_request INTEGER NOT NULL CHECK (max_calls_per_request BETWEEN 1 AND 100),
+  global_daily_calls INTEGER NOT NULL CHECK (global_daily_calls BETWEEN 1 AND 1000),
+  user_daily_calls INTEGER NOT NULL CHECK (user_daily_calls BETWEEN 1 AND 50),
+  global_concurrency INTEGER NOT NULL CHECK (global_concurrency BETWEEN 1 AND 2),
+  user_concurrency INTEGER NOT NULL CHECK (user_concurrency = 1),
+  max_calls_per_request INTEGER NOT NULL CHECK (max_calls_per_request BETWEEN 1 AND 22),
   lease_seconds INTEGER NOT NULL CHECK (lease_seconds BETWEEN 30 AND 3600),
   updated_at TIMESTAMPTZ NOT NULL
 );
