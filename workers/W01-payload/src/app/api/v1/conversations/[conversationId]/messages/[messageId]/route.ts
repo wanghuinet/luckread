@@ -1,7 +1,8 @@
+import { readBoundedJsonBody } from '@/lib/bounded-request-body'
+import { resolveMessagingWritePrincipal, messagingWriteRateLimitResponse } from '@/social/messaging-write-guard'
 import {
   callW05Social,
   W05SocialClientError,
-  resolveCookieSocialPrincipal,
 } from '../../../../../../../social/w05-social-client.js'
 
 const errorResponse = (status: number, code: string, message: string) =>
@@ -14,12 +15,13 @@ type RouteContext = { params: Promise<{ conversationId: string; messageId: strin
 
 export async function PATCH(request: Request, context: RouteContext): Promise<Response> {
   try {
-    const principal = await resolveCookieSocialPrincipal(request)
+    const principal = await resolveMessagingWritePrincipal(request, 'conversationMessageMutation')
     if (principal instanceof Response) return principal
     const { conversationId, messageId } = await context.params
     if (!conversationId?.trim() || !messageId?.trim()) return errorResponse(422, 'VALIDATION_FAILED', 'Invalid message reference')
-    let body: unknown
-    try { body = await request.json() } catch { return errorResponse(422, 'VALIDATION_FAILED', 'Invalid request body') }
+    const parsed = await readBoundedJsonBody(request, 65536)
+    if (parsed.ok === false) return errorResponse(parsed.status, parsed.code, 'Invalid edit payload')
+    const body: unknown = parsed.value
     if (!body || typeof body !== 'object' || Array.isArray(body) ||
       Object.keys(body).some((key) => key !== 'body') ||
       typeof (body as { body?: unknown }).body !== 'string') {
@@ -34,6 +36,8 @@ export async function PATCH(request: Request, context: RouteContext): Promise<Re
       body,
     })
   } catch (error) {
+    const rateLimited = messagingWriteRateLimitResponse(error, request)
+    if (rateLimited) return rateLimited
     if (error instanceof W05SocialClientError) return errorResponse(error.status, error.code, error.message)
     return errorResponse(503, 'SERVICE_UNAVAILABLE', 'Messaging service unavailable')
   }
@@ -41,7 +45,7 @@ export async function PATCH(request: Request, context: RouteContext): Promise<Re
 
 export async function DELETE(request: Request, context: RouteContext): Promise<Response> {
   try {
-    const principal = await resolveCookieSocialPrincipal(request)
+    const principal = await resolveMessagingWritePrincipal(request, 'conversationMessageMutation')
     if (principal instanceof Response) return principal
     const { conversationId, messageId } = await context.params
     if (!conversationId?.trim() || !messageId?.trim()) return errorResponse(422, 'VALIDATION_FAILED', 'Invalid message reference')
@@ -53,6 +57,8 @@ export async function DELETE(request: Request, context: RouteContext): Promise<R
       principal,
     })
   } catch (error) {
+    const rateLimited = messagingWriteRateLimitResponse(error, request)
+    if (rateLimited) return rateLimited
     if (error instanceof W05SocialClientError) return errorResponse(error.status, error.code, error.message)
     return errorResponse(503, 'SERVICE_UNAVAILABLE', 'Messaging service unavailable')
   }

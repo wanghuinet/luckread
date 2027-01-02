@@ -333,8 +333,10 @@ export async function verifyTargetBoundDualApproval(input: {
     )
   }
 
-  const requiredApprovers = approvedLogins.slice(0, 2)
-  const permissionEntries = await Promise.all(requiredApprovers.map(async (login) => {
+  // Check every current-head approval candidate before choosing the two
+  // privileged reviewers. Sorting first and validating only that pair can
+  // reject a valid request when another configured reviewer is eligible.
+  const permissionEntries = await Promise.all(approvedLogins.map(async (login) => {
     const payload = await githubRequest<{ permission?: string; role_name?: string }>(
       '/repos/' + REPOSITORY + '/collaborators/' + encodeURIComponent(login) + '/permission',
       input.githubToken,
@@ -344,16 +346,20 @@ export async function verifyTargetBoundDualApproval(input: {
     const repositoryRole = String(payload.role_name ?? '').toLowerCase()
     const permission = repositoryPermission === 'admin' || repositoryRole === 'admin' ? 'admin' :
       repositoryRole === 'maintain' ? 'maintain' : ''
-    if (!permission) {
-      throw new L8BootstrapApprovalError(
-        'DUAL_APPROVAL_REVIEWER_NOT_PRIVILEGED',
-        'both L8 approvers must have repository admin or maintain permission',
-      )
-    }
-    return [login, permission] as const
+    return permission ? [login, permission] as const : null
   }))
-  const reviewerPermissions = Object.fromEntries(permissionEntries)
-  const approvedReviewers = requiredApprovers
+  const eligibleApprovers = permissionEntries.filter(
+    (entry): entry is readonly [string, string] => entry !== null,
+  )
+  if (eligibleApprovers.length < 2) {
+    throw new L8BootstrapApprovalError(
+      'DUAL_APPROVAL_REVIEWER_NOT_PRIVILEGED',
+      'at least two distinct current-head approvers must have repository admin or maintain permission',
+    )
+  }
+  const selectedApprovers = eligibleApprovers.slice(0, 2)
+  const reviewerPermissions = Object.fromEntries(selectedApprovers)
+  const approvedReviewers = selectedApprovers.map(([login]) => login)
 
   const files = await githubRequest<Array<{ filename?: string }>>(
     requestPath + '/files?per_page=100',

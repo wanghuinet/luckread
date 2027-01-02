@@ -1,9 +1,10 @@
+import { readBoundedJsonBody } from '@/lib/bounded-request-body'
 import {
   callW05Social,
   resolveCookieSocialPrincipal,
   W05SocialClientError,
 } from '../../../../../social/w05-social-client.js'
-import { TrafficLimitError, enforceW01WriteRateLimit, rateLimitResponse } from '../../../../../auth/traffic-limit.js'
+import { TrafficLimitError, enforceW01WriteRateLimit, enforceW01WriteAccountRateLimit, enforceW01WriteEndpointRateLimit, rateLimitResponse } from '../../../../../auth/traffic-limit.js'
 
 const errorResponse = (status: number, code: string, message: string) =>
   Response.json(
@@ -23,7 +24,9 @@ const parseQueryTarget = (request: Request): { targetType: string; targetId: str
 
 const parseTarget = async (request: Request): Promise<{ targetType: string; targetId: string } | Response> => {
   try {
-    const value = await request.json()
+    const parsed = await readBoundedJsonBody(request, 4096)
+    if (parsed.ok === false) return errorResponse(parsed.status, parsed.code, 'Invalid like target')
+    const value = parsed.value
     if (!value || typeof value !== 'object' || Array.isArray(value)) throw new Error('invalid')
     const targetType = (value as { targetType?: unknown }).targetType
     const targetId = (value as { targetId?: unknown }).targetId
@@ -40,6 +43,8 @@ async function forward(request: Request, method: 'GET' | 'POST' | 'DELETE'): Pro
     const principal = await resolveCookieSocialPrincipal(request)
     if (principal instanceof Response) return principal
     if (method !== 'GET') {
+      await enforceW01WriteAccountRateLimit(principal.userId)
+      await enforceW01WriteEndpointRateLimit('socialLikeMutation')
       const idempotencyKey = request.headers.get('Idempotency-Key')?.trim() ?? ''
       if (!idempotencyKey) {
         return errorResponse(428, 'PRECONDITION_REQUIRED', 'Idempotency-Key is required')

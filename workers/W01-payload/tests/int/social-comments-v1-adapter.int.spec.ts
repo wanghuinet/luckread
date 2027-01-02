@@ -22,7 +22,7 @@ describe('v1 comment adapters', () => {
 
   it('routes public reads and authenticated creates through W05', () => {
     expect(route).toContain('callW05SocialPublic')
-    expect(route).toContain('resolveCookieSocialPrincipal')
+    expect(route).toContain('resolveSocialWritePrincipal')
     expect(route).toContain('resolveOptionalCookieSocialPrincipal')
     expect(route).toContain('principal: viewer')
     expect(route).toContain('callW05Social')
@@ -59,7 +59,7 @@ describe('v1 comment adapters', () => {
   })
 
   it('exposes authenticated comment deletion through the W05 adapter', () => {
-    expect(updateRoute).toContain('resolveCookieSocialPrincipal')
+    expect(updateRoute).toContain('resolveSocialWritePrincipal')
     expect(updateRoute).toContain('callW05Social')
     expect(updateRoute).toContain("method: 'DELETE'")
     expect(updateRoute).toContain('/internal/social/comments/')
@@ -75,7 +75,7 @@ describe('v1 comment adapters', () => {
   })
 
   it('exposes conditional comment updates through the W05 adapter', () => {
-    expect(updateRoute).toContain('resolveCookieSocialPrincipal')
+    expect(updateRoute).toContain('resolveSocialWritePrincipal')
     expect(updateRoute).toContain('callW05Social')
     expect(updateRoute).toContain("method: 'PATCH'")
     expect(updateRoute).toContain("request.headers.get('If-Match')")

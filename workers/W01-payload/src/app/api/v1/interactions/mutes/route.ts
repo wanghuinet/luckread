@@ -1,10 +1,11 @@
+import { readBoundedJsonBody } from '@/lib/bounded-request-body'
 import {
   resolveSocialProfileIdentityId,
   callW05Social,
   resolveCookieSocialPrincipal,
   W05SocialClientError,
 } from '../../../../../social/w05-social-client.js'
-import { TrafficLimitError, enforceW01WriteRateLimit, rateLimitResponse } from '../../../../../auth/traffic-limit.js'
+import { TrafficLimitError, enforceW01WriteRateLimit, enforceW01WriteAccountRateLimit, enforceW01WriteEndpointRateLimit, rateLimitResponse } from '../../../../../auth/traffic-limit.js'
 
 const errorResponse = (status: number, code: string, message: string) =>
   Response.json(
@@ -58,13 +59,14 @@ export async function POST(request: Request): Promise<Response> {
     await enforceW01WriteRateLimit(request)
     const principal = await resolveCookieSocialPrincipal(request)
     if (principal instanceof Response) return principal
+    await enforceW01WriteAccountRateLimit(principal.userId)
+    await enforceW01WriteEndpointRateLimit('socialMuteCreate')
     const idempotencyKey = request.headers.get('Idempotency-Key')?.trim() ?? ''
     if (!idempotencyKey) return errorResponse(428, 'PRECONDITION_REQUIRED', 'Idempotency-Key is required')
     if (idempotencyKey.length > 256) return errorResponse(422, 'VALIDATION_FAILED', 'Invalid Idempotency-Key header')
-    let body: unknown
-    try { body = await request.json() } catch {
-      return errorResponse(422, 'VALIDATION_FAILED', 'Invalid request body')
-    }
+    const parsed = await readBoundedJsonBody(request, 4096)
+    if (parsed.ok === false) return errorResponse(parsed.status, parsed.code, 'Invalid request body')
+    const body: unknown = parsed.value
     if (!body || typeof body !== 'object' || Array.isArray(body)) {
       return errorResponse(422, 'VALIDATION_FAILED', 'Invalid request body')
     }

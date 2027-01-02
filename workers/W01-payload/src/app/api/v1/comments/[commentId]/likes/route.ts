@@ -1,6 +1,6 @@
+import { resolveSocialWritePrincipal, socialWriteRateLimitResponse } from '@/social/social-write-guard'
 import {
   callW05Social,
-  resolveCookieSocialPrincipal,
   W05SocialClientError,
 } from '../../../../../../social/w05-social-client.js'
 
@@ -33,7 +33,7 @@ async function forward(
   method: 'POST' | 'DELETE',
 ): Promise<Response> {
   try {
-    const principal = await resolveCookieSocialPrincipal(request)
+    const principal = await resolveSocialWritePrincipal(request, 'commentLike')
     if (principal instanceof Response) return principal
 
     const commentId = await resolveCommentId(context)
@@ -48,6 +48,8 @@ async function forward(
       body: { targetType: 'comment', targetId: commentId },
     })
   } catch (error) {
+    const rateLimited = socialWriteRateLimitResponse(error, request)
+    if (rateLimited) return rateLimited
     if (error instanceof W05SocialClientError) {
       return errorResponse(error.status, error.code, error.message)
     }

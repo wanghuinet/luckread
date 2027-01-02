@@ -4,7 +4,7 @@ import config from '@payload-config'
 import { POST as payloadMediaPost } from '../../../(payload)/api/[...slug]/route'
 
 import { getBetterAuthPrincipal, W02AuthClientError } from '@/auth/w02-session-client'
-import { TrafficLimitError, enforcePublicReadRateLimit, enforceW01WriteRateLimit, rateLimitResponse } from '@/auth/traffic-limit'
+import { TrafficLimitError, enforcePublicReadRateLimit, enforceW01WriteRateLimit, enforceW01WriteAccountRateLimit, enforceW01WriteEndpointRateLimit, rateLimitResponse } from '@/auth/traffic-limit'
 import { apiErrorResponse, appendRequestIdToJsonResponse, normalizeApiErrorResponse } from '@/lib/api-response'
 import { isCanonicalMediaDeliveryUrl } from '@/media/media-delivery'
 import { resolvePayloadOwnerUserId } from '@/media/media-owner'
@@ -323,6 +323,14 @@ export async function POST(request: Request): Promise<Response> {
     authenticated = await authenticate(request)
   } catch (error) {
     return await authenticateUploadErrorResponse(error)
+  }
+
+  try {
+    await enforceW01WriteAccountRateLimit(authenticated.identityId)
+    await enforceW01WriteEndpointRateLimit('createMediaUpload')
+  } catch (error) {
+    if (error instanceof TrafficLimitError) return rateLimitResponse(request)
+    return await mediaServiceUnavailable('write_rate_limit', error)
   }
 
   let failureStage: MediaFailureStage = 'resolve_payload_owner'

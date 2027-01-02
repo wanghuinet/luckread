@@ -1,4 +1,6 @@
 import { getPayload } from 'payload'
+import { readBoundedJsonBody } from '@/lib/bounded-request-body'
+import { resolveMessagingWritePrincipal, messagingWriteRateLimitResponse } from '@/social/messaging-write-guard'
 import config from '@payload-config'
 import { getBetterAuthPrincipal } from '@/auth/w02-session-client'
 import { resolvePayloadOwnerUserId } from '@/media/media-owner'
@@ -93,12 +95,13 @@ export async function GET(request: Request, context: RouteContext): Promise<Resp
 
 export async function POST(request: Request, context: RouteContext): Promise<Response> {
   try {
-    const principal = await resolveCookieSocialPrincipal(request)
+    const principal = await resolveMessagingWritePrincipal(request, 'conversationMessage')
     if (principal instanceof Response) return principal
     const { conversationId } = await context.params
     if (!conversationId?.trim()) return errorResponse(422, 'VALIDATION_FAILED', 'Invalid conversation id')
-    let body: unknown
-    try { body = await request.json() } catch { return errorResponse(422, 'VALIDATION_FAILED', 'Invalid request body') }
+    const parsed = await readBoundedJsonBody(request, 65536)
+    if (parsed.ok === false) return errorResponse(parsed.status, parsed.code, 'Invalid message payload')
+    const body: unknown = parsed.value
     if (!body || typeof body !== 'object' || Array.isArray(body) ||
       Object.keys(body).some((key) => key !== 'body' && key !== 'attachments') ||
       (typeof (body as { body?: unknown }).body !== 'string' && (body as { body?: unknown }).body !== undefined)) {
@@ -122,6 +125,8 @@ export async function POST(request: Request, context: RouteContext): Promise<Res
       body: { body: (body as { body?: unknown }).body ?? '', attachments },
     })
   } catch (error) {
+    const rateLimited = messagingWriteRateLimitResponse(error, request)
+    if (rateLimited) return rateLimited
     if (error instanceof W05SocialClientError) return errorResponse(error.status, error.code, error.message)
     return errorResponse(503, 'SERVICE_UNAVAILABLE', 'Messaging service unavailable')
   }

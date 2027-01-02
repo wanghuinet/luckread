@@ -50,6 +50,7 @@ function githubFetcher(input: {
   now: Date
   jwk: JsonWebKey
   permissions?: { permission?: string; role_name?: string }
+  permissionsByLogin?: Record<string, { permission?: string; role_name?: string }>
   reviews?: Array<Record<string, unknown>>
   files?: Array<Record<string, unknown>>
   environment?: EnvironmentPayload
@@ -105,8 +106,10 @@ function githubFetcher(input: {
       return Response.json(environment)
     }
     if (url.pathname.startsWith('/repos/wanghuinet/luckread/collaborators/') && url.pathname.endsWith('/permission')) {
-      return permissions.permission || permissions.role_name
-        ? Response.json(permissions)
+      const login = decodeURIComponent(url.pathname.split('/').at(-2) ?? '')
+      const reviewerPermissions = input.permissionsByLogin?.[login] ?? permissions
+      return reviewerPermissions.permission || reviewerPermissions.role_name
+        ? Response.json(reviewerPermissions)
         : new Response('{}', { status: 404 })
     }
     if (url.pathname === '/repos/wanghuinet/luckread/pulls/77/reviews') {
@@ -300,6 +303,40 @@ describe('W02 L8 target-bound dual approval verifier', () => {
     })
     await expect(callVerifier(signed.token, github.fetcher, now))
       .rejects.toMatchObject({ code: 'DUAL_APPROVAL_REQUIRED' })
+  })
+
+  it('selects two privileged reviewers when an earlier-sorted approved candidate is unprivileged', async () => {
+    const now = new Date('2026-10-24T12:00:00.000Z')
+    const signed = await issueTestOidcToken(now)
+    const github = githubFetcher({
+      now,
+      jwk: signed.jwk,
+      environment: {
+        name: 'l8-genesis-bootstrap',
+        can_admins_bypass: false,
+        protection_rules: [{
+          type: 'required_reviewers',
+          prevent_self_review: true,
+          reviewers: [
+            { type: 'User', reviewer: { id: 987654321, login: 'another-maintainer' } },
+            { type: 'User', reviewer: { id: 123456789, login: 'third-maintainer' } },
+            { type: 'User', reviewer: { id: 190754094, login: 'wanghuinet' } },
+          ],
+        }],
+        deployment_branch_policy: { protected_branches: true, custom_branch_policies: false },
+      },
+      permissionsByLogin: {
+        'another-maintainer': { permission: 'read' },
+        'third-maintainer': { permission: 'write', role_name: 'maintain' },
+        wanghuinet: { permission: 'admin' },
+      },
+    })
+    const result = await callVerifier(signed.token, github.fetcher, now)
+    expect(result.approvedReviewers).toEqual(['third-maintainer', 'wanghuinet'])
+    expect(result.reviewerPermissions).toEqual({
+      'third-maintainer': 'maintain',
+      wanghuinet: 'admin',
+    })
   })
 
   it('rejects an environment reviewer without admin or maintain permission', async () => {
