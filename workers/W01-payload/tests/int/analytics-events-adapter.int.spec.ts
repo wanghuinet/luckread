@@ -13,6 +13,8 @@ const mocks = vi.hoisted(() => ({
   ),
   analyticsIngestEnabled: 'true' as string,
   enforceLimit: vi.fn(async (_request: Request) => undefined),
+  enforceEndpoint: vi.fn(async (_operation: string) => undefined),
+  enforceAccount: vi.fn(async (_userId: string) => undefined),
   resolvePrincipal: vi.fn(async (_request: Request) =>
     null as null | { userId: string; layer: string | null; verified?: boolean } | Response,
   ),
@@ -31,6 +33,8 @@ vi.mock('@opennextjs/cloudflare', () => ({
 vi.mock('../../src/auth/traffic-limit.js', () => ({
   TrafficLimitError: class extends Error {},
   enforceW01WriteRateLimit: mocks.enforceLimit,
+  enforceW01WriteEndpointRateLimit: mocks.enforceEndpoint,
+  enforceW01WriteAccountRateLimit: mocks.enforceAccount,
   rateLimitResponse: mocks.rateLimitResponse,
 }))
 
@@ -74,6 +78,10 @@ beforeEach(() => {
   mocks.w11Fetch.mockClear()
   mocks.enforceLimit.mockReset()
   mocks.enforceLimit.mockResolvedValue(undefined)
+  mocks.enforceEndpoint.mockReset()
+  mocks.enforceEndpoint.mockResolvedValue(undefined)
+  mocks.enforceAccount.mockReset()
+  mocks.enforceAccount.mockResolvedValue(undefined)
   mocks.resolvePrincipal.mockReset()
   mocks.resolvePrincipal.mockResolvedValue(null)
   mocks.rateLimitResponse.mockClear()
