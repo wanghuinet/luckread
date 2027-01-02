@@ -135,8 +135,8 @@ jobs:
             throw new Error('Combined D1-02 PostgreSQL 18 postflight mismatch: ' + JSON.stringify(report))
           }
           const staticReport = JSON.parse(await readFile('artifacts/neon/d1-02-combined-schema-contract-report.json','utf8'))
-          if (staticReport.totals.tables + 7 !== report.tables ||
-              staticReport.totals.explicitIndexes + 14 !== report.explicitIndexes ||
+          if (staticReport.totals.tables + 10 !== report.tables ||
+              staticReport.totals.explicitIndexes + 16 !== report.explicitIndexes ||
               staticReport.totals.triggers + 4 !== report.triggers ||
               staticReport.totals.triggerFunctions + 4 !== report.triggerFunctions) {
             throw new Error('Bootstrap static contract plus eight W05 and one W03 translation metadata incremental migrations disagrees with the live PostgreSQL catalog')
