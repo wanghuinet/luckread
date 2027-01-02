@@ -5,9 +5,12 @@ import {
 } from '../../../../../../social/w05-social-client.js'
 import {
   TrafficLimitError,
+  enforceW01WriteAccountRateLimit,
+  enforceW01WriteEndpointRateLimit,
   enforceW01WriteRateLimit,
   rateLimitResponse,
 } from '../../../../../../auth/traffic-limit.js'
+import { isEmptyRequestBody } from '../../../../../../lib/bounded-request-body.js'
 import { rememberPublicShareContentId } from '../../../../../../lib/public-response-cache.js'
 
 const errorResponse = (status: number, code: string, message: string) =>
@@ -24,6 +27,9 @@ export async function POST(
     await enforceW01WriteRateLimit(request)
     const principal = await resolveCookieSocialPrincipal(request)
     if (principal instanceof Response) return principal
+    await enforceW01WriteAccountRateLimit(principal.userId)
+    await enforceW01WriteEndpointRateLimit('createContentShare')
+    if (!await isEmptyRequestBody(request.clone())) return errorResponse(400, 'VALIDATION_FAILED', 'Content share request must be empty')
 
     const { contentId } = await context.params
     if (!contentId?.trim()) return errorResponse(422, 'VALIDATION_FAILED', 'Invalid content id')
