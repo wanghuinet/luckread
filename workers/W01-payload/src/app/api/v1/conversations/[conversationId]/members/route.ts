@@ -1,3 +1,5 @@
+import { readBoundedJsonBody } from '@/lib/bounded-request-body'
+import { resolveMessagingWritePrincipal, messagingWriteRateLimitResponse } from '@/social/messaging-write-guard'
 import {
   callW05Social,
   W05SocialClientError,
@@ -23,6 +25,8 @@ export async function GET(request: Request, context: RouteContext): Promise<Resp
       principal,
     })
   } catch (error) {
+    const rateLimited = messagingWriteRateLimitResponse(error, request)
+    if (rateLimited) return rateLimited
     if (error instanceof W05SocialClientError) return errorResponse(error.status, error.code, error.message)
     return errorResponse(503, 'SERVICE_UNAVAILABLE', 'Messaging service unavailable')
   }
@@ -30,12 +34,13 @@ export async function GET(request: Request, context: RouteContext): Promise<Resp
 
 export async function POST(request: Request, context: RouteContext): Promise<Response> {
   try {
-    const principal = await resolveCookieSocialPrincipal(request)
+    const principal = await resolveMessagingWritePrincipal(request, 'conversationMembers')
     if (principal instanceof Response) return principal
     const { conversationId } = await context.params
     if (!conversationId?.trim()) return errorResponse(422, 'VALIDATION_FAILED', 'Invalid conversation id')
-    let body: unknown
-    try { body = await request.json() } catch { return errorResponse(422, 'VALIDATION_FAILED', 'Invalid request body') }
+    const parsed = await readBoundedJsonBody(request, 16384)
+    if (parsed.ok === false) return errorResponse(parsed.status, parsed.code, 'Invalid member payload')
+    const body: unknown = parsed.value
     if (!body || typeof body !== 'object' || Array.isArray(body) ||
       Object.keys(body).some(key => key !== 'memberUserIds')) {
       return errorResponse(422, 'VALIDATION_FAILED', 'Invalid member payload')
