@@ -6,7 +6,7 @@ import {
   resolveCookieSocialPrincipal,
   W05SocialClientError,
 } from '../../../../../social/w05-social-client.js'
-import { TrafficLimitError, enforceW01WriteRateLimit, rateLimitResponse } from '../../../../../auth/traffic-limit.js'
+import { TrafficLimitError, rateLimitResponse } from '../../../../../auth/traffic-limit.js'
 import { invalidatePublicFollowListsForUsers } from '../../../../../lib/public-response-cache.js'
 
 const errorResponse = (status: number, code: string, message: string) =>
