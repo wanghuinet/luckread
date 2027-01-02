@@ -46,4 +46,43 @@ describe('W01 commerce write ingress budgets', () => {
     expect(post).toContain("!['L7', 'L8'].includes(principal.layer)")
     expect(post.indexOf('readBoundedJson(request, 16_384, jsonError)')).toBeLessThan(post.indexOf('callW08Creator('))
   })
+
+  it('limits payment refunds separately from payment history reads', () => {
+    const route = read('src/app/api/v1/payments/refunds/route.ts')
+    const post = route.slice(route.indexOf('export async function POST'), route.indexOf('function readListQuery'))
+    const get = route.slice(route.indexOf('export async function GET'))
+    expect(post.indexOf('enforceW01WriteRateLimit(request)')).toBeLessThan(post.indexOf('resolveCookieSubscriptionPrincipal(request)'))
+    expect(post.indexOf('resolveCookieSubscriptionPrincipal(request)')).toBeLessThan(post.indexOf('enforceW01WriteAccountRateLimit(principal.userId)'))
+    expect(post).toContain("enforceW01WriteEndpointRateLimit('createPaymentRefund')")
+    expect(post.indexOf('enforceW01WriteAccountRateLimit(principal.userId)')).toBeLessThan(post.indexOf('authorizePaymentRefundPermission('))
+    expect(get.indexOf('enforcePublicReadRateLimit(request)')).toBeLessThan(get.indexOf('resolveCookieSubscriptionPrincipal(request)'))
+  })
+
+  it('limits coupon reads and each coupon lifecycle mutation before W08/W06/W07 work', () => {
+    const route = read('src/app/api/v1/commerce/coupons/[couponId]/route.ts')
+    const get = route.slice(route.indexOf('export async function GET'), route.indexOf('export async function PATCH'))
+    const mutate = route.slice(route.indexOf('async function mutateCoupon'))
+    expect(get.indexOf('enforcePublicReadRateLimit(request)')).toBeLessThan(get.indexOf('resolveCookieSubscriptionPrincipal(request)'))
+    expect(mutate.indexOf('enforceW01WriteRateLimit(request)')).toBeLessThan(mutate.indexOf('resolveCookieSubscriptionPrincipal(request)'))
+    expect(mutate.indexOf('resolveCookieSubscriptionPrincipal(request)')).toBeLessThan(mutate.indexOf('enforceW01WriteAccountRateLimit(principal.userId)'))
+    expect(mutate).toContain("enforceW01WriteEndpointRateLimit('mutateCoupon.' + operation.toLowerCase())")
+    expect(mutate.indexOf('enforceW01WriteAccountRateLimit(principal.userId)')).toBeLessThan(mutate.indexOf('authorizeCouponPermission('))
+  })
+
+  it('limits membership plan update, publish, and lifecycle mutations independently', () => {
+    const update = read('src/app/api/v1/membership/plans/[planId]/route.ts')
+    const publish = read('src/app/api/v1/membership/plans/[planId]/publish/route.ts')
+    const lifecycle = read('src/app/api/v1/membership/plans/[planId]/lifecycle/route.ts')
+    for (const [route, endpoint] of [
+      [update, 'updateMembershipPlan'],
+      [publish, 'publishMembershipPlan'],
+      [lifecycle, 'changeMembershipPlanLifecycle'],
+    ] as const) {
+      const post = route.slice(route.indexOf('export async function PUT') >= 0 ? route.indexOf('export async function PUT') : route.indexOf('export async function POST'))
+      expect(post.indexOf('enforceW01WriteRateLimit(request)')).toBeLessThan(post.indexOf('resolveCookieSubscriptionPrincipal(request)'))
+      expect(post.indexOf('resolveCookieSubscriptionPrincipal(request)')).toBeLessThan(post.indexOf('enforceW01WriteAccountRateLimit(principal.userId)'))
+      expect(post).toContain("enforceW01WriteEndpointRateLimit('" + endpoint + "')")
+      expect(post).toContain('if (error instanceof TrafficLimitError) return rateLimitResponse(request)')
+    }
+  })
 })
