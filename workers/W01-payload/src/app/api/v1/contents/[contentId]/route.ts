@@ -8,6 +8,8 @@ import {
 } from '../../../../../lib/public-response-cache.js'
 
 import { TrafficLimitError, rateLimitResponse } from '../../../../../auth/traffic-limit.js'
+import { readBoundedJsonBody } from '@/lib/bounded-request-body'
+import { resolveContentWritePrincipal, contentWriteRateLimitResponse } from '@/content/content-write-guard'
 import { getPublicContentDetailResponse } from '../../../../../content/public-content-detail-reader.js'
 
 import { mediaReferenceValidationResponse, validateOwnedPostMediaReferences } from '../../../../../content/validate-owned-post-media-references.js'
@@ -62,11 +64,13 @@ export async function PATCH(
 ): Promise<Response> {
   try {
     const { contentId } = await context.params
-    const principal = await resolveContentPrincipal(request)
+    const principal = await resolveContentWritePrincipal(request, 'contentUpdate')
     if (principal instanceof Response) return principal
     const mutationError = requireMutationHeaders(request)
     if (mutationError) return mutationError
-    const body: unknown = await request.json()
+    const parsed = await readBoundedJsonBody(request, 65536)
+    if (parsed.ok === false) return errorResponse(parsed.status, parsed.code, 'Invalid content request')
+    const body: unknown = parsed.value
     const mediaValidation = await validateOwnedPostMediaReferences(principal.userId, body, new URL(request.url).origin)
     if ('status' in mediaValidation) return mediaReferenceValidationResponse(mediaValidation)
 
@@ -103,6 +107,8 @@ export async function PATCH(
     }
     return response
   } catch (error) {
+    const rateLimited = contentWriteRateLimitResponse(error, request)
+    if (rateLimited) return rateLimited
     if (error instanceof SyntaxError) return errorResponse(422, 'VALIDATION_FAILED', 'Invalid content request')
     if (error instanceof W03ContentClientError) return errorResponse(error.status, error.code, 'Content service unavailable')
     return errorResponse(503, 'SERVICE_UNAVAILABLE', 'Content service unavailable')
@@ -115,7 +121,7 @@ export async function DELETE(
 ): Promise<Response> {
   try {
     const { contentId } = await context.params
-    const principal = await resolveContentPrincipal(request)
+    const principal = await resolveContentWritePrincipal(request, 'contentDelete')
     if (principal instanceof Response) return principal
     const mutationError = requireMutationHeaders(request)
     if (mutationError) return mutationError
@@ -135,6 +141,8 @@ export async function DELETE(
     }
     return response
   } catch (error) {
+    const rateLimited = contentWriteRateLimitResponse(error, request)
+    if (rateLimited) return rateLimited
     if (error instanceof W03ContentClientError) return errorResponse(error.status, error.code, 'Content service unavailable')
     return errorResponse(503, 'SERVICE_UNAVAILABLE', 'Content service unavailable')
   }
