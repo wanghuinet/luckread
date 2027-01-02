@@ -28,7 +28,7 @@ function fakePool(options: { globalUsed?: number; userUsed?: number; existing?: 
       if (sql.includes('SELECT principal_user_id, usage_day::text')) {
         return { rows: [{ principal_user_id: 'user-1', usage_day: '2027-01-02', reserved_calls: 22, state: 'RESERVED' }] }
       }
-      return { rows: [] }
+      return { rows: [], rowCount: 1 }
     }),
     release: vi.fn(),
   }
