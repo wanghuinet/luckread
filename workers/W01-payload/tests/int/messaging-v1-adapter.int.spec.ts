@@ -14,7 +14,7 @@ describe('v1 messaging adapters', () => {
 
   it('uses the authenticated Better Auth-backed social principal for every operation', () => {
     for (const source of [conversations, messages, messageAction, readCursor, requests, requestAction]) {
-      expect(source).toContain('resolveCookieSocialPrincipal')
+      expect(source).toMatch(/resolveCookieSocialPrincipal|resolveMessagingWritePrincipal/)
       expect(source).toContain('callW05Social')
       expect(source).not.toContain('HYPERDRIVE')
       expect(source).not.toContain('D1Database')
@@ -44,7 +44,8 @@ describe('v1 messaging adapters', () => {
   })
 
   it('forwards owner message edits and recalls to W05 without introducing W01 persistence', () => {
-    expect(messageAction).toContain('resolveCookieSocialPrincipal')
+    expect(messageAction).toContain('resolveMessagingWritePrincipal')
+    expect(messageAction).toContain('readBoundedJsonBody')
     expect(messageAction).toContain('callW05Social')
     expect(messageAction).toContain("method: 'PATCH'")
     expect(messageAction).toContain("method: 'DELETE'")
@@ -66,7 +67,7 @@ describe('v1 messaging adapters', () => {
     expect(requests).toContain("pathname: '/internal/messaging/requests'")
     expect(requests).toContain("method: 'GET'")
     expect(requests).toContain("method: 'POST'")
-    expect(requestAction).toContain('resolveCookieSocialPrincipal')
+    expect(requestAction).toContain('resolveMessagingWritePrincipal')
     expect(requestAction).toContain('/internal/messaging/requests/')
     expect(requestAction).toContain('encodeURIComponent(requestId)')
     expect(requestAction).toContain("['accept', 'decline', 'cancel']")
@@ -91,7 +92,8 @@ describe('v1 messaging adapters', () => {
   })
   it('forwards group ownership transfer through W01 with canonical target identity', () => {
     const transfer = route('src/app/api/v1/conversations/[conversationId]/transfer-owner/route.ts')
-    expect(transfer).toContain('resolveCookieSocialPrincipal')
+    expect(transfer).toContain('resolveMessagingWritePrincipal')
+    expect(transfer).toContain('readBoundedJsonBody')
     expect(transfer).toContain('resolveSocialProfileIdentityId')
     expect(transfer).toContain('callW05Social')
     expect(transfer).toContain('/internal/messaging/conversations/')
