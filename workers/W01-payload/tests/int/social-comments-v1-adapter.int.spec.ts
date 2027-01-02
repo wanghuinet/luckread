@@ -22,7 +22,7 @@ describe('v1 comment adapters', () => {
 
   it('routes public reads and authenticated creates through W05', () => {
     expect(route).toContain('callW05SocialPublic')
-    expect(route).toContain('resolveCookieSocialPrincipal')
+    expect(route).toContain('resolveSocialWritePrincipal')
     expect(route).toContain('resolveOptionalCookieSocialPrincipal')
     expect(route).toContain('principal: viewer')
     expect(route).toContain('callW05Social')
