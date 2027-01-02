@@ -135,4 +135,49 @@ describe('W03 manual translation generation HTTP route', () => {
     expect(response.status).toBe(428)
     expect(runtimeProvider).not.toHaveBeenCalled()
   })
+  it('returns 429 when the global or per-user hard budget is exhausted', async () => {
+    const worker = createW03ContentWorker({
+      contentDetailReadStoreProvider: () => ({ getContent: async () => ({ ...sourceRow }) } as never),
+      contentContextReadStoreProvider: () => ({
+        listPublishedMembersOnlyBodyReferences: async () => [],
+      } as never),
+      contentTranslationReadRuntimeProvider: () => ({
+        storage: {
+          readCanonicalSourceBody: async () => 'Original body',
+          readArtifact: vi.fn(),
+          writeArtifact: vi.fn(),
+        },
+        metadata: {
+          findCandidate: async () => null,
+          get: async () => null,
+          insertReady: async (record: ContentTranslationMetadata) => record,
+        },
+        budget: {
+          checkIdempotency: async () => {},
+          reserve: async () => { throw new Error('W03_TRANSLATION_BUDGET_EXHAUSTED') },
+          settle: async () => {},
+        },
+        providerIdentity: { id: 'cloudflare-workers-ai', model: '@cf/meta/m2m100-1.2b' },
+        provider: {
+          id: 'cloudflare-workers-ai',
+          model: '@cf/meta/m2m100-1.2b',
+          translate: async () => ({ title: 'Article public', body: 'Corps traduit' }),
+        },
+        withIdentityLock: async (_identity: unknown, work: () => Promise<unknown>) => work(),
+      } as never),
+    })
+    const response = await worker.fetch(new Request(
+      'https://w03.internal/internal/content/contents/content_public_1/translations',
+      {
+        method: 'POST',
+        headers,
+        body: JSON.stringify({ sourceLanguage: 'en', targetLanguage: 'fr', mode: 'MANUAL' }),
+      },
+    ), {} as never)
+    expect(response.status).toBe(429)
+    await expect(response.json()).resolves.toMatchObject({
+      error: { code: 'RATE_LIMITED' },
+    })
+  })
+
 })
