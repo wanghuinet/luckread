@@ -50,7 +50,12 @@ const makeBucket = () => {
       }),
     })),
   }
-  mocks.getCloudflareContext.mockResolvedValue({ env: { R2: bucket } })
+  const limiter = { limit: vi.fn(async () => ({ success: true })) }
+  mocks.getCloudflareContext.mockResolvedValue({ env: {
+    R2: bucket,
+    PUBLIC_ORIGIN_GLOBAL_LIMITER: limiter,
+    PUBLIC_READ_LIMITER: limiter,
+  } })
   return bucket
 }
 
@@ -138,7 +143,25 @@ describe('W01 member-only media delivery', () => {
     expect(response.headers.get('cache-control')).toBe('private, no-store')
     await expect(response.text()).resolves.toBe('owner-private-asset')
     expect(mocks.payloadMediaGet).toHaveBeenCalledOnce()
-    expect(mocks.getCloudflareContext).not.toHaveBeenCalled()
+    expect(mocks.getCloudflareContext).toHaveBeenCalledOnce()
+  })
+
+
+  it('rejects rate-limited CDN requests before visibility and R2 work', async () => {
+    const limiter = { limit: vi.fn(async () => ({ success: false })) }
+    mocks.getCloudflareContext.mockResolvedValue({ env: {
+      PUBLIC_ORIGIN_GLOBAL_LIMITER: limiter,
+      PUBLIC_READ_LIMITER: limiter,
+    } })
+
+    const response = await GET(new Request('https://img.luckread.com/uploads/photo.png'), mediaContext)
+
+    expect(response.status).toBe(429)
+    expect(response.headers.get('retry-after')).toBe('60')
+    expect(mocks.resolveOptionalCookieContentPrincipal).not.toHaveBeenCalled()
+    expect(mocks.callW03Content).not.toHaveBeenCalled()
+    expect(mocks.payloadMediaGet).not.toHaveBeenCalled()
+    expect(limiter.limit).toHaveBeenCalledOnce()
   })
 
   it('fails closed when W03 returns a malformed visibility decision', async () => {
@@ -152,6 +175,6 @@ describe('W01 member-only media delivery', () => {
 
     expect(response.status).toBe(503)
     expect(mocks.payloadMediaGet).not.toHaveBeenCalled()
-    expect(mocks.getCloudflareContext).not.toHaveBeenCalled()
+    expect(mocks.getCloudflareContext).toHaveBeenCalledOnce()
   })
 })
