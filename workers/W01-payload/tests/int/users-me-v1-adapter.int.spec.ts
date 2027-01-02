@@ -7,7 +7,7 @@ const read = (path: string) => readFileSync(resolve(process.cwd(), path), 'utf8'
 describe('direct W02 self-profile API', () => {
   it('routes H5 profile reads and optimistic-concurrency updates to W02', () => {
     const page = read('src/app/(twitter-clone)/me/profile/page.tsx')
-    expect(page).toContain("fetchJson<Profile & { error?: { message?: string } }>('https://sso.luckread.com/v1/users/me'")
+    expect(page).toContain("fetchJson<{ data?: Profile; error?: { message?: string } }>('https://sso.luckread.com/v1/users/me'")
     expect(page).toContain("method: 'PATCH'")
     expect(page).toContain("'If-Match': etag")
     expect(page).toContain("fetchJson<{ data?: { username?: string; canChangeAt?: string | null }; error?: { message?: string } }>('/api/v1/users/me/username'")
