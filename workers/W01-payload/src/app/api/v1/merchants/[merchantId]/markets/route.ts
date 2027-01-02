@@ -1,4 +1,5 @@
 import { callW08Creator, W08CreatorClientError } from '../../../../../../auth/w08-creator-client.js'
+import { TrafficLimitError, enforcePublicReadRateLimit, enforceW01WriteAccountRateLimit, enforceW01WriteEndpointRateLimit, enforceW01WriteRateLimit, rateLimitResponse } from '../../../../../../auth/traffic-limit.js'
 import {
   callW07Subscription,
   resolveCookieSubscriptionPrincipal,
@@ -78,8 +79,11 @@ async function authorizeMarketAccess(request: Request, userId: string, layer: st
 
 export async function PUT(request: Request, context: { params: Promise<{ merchantId: string }> }): Promise<Response> {
   try {
+    await enforceW01WriteRateLimit(request)
     const principal = await resolveCookieSubscriptionPrincipal(request)
     if (principal instanceof Response) return principal
+    await enforceW01WriteAccountRateLimit(principal.userId)
+    await enforceW01WriteEndpointRateLimit('declareMerchantMarkets')
     const merchantId = (await context.params).merchantId
     if (!/^mrc_[A-Za-z0-9]{26}$/.test(merchantId)) {
       return errorResponse(404, 'RESOURCE_NOT_FOUND', 'Merchant not found')
@@ -112,6 +116,7 @@ export async function PUT(request: Request, context: { params: Promise<{ merchan
       body: bodyResult.value,
     })
   } catch (error) {
+    if (error instanceof TrafficLimitError) return rateLimitResponse(request)
     if (error instanceof W07SubscriptionClientError) return errorResponse(error.status, error.code, 'Market declaration unavailable')
     if (error instanceof W08CreatorClientError) return errorResponse(error.status, 'CREATOR_SERVICE_UNAVAILABLE', 'Creator authorization unavailable')
     return errorResponse(503, 'SERVICE_UNAVAILABLE', 'Market declaration unavailable')
@@ -121,6 +126,7 @@ export async function PUT(request: Request, context: { params: Promise<{ merchan
 
 export async function GET(request: Request, context: { params: Promise<{ merchantId: string }> }): Promise<Response> {
   try {
+    await enforcePublicReadRateLimit(request)
     const principal = await resolveCookieSubscriptionPrincipal(request)
     if (principal instanceof Response) return principal
     const merchantId = (await context.params).merchantId
@@ -146,6 +152,7 @@ export async function GET(request: Request, context: { params: Promise<{ merchan
       verifiedCreatorId: creatorId,
     })
   } catch (error) {
+    if (error instanceof TrafficLimitError) return rateLimitResponse(request)
     if (error instanceof W07SubscriptionClientError) return errorResponse(error.status, error.code, 'Market declaration unavailable')
     if (error instanceof W08CreatorClientError) return errorResponse(error.status, 'CREATOR_SERVICE_UNAVAILABLE', 'Creator authorization unavailable')
     return errorResponse(503, 'SERVICE_UNAVAILABLE', 'Market declaration unavailable')
