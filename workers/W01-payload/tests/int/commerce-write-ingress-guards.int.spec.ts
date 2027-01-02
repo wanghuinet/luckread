@@ -98,4 +98,27 @@ describe('W01 commerce write ingress budgets', () => {
     expect(del.indexOf('enforceW01WriteAccountRateLimit(principal.userId)')).toBeLessThan(del.indexOf('authorizePaymentMethodRevocation('))
     expect(del).toContain('Payment method removal does not accept a request body')
   })
+
+  it('rate limits payment history, billing document, and order detail reads before W08/W07 fan-out', () => {
+    const history = read('src/app/api/v1/payments/history/route.ts')
+    const billing = read('src/app/api/v1/billing/documents/route.ts')
+    const order = read('src/app/api/v1/commerce/orders/[orderId]/route.ts')
+    for (const route of [history, billing, order]) {
+      const get = route.slice(route.indexOf('export async function GET'))
+      expect(get.indexOf('enforcePublicReadRateLimit(request)')).toBeLessThan(get.indexOf('resolveCookieSubscriptionPrincipal(request)'))
+      expect(get).toContain('if (error instanceof TrafficLimitError) return rateLimitResponse(request)')
+    }
+  })
+
+  it('applies public read and operation-specific write budgets to subscription lifecycle routes', () => {
+    const route = read('src/app/api/v1/memberships/subscriptions/[[...segments]]/route.ts')
+    const forward = route.slice(route.indexOf('async function forward('), route.indexOf('export async function GET'))
+    expect(forward.indexOf('enforceW01WriteRateLimit(request)')).toBeLessThan(forward.indexOf('resolveCookieSubscriptionPrincipal(request)'))
+    expect(forward).toContain('await enforcePublicReadRateLimit(request)')
+    expect(forward.indexOf('enforceW01WriteAccountRateLimit(principal.userId)')).toBeLessThan(forward.indexOf('readBoundedJson(request, 16_384'))
+    for (const endpoint of ['subscriptionPlanUpgradeCheckout','subscriptionPlanDowngradeSchedule','subscriptionBillingIntervalSchedule','subscriptionTrialStart','subscriptionTrialTerms','subscriptionLifecycle']) {
+      expect(forward).toContain("'" + endpoint + "'")
+    }
+    expect(forward).toContain('if (error instanceof TrafficLimitError) return rateLimitResponse(request)')
+  })
 })
