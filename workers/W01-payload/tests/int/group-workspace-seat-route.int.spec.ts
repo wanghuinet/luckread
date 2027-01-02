@@ -21,6 +21,13 @@ vi.mock('../../src/auth/w08-creator-client.js', () => ({
   }),
   creatorServiceUnavailable: vi.fn(() => Response.json({ error: 'SERVICE_UNAVAILABLE' }, { status: 503 })),
 }))
+vi.mock('../../src/auth/traffic-limit.js', () => ({
+  TrafficLimitError: class TrafficLimitError extends Error {},
+  enforceW01WriteRateLimit: vi.fn(async () => undefined),
+  enforceW01WriteAccountRateLimit: vi.fn(async () => undefined),
+  enforceW01WriteEndpointRateLimit: vi.fn(async () => undefined),
+  rateLimitResponse: vi.fn(() => Response.json({ error: { code: 'RATE_LIMITED' } }, { status: 429 })),
+}))
 vi.mock('../../src/subscription/w07-subscription-client.js', () => ({
   resolveCookieSubscriptionPrincipal: vi.fn(async () => mocks.principal),
   callW07Subscription: vi.fn(async (input: { pathname: string; body?: Record<string, unknown> }) => {
