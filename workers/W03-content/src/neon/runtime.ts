@@ -46,7 +46,7 @@ import { createPostgresCreatorContentsReadStore } from '../creator-contents-read
 import { createPostgresContentRevisionReadStore } from '../content-revision-read-store-postgres.js'
 import { createPostgresContentTranslationMetadataStore } from '../content-translation-metadata-store-postgres.js'
 import { createPostgresTranslationBudgetStore, type TranslationBudgetStore } from '../content-translation-budget-store-postgres.js'
-import { withPostgresTranslationIdentityLock } from '../content-translation-identity-lock-postgres.js'
+import { withPostgresTranslationIdentityLock, type TranslationIdentityLockClient } from '../content-translation-identity-lock-postgres.js'
 import type { TranslationIdentity } from '../content-translation.js'
 import type { ContentTranslationMetadataStore } from '../content-translation-metadata-store-postgres.js'
 import type {
@@ -755,7 +755,7 @@ export function getW03ContentTranslationBudgetStore(
 export function withW03ContentTranslationIdentityLock<T>(
   env: W03PublicMediaReferenceRuntimeEnv,
   identity: TranslationIdentity,
-  work: () => Promise<T>,
+  work: (client: TranslationIdentityLockClient) => Promise<T>,
 ): Promise<T> {
   return withPostgresTranslationIdentityLock(
     getW03PublicMediaReferencePostgresPool(env),
