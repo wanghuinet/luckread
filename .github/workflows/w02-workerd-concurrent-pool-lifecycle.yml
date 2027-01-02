@@ -1,0 +1,53 @@
+name: W02 Concurrent Workerd PostgreSQL Pool Lifecycle
+
+on:
+  pull_request:
+    paths:
+      - '.github/workflows/w02-workerd-concurrent-pool-lifecycle.yml'
+      - 'workers/W02-identity/src/workerd-probes/concurrent-pool-probe.ts'
+      - 'workers/W02-identity/scripts/workerd/w02-concurrent-pool-smoke.mjs'
+      - 'workers/W02-identity/wrangler.workerd-concurrent-pool-probe.jsonc'
+      - 'workers/W02-identity/src/neon/runtime.ts'
+      - 'workers/W02-identity/src/neon/postgres-failure-diagnostic.ts'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  workerd-concurrency:
+    name: Exercise isolated Pools across concurrent workerd invocations
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    services:
+      postgres:
+        image: postgres:18.6
+        env:
+          POSTGRES_USER: schema_generator
+          POSTGRES_PASSWORD: schema_generator_local_only
+          POSTGRES_DB: luckread_schema
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U schema_generator -d luckread_schema"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 20
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup Node 24
+        uses: actions/setup-node@v4
+        with:
+          node-version: 24
+
+      - name: Install pinned W02 toolchain
+        working-directory: workers/W02-identity
+        run: npm ci --ignore-scripts --no-audit --no-fund
+
+      - name: Run concurrent workerd PostgreSQL Pool lifecycle smoke test
+        working-directory: workers/W02-identity
+        env:
+          CLOUDFLARE_HYPERDRIVE_LOCAL_CONNECTION_STRING_HYPERDRIVE: postgresql://schema_generator:schema_generator_local_only@127.0.0.1:5432/luckread_schema
+        run: node scripts/workerd/w02-concurrent-pool-smoke.mjs

@@ -57,8 +57,10 @@ export default function TwoFactorChallengePage() {
       if (!response.ok || payload?.data?.authenticated !== true) {
         if (response.status === 429) {
           setError(t('auth.recovery.twoFactorTooManyAttempts'))
-        } else if (response.status === 401) {
+        } else if (response.status === 401 && payload?.error?.code === 'MFA_CHALLENGE_REQUIRED') {
           setError(t('auth.recovery.twoFactorSessionExpired'))
+        } else if (response.status === 401) {
+          setError(t('auth.recovery.twoFactorFailed'))
         } else if (response.status >= 500) {
           setError(t('auth.recovery.twoFactorUnavailable'))
         } else {

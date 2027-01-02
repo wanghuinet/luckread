@@ -15,8 +15,8 @@
   "review": {
     "reviewer": "GPT-6",
     "reviewType": "GPT-6 code-path audit plus current-SHA CI evidence reconciliation",
-    "reviewedAt": "2026-12-31",
-    "reviewedMainSha": "8be1dd0b555a054438b57aae49a443f6e49c918c",
+    "reviewedAt": "2027-01-01",
+    "reviewedMainSha": "3cd503c235fa4d1e12604616c707f17d05148aab",
     "implementationMergeSha": "37f19bf7e8bded795e2a8996639bb6ea8dbc5a49",
     "postflightTargetFixMergeSha": "279549700211df85c0eaf92ceb488122722e2f31",
     "result": "NO_BLOCKING_FINDINGS",
@@ -227,7 +227,7 @@
       },
       {
         "path": "workers/W01-payload/src/collections/Users.ts",
-        "gitBlobSha1": "3f3cc6fbb1ccb41b1b5d444a4249bd510de6dd86"
+        "gitBlobSha1": "784ab4e2384eee776e3be8c89c504010a8d16787"
       },
       {
         "path": "workers/W01-payload/src/lib/enrich-public-authors.ts",
@@ -331,7 +331,7 @@
       },
       {
         "path": "workers/W02-identity/src/auth/better-auth.ts",
-        "gitBlobSha1": "7f1bed7acb341994263fb3c1a417417b7a765f05"
+        "gitBlobSha1": "49fcbe4e0489b67b7a22cddaa72a8a2e65de4282"
       },
       {
         "path": "workers/W02-identity/src/auth/email-verification-send-budget-retention.ts",
@@ -347,7 +347,7 @@
       },
       {
         "path": "workers/W02-identity/src/auth/public-route-utils.ts",
-        "gitBlobSha1": "771868ca1ef23333e14e118d14da7eab4b3bea4e"
+        "gitBlobSha1": "7e4ba5924aa016a7a569d71cfc9dbe503852e183"
       },
       {
         "path": "workers/W02-identity/src/auth/public-verification-route.ts",
@@ -463,11 +463,11 @@
       },
       {
         "path": "workers/W02-identity/src/neon/runtime.test.ts",
-        "gitBlobSha1": "792504d5cea3d772ca7631c2f5396689236c89ed"
+        "gitBlobSha1": "504d2c8068dc0b6f631a13d984ac194ed1e3d563"
       },
       {
         "path": "workers/W02-identity/src/neon/runtime.ts",
-        "gitBlobSha1": "181bceed9bcaa1b26c95829aafa34eeaf426c475"
+        "gitBlobSha1": "f25e06dcf4067f14d2b850be34435e12d55977af"
       },
       {
         "path": "workers/W02-identity/src/neon/unverified-registration-lifecycle-postgres.ts",
@@ -908,6 +908,26 @@
             "gitBlobSha1": "06db4c5169c9c5b6c6bf05bb49b78f8c7d39a4b3"
           }
         ]
+      },
+      {
+        "reviewedAt": "2027-01-02",
+        "reviewer": "GPT-6",
+        "reviewedPullRequestNumber": 2965,
+        "reviewedPullRequestHeadSha": "044242a709a245f399cc739299e3716ac94b9321",
+        "scope": "Focused review and exact source-pin reconciliation for the W01 Payload Auth reset-request field fix. Payload 3.90.2 source confirms forgotPassword.minRequestInterval=0 prevents generation of resetPasswordRequestedAt; W01's Neon adapter continues to provide the legacy reset_password_requested_at column exactly once. No migration SQL, manifest entry, ledger DDL, W02 auth state, production database, or remote runner execution behavior is changed.",
+        "previousBlobPins": {
+          "workers/W01-payload/src/collections/Users.ts": "3f3cc6fbb1ccb41b1b5d444a4249bd510de6dd86"
+        },
+        "currentBlobPins": {
+          "workers/W01-payload/src/collections/Users.ts": "784ab4e2384eee776e3be8c89c504010a8d16787"
+        },
+        "result": "W01_PAYLOAD_RESET_FIELD_SOURCE_PIN_REFRESHED",
+        "formalGitHubReviewSubmissions": 0,
+        "findings": [],
+        "limitations": "Focused Payload 3.90.2 code-path review and exact source-pin refresh only; not an independent third-party review or formal GitHub APPROVE. Exact-head CI, Payload PostgreSQL integration validation, and production login acceptance remain required. No production Neon DDL/DML, remote apply authorization, account/MFA/L7 mutation, or Worker deployment.",
+        "productionMutation": false,
+        "workerDeployment": false,
+        "remoteApplyAuthorized": false
       }
     ],
     "reviewedPullRequestNumber": 2933,
@@ -1938,6 +1958,36 @@
         {
           "path": "workers/W02-identity/src/auth/session-revoke.test.ts",
           "gitBlobSha1": "fffab42575a14334aa53845cd2cdfbca514e5338"
+        }
+      ]
+    },
+    {
+      "reviewedAt": "2027-01-01",
+      "reviewer": "GPT-6",
+      "reviewedMainSha": "3cd503c235fa4d1e12604616c707f17d05148aab",
+      "reviewedPullRequestNumber": 2960,
+      "reviewedPullRequestHeadSha": "d9bf5104a35219f20262b982ec127f0fb7be2c1c",
+      "scope": "Focused re-review of the four stale source pins reported by PR #2960. Re-read the current W02 Better Auth MFA before-hook lockout guard, Cookie header normalization helper and tests, and current Neon runtime plus runtime tests. Confirmed the runtime implementation is unchanged from current main and no application call sites consume ordinary pg Query event-emitter methods; the only Query.once usage is the runtime's own transaction-control instrumentation. The development-only thenable wrapper still changes the returned Query object's event-emitter surface for hypothetical callers, so this remains an explicit non-production limitation rather than being represented as a tested compatibility guarantee.",
+      "result": "CURRENT_SOURCE_REVIEW_COMPLETED_NO_BLOCKING_FINDINGS_CI_PENDING",
+      "formalGitHubReviewSubmissions": 0,
+      "findings": [],
+      "limitations": "This is a GPT-6 code-path review and source-pin reconciliation, not an independent third-party review or formal GitHub approval. The current PR's PostgreSQL 18 rehearsal and remote-runner guard CI must pass after this source-pin update. No remote Neon DDL, production data mutation, or Worker deployment is authorized or performed.",
+      "sourceFiles": [
+        {
+          "path": "workers/W02-identity/src/auth/better-auth.ts",
+          "gitBlobSha1": "49fcbe4e0489b67b7a22cddaa72a8a2e65de4282"
+        },
+        {
+          "path": "workers/W02-identity/src/auth/public-route-utils.ts",
+          "gitBlobSha1": "7e4ba5924aa016a7a569d71cfc9dbe503852e183"
+        },
+        {
+          "path": "workers/W02-identity/src/neon/runtime.ts",
+          "gitBlobSha1": "f25e06dcf4067f14d2b850be34435e12d55977af"
+        },
+        {
+          "path": "workers/W02-identity/src/neon/runtime.test.ts",
+          "gitBlobSha1": "504d2c8068dc0b6f631a13d984ac194ed1e3d563"
         }
       ]
     }

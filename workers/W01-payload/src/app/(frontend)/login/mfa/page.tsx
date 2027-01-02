@@ -2,6 +2,7 @@
 
 import { FormEvent, useState } from 'react'
 import Link from 'next/link'
+import { QRCodeSVG } from 'qrcode.react'
 import '../../../../styles/account-auth.css'
 import { useRouter } from 'next/navigation'
 import { fetchJson, jsonHeaders } from '../../../../lib/client-api.js'
@@ -157,6 +158,9 @@ export default function MfaSetupPage() {
             <section className="grid gap-2">
               <h2 className="text-base font-bold text-light-primary dark:text-dark-primary">{t('auth.recovery.mfaAddAuthenticator')}</h2>
               <p className="text-sm text-light-secondary dark:text-dark-secondary">{t('auth.recovery.mfaAddAuthenticatorDescription')}</p>
+              <div className="flex justify-center rounded-xl bg-white p-4">
+                <QRCodeSVG value={totpUri} size={220} level="M" />
+              </div>
               <code className="block break-all rounded-lg bg-main-sidebar-background p-3 text-xs text-light-primary dark:text-dark-primary">{totpUri}</code>
             </section>
             <section className="grid gap-2">

@@ -279,20 +279,27 @@ export async function resolveGlobalLayerPostgres(
       twoFactorEnabled: boolean | null
       mfaEnrolledAt: Date | string | null
       totpVerified: boolean | null
+      lockedUntil: Date | string | null
     }>(
       'SELECT u.two_factor_enabled AS "twoFactorEnabled", u.mfa_enrolled_at AS "mfaEnrolledAt", ' +
-        'tf.verified AS "totpVerified" ' +
+        'tf.verified AS "totpVerified", tf."lockedUntil" AS "lockedUntil" ' +
         'FROM "user" u LEFT JOIN "twoFactor" tf ON tf."userId" = u.id ' +
         'WHERE u.id = $1 LIMIT 1',
       [subjectId],
     )
     const mfa = mfaResult.rows[0]
     const enrollmentTimestamp = mfa?.mfaEnrolledAt ? Date.parse(toIso(mfa.mfaEnrolledAt) as string) : Number.NaN
+    const lockedUntilTimestamp = mfa?.lockedUntil == null
+      ? null
+      : Date.parse(toIso(mfa.lockedUntil) as string)
+    const factorNotLocked = lockedUntilTimestamp === null ||
+      (Number.isFinite(lockedUntilTimestamp) && lockedUntilTimestamp <= Date.parse(now))
     mfaEnabled =
       mfa?.twoFactorEnabled === true &&
       mfa.totpVerified === true &&
       Number.isFinite(enrollmentTimestamp) &&
-      enrollmentTimestamp <= Date.parse(now)
+      enrollmentTimestamp <= Date.parse(now) &&
+      factorNotLocked
   }
 
   const eligible: Array<{ assignment: RoleAssignmentRecord; layer: string }> = []
@@ -558,12 +565,10 @@ export async function bootstrapInitialL7AdminPostgres(
       emailVerified: boolean | null
       twoFactorEnabled: boolean | null
       mfaEnrolledAt: Date | string | null
-      totpVerified: boolean | null
     }>(
       'SELECT u.id, u.account_state AS "accountState", u.email, ' +
         'u.email_verified AS "emailVerified", u.two_factor_enabled AS "twoFactorEnabled", ' +
-        'u.mfa_enrolled_at AS "mfaEnrolledAt", ' +
-        'EXISTS (SELECT 1 FROM "twoFactor" tf WHERE tf."userId" = u.id AND tf.verified = TRUE) AS "totpVerified" ' +
+        'u.mfa_enrolled_at AS "mfaEnrolledAt" ' +
         'FROM "user" u WHERE lower(u.email) = lower($1) LIMIT 2 FOR UPDATE OF u',
       [targetEmail],
     )
@@ -575,9 +580,23 @@ export async function bootstrapInitialL7AdminPostgres(
       throw new RoleAssignmentPostgresError('TARGET_NOT_ELIGIBLE', 'the fixed target must be ACTIVE and email-verified')
     }
     const enrolledAt = target.mfaEnrolledAt ? Date.parse(toIso(target.mfaEnrolledAt) as string) : Number.NaN
+    const factorResult = await client.query<{
+      verified: boolean | null
+      lockedUntil: Date | string | null
+    }>(
+      'SELECT verified, "lockedUntil" FROM "twoFactor" WHERE "userId" = $1 LIMIT 1 FOR UPDATE',
+      [target.id],
+    )
+    const factor = factorResult.rows[0]
+    const lockedUntilTimestamp = factor?.lockedUntil == null
+      ? null
+      : Date.parse(toIso(factor.lockedUntil) as string)
+    const factorNotLocked = lockedUntilTimestamp === null ||
+      (Number.isFinite(lockedUntilTimestamp) && lockedUntilTimestamp <= Date.parse(now))
     if (
       target.twoFactorEnabled !== true ||
-      target.totpVerified !== true ||
+      factor?.verified !== true ||
+      !factorNotLocked ||
       !Number.isFinite(enrolledAt) ||
       enrolledAt > Date.parse(now)
     ) {

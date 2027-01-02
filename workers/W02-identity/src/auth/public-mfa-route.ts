@@ -6,7 +6,8 @@ import { handleMfaPendingRestartAuthorizeRequest, handleMfaPendingRestartRequest
 import { handleMfaEnrollmentConfirmRequest } from './mfa-enrollment-confirm.js'
 import { handleMfaStatusRequest } from './mfa-status.js'
 import { resolveBetterAuthPrincipal } from './principal.js'
-import { isRecord, readBoundedJson, readSetCookies } from './public-route-utils.js'
+import { inspectMfaChallengeSession } from './mfa-challenge-session.js'
+import { isRecord, normalizeCookieHeader, readBoundedJson, readSetCookies } from './public-route-utils.js'
 import { withCredentialedCors } from './public-cors.js'
 
 type Dependencies = { auth?: IdentityProvider }
@@ -21,10 +22,12 @@ const error = (status: number, code: string, message: string, origin: string | n
 const validPassword = (value: unknown): value is string =>
   typeof value === 'string' && value.length >= 1 && value.length <= 128 && value.trim().length > 0
 
-const copyAuthHeaders = (request: Request): Headers => {
+
+export const copyAuthHeaders = (request: Request): Headers => {
   const headers = new Headers()
-  for (const name of ['cookie', 'authorization', 'origin', 'referer', 'sec-fetch-site', 'user-agent', 'cf-connecting-ip', 'cf-ray', 'accept-language']) {
-    const value = request.headers.get(name)
+  for (const name of ['cookie', 'authorization', 'origin', 'referer', 'sec-fetch-site', 'user-agent', 'cf-connecting-ip', 'cf-ray', 'accept-language', 'content-type', 'x-luckread-correlation-id', 'x-luckread-request-id']) {
+    const rawValue = request.headers.get(name)
+    const value = name === 'cookie' && rawValue ? normalizeCookieHeader(rawValue) : rawValue
     if (value) headers.set(name, value)
   }
   return headers
@@ -175,16 +178,20 @@ export async function handlePublicMfaRequest(
   if (url.pathname === '/v1/auth/mfa/challenge/verify' && request.method === 'POST') {
     const key = request.headers.get('Idempotency-Key')?.trim() ?? ''
     if (!/^[A-Za-z0-9._:-]{16,255}$/.test(key)) return error(400, 'IDEMPOTENCY_KEY_REQUIRED', 'A valid Idempotency-Key is required', origin)
-    const cookieHeader = request.headers.get('cookie') ?? ''
-    const cookies = cookieHeader.split(';').map(part => {
-      const separator = part.indexOf('=')
-      return separator < 0 ? { name: part.trim(), value: '' } : { name: part.slice(0, separator).trim(), value: part.slice(separator + 1).trim() }
-    })
-    const challenge = cookies.some(c => /(^|[._-])two_factor$/i.test(c.name) && c.value.length > 0)
-    const sessionCookie = cookies.some(c => /(^|[._-])session_token$/i.test(c.name) && c.value.length > 0)
-    if (!challenge || sessionCookie || /^Bearer\s+\S+/i.test(request.headers.get('authorization') ?? '')) {
+    const challengeSession = await inspectMfaChallengeSession(request, auth)
+    if (!challengeSession.ok) {
+      // Safe reason enum only: never log cookie values, session identifiers, or tokens.
+      console.warn(JSON.stringify({
+        event: 'auth.mfa.challenge_session_rejected',
+        reason: challengeSession.reason,
+      }))
+      if (challengeSession.reason === 'session_lookup_unavailable') {
+        return error(503, 'SERVICE_UNAVAILABLE', 'MFA service unavailable', origin)
+      }
       return error(401, 'MFA_CHALLENGE_REQUIRED', 'a valid MFA sign-in challenge is required', origin)
     }
+    console.info(JSON.stringify({ event: 'auth.mfa.challenge_session_accepted' }))
+    const cookieHeader = normalizeCookieHeader(request.headers.get('cookie') ?? '')
     const body = await readBoundedJson(request, 4096)
     if (body === null) return error(422, 'VALIDATION_FAILED', 'invalid MFA challenge request', origin)
     if (!isRecord(body) || Object.keys(body).some(k => k !== 'code' && k !== 'method') ||
@@ -217,6 +224,12 @@ export async function handlePublicMfaRequest(
       return error(503, 'SERVICE_UNAVAILABLE', 'MFA service unavailable', origin)
     }
     if (!upstream.ok) {
+      // Status-only telemetry separates challenge/session rejection from the
+      // Better Auth verifier without exposing credentials or upstream payloads.
+      console.warn(JSON.stringify({
+        event: 'auth.mfa.challenge_verification_rejected',
+        upstreamStatus: upstream.status,
+      }))
       if (upstream.status === 429) return error(429, 'RATE_LIMITED', 'Too many requests', origin)
       if (upstream.status === 401) return error(401, 'MFA_VERIFICATION_FAILED', 'MFA verification failed', origin)
       return error(upstream.status >= 500 ? 503 : 400, 'MFA_OPERATION_REJECTED', 'MFA verification failed', origin)

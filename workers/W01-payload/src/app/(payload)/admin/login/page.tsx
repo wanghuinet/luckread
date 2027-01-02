@@ -4,6 +4,11 @@ import { FormEvent, useState } from 'react'
 
 import { fetchJson, getApiErrorMessage, jsonHeaders } from '../../../../lib/client-api.js'
 
+type AdminLoginResponse = {
+  data?: { challengeRequired?: boolean; methods?: string[] }
+  error?: { message?: string }
+}
+
 export default function AdminLoginPage() {
   const [email, setEmail] = useState('')
   const [password, setPassword] = useState('')
@@ -13,13 +18,20 @@ export default function AdminLoginPage() {
   async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault(); setBusy(true); setError('')
     try {
-      const { response, data } = await fetchJson<{ error?: { message?: string } }>('/api/v1/auth/login', {
+      const { response, data } = await fetchJson<AdminLoginResponse>('https://sso.luckread.com/v1/auth/login', {
         method: 'POST',
         headers: jsonHeaders(),
         credentials: 'include',
         body: JSON.stringify({ identity: email.trim(), credential: password }),
       })
       if (!response.ok) { setError(getApiErrorMessage(data, 'Authentication failed')); return }
+      // Better Auth returns HTTP 202 for a pending MFA challenge. It is not an
+      // authenticated session; finish the existing W02 challenge before
+      // returning to Payload Admin.
+      if (data?.data?.challengeRequired === true) {
+        window.location.assign('/login/two-factor?returnTo=%2Fadmin')
+        return
+      }
       window.location.assign('/admin')
     } catch { setError('Authentication service unavailable') } finally { setBusy(false) }
   }
