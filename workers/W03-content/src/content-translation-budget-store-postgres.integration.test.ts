@@ -56,8 +56,8 @@ postgresSuite('W03 translation hard-budget PostgreSQL 18 integration', () => {
     }
     await expect(reserve('global-user-overflow', 'global-key-overflow'))
       .rejects.toThrow('W03_TRANSLATION_BUDGET_EXHAUSTED')
-    const usage = await pool.query<{ reserved_calls: number }>(
-      "SELECT reserved_calls FROM content_translation_budget_daily_usage WHERE scope_type='GLOBAL' AND scope_id='global'",
+    const usage = await pool.query<{ reserved_calls: number; used_calls: number }>(
+      "SELECT reserved_calls,used_calls FROM content_translation_budget_daily_usage WHERE scope_type='GLOBAL' AND scope_id='global'",
     )
     expect(Number(usage.rows[0]?.reserved_calls)).toBe(0)
     expect(Number(usage.rows[0]?.used_calls)).toBe(990)
