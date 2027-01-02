@@ -52,6 +52,6 @@ CREATE INDEX content_translation_budget_requests_active_idx
   WHERE state IN ('RESERVED', 'UNCERTAIN');
 CREATE INDEX content_translation_budget_requests_user_active_idx
   ON content_translation_budget_requests (principal_user_id, lease_expires_at)
-  WHERE state = 'RESERVED';
+  WHERE state IN ('RESERVED', 'UNCERTAIN');
 
 COMMIT;
