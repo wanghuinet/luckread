@@ -33,6 +33,7 @@ POST body:
 
 ```json
 {
+  "sourceLanguage": "en",
   "targetLanguage": "fr",
   "mode": "MANUAL",
   "expectedContentVersion": 7
@@ -87,9 +88,9 @@ A successful response contains the translation identity, content identity/versio
 - No new Worker, Neon project, database, queue, cache service, or public W03 route.
 - No production provider secret or rollout change.
 
-## 9. Current implementation blocker
+## 9. Current implementation and release gate
 
-**Translation generation remains blocked on production route wiring and live runtime acceptance.** The W03 source-body and private translation-artifact R2 adapter, Neon metadata store, PostgreSQL identity lock, translation service, and M2M100 provider are implemented. W03 has been deployed with `SOURCE_R2_BUCKET_NAME=luckread-w01-assets` and `TRANSLATION_R2_BUCKET_NAME=luckread-content-translations`; the required secret names are configured. This does not yet prove credential scope/permissions or successful source GET and artifact PUT/GET. The production request route is not wired, and the provider still requires an approved source-language detector. Do not enable translation until both route-level and live R2/Neon acceptance pass. Do not route W03 through W01 for source text, expose public object URLs, accept client-supplied source text, or fetch arbitrary URLs.
+The W03 generation route, explicit source-language validation, M2M100 provider, metadata store, identity lock, and R2 adapters are present in source. The hard-budget implementation adds an append-only D1-02 migration and must not be enabled against production until migration 0006 is applied through the reviewed main-only schema workflow and the full runtime acceptance evidence is complete. The versioned initial policy reserves up to 22 model calls per request, caps global daily calls at 1,000, per-user daily calls at 50, global concurrency at 5, and per-user concurrency at 1. The budget ledger stores only hashes, counters, and request state; it does not store article text or translations. Do not enable production generation before migration and live R2/Neon acceptance pass. Do not route W03 through W01 for source text, expose public object URLs, accept client-supplied source text, or fetch arbitrary URLs.
 
 ## 10. Acceptance evidence required
 
