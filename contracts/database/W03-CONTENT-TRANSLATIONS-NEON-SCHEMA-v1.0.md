@@ -131,7 +131,7 @@ The implementation migration must also:
 
 The append-only migration `workers/W03-content/src/neon-postgres-migrations/0006_w03_translation_hard_budget.sql` adds three W03-owned tables:
 
-- `content_translation_budget_policy`: versioned policy key and adjustable limits. Initial `workers-ai-m2m100.v1` values are 1,000 global calls/day, 50 calls/user/day, two global concurrent generations, one concurrent generation/user, 22 reserved calls/request, and a 3,600-second concurrency lease.
+- `content_translation_budget_policy`: versioned policy key and adjustable limits; operators may lower limits within the reviewed range, while increases require a reviewed code/migration change and cannot be made by editing the row alone. Initial `workers-ai-m2m100.v1` values are 1,000 global calls/day, 50 calls/user/day, two global concurrent generations, one concurrent generation/user, 22 reserved calls/request, and a 3,600-second concurrency lease.
 - `content_translation_budget_daily_usage`: UTC-day global/user used and reserved call counters. Reservation updates are atomic in one transaction.
 - `content_translation_budget_requests`: per-user hashed idempotency key, request fingerprint, reserved/started call counts, state, and lease expiry. No article text or translated text is stored.
 
