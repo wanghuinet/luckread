@@ -18,6 +18,7 @@ export type TranslationBudgetStore = Readonly<{
     principalUserId: string
     idempotencyKey: string
     requestFingerprint: string
+    requestedCalls: number
   }>, session?: TranslationBudgetClient): Promise<TranslationBudgetLease>
   settle(lease: TranslationBudgetLease, startedCalls: number, session?: TranslationBudgetClient, uncertain?: boolean): Promise<void>
 }>
@@ -36,7 +37,7 @@ const HARD_POLICY_CEILINGS = Object.freeze({
   userDailyCalls: 50,
   globalConcurrency: 2,
   userConcurrency: 1,
-  maxCallsPerRequest: 22,
+  maxCallsPerRequest: 42,
   leaseSeconds: 3600,
 })
 
@@ -71,7 +72,9 @@ export function createPostgresTranslationBudgetStore(
   return {
     async checkIdempotency(input, session) {
       if (!input.principalUserId.trim() || !input.idempotencyKey.trim() ||
-          !/^[0-9a-f]{64}$/.test(input.requestFingerprint)) {
+          !/^[0-9a-f]{64}$/.test(input.requestFingerprint) ||
+          !Number.isSafeInteger(input.requestedCalls) || input.requestedCalls < 1 ||
+          input.requestedCalls > HARD_POLICY_CEILINGS.maxCallsPerRequest) {
         throw new Error('W03_TRANSLATION_BUDGET_REQUEST_INVALID')
       }
       try {
@@ -167,7 +170,10 @@ export function createPostgresTranslationBudgetStore(
         )
         const global = globalUsage.rows[0]
         const user = userUsage.rows[0]
-        const reserved = Number(policy.max_calls_per_request)
+        const reserved = Number(input.requestedCalls)
+        if (reserved > Number(policy.max_calls_per_request)) {
+          throw new Error('W03_TRANSLATION_BUDGET_POLICY_INVALID')
+        }
         if (!global || !user || !Number.isSafeInteger(reserved) || reserved < 1 ||
             Number(global.used_calls) + Number(global.reserved_calls) + reserved > Number(policy.global_daily_calls) ||
             Number(user.used_calls) + Number(user.reserved_calls) + reserved > Number(policy.user_daily_calls)) {
