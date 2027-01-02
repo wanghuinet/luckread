@@ -8,7 +8,7 @@ CREATE TABLE content_translation_budget_policy (
   user_daily_calls INTEGER NOT NULL CHECK (user_daily_calls BETWEEN 1 AND 50),
   global_concurrency INTEGER NOT NULL CHECK (global_concurrency BETWEEN 1 AND 2),
   user_concurrency INTEGER NOT NULL CHECK (user_concurrency = 1),
-  max_calls_per_request INTEGER NOT NULL CHECK (max_calls_per_request BETWEEN 1 AND 22),
+  max_calls_per_request INTEGER NOT NULL CHECK (max_calls_per_request BETWEEN 1 AND 42),
   lease_seconds INTEGER NOT NULL CHECK (lease_seconds BETWEEN 600 AND 3600),
   updated_at TIMESTAMPTZ NOT NULL
 );
@@ -17,7 +17,7 @@ INSERT INTO content_translation_budget_policy (
   policy_key, global_daily_calls, user_daily_calls, global_concurrency,
   user_concurrency, max_calls_per_request, lease_seconds, updated_at
 ) VALUES (
-  'workers-ai-m2m100.v1', 1000, 50, 2, 1, 22, 3600, now()
+  'workers-ai-m2m100.v1', 1000, 50, 2, 1, 42, 3600, now()
 );
 
 CREATE TABLE content_translation_budget_daily_usage (
