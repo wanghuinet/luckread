@@ -41,13 +41,13 @@ describe('W01 content mutation ingress cost guards', () => {
     const state = read('src/app/api/v1/contents/[contentId]/state/route.ts')
     expect(state).toContain("resolveContentWritePrincipal(request, 'contentStateTransition')")
     expect(state).toContain('readBoundedJsonBody(request, 16384)')
-    expect(state.indexOf('readBoundedJsonBody')).toBeLessThan(state.indexOf('bindPreflightToStoredPost'))
-    expect(state.indexOf('bindPreflightToStoredPost')).toBeLessThan(state.indexOf('callW03Content'))
+    expect(state.indexOf('await readBoundedJsonBody')).toBeLessThan(state.indexOf('await bindPreflightToStoredPost'))
+    expect(state.indexOf('bindPreflightToStoredPost')).toBeLessThan(state.indexOf('await callW03Content'))
 
     const rollback = read('src/app/api/v1/contents/[contentId]/revisions/[revisionId]/rollback/route.ts')
     expect(rollback).toContain("resolveContentWritePrincipal(request, 'contentRevisionRollback'")
     expect(rollback).toContain('readBoundedJsonBody(request, 65536)')
-    expect(rollback.indexOf('readBoundedJsonBody')).toBeLessThan(rollback.indexOf('callW03Content'))
+    expect(rollback.indexOf('readBoundedJsonBody')).toBeLessThan(rollback.indexOf('await callW03Content'))
   })
 
   it('guards relationship create/delete before W03 and quote preflight before parsing', () => {
@@ -75,8 +75,8 @@ describe('W01 content mutation ingress cost guards', () => {
     const translation = read('src/app/api/v1/contents/[contentId]/translations/route.ts')
     expect(translation).toContain("resolveContentWritePrincipal(request, 'contentTranslationCreate')")
     expect(translation).toContain('readBoundedJsonBody(request, 4096)')
-    expect(translation.indexOf('resolveContentWritePrincipal')).toBeLessThan(translation.indexOf('readBoundedJsonBody'))
-    expect(translation.indexOf('readBoundedJsonBody')).toBeLessThan(translation.indexOf('callW03Content'))
+    expect(translation.indexOf('await resolveContentWritePrincipal')).toBeLessThan(translation.indexOf('await readBoundedJsonBody'))
+    expect(translation.indexOf('readBoundedJsonBody')).toBeLessThan(translation.indexOf('await callW03Content'))
     expect(translation).not.toContain('request.json()')
   })
 })
