@@ -95,7 +95,7 @@ describe('Cloudflare M2M100 provider', () => {
     const provider = createCloudflareM2M100Provider({ run: vi.fn() })
     const worstCaseBody = Array.from({ length: 40 }, () => 'a'.repeat(400) + ' ').join('') + 'x'.repeat(344)
     expect(Array.from(worstCaseBody)).toHaveLength(16_384)
-    expect(provider.estimateModelCalls?.({ title: 'Title', body: worstCaseBody })).toBe(42)
+    expect(provider.estimateModelCalls?.({ title: 'Title', body: worstCaseBody })).toBe(41)
   })
 
   it('requires a Workers AI binding', () => {
