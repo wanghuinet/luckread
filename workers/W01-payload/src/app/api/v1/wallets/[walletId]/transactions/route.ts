@@ -1,10 +1,12 @@
 import { authorizeWalletReadPermission, mapOrderAdapterError, orderAdapterError } from '../../../../../../commerce/w07-commerce-client.js'
 import { resolveCookieSubscriptionPrincipal, callW07Subscription, W07SubscriptionClientError } from '../../../../../../subscription/w07-subscription-client.js'
 import { W08CreatorClientError } from '../../../../../../auth/w08-creator-client.js'
+import { TrafficLimitError, enforcePublicReadRateLimit, rateLimitResponse } from '../../../../../../auth/traffic-limit.js'
 type RouteContext={params:Promise<{walletId:string}>}
 /** Transaction history is cursor-paginated and cannot bypass wallet ownership. */
 export async function GET(request:Request,context:RouteContext):Promise<Response>{
  try{
+  await enforcePublicReadRateLimit(request)
   const {walletId}=await context.params
   if(typeof walletId!=='string'||!/^[A-Za-z0-9][A-Za-z0-9._:-]{0,127}$/.test(walletId))return orderAdapterError(404,'RESOURCE_NOT_FOUND','Wallet not found')
   const principal=await resolveCookieSubscriptionPrincipal(request);if(principal instanceof Response)return principal
