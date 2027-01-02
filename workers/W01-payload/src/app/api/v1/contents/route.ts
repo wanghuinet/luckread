@@ -1,3 +1,5 @@
+import { readBoundedJsonBody } from '@/lib/bounded-request-body'
+import { resolveContentWritePrincipal, contentWriteRateLimitResponse } from '@/content/content-write-guard'
 import { cachedPublicGet } from '../../../../lib/public-response-cache.js'
 import { enrichContentListAuthors } from '../../../../lib/enrich-public-authors.js'
 import { mediaReferenceValidationResponse, validateOwnedPostMediaReferences } from '../../../../content/validate-owned-post-media-references.js'
@@ -80,7 +82,7 @@ export async function GET(request: Request): Promise<Response> {
 
 export async function POST(request: Request): Promise<Response> {
   try {
-    const principal = await resolveCookieContentPrincipal(request)
+    const principal = await resolveContentWritePrincipal(request, 'contentCreate', resolveCookieContentPrincipal)
     if (principal instanceof Response) return principal
 
     const idempotencyKey = request.headers.get('Idempotency-Key')?.trim() ?? ''
@@ -97,15 +99,14 @@ export async function POST(request: Request): Promise<Response> {
       )
     }
 
-    let body: unknown
-    try {
-      body = await request.json()
-    } catch {
+    const parsed = await readBoundedJsonBody(request, 65536)
+    if (parsed.ok === false) {
       return Response.json(
-        { error: { code: 'VALIDATION_FAILED', message: 'Invalid content request', details: {} }, requestId: `req_${crypto.randomUUID()}` },
-        { status: 422 },
+        { error: { code: parsed.code, message: 'Invalid content request', details: {} }, requestId: `req_${crypto.randomUUID()}` },
+        { status: parsed.status },
       )
     }
+    const body: unknown = parsed.value
 
     const mediaValidation = await validateOwnedPostMediaReferences(principal.userId, body, new URL(request.url).origin)
     if ('status' in mediaValidation) return mediaReferenceValidationResponse(mediaValidation)
@@ -128,6 +129,8 @@ export async function POST(request: Request): Promise<Response> {
     })
     return response
   } catch (error) {
+    const rateLimited = contentWriteRateLimitResponse(error, request)
+    if (rateLimited) return rateLimited
     if (error instanceof W03ContentClientError) return unavailable(error)
     return unavailable(new W03ContentClientError(503, 'SERVICE_UNAVAILABLE', 'Content service unavailable'))
   }
