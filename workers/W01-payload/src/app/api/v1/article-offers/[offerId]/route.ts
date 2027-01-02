@@ -1,4 +1,5 @@
 import { callW07Subscription, W07SubscriptionClientError } from '../../../../../subscription/w07-subscription-client.js'
+import { TrafficLimitError, enforcePublicReadRateLimit, rateLimitResponse } from '../../../../../auth/traffic-limit.js'
 
 type RouteContext = { params: Promise<{ offerId: string }> }
 const errorResponse = (status: number, code: string, message: string) =>
@@ -7,6 +8,7 @@ const errorResponse = (status: number, code: string, message: string) =>
 
 export async function GET(request: Request, context: RouteContext): Promise<Response> {
   try {
+    await enforcePublicReadRateLimit(request)
     const { offerId } = await context.params
     if (!/^aof_[a-f0-9]{64}$/.test(offerId)) return errorResponse(404, 'RESOURCE_NOT_FOUND', 'Article offer not found')
     const response = await callW07Subscription({
@@ -33,6 +35,7 @@ export async function GET(request: Request, context: RouteContext): Promise<Resp
     }
     return response
   } catch (error) {
+    if (error instanceof TrafficLimitError) return rateLimitResponse(request)
     if (error instanceof W07SubscriptionClientError) return errorResponse(error.status, error.code, error.message)
     return errorResponse(503, 'SERVICE_UNAVAILABLE', 'Article offer service unavailable')
   }
